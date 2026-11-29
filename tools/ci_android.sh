@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Generates the Android project from build/www and compiles it. Usage: tools/ci_android.sh debug|release
+set -euo pipefail
+cd "$(dirname "$0")/.."
+ROOT=$PWD
+TYPE=$1
+VERSION=$(python3 -c "import json;print(json.load(open('version.json'))['version'])")
+yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+rm -rf build/android-project && mkdir -p build/android-project
+cp -r build/www android/capacitor.config.json build/android-project/
+cd build/android-project
+npm init -y > /dev/null
+npm install --no-audit --no-fund @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor/app@8
+npx cap add android
+npx cap sync android
+python3 "$ROOT/android/patch_android.py" android "${GITHUB_RUN_NUMBER:-1}" "$VERSION"
+cd android
+if [ "$TYPE" = release ]; then ./gradlew assembleRelease --no-daemon --stacktrace; else ./gradlew assembleDebug --no-daemon --stacktrace; fi

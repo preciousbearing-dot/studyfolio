@@ -1,0 +1,23 @@
+'use strict';
+/* ---------- keyboard ---------- */
+const c=(label,l)=>({label,run:()=>act('ch',l||label)}), s=(label,t,n)=>({label,f:1,run:()=>act('s',[t,n])}), sym=(show,l)=>({tex:show,run:()=>act('ch',l||show)}), fn=n=>({label:n,run:()=>act('ch','\\'+n+' ')});
+const nums=a=>[...a].map(n=>c(n));
+const LAY={
+ Basic:[[...nums('789'),c('÷','\\div '),s('a⁄b','frac',2),s('√','sqrt',1)],[...nums('456'),c('×','\\times '),{label:'x²',f:1,run:()=>act('sq','2')},s('xⁿ','sup',1)],[...nums('123'),c('−','-'),s('( )','paren',1),c('=')],[c('0'),c('.'),c('x'),c('+'),c('y'),c('±','\\pm ')]],
+ Algebra:[[...nums('abcnkm')],[sym('x'),sym('y'),sym('z'),s('xₙ','sub',1),s('ⁿ√','nroot',2),s('|x|','abs',1)],[c('<'),c('>'),sym('\\le'),sym('\\ge'),sym('\\ne'),sym('\\approx')],[{label:'log',run:()=>act('ch','\\log ')},fn('ln'),sym('\\propto'),sym('\\therefore'),sym('\\Rightarrow'),sym('\\infty')],[s('2×2 matrix','mat',4),s('column','col',2),sym('!','!'),sym('\\%'),c(','),sym('\\Delta')]],
+ 'Geometry & trig':[[fn('sin'),fn('cos'),fn('tan'),sym('\\theta'),sym('\\pi'),sym('^\\circ','^{\\circ}')],[sym('\\angle'),sym('\\triangle'),sym('\\parallel'),sym('\\perp'),sym('\\cong'),sym('\\sim')],[sym('\\alpha'),sym('\\beta'),sym('\\gamma'),sym('\\lambda'),sym('\\phi'),sym('\\odot')],[s('line AB','bar',1),s('vector','vec',1),sym('\\widehat{AB}'),c('A'),c('B'),c('C')]],
+ 'Sets & stats':[[sym('\\cup'),sym('\\cap'),sym('\\in'),sym('\\notin'),sym('\\subset'),sym('\\subseteq')],[sym('\\emptyset'),sym('\\xi'),sym("A'"),c('{','\\{'),c('}','\\}'),c(':')],[sym('\\land'),sym('\\lor'),sym('\\neg'),sym('\\Leftrightarrow'),sym('\\forall'),sym('\\exists')],[s('x̄','bar',1),sym('\\Sigma'),sym('\\sigma'),sym('\\mu'),sym('^nC_r','{}^{n}C_{r}'),sym('^nP_r','{}^{n}P_{r}')]],
+ Calculus:[[s('∫ ᵇₐ','int',2),sym('\\int'),s('Σ ᵇₐ','sum',2),s('lim','lim',1),sym('\\to'),sym('\\infty')],[sym('dx'),sym('dy'),sym('\\frac{dy}{dx}'),sym('\\frac{d}{dx}'),sym("f'(x)"),sym('f(x)')],[sym('\\partial'),sym('\\delta'),sym('e'),s('eⁿ','sup',1),sym('+c','+c'),sym('\\vec{i}')]]};
+function keys(){const kb=$('#kb');if(!kb)return;const t=['Basic','Algebra','Geometry & trig','Sets & stats','Calculus','ABC'];
+ let rows;if(S.tab==='ABC'){rows=['qwertyuiop','asdfghjkl','zxcvbnm'].map(r=>[...r].map(x=>{const v=S.shift?x.toUpperCase():x;return{label:v,run:()=>{S.shift=false;act('tx',v)}}}));rows[2].unshift({label:'⇧',f:1,run:()=>{S.shift=!S.shift;keys()}});rows[3]=[...'0123456789'].map(x=>({label:x,run:()=>act('tx',x)}));rows[4]=[...'.,:?-()'].map(x=>({label:x,run:()=>act('tx',x)}))}else rows=LAY[S.tab].slice();
+ rows.push([{label:'◀',f:1,run:()=>act('left')},{label:'▶',f:1,run:()=>act('right')},{label:'space',run:()=>act(S.tab==='ABC'?'tx':'ch',S.tab==='ABC'?' ':'\\ ')},{label:'↵ next line',f:1,run:nextLine},{label:'⌫',f:1,run:()=>act('del')}]);
+ kb.innerHTML='<div id="tabs">'+t.map(x=>`<button class="${x===S.tab?'on':''}" data-tab="${x}">${x}</button>`).join('')+'</div>';
+ rows.forEach(r=>{const d=document.createElement('div');d.className='row';r.forEach(k=>{const b=document.createElement('button');b.className='k'+(k.f?' f':'');if(k.tex)b.innerHTML=K(k.tex);else b.textContent=k.label;b.setAttribute('aria-label',k.label||k.tex);if(k.label==='space'||k.label==='↵ next line')b.style.flex=2.4;hold(b,k);d.appendChild(b)});kb.appendChild(d)});
+ kb.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;keys();fit()})}
+function hold(b,k){let t,iv,sx=null,slid=false,rpt=false;const repeat=['◀','▶','⌫'].includes(k.label),space=k.label==='space';
+ const stop=()=>{clearTimeout(t);clearInterval(iv)};
+ b.onpointerdown=e=>{slid=rpt=false;sx=e.clientX;if(space)b.setPointerCapture(e.pointerId);if(repeat)t=setTimeout(()=>{rpt=true;iv=setInterval(()=>{if(!b.isConnected||!active())return stop();k.run()},85)},380)};
+ b.onpointermove=e=>{if(!space||sx===null)return;const d=e.clientX-sx;if(Math.abs(d)>14){slid=true;sx=e.clientX;act(d<0?'left':'right')}};
+ b.onpointerup=b.onpointercancel=b.onpointerleave=()=>{stop();sx=null};
+ b.oncontextmenu=e=>e.preventDefault();
+ b.onclick=()=>{if(!slid&&!rpt)k.run();slid=rpt=false}}

@@ -1,0 +1,8 @@
+{
+  "appId": "app.studyfolio.notebook",
+  "appName": "StudyFolio",
+  "webDir": "www",
+  "backgroundColor": "#081f19",
+  "server": { "androidScheme": "https" },
+  "android": { "allowMixedContent": false }
+}

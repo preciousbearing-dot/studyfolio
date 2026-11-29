@@ -1,0 +1,26 @@
+'use strict';
+/* On-device storage (IndexedDB). 'state' is the live copy; 'previous' is how it looked at last launch. */
+let db=null,saveTimer=null,canSave=false;
+const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const kv=mode=>db.transaction('kv',mode).objectStore('kv');
+const valid=v=>v&&Array.isArray(v.books);
+function warn(msg){let t=$('.toast');if(!t){t=document.createElement('div');t.className='toast';document.body.appendChild(t)}t.textContent=msg}
+async function load(){
+  try{
+    const o=indexedDB.open('studyfolio',1);o.onupgradeneeded=()=>o.result.createObjectStore('kv');db=await req(o);
+    let v=await req(kv('readonly').get('state'));
+    if(v!==undefined&&!valid(v))v=await req(kv('readonly').get('previous'));
+    if(v!==undefined&&!valid(v))throw new Error('unreadable');
+    if(v){Object.assign(DATA,v);await req(kv('readwrite').put(v,'previous'))}
+    canSave=true;
+    if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+  }catch(e){warn('Your notebooks could not be opened, so nothing will be saved or overwritten. Close the app and try again.')}
+}
+function flush(){
+  clearTimeout(saveTimer);saveTimer=null;if(!canSave)return;
+  const failed=()=>warn('Could not save. Check that your phone has free space.');
+  try{const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(DATA,'state');tx.onerror=tx.onabort=failed}catch(e){failed()}
+}
+function save(){clearTimeout(saveTimer);saveTimer=setTimeout(flush,200)}
+addEventListener('pagehide',flush);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
