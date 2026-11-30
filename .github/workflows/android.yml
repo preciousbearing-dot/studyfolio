@@ -28,6 +28,7 @@ jobs:
           pip install --quiet playwright
           python3 -m playwright install --with-deps chromium
           python3 tests/test_app.py
+          python3 tests/test_engines.py
       - name: Debug APK
         run: tools/ci_android.sh debug
 

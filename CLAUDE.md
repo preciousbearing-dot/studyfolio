@@ -7,12 +7,15 @@ An offline Android notebook for solving school maths (Nigerian SS1 to SS3) on a 
 Precious is founder and final decision-maker. Claude is lead engineer. ChatGPT helps with vision and design.
 
 ## Current state (30 November 2026)
-- 0.1.1: fixes the freeze Precious hit on the real phone (symbol tabs called a missing function), adds the Phone
-  keyboard tab (`phone.js`), numbers above ABC, and block buttons only on press and hold.
-- Tested: 64 phone-sized browser checks, including every key on every tab. The Android keyboard was simulated.
-- NOT yet confirmed on his phone: the Phone tab with his real keyboard, Back closing it, and the in-app update.
-- No backup or export yet, so notes on the phone are test notes.
+- 0.2.0: Settings > Maths keyboard: Classic (default), MathLive (its own keyboard and editor) or Hybrid (our keys, MathLive editing).
+  Classic notes use `b.root`; MathLive notes use `b.latex`. Conversion is one way: a MathLive note is always edited with MathLive.
+- Tested in a phone-sized browser only (`tests/test_app.py`, `tests/test_engines.py`).
+- NOT confirmed on his phone: 0.1.1 (Phone tab, Back, in-app update) or any of 0.2.0 (touch cursor placement,
+  no unwanted Android keyboard, MathLive keyboard height and feel).
+- No backup or export yet. He says current notes are test notes.
 - Known: a line mixing maths symbols and words shrinks to fit instead of wrapping.
+- He plans to demo and document the app on LinkedIn. Next feature direction: AI through Conduit (check working,
+  show a better method) and voice typing.
 - A new brand direction (splash, shelf, covers) was proposed and is paused until he returns to it.
 
 ## How to work with Precious
@@ -33,15 +36,14 @@ Precious is founder and final decision-maker. Claude is lead engineer. ChatGPT h
 
 ## Code
 `src/js`: `model` (data), `store` (IndexedDB), `editor` (structured maths, rendered with KaTeX), `keyboard`, `covers`,
-`screens`, `page` (drawing and gestures), `phone` (the phone's own keyboard), `update`, `back`, `main`. Plain JavaScript, no framework.
+`screens`, `page` (drawing and gestures), `ml` (MathLive engine), `phone` (the phone's own keyboard), `update`, `back`, `main`. Plain JavaScript, no framework.
 `android/`: Capacitor config, native Java (full screen, updater), `patch_android.py`.
-Build: `tools/build_www.sh <node_modules>`. Test: `python3 tests/test_app.py`. CI: `.github/workflows/android.yml`.
+Build: `tools/build_www.sh <node_modules>`. Test: `python3 tests/test_app.py` and `python3 tests/test_engines.py`. CI: `.github/workflows/android.yml`.
 
 ## Next, in order
 1. Fix what Precious reports from the real phone.
 2. Backup and export.
-3. Side-by-side trial of MathLive against the current editor on the expressions that gave him trouble.
-   Do not switch before his feedback and the trial. Add TypeScript before considering React.
+3. His phone trial of the three keyboards; the default stays Classic until he chooses. Add TypeScript before considering React.
 4. Artwork: selectable book covers (Mathematics, Physics, Chemistry and more) and a richer splash that match his
    references. Use real image files made by us or licensed, without text; the app draws title, name and class.
 5. Map topics to the SS1 to SS3 curriculum and WAEC syllabus, then run real keyboard tests.

@@ -12,7 +12,7 @@ const snapX=(x,y)=>Math.max(y<TOP?8:ML,Math.min(330,Math.round(x)));
 const newNb=()=>({who:'',sub:'Mathematics',name:'',cls:'',leaves:40,c:5,paper:'ruled'});
 
 /* saved */
-const DATA={books:[],uid:1,theme:'ivory',hand:"'Kalam'"};
+const DATA={books:[],uid:1,engine:'classic',theme:'ivory',hand:"'Kalam'"};
 /* on screen only */
 const S={screen:'splash',bookId:null,pg:0,ink:'',tab:'Basic',sel:null,menu:null,kb:false,tabX:0,sheet:null,shift:false,bars:false,zoom:false,z:1,nb:newNb(),del:null};
 const book=()=>DATA.books.find(b=>b.id===S.bookId);

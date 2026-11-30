@@ -7,7 +7,7 @@ function render(){
   app.innerHTML=V[S.screen]()+(S.sheet?`<div class="sheet">${SHEETS[S.sheet]()}</div>`:'');
   if(S.screen==='page'){keys();drawPage();$('#stage').scrollTop=top;$('#stage').scrollLeft=left;fit();bindPage()}
   else{if($('.scroll'))$('.scroll').scrollTop=top;bindShelf()}
-  phoneSync();
+  phoneSync();mlSync();
 }
 function go(x){exitDisarm();if(S.screen==='page')leave();S.screen=x;S.menu=null;S.sel=null;S.kb=false;S.sheet=null;S.zoom=false;S.z=1;S.bars=false;render();save()}
 function openBook(id){UP.msg='';S.bookId=id;S.pg=book().last;hist=[];fut=[];go('page')}
@@ -26,7 +26,7 @@ const DO={
   custom:()=>{S.nb=newNb();go('create')},
   make:()=>{const b=createBook(S.nb);openBook(b.id)},
   remove:()=>{S.menu=null;mark();blocks().splice(blocks().indexOf(active()),1);S.sel=null;S.kb=false;done()},
-  dup:()=>{const b=active();S.menu=null;mark();const n=blk(b.x,Math.min(H-32,b.y+64),JSON.parse(JSON.stringify(b.root)),{ink:b.ink,cls:b.cls,m:b.m});blocks().push(n);S.sel=n.id;cur={row:n.root,i:n.root.length};done()},
+  dup:()=>{const b=active();S.menu=null;mark();const n=blk(b.x,Math.min(H-32,b.y+64),JSON.parse(JSON.stringify(b.root)),{ink:b.ink,cls:b.cls,m:b.m});if(b.latex!=null)n.latex=b.latex;MF.pos=null;blocks().push(n);S.sel=n.id;cur={row:n.root,i:n.root.length};done()},
   finish:()=>{S.menu=null;leave();S.kb=false;done()},
   boxed:()=>style('boxed'),und:()=>style('und'),hl:()=>style('hl'),
   confirmDel:()=>{DATA.books=DATA.books.filter(b=>b.id!==S.del);S.sheet=null;render();save()},
@@ -38,6 +38,7 @@ app.addEventListener('click',e=>{
   if(d.ink){S.ink=d.ink;const b=active();if(b){mark();b.ink=d.ink;done()}return}
   const k=d.set,v=d.v;
   if(k==='c')S.nb.c=COVERS.indexOf(v);else if(k==='sub'||k==='leaves')S.nb[k]=v;else if(k==='npaper')S.nb.paper=v;
+  else if(k==='engine')DATA.engine=Object.keys(ENGINES).find(e=>ENGINES[e]===v);
   else if(k==='hand')S.hand=v==='Inter'?'Inter':`'${v}'`;else S[k]=v;
   render();save()});
 app.addEventListener('input',e=>{const m=e.target.id.match(/^nb-(who|sub|cls)$/);if(m)S.nb[m[1]]=e.target.value;if(e.target.id==='nbn')S.nb.name=e.target.value});

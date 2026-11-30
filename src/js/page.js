@@ -1,13 +1,15 @@
 'use strict';
 /* Drawing the page, and gestures: tap to write, hold to move, swipe, zoom. */
-function drawPage(){const p=$('#page');if(!p)return;ids=[];p.innerHTML=`<div class="pdate">Date: ${S.dates[S.pg]||today()}</div>`+(blocks().length?'':'<div class="empty">Tap the top space for your topic,<br>or any line to start writing.</div>');
- blocks().forEach(b=>{const d=document.createElement('div');const e=S.sel===b.id;d.className=`blk ${b.cls||''} ${e?'sel':''} ${b.root.length&&allText(b.root)?'txt':''}`;d.dataset.b=b.id;d.style.left=b.x+'px';d.style.top=b.y+'px';if(b.ink)d.style.color=b.ink;d.innerHTML=html(b);
-  p.appendChild(d)});
+function drawPage(){const p=$('#page');if(!p)return;mlKeep();ids=[];p.innerHTML=`<div class="pdate">Date: ${S.dates[S.pg]||today()}</div>`+(blocks().length?'':'<div class="empty">Tap the top space for your topic,<br>or any line to start writing.</div>');
+ blocks().forEach(b=>{const d=document.createElement('div');const e=S.sel===b.id;d.className=`blk ${b.cls||''} ${e?'sel':''} ${b.root.length&&allText(b.root)?'txt':''}`;d.dataset.b=b.id;d.style.left=b.x+'px';d.style.top=b.y+'px';if(b.ink)d.style.color=b.ink;const live=e&&mlOn();if(!live)d.innerHTML=html(b);
+  p.appendChild(d);if(live)mlMount(d,b)});
+ layout();const a=active();
+ fit();if(a&&S.menu===a.id){const ae=p.querySelector(`[data-b="${a.id}"]`);showGrip(ae)}}
+function layout(){const p=$('#page');if(!p)return;
  /* fit wide blocks, then push covered blocks down */
  const els=[...p.querySelectorAll('.blk')];els.forEach(d=>{const w=d.offsetWidth,m=blocks().find(b=>b.id==d.dataset.b).m;const max=356-ML;if(m){/* margin notes never cross the red line */if(w>31){d.style.transform=`scale(${31/w})`;d.style.left='3px'}}else if(w>max){d.style.transform=`scale(${max/w})`;d.style.left=ML+'px'}else if(d.offsetLeft+w>356)d.style.left=(356-w)+'px'});
  const a=active();if(a){const ae=p.querySelector(`[data-b="${a.id}"]`);let bottom=a.y+ae.offsetHeight;const l=ae.offsetLeft,r=l+ae.offsetWidth;
-  blocks().filter(b=>b!==a&&b.y>=a.y&&b.y>=TOP&&a.y>=TOP).sort((m,n)=>m.y-n.y).forEach(b=>{const el=p.querySelector(`[data-b="${b.id}"]`);if(el.offsetLeft<r&&el.offsetLeft+el.offsetWidth>l&&b.y<bottom){b.y=Math.min(H-32,TOP+Math.ceil((bottom-TOP-2)/32)*32);el.style.top=b.y+'px';bottom=b.y+el.offsetHeight}});}
- fit();if(a&&S.menu===a.id){const ae=p.querySelector(`[data-b="${a.id}"]`);showGrip(ae)}}
+  blocks().filter(b=>b!==a&&b.y>=a.y&&b.y>=TOP&&a.y>=TOP).sort((m,n)=>m.y-n.y).forEach(b=>{const el=p.querySelector(`[data-b="${b.id}"]`);if(el.offsetLeft<r&&el.offsetLeft+el.offsetWidth>l&&b.y<bottom){b.y=Math.min(H-32,TOP+Math.ceil((bottom-TOP-2)/32)*32);el.style.top=b.y+'px';bottom=b.y+el.offsetHeight}});}}
 /* Delete, Duplicate and Done appear only after a press and hold, below the note or above it when there is no room */
 function showGrip(node){const p=$('#page'),st=$('#stage'),g=document.createElement('div');g.className='grip';g.innerHTML='<button data-do="remove">Delete</button><button data-do="dup">Duplicate</button><button data-do="finish">Done</button>';p.appendChild(g);
  const under=node.offsetTop+node.offsetHeight+6,seen=(st.scrollTop+st.clientHeight)/scaleNow();g.style.top=(under+30>seen?Math.max(4,node.offsetTop-32):under)+'px';g.style.left=Math.max(4,Math.min(node.offsetLeft,356-g.offsetWidth))+'px'}
@@ -19,7 +21,7 @@ function turn(d,from=0){leave();S.kb=false;S.menu=null;if(d>0){if(S.pg===S.pages
  book().last=S.pg+d;
  const grab=()=>{const st=$('#stage');if(!st)return null;const l=document.createElement('div');l.className='leaf';const c=st.cloneNode(true);c.removeAttribute('id');const f=c.firstElementChild;f.style.transform='';l.appendChild(c);l.dataset.top=st.scrollTop;return l};
  if(S.screen!=='page'||calm||!app.animate){S.pg+=d;render();return save()}
- const old=grab();S.pg+=d;render();save();const neu=d<0?grab():null;const leaf=d>0?old:neu;
+ drawPage();const old=grab();S.pg+=d;render();save();const neu=d<0?grab():null;const leaf=d>0?old:neu;
  if(d<0){const under=old;under.style.zIndex=4;app.appendChild(under);under.firstChild.scrollTop=under.dataset.top;setTimeout(()=>under.remove(),600)}
  app.appendChild(leaf);leaf.firstChild.scrollTop=leaf.dataset.top||0;
  const flat={transform:'perspective(1400px) rotateY(0deg)',filter:'brightness(1)'},up={transform:'perspective(1400px) rotateY(-105deg)',filter:'brightness(.6)'};
@@ -54,9 +56,11 @@ let lastTap=null;
 function zoom(x,y){const st=$('#stage'),r=st.getBoundingClientRect(),k=scaleNow(),px=(st.scrollLeft+x-r.left)/k,py=(st.scrollTop+y-r.top)/k;S.zoom=!S.zoom;S.z=S.zoom?1.8:1;S.bars=false;render();const s=$('#stage'),n=scaleNow();s.scrollLeft=S.zoom?px*n-s.clientWidth/2:0;s.scrollTop=py*n-(y-r.top)}
 function setZoom(z,cx,cy,anchor){const st=$('#stage'),r=st.getBoundingClientRect();S.z=Math.max(1,Math.min(3,z));S.zoom=S.z>1.06;st.classList.toggle('zoom',S.zoom);fit();const k=scaleNow();st.scrollLeft=anchor[0]*k-(cx-r.left);st.scrollTop=anchor[1]*k-(cy-r.top)}
 function tap(target,cx,cy,[x,y]){const el=target.closest('.blk');S.bars=false;
+ /* a tap inside the MathLive field being edited moves its cursor there, without rebuilding it */
+ if(el&&S.menu==null&&mlOn()&&mlReady()&&+el.dataset.b===S.sel){const i=MF.mf.getOffsetFromPoint(cx,cy);if(i>=0)MF.mf.position=i;MF.mf.focus();return mlSync()}
  /* a tap away from an open menu only closes it */
  if(S.menu!=null){S.menu=null;if(!el){if(!S.kb)S.sel=null;render();return save()}}
- if(el){const b=blocks().find(b=>b.id==el.dataset.b);if(S.sel!==b.id)leave();S.sel=b.id;{S.kb=true;cur={row:b.root,i:b.root.length};const a=target.closest('[data-a]');if(a){const h=holder(b.root,ids[+a.dataset.a]);if(h){const r=a.getBoundingClientRect();cur={row:h[0],i:h[1]+(cx>r.left+r.width/2?1:0)}}}}}
+ if(el){const b=blocks().find(b=>b.id==el.dataset.b);if(S.sel!==b.id){leave();MF.pos=null}S.sel=b.id;if(b.latex!=null&&S.tab==='Phone')S.tab='Basic';{S.kb=true;cur={row:b.root,i:b.root.length};const a=target.closest('[data-a]');if(a){const h=holder(b.root,ids[+a.dataset.a]);if(h){const r=a.getBoundingClientRect();cur={row:h[0],i:h[1]+(cx>r.left+r.width/2?1:0)}}}}}
  else if(y<30&&x>230){return render()}
- else{leave();mark();const by=snapY(y<TOP?y-14:y),m=y>=TOP&&x<36;const b=blk(m?4:snapX(x-6,by),by,[],{ink:S.ink,m});blocks().push(b);S.sel=b.id;cur={row:b.root,i:0};S.kb=true}
+ else{leave();mark();MF.pos=null;const by=snapY(y<TOP?y-14:y),m=y>=TOP&&x<36;const b=blk(m?4:snapX(x-6,by),by,[],{ink:S.ink,m});blocks().push(b);S.sel=b.id;cur={row:b.root,i:0};S.kb=true}
  render();save()}
