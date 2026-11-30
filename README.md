@@ -1,1 +1,25 @@
-# studyfolio
+# StudyFolio
+
+An offline notebook for Android with a mathematics keyboard, made for solving school maths on a phone.
+
+## What works in 0.1
+- Notebooks with their own pages, covers (including the Signature cover) and paper styles
+- Tap anywhere to write; number your work left of the red margin line
+- Structured maths keyboard (fractions, roots, powers, matrices, sets, trigonometry, calculus)
+- Hold a note to move it, swipe to turn pages, double-tap to zoom, undo and redo
+- Everything is saved on the phone and works without internet
+- In-app updates with release notes, download progress and install
+- The Android back button closes one layer at a time and asks before exiting
+
+## Not built yet
+Backup and export, handwriting and drawing, diagrams, voice typing, AI hints, a full check against the WAEC syllabus.
+
+## Layout
+`src/` the app (plain HTML, CSS and JavaScript) · `android/` Android settings and icons · `tools/` build scripts · `tests/` phone-sized browser test
+
+## Install and release
+1. Add four repository secrets: `STUDYFOLIO_KEYSTORE_B64`, `STUDYFOLIO_STORE_PASSWORD`, `STUDYFOLIO_KEY_ALIAS`, `STUDYFOLIO_KEY_PASSWORD`.
+2. Every push to `main` builds a signed APK and publishes it to the `apk-latest` release.
+3. Installed apps notice every newer build by themselves. Before merging, update `version` and `notes` in `version.json`; the notes appear in the update pop-up.
+
+Never commit the signing key or its password. If the key is lost, installed copies cannot be updated.
