@@ -62,20 +62,24 @@ h3{font:600 15px var(--disp);margin:20px 0 10px}
 .blk .katex{font-size:1.06em}.blk .katex-display{margin:0}
 .caret{display:inline-block;width:2px;height:1.15em;background:#b0843a;vertical-align:-.2em;margin:0 -1px;animation:bl 1s steps(1) infinite}
 @keyframes bl{50%{opacity:0}}@media(prefers-reduced-motion:reduce){.caret{animation:none}}
-.grip{position:absolute;display:flex;gap:4px;font:12px var(--ui)}
+.grip{position:absolute;z-index:6;display:flex;gap:4px;font:12px var(--ui)}
 .grip button{background:var(--forest);color:#F5F0E6;border-radius:7px;padding:4px 9px;touch-action:none}
 .empty{position:absolute;left:46px;right:20px;top:230px;text-align:center;font:17px var(--hand);opacity:.55;pointer-events:none}
 .tools{display:flex;gap:4px;overflow-x:auto;padding:6px 8px;background:var(--card);border-top:1px solid color-mix(in srgb,var(--fg) 12%,transparent);flex:none}
 .tools button{white-space:nowrap;padding:7px 10px;border-radius:9px;font-size:13px;background:color-mix(in srgb,var(--fg) 7%,transparent)}
 .dot{width:30px;height:30px;border-radius:50%;flex:none;padding:0!important}
 #kb{flex:none;background:var(--keyalt);padding:0 5px 8px}
-#tabs{display:flex;overflow-x:auto;gap:2px}
+#tabs{display:flex;gap:2px;align-items:stretch}
+#tabs .tscroll{display:flex;overflow-x:auto;gap:2px;flex:1;min-width:0}
+#tabs>button{flex:none;border-left:1px solid color-mix(in srgb,var(--fg) 15%,transparent)}
+#phone{position:fixed;left:0;bottom:0;width:100%;height:1px;opacity:0;pointer-events:none;border:0;padding:0;resize:none;font-size:16px;z-index:-1}
 #tabs button{padding:9px 10px 7px;font-size:12.5px;white-space:nowrap;color:var(--mute);border-bottom:2px solid transparent}
 #tabs button.on{color:var(--fg);border-color:var(--brass);font-weight:600}
 .row{display:flex;gap:4px;margin-top:5px}
 .k{flex:1;min-width:0;height:42px;background:var(--key);border-radius:8px;display:grid;place-items:center;font-size:15px;box-shadow:0 1px 0 #0003;user-select:none}
 .k.f{background:color-mix(in srgb,var(--brass) 35%,var(--key))}.k:active{transform:translateY(1px);filter:brightness(.92)}
 .k .katex{font-size:.98em}
+.k *{pointer-events:none}
 .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:20px 20px 0 0;padding:18px;box-shadow:0 -14px 40px #0006;max-height:75%;overflow:auto;z-index:20}
 .sheet h3{margin-top:0}
 #jump{position:absolute;right:10px;top:10px;z-index:30;background:var(--brass);color:#0D2923;border-radius:99px;padding:7px 12px;font:600 12px var(--ui)}

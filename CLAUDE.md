@@ -7,10 +7,13 @@ An offline Android notebook for solving school maths (Nigerian SS1 to SS3) on a 
 Precious is founder and final decision-maker. Claude is lead engineer. ChatGPT helps with vision and design.
 
 ## Current state (30 November 2026)
-- 0.1.0, build 3, merged to `main` and published to the `apk-latest` release.
-- Tested: 32 phone-sized browser checks with stand-ins for the native plugins; debug and signed builds compiled in CI.
-- NOT tested on a real phone. The real update download and install has never run. Waiting for Precious's feedback.
+- 0.1.1: fixes the freeze Precious hit on the real phone (symbol tabs called a missing function), adds the Phone
+  keyboard tab (`phone.js`), numbers above ABC, and block buttons only on press and hold.
+- Tested: 64 phone-sized browser checks, including every key on every tab. The Android keyboard was simulated.
+- NOT yet confirmed on his phone: the Phone tab with his real keyboard, Back closing it, and the in-app update.
 - No backup or export yet, so notes on the phone are test notes.
+- Known: a line mixing maths symbols and words shrinks to fit instead of wrapping.
+- A new brand direction (splash, shelf, covers) was proposed and is paused until he returns to it.
 
 ## How to work with Precious
 - Premium quality. Short reports. Handle small decisions without asking. Direct links for any step he does.
@@ -30,7 +33,7 @@ Precious is founder and final decision-maker. Claude is lead engineer. ChatGPT h
 
 ## Code
 `src/js`: `model` (data), `store` (IndexedDB), `editor` (structured maths, rendered with KaTeX), `keyboard`, `covers`,
-`screens`, `page` (drawing and gestures), `update`, `back`, `main`. Plain JavaScript, no framework.
+`screens`, `page` (drawing and gestures), `phone` (the phone's own keyboard), `update`, `back`, `main`. Plain JavaScript, no framework.
 `android/`: Capacitor config, native Java (full screen, updater), `patch_android.py`.
 Build: `tools/build_www.sh <node_modules>`. Test: `python3 tests/test_app.py`. CI: `.github/workflows/android.yml`.
 

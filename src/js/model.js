@@ -14,7 +14,7 @@ const newNb=()=>({who:'',sub:'Mathematics',name:'',cls:'',leaves:40,c:5,paper:'r
 /* saved */
 const DATA={books:[],uid:1,theme:'ivory',hand:"'Kalam'"};
 /* on screen only */
-const S={screen:'splash',bookId:null,pg:0,ink:'',tab:'Basic',sel:null,kb:false,sheet:null,shift:false,bars:false,zoom:false,z:1,nb:newNb(),del:null};
+const S={screen:'splash',bookId:null,pg:0,ink:'',tab:'Basic',sel:null,menu:null,kb:false,tabX:0,sheet:null,shift:false,bars:false,zoom:false,z:1,nb:newNb(),del:null};
 const book=()=>DATA.books.find(b=>b.id===S.bookId);
 for(const [k,field] of [['pages','pages'],['dates','dates'],['paper','paper']])
   Object.defineProperty(S,k,{get:()=>book()[field],set:v=>{book()[field]=v}});
@@ -38,7 +38,7 @@ const snap=()=>JSON.stringify({p:S.pages,d:S.dates,sel:S.sel,pg:S.pg});
 function mark(){hist.push(snap());if(hist.length>80)hist.shift();fut=[]}
 function restore(from,to){
   if(!from.length)return;to.push(snap());const v=JSON.parse(from.pop());
-  S.pages=v.p;S.dates=v.d;S.sel=v.sel;S.pg=v.pg;
+  S.pages=v.p;S.dates=v.d;S.sel=v.sel;S.pg=v.pg;S.menu=null;
   const b=active();if(b)cur={row:b.root,i:b.root.length};else{S.sel=null;S.kb=false}
   render();save();
 }

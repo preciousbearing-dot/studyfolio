@@ -7,8 +7,9 @@ function render(){
   app.innerHTML=V[S.screen]()+(S.sheet?`<div class="sheet">${SHEETS[S.sheet]()}</div>`:'');
   if(S.screen==='page'){keys();drawPage();$('#stage').scrollTop=top;$('#stage').scrollLeft=left;fit();bindPage()}
   else{if($('.scroll'))$('.scroll').scrollTop=top;bindShelf()}
+  phoneSync();
 }
-function go(x){exitDisarm();if(S.screen==='page')leave();S.screen=x;S.sel=null;S.kb=false;S.sheet=null;S.zoom=false;S.z=1;S.bars=false;render();save()}
+function go(x){exitDisarm();if(S.screen==='page')leave();S.screen=x;S.menu=null;S.sel=null;S.kb=false;S.sheet=null;S.zoom=false;S.z=1;S.bars=false;render();save()}
 function openBook(id){UP.msg='';S.bookId=id;S.pg=book().last;hist=[];fut=[];go('page')}
 /* hold a cover to delete it */
 let held=false;
@@ -24,9 +25,9 @@ const DO={
   kb:()=>{S.kb=!S.kb;if(!S.kb)leave();else ensure();S.bars=false;render()},
   custom:()=>{S.nb=newNb();go('create')},
   make:()=>{const b=createBook(S.nb);openBook(b.id)},
-  remove:()=>{mark();blocks().splice(blocks().indexOf(active()),1);S.sel=null;S.kb=false;done()},
-  dup:()=>{const b=active();mark();const n=blk(b.x,Math.min(H-32,b.y+64),JSON.parse(JSON.stringify(b.root)),{ink:b.ink,cls:b.cls,m:b.m});blocks().push(n);S.sel=n.id;cur={row:n.root,i:n.root.length};done()},
-  finish:()=>{leave();S.kb=false;done()},
+  remove:()=>{S.menu=null;mark();blocks().splice(blocks().indexOf(active()),1);S.sel=null;S.kb=false;done()},
+  dup:()=>{const b=active();S.menu=null;mark();const n=blk(b.x,Math.min(H-32,b.y+64),JSON.parse(JSON.stringify(b.root)),{ink:b.ink,cls:b.cls,m:b.m});blocks().push(n);S.sel=n.id;cur={row:n.root,i:n.root.length};done()},
+  finish:()=>{S.menu=null;leave();S.kb=false;done()},
   boxed:()=>style('boxed'),und:()=>style('und'),hl:()=>style('hl'),
   confirmDel:()=>{DATA.books=DATA.books.filter(b=>b.id!==S.del);S.sheet=null;render();save()},
   update:()=>showUpdate(),check:()=>checkUpdate(true)};
