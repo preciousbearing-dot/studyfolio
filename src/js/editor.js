@@ -5,12 +5,17 @@ function positions(row,out=[]){for(let i=0;i<=row.length;i++){out.push([row,i]);
 function parentOf(root,row){for(const a of root){if(a.s){if(a.r.includes(row))return{atom:a};for(const r of a.r){const p=parentOf(r,row);if(p)return p}}}return null}
 function holder(row,atom){const i=row.indexOf(atom);if(i>=0)return[row,i];for(const a of row)if(a.s)for(const r of a.r){const h=holder(r,atom);if(h)return h}return null}
 /* ---------- latex ---------- */
+/* anything the phone keyboard can type must show as itself */
+const texChar=t=>({'\\':'\\textbackslash{}','^':'\\textasciicircum{}','~':'\\textasciitilde{}'})[t]||t.replace(/[{}$&#_%]/g,'\\$&');
+/* two powers (or two subscripts) in a row need an empty base between them, or the whole line fails */
+const script=a=>!!a&&(a.s==='sup'||a.s==='sub');
+function repeated(row,i){for(let j=i-1;script(row[j]);j--)if(row[j].s===row[i].s)return true;return false}
 let ids=[];
 function tex(row,edit,inner){let o='';row.forEach((a,i)=>{if(edit&&cur.row===row&&cur.i===i)o+='\\htmlClass{caret}{\\phantom{|}}';let s;
  if(a.s){const r=a.r.map(x=>tex(x,edit,true));s={frac:`\\dfrac{${r[0]}}{${r[1]}}`,sqrt:`\\sqrt{${r[0]}}`,nroot:`\\sqrt[${r[0]}]{${r[1]}}`,sup:`{}^{${r[0]}}`,sub:`{}_{${r[0]}}`,paren:`\\left(${r[0]}\\right)`,abs:`\\left|${r[0]}\\right|`,vec:`\\overrightarrow{${r[0]}}`,bar:`\\overline{${r[0]}}`,col:`\\begin{pmatrix}${r[0]}\\\\${r[1]}\\end{pmatrix}`,mat:`\\begin{pmatrix}${r[0]}&${r[1]}\\\\${r[2]}&${r[3]}\\end{pmatrix}`,int:`\\int_{${r[0]}}^{${r[1]}}`,sum:`\\sum_{${r[0]}}^{${r[1]}}`,lim:`\\lim_{${r[0]}}`}[a.s];
    if(a.s==='sup')s=`^{${r[0]}}`; if(a.s==='sub')s=`_{${r[0]}}`}
- else s=a.l!=null?a.l:`\\text{${a.t===' '?'~':a.t.replace(/[\\{}$&#_%^~]/g,'\\$&')}}`;
- if(a.s==='sup'||a.s==='sub'){if(i===0||(edit&&cur.row===row&&cur.i===i))o+='{}';o+=s}else{ids.push(a);o+=`\\htmlData{a=${ids.length-1}}{${s}}`}});
+ else s=a.l!=null?a.l:`\\text{${a.t===' '?'~':texChar(a.t)}}`;
+ if(a.s==='sup'||a.s==='sub'){if(i===0||(edit&&cur.row===row&&cur.i===i)||repeated(row,i))o+='{}';o+=s}else{ids.push(a);o+=`\\htmlData{a=${ids.length-1}}{${s}}`}});
  if(edit&&cur.row===row&&cur.i===row.length)o+='\\htmlClass{caret}{\\phantom{|}}';
  if(inner&&!row.length&&!(edit&&cur.row===row))o='\\square';return o}
 const allText=r=>r.every(a=>!a.s&&a.l==null);
@@ -21,7 +26,7 @@ function html(b){const e=S.sel===b.id;
 /* ---------- editing ---------- */
 function ensure(){if(!active()){mark();let y=32;blocks().forEach(b=>y=Math.max(y,b.y+64));const b=blk(44,Math.min(y,768),[]);blocks().push(b);S.sel=b.id;cur={row:b.root,i:0}}}
 function put(a){cur.row.splice(cur.i,0,a);cur.i++}
-function act(code,arg){ensure();if(code==='left'||code==='right'){const p=positions(active().root);let n=p.findIndex(x=>x[0]===cur.row&&x[1]===cur.i)+(code==='left'?-1:1);if(p[n])cur={row:p[n][0],i:p[n][1]};return refresh()}
+function act(code,arg){ensure();S.menu=null;if(code==='left'||code==='right'){const p=positions(active().root);let n=p.findIndex(x=>x[0]===cur.row&&x[1]===cur.i)+(code==='left'?-1:1);if(p[n])cur={row:p[n][0],i:p[n][1]};return refresh()}
  mark();
  if(code==='ch')put(ch(arg));
  else if(code==='tx'){put({l:null,t:arg});done();return wrap()}
@@ -34,7 +39,7 @@ function act(code,arg){ensure();if(code==='left'||code==='right'){const p=positi
    if(cur.i>0){const q=cur.row[cur.i-1];if(q.s&&q.r.some(r=>r.length)){const r=q.r[q.r.length-1];cur={row:r,i:r.length}}else{cur.row.splice(--cur.i,1)}}
    else{const p=parentOf(b.root,cur.row);if(p){const[h,i]=holder(b.root,p.atom);if(!p.atom.r.some(r=>r.length)){h.splice(i,1)}cur={row:h,i}}else if(!b.root.length){blocks().splice(blocks().indexOf(b),1);S.sel=null;S.kb=false}}}
  done()}
-function refresh(){if(S.screen==='page'&&S.kb&&$('#kb')&&!S.sheet){const st=$('#stage'),t=st.scrollTop,l=st.scrollLeft;drawPage();st.scrollTop=t;st.scrollLeft=l;fit()}else render()}
+function refresh(){if(S.screen==='page'&&S.kb&&$('#kb')&&!S.sheet){const st=$('#stage'),t=st.scrollTop,l=st.scrollLeft;drawPage();st.scrollTop=t;st.scrollLeft=l;fit();phoneSync()}else render()}
 function done(){refresh();save()}
 function nextLine(){const b=active();if(!b)return;mark();const el=$(`[data-b="${b.id}"]`);const h=Math.max(1,Math.ceil(((el?el.offsetHeight:32)-2)/32))*32;let y=b.y<TOP?TOP:b.y+h;leave();const over=y>H-32;if(over){turn(1);y=TOP;S.kb=true}const n=blk(b.m?4:snapX(b.x,y),y,[],{ink:S.ink,m:b.m});blocks().push(n);S.sel=n.id;cur={row:n.root,i:0};if(over){render();save()}else done()}
 /* long sentences wrap to the next line at the last space */
