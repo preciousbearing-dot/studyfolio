@@ -65,6 +65,36 @@ with sync_playwright() as p:
     check('holding a cover asks before deleting', ev("S.sheet==='del' && DATA.books.length===1"))
     pg.click('text=Delete notebook'); w(300); check('delete removes the notebook', ev('DATA.books.length===0'))
     shot('empty')
+    # ---- Android back button and updater, with stand-ins for the two native plugins
+    pg.add_init_script('''window.__exits=0;window.__st={state:"idle",allowed:false};
+      window.Capacitor={Plugins:{App:{addListener(n,cb){window.__back=cb},exitApp(){window.__exits++}},
+      StudyFolioUpdate:{async check(){return{available:true,version:"9.9.9",code:99,bytes:4194304,notes:["Better keys <b>"]}},
+        async status(){return{...window.__st}},async download(){window.__st={state:"running",allowed:true,done:1048576,total:4194304,speed:524288};return{...window.__st}},
+        async cancel(){window.__st={state:"idle",allowed:true};return{...window.__st}},async openSettings(){window.__st.allowed=true},
+        async install(){window.__installed=(window.__installed||0)+1},async cleanup(){}}}};''')
+    pg.reload(); w(900)
+    back = lambda: (ev('window.__back()'), w(250))
+    pg.click('text=Get Started'); pg.click('.fab'); back()
+    check('back from new notebook returns to library', ev('S.screen') == 'library')
+    pg.click('.fab'); pg.click('text=Create notebook'); w(400); tap_page(120, 150); k('5')
+    back(); check('back closes the keyboard first', ev('S.screen==="page" && !S.kb && blocks().length===1'))
+    swipe(190, 150, 190, 420); pg.click('text=Paper'); back(); check('back closes a sheet', ev('!S.sheet && S.screen==="page"'))
+    if ev('S.bars'): back()
+    check('back hides the toolbar', ev('!S.bars && S.screen==="page"'))
+    back(); check('back leaves the notebook', ev('S.screen') == 'library')
+    back(); check('first back on library only warns', ev('!!document.querySelector("#exit") && window.__exits===0'))
+    shot('exit'); w(2600); back(); check('warning expires', ev('window.__exits===0'))
+    back(); check('second back within the time exits', ev('window.__exits===1'))
+    check('no update pop-up straight away', not ev('!!document.querySelector("#update")'))
+    w(9000); check('update pop-up appears about 10 s after opening', ev('document.querySelector("#update").innerText.includes("Better keys <b>")'))
+    pg.click('#update [data-up="allow"]'); ev('document.dispatchEvent(new Event("visibilitychange"))'); w(700)
+    check('after permission the download starts with progress', ev('document.querySelector("#update").innerText.includes("25%")'))
+    shot('download'); back(); check('back hides the pop-up, download continues', ev('!document.querySelector("#update") && window.__st.state==="running"'))
+    ev('window.__st={state:"ready",allowed:true}'); w(900)
+    check('hidden download comes back as ready, without forcing the installer', ev('!window.__installed && !!document.querySelector("#update [data-up=install]")'))
+    pg.click('#update [data-up="install"]'); w(300); check('Install opens the Android installer', ev('window.__installed===1'))
+    pg.click('#update [data-up="later"]'); ev('window.__st={state:"idle",allowed:true}; showUpdate()'); pg.click('#update [data-up="start"]'); w(600)
+    ev('window.__st={state:"ready",allowed:true}'); w(900); check('a watched download opens the installer by itself', ev('window.__installed===2'))
     check('no page errors', not errs); print(errs)
     b.close()
 srv.shutdown()

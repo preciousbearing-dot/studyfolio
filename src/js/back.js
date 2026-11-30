@@ -1,0 +1,26 @@
+'use strict';
+/* Android back button and gesture. It undoes one layer at a time:
+   pop-up, sheet, keyboard, page toolbar, zoom, screen. On the library it asks for a second press. */
+const EXIT_WINDOW=2500;
+let exitUntil=0,exitTimer=null;
+function exitDisarm(){exitUntil=0;clearTimeout(exitTimer);const t=$('#exit');if(t)t.remove()}
+function exitArm(){
+  exitDisarm();exitUntil=Date.now()+EXIT_WINDOW;
+  const t=document.createElement('div');t.id='exit';t.setAttribute('role','status');
+  t.innerHTML=`<span>Press back again to exit</span><i style="animation-duration:${EXIT_WINDOW}ms"></i>`;
+  document.body.appendChild(t);exitTimer=setTimeout(exitDisarm,EXIT_WINDOW);
+}
+async function goBack(){
+  if(UP.open)return hideUpdate();
+  if(S.sheet){S.sheet=null;return render()}
+  if(S.screen==='page'){
+    if(S.kb||S.sel!==null){leave();S.kb=false;render();return save()}
+    if(S.bars){S.bars=false;return render()}
+    if(S.zoom){S.zoom=false;S.z=1;return render()}
+    return go('library');
+  }
+  if(S.screen==='create'||S.screen==='settings')return go('library');
+  if(Date.now()<exitUntil){exitDisarm();await flush();return AppPlugin.exitApp()}
+  exitArm();
+}
+if(AppPlugin)AppPlugin.addListener('backButton',goBack);

@@ -8,8 +8,8 @@ function render(){
   if(S.screen==='page'){keys();drawPage();$('#stage').scrollTop=top;$('#stage').scrollLeft=left;fit();bindPage()}
   else{if($('.scroll'))$('.scroll').scrollTop=top;bindShelf()}
 }
-function go(x){if(S.screen==='page')leave();S.screen=x;S.sel=null;S.kb=false;S.sheet=null;S.zoom=false;S.z=1;S.bars=false;render();save()}
-function openBook(id){S.bookId=id;S.pg=book().last;hist=[];fut=[];go('page')}
+function go(x){exitDisarm();if(S.screen==='page')leave();S.screen=x;S.sel=null;S.kb=false;S.sheet=null;S.zoom=false;S.z=1;S.bars=false;render();save()}
+function openBook(id){UP.msg='';S.bookId=id;S.pg=book().last;hist=[];fut=[];go('page')}
 /* hold a cover to delete it */
 let held=false;
 function bindShelf(){
@@ -29,7 +29,7 @@ const DO={
   finish:()=>{leave();S.kb=false;done()},
   boxed:()=>style('boxed'),und:()=>style('und'),hl:()=>style('hl'),
   confirmDel:()=>{DATA.books=DATA.books.filter(b=>b.id!==S.del);S.sheet=null;render();save()},
-  update:()=>{location.href=UPDATE_APK}};
+  update:()=>showUpdate(),check:()=>checkUpdate(true)};
 app.addEventListener('click',e=>{
   const t=e.target.closest('[data-go],[data-do],[data-set],[data-ink],[data-open]');if(!t)return;const d=t.dataset;
   if(d.open){if(!held)openBook(+d.open);held=false;return}
@@ -41,17 +41,4 @@ app.addEventListener('click',e=>{
   render();save()});
 app.addEventListener('input',e=>{const m=e.target.id.match(/^nb-(who|sub|cls)$/);if(m)S.nb[m[1]]=e.target.value;if(e.target.id==='nbn')S.nb.name=e.target.value});
 addEventListener('resize',()=>fit());
-/* Android back button */
-const AppPlugin=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;
-if(AppPlugin)AppPlugin.addListener('backButton',()=>{
-  if(S.sheet){S.sheet=null;return render()}
-  if(S.screen==='page'&&S.kb){leave();S.kb=false;return render()}
-  if(S.screen==='page'&&S.zoom){S.zoom=false;S.z=1;return render()}
-  if(['page','create','settings'].includes(S.screen))return go('library');
-  flush();AppPlugin.exitApp()});
-/* update check: silent when offline */
-const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++)if(x[i]!==y[i])return x[i]>y[i];return false};
-function checkUpdate(){
-  fetch(UPDATE_INFO,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(v&&newer(v.version,APP_VERSION)){S.update=v.version;if(S.screen==='library')render()}}).catch(()=>{});
-}
-load().then(()=>{render();checkUpdate();if(document.fonts)document.fonts.ready.then(()=>{if(S.screen==='page')refresh()})});
+load().then(()=>{render();setTimeout(()=>checkUpdate(false),CHECK_AFTER);if(document.fonts)document.fonts.ready.then(()=>{if(S.screen==='page')refresh()})});

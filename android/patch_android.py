@@ -16,7 +16,8 @@ def edit(path, pattern, repl):
 for f in main.glob('res/drawable*/splash.png'):
     f.unlink()
 shutil.copytree(here / 'res', main / 'res', dirs_exist_ok=True)
-shutil.copy(here / 'native/MainActivity.java', main / 'java/app/studyfolio/notebook/MainActivity.java')
+for f in (here / 'native').glob('*.java'):
+    shutil.copy(f, main / 'java/app/studyfolio/notebook' / f.name)
 
 g = root / 'app/build.gradle'
 edit(g, r'versionCode\s+\d+', f'versionCode {vcode}')
@@ -41,4 +42,13 @@ if (System.getenv('STUDYFOLIO_KEYSTORE')) {
 edit(root / 'variables.gradle', r'targetSdkVersion\s*=\s*\d+', 'targetSdkVersion = 34')
 # If the app is ever uninstalled, Android offers to keep the notebooks instead of silently deleting them.
 edit(main / 'AndroidManifest.xml', r'android:allowBackup="true"', 'android:allowBackup="true" android:hasFragileUserData="true"')
+# In-app updater: permission to ask for installs, and a file provider for the downloaded APK.
+manifest = main / 'AndroidManifest.xml'
+edit(manifest, r'<application', '''<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <application''')
+edit(manifest, r'</application>', '''    <provider android:name=".StudyFolioUpdateProvider" android:authorities="${applicationId}.update" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/update_paths" />
+        </provider>
+    </application>''')
 print('patched', root)

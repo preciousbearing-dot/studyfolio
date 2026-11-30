@@ -14,7 +14,7 @@ const newNb=()=>({who:'',sub:'Mathematics',name:'',cls:'',leaves:40,c:5,paper:'r
 /* saved */
 const DATA={books:[],uid:1,theme:'ivory',hand:"'Kalam'"};
 /* on screen only */
-const S={screen:'splash',bookId:null,pg:0,ink:'',tab:'Basic',sel:null,kb:false,sheet:null,shift:false,bars:false,zoom:false,z:1,nb:newNb(),update:null,del:null};
+const S={screen:'splash',bookId:null,pg:0,ink:'',tab:'Basic',sel:null,kb:false,sheet:null,shift:false,bars:false,zoom:false,z:1,nb:newNb(),del:null};
 const book=()=>DATA.books.find(b=>b.id===S.bookId);
 for(const [k,field] of [['pages','pages'],['dates','dates'],['paper','paper']])
   Object.defineProperty(S,k,{get:()=>book()[field],set:v=>{book()[field]=v}});

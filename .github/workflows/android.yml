@@ -66,7 +66,8 @@ jobs:
         run: |
           cp build/android-project/android/app/build/outputs/apk/release/app-release.apk StudyFolio.apk
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs StudyFolio.apk
+          python3 tools/release_info.py "$GITHUB_RUN_NUMBER" StudyFolio.apk release/version.json
           V=$(python3 -c "import json;print(json.load(open('version.json'))['version'])")
           gh release delete apk-latest --cleanup-tag --yes || true
-          gh release create apk-latest StudyFolio.apk --title "StudyFolio $V (build $GITHUB_RUN_NUMBER)" \
+          gh release create apk-latest StudyFolio.apk release/version.json --title "StudyFolio $V (build $GITHUB_RUN_NUMBER)" \
             --notes "Latest signed Android build." --target "$GITHUB_SHA"

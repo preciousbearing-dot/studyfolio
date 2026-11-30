@@ -17,9 +17,9 @@ async function load(){
   }catch(e){warn('Your notebooks could not be opened, so nothing will be saved or overwritten. Close the app and try again.')}
 }
 function flush(){
-  clearTimeout(saveTimer);saveTimer=null;if(!canSave)return;
+  clearTimeout(saveTimer);saveTimer=null;if(!canSave)return Promise.resolve();
   const failed=()=>warn('Could not save. Check that your phone has free space.');
-  try{const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(DATA,'state');tx.onerror=tx.onabort=failed}catch(e){failed()}
+  return new Promise(done=>{try{const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(DATA,'state');tx.oncomplete=done;tx.onerror=tx.onabort=()=>{failed();done()}}catch(e){failed();done()}});
 }
 function save(){clearTimeout(saveTimer);saveTimer=setTimeout(flush,200)}
 addEventListener('pagehide',flush);

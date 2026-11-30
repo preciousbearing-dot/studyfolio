@@ -12,9 +12,4 @@ for f in inter-latin-{400,500,600} playfair-display-latin-600 kalam-latin-400 pa
   if [ -f "$src" ]; then cp "$src" "$OUT/vendor/fonts/"; elif [ -n "${CI:-}" ]; then echo "missing font $f"; exit 1; fi
 done
 V=$(python3 -c "import json;print(json.load(open('version.json'))['version'])")
-REPO=preciousbearing-dot/studyfolio
-cat > "$OUT/js/version.js" <<JS
-const APP_VERSION='$V';
-const UPDATE_INFO='https://raw.githubusercontent.com/$REPO/main/version.json';
-const UPDATE_APK='https://github.com/$REPO/releases/download/apk-latest/StudyFolio.apk';
-JS
+echo "const APP_VERSION='$V';" > "$OUT/js/version.js"

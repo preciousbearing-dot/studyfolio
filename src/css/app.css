@@ -128,3 +128,16 @@ h3{font:600 15px var(--disp);margin:20px 0 10px}
 .emptylib{text-align:center;color:var(--mute);margin-top:18px;line-height:1.6}
 .toast{position:absolute;left:16px;right:16px;bottom:16px;background:#7a2b2b;color:#fff;border-radius:12px;padding:12px;z-index:40;font-size:13px}
 .danger{color:#c0545c;border:1px solid currentColor;border-radius:10px;padding:9px 14px;margin-right:8px}
+.modal{position:fixed;inset:0;background:#000a;z-index:60;display:grid;place-items:center;padding:20px}
+.dialog{background:var(--card);color:var(--fg);border-radius:20px;padding:20px;width:100%;max-width:360px;max-height:80%;overflow:auto;box-shadow:0 20px 60px #0008;border-top:4px solid var(--brass)}
+.dialog small{color:var(--mute);text-transform:uppercase;letter-spacing:.12em;font-size:11px}
+.dialog h3{margin:6px 0 12px;font-size:20px}.dialog h3 em{font-size:12px;font-style:normal;color:var(--mute);font-weight:400}
+.dialog ul{padding-left:18px;line-height:1.55;margin:0 0 10px}
+.dialog .actions{display:flex;gap:10px;justify-content:flex-end;align-items:center;margin-top:16px}
+.progress{height:10px;border-radius:99px;background:color-mix(in srgb,var(--fg) 14%,transparent);overflow:hidden}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--brass),#f0d596);transition:width .35s}
+.pline{display:flex;justify-content:space-between;margin:8px 0 0}
+.warn{color:#c0545c;line-height:1.5}
+#exit{position:fixed;left:50%;bottom:9%;translate:-50% 0;white-space:nowrap;background:#0d2923f2;color:#F5F0E6;border:1px solid #c5a46d66;border-radius:14px;padding:13px 20px;overflow:hidden;z-index:70;box-shadow:0 10px 30px #0007}
+#exit i{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--brass);transform-origin:left;animation:countdown linear forwards}
+@keyframes countdown{to{transform:scaleX(0)}}

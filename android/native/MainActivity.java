@@ -12,6 +12,7 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(StudyFolioUpdatePlugin.class);
         super.onCreate(savedInstanceState);
         hideBars();
     }
