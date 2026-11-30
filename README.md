@@ -2,7 +2,8 @@
 
 An offline notebook for Android with a mathematics keyboard, made for solving school maths on a phone.
 
-## What works in 0.1
+## What works in 0.2
+- Three maths keyboards to choose from in Settings: Classic, MathLive and Hybrid
 - A Phone tab that uses your own keyboard, with its suggestions and auto-correct
 - Press and hold a note for Delete, Duplicate and Done
 - Notebooks with their own pages, covers (including the Signature cover) and paper styles

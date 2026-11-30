@@ -1,9 +1,10 @@
 {
-  "version": "0.1.1",
+  "version": "0.2.0",
   "notes": [
-    "Fixed: opening Algebra, Geometry, Sets or Calculus no longer freezes the app.",
-    "New Phone tab: type with your own keyboard, with its suggestions and auto-correct.",
-    "ABC keys now have numbers on top.",
-    "Delete, Duplicate and Done show only when you press and hold a note."
+    "New: choose your maths keyboard in Settings: Classic, MathLive or Hybrid.",
+    "Classic is the keyboard you know and stays the default.",
+    "MathLive gives you MathLive's own full keyboard and editor.",
+    "Hybrid keeps our keys and layout with MathLive doing the editing.",
+    "Notes written with MathLive are always edited with it."
   ]
 }

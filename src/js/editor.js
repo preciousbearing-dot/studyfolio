@@ -11,22 +11,23 @@ const texChar=t=>({'\\':'\\textbackslash{}','^':'\\textasciicircum{}','~':'\\tex
 const script=a=>!!a&&(a.s==='sup'||a.s==='sub');
 function repeated(row,i){for(let j=i-1;script(row[j]);j--)if(row[j].s===row[i].s)return true;return false}
 let ids=[];
-function tex(row,edit,inner){let o='';row.forEach((a,i)=>{if(edit&&cur.row===row&&cur.i===i)o+='\\htmlClass{caret}{\\phantom{|}}';let s;
- if(a.s){const r=a.r.map(x=>tex(x,edit,true));s={frac:`\\dfrac{${r[0]}}{${r[1]}}`,sqrt:`\\sqrt{${r[0]}}`,nroot:`\\sqrt[${r[0]}]{${r[1]}}`,sup:`{}^{${r[0]}}`,sub:`{}_{${r[0]}}`,paren:`\\left(${r[0]}\\right)`,abs:`\\left|${r[0]}\\right|`,vec:`\\overrightarrow{${r[0]}}`,bar:`\\overline{${r[0]}}`,col:`\\begin{pmatrix}${r[0]}\\\\${r[1]}\\end{pmatrix}`,mat:`\\begin{pmatrix}${r[0]}&${r[1]}\\\\${r[2]}&${r[3]}\\end{pmatrix}`,int:`\\int_{${r[0]}}^{${r[1]}}`,sum:`\\sum_{${r[0]}}^{${r[1]}}`,lim:`\\lim_{${r[0]}}`}[a.s];
+function tex(row,edit,inner,plain){let o='';row.forEach((a,i)=>{if(edit&&cur.row===row&&cur.i===i)o+='\\htmlClass{caret}{\\phantom{|}}';let s;
+ if(a.s){const r=a.r.map(x=>tex(x,edit,true,plain));s={frac:`\\dfrac{${r[0]}}{${r[1]}}`,sqrt:`\\sqrt{${r[0]}}`,nroot:`\\sqrt[${r[0]}]{${r[1]}}`,sup:`{}^{${r[0]}}`,sub:`{}_{${r[0]}}`,paren:`\\left(${r[0]}\\right)`,abs:`\\left|${r[0]}\\right|`,vec:`\\overrightarrow{${r[0]}}`,bar:`\\overline{${r[0]}}`,col:`\\begin{pmatrix}${r[0]}\\\\${r[1]}\\end{pmatrix}`,mat:`\\begin{pmatrix}${r[0]}&${r[1]}\\\\${r[2]}&${r[3]}\\end{pmatrix}`,int:`\\int_{${r[0]}}^{${r[1]}}`,sum:`\\sum_{${r[0]}}^{${r[1]}}`,lim:`\\lim_{${r[0]}}`}[a.s];
    if(a.s==='sup')s=`^{${r[0]}}`; if(a.s==='sub')s=`_{${r[0]}}`}
  else s=a.l!=null?a.l:`\\text{${a.t===' '?'~':texChar(a.t)}}`;
- if(a.s==='sup'||a.s==='sub'){if(i===0||(edit&&cur.row===row&&cur.i===i)||repeated(row,i))o+='{}';o+=s}else{ids.push(a);o+=`\\htmlData{a=${ids.length-1}}{${s}}`}});
+ if(a.s==='sup'||a.s==='sub'){if(i===0||(edit&&cur.row===row&&cur.i===i)||repeated(row,i))o+='{}';o+=s}else if(plain)o+=s;else{ids.push(a);o+=`\\htmlData{a=${ids.length-1}}{${s}}`}});
  if(edit&&cur.row===row&&cur.i===row.length)o+='\\htmlClass{caret}{\\phantom{|}}';
- if(inner&&!row.length&&!(edit&&cur.row===row))o='\\square';return o}
+ if(inner&&!row.length&&!(edit&&cur.row===row))o=plain?'\\placeholder{}':'\\square';return o}
 const allText=r=>r.every(a=>!a.s&&a.l==null);
 function html(b){const e=S.sel===b.id;
+ if(b.latex!=null)return mlMarkup(b.latex);
  if(allText(b.root)&&b.root.length){let o='';b.root.forEach((a,i)=>{if(e&&cur.row===b.root&&cur.i===i)o+='<span class="caret"></span>';ids.push(a);o+=`<span data-a="${ids.length-1}">${a.t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</span>`});if(e&&cur.i===b.root.length)o+='<span class="caret"></span>';return o}
  if(!b.root.length)return '<span class="caret"></span>';
  return katex.renderToString(tex(b.root,e),{throwOnError:false,trust:true,strict:false})}
 /* ---------- editing ---------- */
 function ensure(){if(!active()){mark();let y=32;blocks().forEach(b=>y=Math.max(y,b.y+64));const b=blk(44,Math.min(y,768),[]);blocks().push(b);S.sel=b.id;cur={row:b.root,i:0}}}
 function put(a){cur.row.splice(cur.i,0,a);cur.i++}
-function act(code,arg){ensure();S.menu=null;if(code==='left'||code==='right'){const p=positions(active().root);let n=p.findIndex(x=>x[0]===cur.row&&x[1]===cur.i)+(code==='left'?-1:1);if(p[n])cur={row:p[n][0],i:p[n][1]};return refresh()}
+function act(code,arg){ensure();S.menu=null;if(mlOn())return mlAct(code,arg);if(code==='left'||code==='right'){const p=positions(active().root);let n=p.findIndex(x=>x[0]===cur.row&&x[1]===cur.i)+(code==='left'?-1:1);if(p[n])cur={row:p[n][0],i:p[n][1]};return refresh()}
  mark();
  if(code==='ch')put(ch(arg));
  else if(code==='tx'){put({l:null,t:arg});done();return wrap()}
@@ -39,9 +40,9 @@ function act(code,arg){ensure();S.menu=null;if(code==='left'||code==='right'){co
    if(cur.i>0){const q=cur.row[cur.i-1];if(q.s&&q.r.some(r=>r.length)){const r=q.r[q.r.length-1];cur={row:r,i:r.length}}else{cur.row.splice(--cur.i,1)}}
    else{const p=parentOf(b.root,cur.row);if(p){const[h,i]=holder(b.root,p.atom);if(!p.atom.r.some(r=>r.length)){h.splice(i,1)}cur={row:h,i}}else if(!b.root.length){blocks().splice(blocks().indexOf(b),1);S.sel=null;S.kb=false}}}
  done()}
-function refresh(){if(S.screen==='page'&&S.kb&&$('#kb')&&!S.sheet){const st=$('#stage'),t=st.scrollTop,l=st.scrollLeft;drawPage();st.scrollTop=t;st.scrollLeft=l;fit();phoneSync()}else render()}
+function refresh(){if(S.screen==='page'&&S.kb&&$('#kb')&&!S.sheet){const st=$('#stage'),t=st.scrollTop,l=st.scrollLeft;drawPage();st.scrollTop=t;st.scrollLeft=l;fit();phoneSync();mlSync()}else render()}
 function done(){refresh();save()}
-function nextLine(){const b=active();if(!b)return;mark();const el=$(`[data-b="${b.id}"]`);const h=Math.max(1,Math.ceil(((el?el.offsetHeight:32)-2)/32))*32;let y=b.y<TOP?TOP:b.y+h;leave();const over=y>H-32;if(over){turn(1);y=TOP;S.kb=true}const n=blk(b.m?4:snapX(b.x,y),y,[],{ink:S.ink,m:b.m});blocks().push(n);S.sel=n.id;cur={row:n.root,i:0};if(over){render();save()}else done()}
+function nextLine(){const b=active();if(!b)return;mark();const el=$(`[data-b="${b.id}"]`);const h=Math.max(1,Math.ceil(((el?el.offsetHeight:32)-2)/32))*32;let y=b.y<TOP?TOP:b.y+h;leave();const over=y>H-32;if(over){turn(1);y=TOP;S.kb=true}const n=blk(b.m?4:snapX(b.x,y),y,[],{ink:S.ink,m:b.m});blocks().push(n);S.sel=n.id;MF.pos=null;cur={row:n.root,i:0};if(over){render();save()}else done()}
 /* long sentences wrap to the next line at the last space */
-function wrap(){const b=active();if(!b||b.m||!allText(b.root)||cur.i!==b.root.length)return;const x=356-b.x>=110?b.x:ML+4;const el=$(`[data-b="${b.id}"]`);if(!el||el.offsetWidth<=356-x)return;let j=b.root.length-1;while(j>0&&b.root[j].t!==' ')j--;if(j<1)return;const rest=b.root.splice(j).slice(1);const n=blk(x,Math.min(H-32,b.y<TOP?TOP:b.y+32),rest,{ink:b.ink});blocks().push(n);S.sel=n.id;cur={row:n.root,i:rest.length};done()}
-function leave(){const b=active();if(b&&!b.root.length)blocks().splice(blocks().indexOf(b),1);S.sel=null}
+function wrap(){const b=active();if(!b||b.latex!=null||b.m||!allText(b.root)||cur.i!==b.root.length)return;const x=356-b.x>=110?b.x:ML+4;const el=$(`[data-b="${b.id}"]`);if(!el||el.offsetWidth<=356-x)return;let j=b.root.length-1;while(j>0&&b.root[j].t!==' ')j--;if(j<1)return;const rest=b.root.splice(j).slice(1);const n=blk(x,Math.min(H-32,b.y<TOP?TOP:b.y+32),rest,{ink:b.ink});blocks().push(n);S.sel=n.id;cur={row:n.root,i:rest.length};done()}
+function leave(){const b=active();if(b&&isEmpty(b))blocks().splice(blocks().indexOf(b),1);S.sel=null}

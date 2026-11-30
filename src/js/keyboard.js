@@ -13,16 +13,22 @@ const del=()=>({label:'⌫',f:1,run:()=>act('del')});
 function keys(){const kb=$('#kb');if(!kb)return;const t=['Basic','Algebra','Geometry & trig','Sets & stats','Calculus','ABC'];
  let rows;if(S.tab==='ABC'){rows=['qwertyuiop','asdfghjkl','zxcvbnm'].map(r=>[...r].map(x=>{const v=S.shift?x.toUpperCase():x;return{label:v,run:()=>{S.shift=false;act('tx',v)}}}));rows[2].unshift({label:'⇧',f:1,run:()=>{S.shift=!S.shift;keys()}});rows[2].push(del());
   const typed=x=>({label:x,run:()=>act('tx',x)});rows.unshift([...'1234567890'].map(typed));rows.push([...'.,:?-()'].map(typed))}else rows=S.tab==='Phone'?[]:LAY[S.tab].slice();
+ if(engine()==='mathlive')return mlBar(kb);
  if(S.tab!=='Phone')rows.push([{label:'◀',f:1,run:()=>act('left')},{label:'▶',f:1,run:()=>act('right')},{label:'space',run:()=>act(S.tab==='ABC'?'tx':'ch',S.tab==='ABC'?' ':'\\ ')},{label:'↵ next line',f:1,run:nextLine},...(S.tab==='ABC'?[]:[del()])]);
  const tb=(x,l=x)=>`<button class="${x===S.tab?'on':''}" data-tab="${x}">${l}</button>`;
  kb.innerHTML=`<div id="tabs"><div class="tscroll">${t.map(x=>tb(x)).join('')}</div>${tb('Phone','⌨ Phone')}</div>`;
  rows.forEach(r=>{const d=document.createElement('div');d.className='row';r.forEach(k=>{const b=document.createElement('button');b.className='k'+(k.f?' f':'');if(k.tex)b.innerHTML=K(k.tex);else b.textContent=k.label;b.setAttribute('aria-label',k.label||k.tex);if(k.label==='space'||k.label==='↵ next line')b.style.flex=2.4;hold(b,k);d.appendChild(b)});kb.appendChild(d)});
  const sc=kb.querySelector('.tscroll');sc.scrollLeft=S.tabX||0;sc.onscroll=()=>{S.tabX=sc.scrollLeft};
  kb.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>pickTab(b.dataset.tab))}
-function pickTab(t){const again=S.tab===t;S.tab=t;PH.up=false;if(t==='Phone')ensure();
+/* with MathLive's own keyboard we only need the switch between it and the phone keyboard */
+function mlBar(kb){const on=S.tab==='Phone';kb.innerHTML=`<div id="tabs"><div class="tscroll"><button class="${on?'':'on'}" data-tab="Basic">MathLive keyboard</button></div><button class="${on?'on':''}" data-tab="Phone">⌨ Phone</button></div>`;
+ kb.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>pickTab(b.dataset.tab))}
+function pickTab(t){const again=S.tab===t;S.tab=t;PH.up=false;if(t==='Phone'){ensure();
+ /* the phone keyboard writes ordinary text, so after a MathLive note it starts a new line */
+ const b=active();if(b.latex===''){delete b.latex}else if(b.latex!=null){S.kb=true;nextLine()}}
  /* a second tap on Phone brings the keyboard back if Android hid it */
  if(again&&t==='Phone')PH.ta.blur();
- keys();drawPage();fit();phoneSync()}
+ keys();drawPage();fit();phoneSync();mlSync()}
 function hold(b,k){let t,iv,sx=null,slid=false,rpt=false;const repeat=['◀','▶','⌫'].includes(k.label),space=k.label==='space';
  const stop=()=>{clearTimeout(t);clearInterval(iv)};
  b.onpointerdown=e=>{slid=rpt=false;sx=e.clientX;if(space)b.setPointerCapture(e.pointerId);if(repeat)t=setTimeout(()=>{rpt=true;iv=setInterval(()=>{if(!b.isConnected||!active())return stop();k.run()},85)},380)};
