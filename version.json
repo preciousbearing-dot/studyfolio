@@ -1,10 +1,9 @@
 {
-  "version": "0.2.0",
+  "version": "0.3.0",
   "notes": [
-    "New: choose your maths keyboard in Settings: Classic, MathLive or Hybrid.",
-    "Classic is the keyboard you know and stays the default.",
-    "MathLive gives you MathLive's own full keyboard and editor.",
-    "Hybrid keeps our keys and layout with MathLive doing the editing.",
-    "Notes written with MathLive are always edited with it."
+    "New: InkHand. Your notes are now written in a handwriting, and a virtual hand writes each character as you type.",
+    "Your page, lines and keyboard layout are unchanged. Only the writing is different.",
+    "Settings > InkHand: pick the hand (Elegant, 3D, Holographic, Robotic, Outline), its size, left or right hand, speed, or switch back to standard text. Try it on the practice page.",
+    "Hybrid is now the default keyboard. Classic and MathLive are still in Settings."
   ]
 }

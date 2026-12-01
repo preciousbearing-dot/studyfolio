@@ -4,7 +4,7 @@
    Notes written with the classic editor keep their own tree until they are first changed here. */
 const ENGINES={classic:'Classic',mathlive:'MathLive',hybrid:'Hybrid'};
 const ENGINE_NOTES={classic:'Our keyboard and our own editor, as before.',mathlive:'MathLive’s own keyboard and editor.',hybrid:'Our keyboard and layout, with MathLive doing the editing.'};
-const engine=()=>ENGINES[DATA.engine]?DATA.engine:'classic';
+const engine=()=>ENGINES[DATA.engine]?DATA.engine:'hybrid';
 MathfieldElement.fontsDirectory=null; /* KaTeX's stylesheet already loads the same fonts */
 MathfieldElement.soundsDirectory=null;
 const MF={mf:null,id:null,pos:null,base:''};

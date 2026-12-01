@@ -151,3 +151,11 @@ h3{font:600 15px var(--disp);margin:20px 0 10px}
 .blk math-field::part(virtual-keyboard-toggle),.blk math-field::part(menu-toggle){display:none}
 .blk .ML__latex{font-size:1.05em}
 body{--keyboard-zindex:15}
+/* InkHand: the pen layer sits on top of a note and never takes part in its layout */
+.blk .ih{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+[data-ih]{-webkit-text-fill-color:transparent}
+#inkhand{position:fixed;left:0;top:0;width:0;height:0;z-index:9;pointer-events:none;opacity:0;will-change:transform,opacity}
+#inkhand img{position:absolute;max-width:none;display:block;pointer-events:none;-webkit-user-drag:none}
+#inkhand img[data-line]{filter:var(--linefx,none)}
+#inkframe{flex:1;width:100%;border:0;min-height:0;background:var(--paper,#fff)}
+.screen:has(#inkframe){display:flex;flex-direction:column;height:100%}

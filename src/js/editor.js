@@ -27,7 +27,7 @@ function html(b){const e=S.sel===b.id;
 /* ---------- editing ---------- */
 function ensure(){if(!active()){mark();let y=32;blocks().forEach(b=>y=Math.max(y,b.y+64));const b=blk(44,Math.min(y,768),[]);blocks().push(b);S.sel=b.id;cur={row:b.root,i:0}}}
 function put(a){cur.row.splice(cur.i,0,a);cur.i++}
-function act(code,arg){ensure();S.menu=null;if(mlOn())return mlAct(code,arg);if(code==='left'||code==='right'){const p=positions(active().root);let n=p.findIndex(x=>x[0]===cur.row&&x[1]===cur.i)+(code==='left'?-1:1);if(p[n])cur={row:p[n][0],i:p[n][1]};return refresh()}
+function act(code,arg){inkArm();ensure();S.menu=null;if(mlOn())return mlAct(code,arg);if(code==='left'||code==='right'){const p=positions(active().root);let n=p.findIndex(x=>x[0]===cur.row&&x[1]===cur.i)+(code==='left'?-1:1);if(p[n])cur={row:p[n][0],i:p[n][1]};return refresh()}
  mark();
  if(code==='ch')put(ch(arg));
  else if(code==='tx'){put({l:null,t:arg});done();return wrap()}
