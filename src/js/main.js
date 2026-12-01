@@ -7,7 +7,7 @@ function render(){
   app.innerHTML=V[S.screen]()+(S.sheet?`<div class="sheet">${SHEETS[S.sheet]()}</div>`:'');
   if(S.screen==='page'){keys();drawPage();$('#stage').scrollTop=top;$('#stage').scrollLeft=left;fit();bindPage()}
   else{if($('.scroll'))$('.scroll').scrollTop=top;bindShelf()}
-  phoneSync();mlSync();
+  phoneSync();mlSync();inkBind();
 }
 function go(x){exitDisarm();if(S.screen==='page')leave();S.screen=x;S.menu=null;S.sel=null;S.kb=false;S.sheet=null;S.zoom=false;S.z=1;S.bars=false;render();save()}
 function openBook(id){UP.msg='';S.bookId=id;S.pg=book().last;hist=[];fut=[];go('page')}

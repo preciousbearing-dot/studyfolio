@@ -20,6 +20,7 @@ async function goBack(){
     if(S.zoom){S.zoom=false;S.z=1;return render()}
     return go('library');
   }
+  if(S.screen==='inkhand'){const f=$('#inkframe');try{if(f&&f.contentWindow.ihBack&&f.contentWindow.ihBack())return}catch(e){}return go('settings')}
   if(S.screen==='create'||S.screen==='settings')return go('library');
   if(Date.now()<exitUntil){exitDisarm();await flush();return AppPlugin.exitApp()}
   exitArm();

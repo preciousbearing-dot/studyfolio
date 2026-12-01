@@ -26,7 +26,7 @@ with sync_playwright() as p:
     k = lambda l: pg.click(f'#kb [aria-label="{l}"]')
     def tap_page(x, y):
         pg.click('#page', position={'x': x, 'y': y}); w(400)
-    pg.click('text=Get Started'); shot('lib')
+    pg.click('text=Get Started'); ev('DATA.engine="classic"'); shot('lib')
     pg.click('.fab'); pg.fill('#nb-who', 'Precious'); pg.click('text=Create notebook'); w(400)
     check('new notebook opens on an empty page', ev('blocks().length') == 0)
     tap_page(15, 150); k('1'); k('.')

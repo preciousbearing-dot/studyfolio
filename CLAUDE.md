@@ -6,7 +6,12 @@ Read this first, then `README.md`.
 An offline Android notebook for solving school maths (Nigerian SS1 to SS3) on a phone, with a custom maths keyboard.
 Precious is founder and final decision-maker. Claude is lead engineer. ChatGPT helps with vision and design.
 
-## Current state (30 November 2026)
+## Current state (1 December 2026)
+- 0.3.0: InkHand. Notes are drawn as pen strokes over the app's own layout (`src/js/ink.js`, library `inkdata.js`, hands `inkskins.js` + `src/img/hands`); new characters are written live with a virtual hand only after real typing.
+  Settings > InkHand opens the practice page `src/inkhand.html` (iframe, same settings record `localStorage.inkhand`). Hybrid is the default keyboard. Tested in a phone-sized browser only (`tests/test_inkhand.py`).
+  Not confirmed on his phone. Later (his list): keyboard improvements and navigation gestures, a page-settings button and tools panel on the notebook page, undo and editing behaviours. Fraction lines and roots are still printed, not hand-drawn.
+
+## Earlier state (30 November 2026)
 - 0.2.0: Settings > Maths keyboard: Classic (default), MathLive (its own keyboard and editor) or Hybrid (our keys, MathLive editing).
   Classic notes use `b.root`; MathLive notes use `b.latex`. Conversion is one way: a MathLive note is always edited with MathLive.
 - Tested in a phone-sized browser only (`tests/test_app.py`, `tests/test_engines.py`).

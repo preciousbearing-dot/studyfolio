@@ -38,7 +38,7 @@ with sync_playwright() as p:
 
     pg.goto(f'http://127.0.0.1:{srv.server_port}/index.html'); w(300)
     pg.click('text=Get Started'); pg.click('[data-go="settings"]')
-    check('three keyboard settings, Classic first', ev('[...document.querySelectorAll("[data-set=engine]")].map(b=>b.innerText)') == ['Classic', 'MathLive', 'Hybrid'] and ev('engine()') == 'classic')
+    check('three keyboard settings, Hybrid is the default', ev('[...document.querySelectorAll("[data-set=engine]")].map(b=>b.innerText)') == ['Classic', 'MathLive', 'Hybrid'] and ev('engine()') == 'hybrid')
     pg.click('text=Hybrid'); w(200); shot('settings'); check('Hybrid can be chosen', ev('DATA.engine') == 'hybrid')
     pg.click('[aria-label="Back"]'); pg.click('.fab'); pg.click('text=Create notebook'); w(400)
 

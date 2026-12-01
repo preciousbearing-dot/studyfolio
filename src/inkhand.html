@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>InkHand practice</title>
+<link rel="stylesheet" href="inkhand/page.css">
+</head><body>
+<div id="app">
+ <header><h1>InkHand</h1>
+  <div class="seg" role="group" aria-label="Text style"><button id="mInk" aria-pressed="true">Handwritten</button><button id="mStd" aria-pressed="false">Standard</button></div>
+  <button id="opt" style="padding:0 10px">Options</button></header>
+ <div id="page" aria-label="Notebook page. Tap to move the cursor."><canvas id="ink"></canvas><canvas id="live"></canvas><div id="hand" aria-hidden="true"></div></div>
+ <div id="status"><span id="pace">Type a number, or try a demo</span><span id="meter"></span></div>
+ <div class="row demo" role="group" aria-label="Demos"><button data-demo="expr">Maths</button><button data-demo="letters">Letters</button><button data-demo="symbols">Symbols</button><button data-demo="digits">0–9</button><button data-demo="fast">Fast</button><button id="clear">Clear</button></div>
+ <div id="tabs" role="group" aria-label="Keyboard tabs"></div>
+ <div id="pad"></div>
+</div>
+<div id="sheet" hidden><div>
+ <button id="close">Back to practice</button>
+ <div><label>Hand style</label><div id="skins" role="group" aria-label="Hand style"></div></div>
+ <div><label>Virtual hand</label><div class="row"><button data-set="hand" data-v="1">On</button><button data-set="hand" data-v="0">Off</button></div></div>
+ <div><label>Hand size</label><div class="row"><button data-set="size" data-v="0.075">Small</button><button data-set="size" data-v="0.095">Medium</button><button data-set="size" data-v="0.115">Big</button></div></div>
+ <div><label>Writing hand</label><div class="row"><button data-set="left" data-v="0">Right</button><button data-set="left" data-v="1">Left</button></div></div>
+ <div><label>Pace</label><div class="row"><button data-set="rate" data-v="0.5">Study (half speed)</button><button data-set="rate" data-v="1">Adaptive</button></div></div>
+ <div id="library"></div>
+ <p>Changes apply to your notebook straight away. The dot is where the pen starts; numbers show stroke order.</p>
+</div></div>
+<script src="js/inkdata.js"></script>
+<script src="inkhand/rest.js"></script>
+<script src="js/inkskins.js"></script>
+<script src="inkhand/app.js"></script>
+</body></html>

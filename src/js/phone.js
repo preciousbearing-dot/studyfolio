@@ -29,7 +29,7 @@ PH.ta.addEventListener('input',()=>{
   if(!phoneOn()||!PH.seg)return;S.menu=null;
   const v=PH.ta.value,nl=v.indexOf('\n');
   if(nl>=0){phoneApply(v.replace(/\n/g,''),nl);return nextLine()}
-  phoneApply(v,PH.ta.selectionStart);done();wrap();
+  inkArm();phoneApply(v,PH.ta.selectionStart);done();wrap();
 });
 /* backspace with nothing before it in the box still deletes on the page */
 const atStart=()=>phoneOn()&&PH.ta.selectionStart===0&&PH.ta.selectionEnd===0;
