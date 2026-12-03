@@ -25,7 +25,7 @@ jobs:
         run: tools/ci_web.sh
       - name: Browser test
         run: |
-          pip install --quiet playwright
+          pip install --quiet playwright pillow
           python3 -m playwright install --with-deps chromium
           python3 tests/test_app.py
           python3 tests/test_engines.py
