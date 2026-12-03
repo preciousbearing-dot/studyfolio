@@ -14,6 +14,7 @@ async function goBack(){
   if(UP.open)return hideUpdate();
   if(S.sheet){S.sheet=null;return render()}
   if(S.screen==='page'){
+    if(S.panel){S.panel=false;return render()}
     if(S.menu!=null){S.menu=null;if(!S.kb)S.sel=null;render();return save()}
     if(S.kb||S.sel!==null){leave();S.kb=false;render();return save()}
     if(S.bars){S.bars=false;return render()}

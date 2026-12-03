@@ -1,15 +1,31 @@
 'use strict';
 /* Drawing the page, and gestures: tap to write, hold to move, swipe, zoom. */
 function drawPage(){const p=$('#page');if(!p)return;mlKeep();ids=[];p.innerHTML=`<div class="pdate">Date: ${S.dates[S.pg]||today()}</div>`+(blocks().length?'':'<div class="empty">Tap the top space for your topic,<br>or any line to start writing.</div>');
- blocks().forEach(b=>{const d=document.createElement('div');const e=S.sel===b.id;d.className=`blk ${b.cls||''} ${e?'sel':''} ${b.root.length&&allText(b.root)?'txt':''}`;d.dataset.b=b.id;d.style.left=b.x+'px';d.style.top=b.y+'px';if(b.ink)d.style.color=b.ink;const live=e&&mlOn();if(!live)d.innerHTML=html(b);
+ blocks().forEach(b=>{const d=document.createElement('div');const e=S.sel===b.id;d.className=`blk ${b.cls||''} ${e?'sel':''} ${b.root.length&&allText(b.root)?'txt':''} ${b.y<TOP?'hd':''}`;d.dataset.b=b.id;d.style.left=b.x+'px';d.style.top=b.y+'px';if(b.ink)d.style.color=b.ink;const live=e&&mlOn();if(!live)d.innerHTML=html(b);
   p.appendChild(d);if(live)mlMount(d,b)});
  layout();const a=active();
  fit();if(a&&S.menu===a.id){const ae=p.querySelector(`[data-b="${a.id}"]`);showGrip(ae)}}
 function layout(){const p=$('#page');if(!p)return;
- /* fit wide blocks, then push covered blocks down */
- const els=[...p.querySelectorAll('.blk')];els.forEach(d=>{const w=d.offsetWidth,m=blocks().find(b=>b.id==d.dataset.b).m;const max=356-ML;if(m){/* margin notes never cross the red line */if(w>31){d.style.transform=`scale(${31/w})`;d.style.left='3px'}}else if(w>max){d.style.transform=`scale(${max/w})`;d.style.left=ML+'px'}else if(d.offsetLeft+w>356)d.style.left=(356-w)+'px'});
- const a=active();if(a){const ae=p.querySelector(`[data-b="${a.id}"]`);let bottom=a.y+ae.offsetHeight;const l=ae.offsetLeft,r=l+ae.offsetWidth;
-  blocks().filter(b=>b!==a&&b.y>=a.y&&b.y>=TOP&&a.y>=TOP).sort((m,n)=>m.y-n.y).forEach(b=>{const el=p.querySelector(`[data-b="${b.id}"]`);if(el.offsetLeft<r&&el.offsetLeft+el.offsetWidth>l&&b.y<bottom){b.y=Math.min(H-32,TOP+Math.ceil((bottom-TOP-2)/32)*32);el.style.top=b.y+'px';bottom=b.y+el.offsetHeight}});}}
+ /* 1. stand every note on its blue rule, fit wide ones, 2. keep notes from covering each other */
+ ruleBusy=true;
+ const all=blocks(),els=[...p.querySelectorAll('.blk')],byId=id=>all.find(b=>b.id==id);
+ els.forEach(d=>{const b=byId(d.dataset.b);if(!b)return;ruleBlock(d,b);
+  const w=d.offsetWidth,max=356-ML,o=d._ref!=null&&b.y>=TOP?`0 ${d._ref}px`:'';
+  if(b.m){/* margin notes never cross the red line */if(w>31){d.style.transformOrigin=o;d.style.transform=`scale(${31/w})`;d.style.left='3px'}}
+  else if(w>max){d.style.transformOrigin=o;d.style.transform=`scale(${max/w})`;d.style.left=ML+'px'}
+  else if(d.offsetLeft+w>356)d.style.left=(356-w)+'px'});
+ const a=active();if(a&&a.y>=TOP){const ae=p.querySelector(`[data-b="${a.id}"]`);
+  if(ae){const put=(b,el)=>{el.style.top=(b.y+(el._off||0))+'px'};const l=ae.offsetLeft,r=l+ae.offsetWidth;
+   const over=b=>{const el=p.querySelector(`[data-b="${b.id}"]`);return el&&el.offsetLeft<r&&el.offsetLeft+el.offsetWidth>l?el:null};
+   /* a note that grew upwards (a tall fraction, a root) must not sit on the line above it */
+   let need=0;all.filter(b=>b!==a&&b.y>=TOP&&b.y<a.y).forEach(b=>{const el=over(b);if(el)need=Math.max(need,ruleExt(b,el).bottom)});
+   const ea=ruleExt(a,ae);if(need>ea.top){a.y=Math.min(H-32,a.y+Math.ceil((need-ea.top)/32)*32);put(a,ae)}
+   let bottom=ruleExt(a,ae).bottom;
+   all.filter(b=>b!==a&&b.y>=a.y&&b.y>=TOP).sort((m,n)=>m.y-n.y).forEach(b=>{const el=over(b);if(!el)return;const e=ruleExt(b,el);
+    if(e.top<bottom){b.y=Math.min(H-32,bottom-32+(+el.dataset.u||1)*32);put(b,el);bottom=ruleExt(b,el).bottom}})}}
+ ruleBusy=false;
+ if(typeof inkSync==='function'&&INK.style==='ink')inkSync();
+}
 /* Delete, Duplicate and Done appear only after a press and hold, below the note or above it when there is no room */
 function showGrip(node){const p=$('#page'),st=$('#stage'),g=document.createElement('div');g.className='grip';g.innerHTML='<button data-do="remove">Delete</button><button data-do="dup">Duplicate</button><button data-do="finish">Done</button>';p.appendChild(g);
  const under=node.offsetTop+node.offsetHeight+6,seen=(st.scrollTop+st.clientHeight)/scaleNow();g.style.top=(under+30>seen?Math.max(4,node.offsetTop-32):under)+'px';g.style.left=Math.max(4,Math.min(node.offsetLeft,356-g.offsetWidth))+'px'}
@@ -30,7 +46,7 @@ function bindPage(){const st=$('#stage'),p=$('#page');let down=null,drag=null,t0
  const pt=(x,y)=>{const r=p.getBoundingClientRect(),k=r.width/360;return[(x-r.left)/k,(y-r.top)/k]};
  const el=b=>p.querySelector(`[data-b="${b.id}"]`);
  const grab=(node,x,y)=>{const b=blocks().find(b=>b.id==node.dataset.b);if(!b)return;if(S.sel!==b.id)leave();S.menu=null;const[px,py]=pt(x,y);drag={b,dx:px-b.x,dy:py-b.y,x,y,moved:false};t0=null;down=null;eat=true;node.classList.add('grabbed');p.querySelector('.grip')?.remove();showGrip(node);navigator.vibrate&&navigator.vibrate(25)};
- const move=(x,y)=>{if(!drag.moved){if(Math.hypot(x-drag.x,y-drag.y)<8)return;drag.moved=true;mark();p.querySelector('.grip')?.remove()}const[px,py]=pt(x,y),b=drag.b,n=el(b);b.y=snapY(py-drag.dy);b.m=b.y>=TOP&&px-drag.dx<30;b.x=b.m?4:snapX(px-drag.dx,b.y);n.style.transform='';n.style.left=(b.m?b.x:Math.min(b.x,Math.max(b.y<TOP?8:ML,356-n.offsetWidth)))+'px';n.style.top=b.y+'px';const r=st.getBoundingClientRect();if(y>r.bottom-50)st.scrollTop+=14;else if(y<r.top+50)st.scrollTop-=14};
+ const move=(x,y)=>{if(!drag.moved){if(Math.hypot(x-drag.x,y-drag.y)<8)return;drag.moved=true;mark();p.querySelector('.grip')?.remove()}const[px,py]=pt(x,y),b=drag.b,n=el(b);b.y=snapY(py-drag.dy);b.m=b.y>=TOP&&px-drag.dx<30;b.x=b.m?4:snapX(px-drag.dx,b.y);n.style.transform='';n.classList.toggle('hd',b.y<TOP);n.style.left=(b.m?b.x:Math.min(b.x,Math.max(b.y<TOP?8:ML,356-n.offsetWidth)))+'px';n.style.top=(b.y+(b.y>=TOP?n._off||0:0))+'px';const r=st.getBoundingClientRect();if(y>r.bottom-50)st.scrollTop+=14;else if(y<r.top+50)st.scrollTop-=14};
  const drop=()=>{const{b,moved}=drag;drag=null;el(b)?.classList.remove('grabbed');
   if(moved){S.sel=null;S.kb=false}else{/* held and let go: offer the buttons */S.sel=S.menu=b.id;cur={row:b.root,i:b.root.length}}render();save()};
  const cancel=()=>{clearTimeout(timer);timer=null};

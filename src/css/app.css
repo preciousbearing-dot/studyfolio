@@ -1,6 +1,6 @@
 /* layout: one phone-sized app; the ruled page is the hero, keyboard docks below */
 :root{color-scheme:light;--forest:#153C32;--deep:#0D2923;--brass:#C5A46D;--bg:#F5F0E6;--paper:#fcfbf7;--fg:#252725;--mute:#6d6a60;--line:#9cc6da;--margin:#d98c99;--card:#fffaf0;--bar:#153C32;--onbar:#F5F0E6;--key:#fffefa;--keyalt:#e8e0cf;
---disp:'Playfair Display',Georgia,serif;--ui:Inter,system-ui,sans-serif;--hand:'Kalam','Patrick Hand',cursive}
+--disp:'Playfair Display',Georgia,serif;--ui:Inter,system-ui,sans-serif;--hand:'Kalam','Patrick Hand',cursive;--hw:'Kalam','KaTeX_Math','KaTeX_Main',cursive;--fs:18px}
 :root[data-theme-app="midnight"]{color-scheme:dark;--bg:#121614;--paper:#1a201e;--fg:#ece7da;--mute:#a09c90;--line:#2d3a3a;--margin:#5b3a40;--card:#1e2623;--bar:#0b100e;--onbar:#ece7da;--key:#28312e;--keyalt:#1d2422}
 :root[data-theme-app="library"]{color-scheme:dark;--bg:#0D2923;--paper:#F5F0E6;--fg:#f3eddf;--mute:#b8c2b4;--line:#c9d0c4;--margin:#c99393;--card:#153C32;--bar:#0a201b;--onbar:#F5F0E6;--key:#1d4a3e;--keyalt:#123329}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -42,7 +42,7 @@ h3{font:600 15px var(--disp);margin:20px 0 10px}
 #page{width:360px;height:1408px;position:absolute;transform-origin:0 0;background-color:var(--paper);color:#1f2b57}
 :root[data-theme-app="midnight"] #page{color:#d8e0ff}
 #page:before{content:"";position:absolute;inset:0;pointer-events:none}
-#page.ruled:before{background:linear-gradient(90deg,transparent 35px,var(--margin) 35px,var(--margin) 36.4px,transparent 36.4px),repeating-linear-gradient(transparent 0 31px,var(--line) 31px 32.2px,transparent 32.2px 32px) 0 96px/100% 1312px no-repeat}
+#page.ruled:before{background:linear-gradient(90deg,transparent 35px,var(--margin) 35px,var(--margin) 36.4px,transparent 36.4px),linear-gradient(transparent 30.8px,var(--line) 30.8px) 0 96px/100% 32px repeat-y}
 #page.grid:before{top:96px;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:16px 16px;opacity:.7}
 #page.dotted:before{top:96px;background-image:radial-gradient(var(--line) 1.4px,transparent 1.7px);background-size:16px 16px;background-position:-8px -8px}
 #page.ruled:after{content:"";position:absolute;left:0;right:0;top:95px;height:1.4px;background:var(--line);pointer-events:none}
@@ -55,11 +55,16 @@ h3{font:600 15px var(--disp);margin:20px 0 10px}
 .badge{position:absolute;right:10px;top:64px;z-index:7;background:#0D2923dd;color:#f5e6c0;border-radius:99px;padding:6px 11px;font-size:11.5px;pointer-events:none}
 .leaf{position:absolute;inset:0;z-index:15;transform-origin:0 50%;overflow:hidden;box-shadow:8px 0 30px #0006;pointer-events:none;background:var(--paper)}
 .leaf>div{position:absolute;inset:0;overflow:hidden}.leaf .grip,.leaf .caret{display:none}
-.blk{position:absolute;min-height:32px;padding:0 4px;display:flex;align-items:center;white-space:nowrap;transform-origin:0 50%;border-radius:4px;font-size:17px;cursor:text}
-.blk.txt{font-family:var(--hand);font-size:18px;white-space:pre}
+.blk{position:absolute;padding:3px 4px;display:flex;align-items:flex-start;white-space:nowrap;transform-origin:0 50%;border-radius:4px;font-size:calc(var(--fs,18px)*.9444);cursor:text}
+.blk:before{content:"";position:absolute;left:-2px;right:-2px;top:-5px;bottom:-5px}/* a taller touch area than the drawn note */
+.blk.hd{min-height:32px;padding:0 4px;align-items:center}
+.blk.txt{font-family:var(--hand);font-size:var(--fs,18px);white-space:pre}
 .blk.sel{outline:1.5px dashed var(--brass);outline-offset:2px}
 .blk.boxed{border:1.6px solid currentColor;padding:2px 8px}.blk.und{border-bottom:2px solid currentColor;border-radius:0}.blk.hl{background:#f2d36b66}
-.blk .katex{font-size:1.06em}.blk .katex-display{margin:0}
+.blk .katex{font-size:1.06em}
+/* writing style: the chosen font reaches digits, letters and symbols too; brackets, roots and big signs keep their own shapes */
+[data-ws="std"] .blk .katex,[data-ws="std"] .blk .katex .mathnormal,[data-ws="std"] .blk .katex .mathit,[data-ws="std"] .blk .katex .textrm,[data-ws="std"] .blk .ML__cmr,[data-ws="std"] .blk .ML__mathit,[data-ws="std"] .blk .ML__text{font-family:var(--hw)}
+[data-ws="std"] .blk .katex .mathnormal,[data-ws="std"] .blk .katex .mathit,[data-ws="std"] .blk .ML__mathit{font-style:normal}.blk .katex-display{margin:0}
 .caret{display:inline-block;width:2px;height:1.15em;background:#b0843a;vertical-align:-.2em;margin:0 -1px;animation:bl 1s steps(1) infinite}
 @keyframes bl{50%{opacity:0}}@media(prefers-reduced-motion:reduce){.caret{animation:none}}
 .grip{position:absolute;z-index:6;display:flex;gap:4px;font:12px var(--ui)}
@@ -146,7 +151,7 @@ h3{font:600 15px var(--disp);margin:20px 0 10px}
 #exit i{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--brass);transform-origin:left;animation:countdown linear forwards}
 @keyframes countdown{to{transform:scaleX(0)}}
 /* MathLive field sitting on the ruled line like ordinary writing */
-.blk math-field{display:inline-block;min-width:24px;border:0;outline:0;padding:0;background:transparent;color:inherit;font-size:18px;--caret-color:#b0843a;--selection-background-color:#c5a46d55;--selection-color:currentColor;--contains-highlight-background-color:transparent}
+.blk math-field{display:inline-block;min-width:24px;border:0;outline:0;padding:0;background:transparent;color:inherit;font-size:var(--fs,18px);--text-font-family:var(--hw);--caret-color:#b0843a;--selection-background-color:#c5a46d55;--selection-color:currentColor;--contains-highlight-background-color:transparent}
 .blk math-field::part(content){padding:0}.blk math-field::part(container){min-height:0}
 .blk math-field::part(virtual-keyboard-toggle),.blk math-field::part(menu-toggle){display:none}
 .blk .ML__latex{font-size:1.05em}
@@ -159,3 +164,11 @@ body{--keyboard-zindex:15}
 #inkhand img[data-line]{filter:var(--linefx,none)}
 #inkframe{flex:1;width:100%;border:0;min-height:0;background:var(--paper,#fff)}
 .screen:has(#inkframe){display:flex;flex-direction:column;height:100%}
+
+/* page tools: writing style, size and fractions, straight from the page */
+.pgtools{position:absolute;left:8px;right:8px;top:58px;z-index:9;max-height:calc(100% - 70px);overflow:auto;background:var(--card);color:var(--fg);border-radius:14px;padding:12px 14px 14px;box-shadow:0 14px 30px -10px #0008;border:1px solid color-mix(in srgb,var(--fg) 14%,transparent);animation:drop .2s ease-out}
+.pgtools h4{margin:10px 0 6px;font:600 11px var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.pgtools h4:first-child{margin-top:0}
+.pgtools .chip{min-height:34px}
+.szrow{display:flex;align-items:center;gap:8px}.szrow b{min-width:34px;text-align:center;font-size:15px}
+.szrow button{min-width:44px;min-height:38px;border-radius:10px;background:color-mix(in srgb,var(--fg) 9%,transparent);font-weight:600}
+.szrow .rs{margin-left:auto;font-weight:500;font-size:12.5px;padding:0 12px}

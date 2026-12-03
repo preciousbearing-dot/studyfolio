@@ -6,7 +6,7 @@
 </head><body>
 <div id="app">
  <header><h1>InkHand</h1>
-  <div class="seg" role="group" aria-label="Text style"><button id="mInk" aria-pressed="true">Handwritten</button><button id="mStd" aria-pressed="false">Standard</button></div>
+  <div class="seg" role="group" aria-label="Text style"><button id="mInk" aria-pressed="true">InkHand</button><button id="mStd" aria-pressed="false">Plain text</button></div>
   <button id="opt" style="padding:0 10px">Options</button></header>
  <div id="page" aria-label="Notebook page. Tap to move the cursor."><canvas id="ink"></canvas><canvas id="live"></canvas><div id="hand" aria-hidden="true"></div></div>
  <div id="status"><span id="pace">Type a number, or try a demo</span><span id="meter"></span></div>
@@ -22,7 +22,7 @@
  <div><label>Writing hand</label><div class="row"><button data-set="left" data-v="0">Right</button><button data-set="left" data-v="1">Left</button></div></div>
  <div><label>Pace</label><div class="row"><button data-set="rate" data-v="0.5">Study (half speed)</button><button data-set="rate" data-v="1">Adaptive</button></div></div>
  <div id="library"></div>
- <p>Changes apply to your notebook straight away. The dot is where the pen starts; numbers show stroke order.</p>
+ <p>Hand, size and speed apply to your notebook straight away. This page is only for trying: to write your notes with InkHand, choose it under Writing style in Settings or in the page tools.</p>
 </div></div>
 <script src="js/inkdata.js"></script>
 <script src="inkhand/rest.js"></script>

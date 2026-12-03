@@ -11,7 +11,7 @@ async function load(){
     let v=await req(kv('readonly').get('state'));
     if(v!==undefined&&!valid(v))v=await req(kv('readonly').get('previous'));
     if(v!==undefined&&!valid(v))throw new Error('unreadable');
-    if(v){const old=!v.hy;Object.assign(DATA,v);if(old){DATA.hy=1;DATA.engine='hybrid'}/* 0.3.0: Hybrid is the keyboard, once; later choices stay */await req(kv('readwrite').put(v,'previous'))}
+    if(v){const old=!v.hy;Object.assign(DATA,v);DATA.fs=Math.max(14,Math.min(28,+DATA.fs||18));DATA.cf=+DATA.cf?1:0;if(!DATA.hand)DATA.hand="'Kalam'";if(old){DATA.hy=1;DATA.engine='hybrid'}/* 0.3.0: Hybrid is the keyboard, once; later choices stay */await req(kv('readwrite').put(v,'previous'))}
     canSave=true;
     if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
   }catch(e){warn('Your notebooks could not be opened, so nothing will be saved or overwritten. Close the app and try again.')}
