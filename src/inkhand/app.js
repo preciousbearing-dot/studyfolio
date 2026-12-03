@@ -184,12 +184,15 @@ page.addEventListener('pointerdown',e=>{stopDemo();flush();hideHand();const r=pa
  for(const c of L.carets){const dy=y<c.y?c.y-y:y>c.y+c.h?y-c.y-c.h:0,q=dy*5+Math.abs(c.x-x)+c.h*.02;if(q<d){d=q;best=c}}if(best)cur={row:best.row,i:best.i};draw()});
 document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>start(b.dataset.demo));
 $('#clear').onclick=()=>{stopDemo();act('clear')};
-function style(s){flush();hideHand();SET.style=s;keep();$('#mInk').setAttribute('aria-pressed',s==='ink');$('#mStd').setAttribute('aria-pressed',s==='std');draw()}
+function style(s){flush();hideHand();SET.style=s;$('#mInk').setAttribute('aria-pressed',s==='ink');$('#mStd').setAttribute('aria-pressed',s==='std');draw()}
 $('#mInk').onclick=()=>style('ink');$('#mStd').onclick=()=>style('std');
 for(const[id,k]of Object.entries(SKINS)){const b=document.createElement('button'),im=new Image();b.dataset.skin=id;im.src=k.src;im.alt='';if(id==='line')im.dataset.line='';
  b.append(im,k.label);b.onclick=()=>{SET.skin=id;keep();dress();marks();hideHand()};$('#skins').append(b)}
-function keep(){try{localStorage.setItem('inkhand',JSON.stringify({style:SET.style,skin:SET.skin,size:SET.size,hand:SET.hand,left:SET.left,rate:SET.rate}))}catch(e){}}
-try{const v=JSON.parse(localStorage.getItem('inkhand'));if(v&&SKINS[v.skin]){SET.skin=v.skin;SET.size=+v.size||SET.size;if(v.style==='std'||v.style==='ink')SET.style=v.style;if(v.hand!=null&&!reduced)SET.hand=+v.hand;SET.left=+v.left||0;SET.rate=+v.rate||1;$('#mInk').setAttribute('aria-pressed',SET.style==='ink');$('#mStd').setAttribute('aria-pressed',SET.style==='std')}}catch(e){}
+/* the practice page never changes how the notebook is written: the style kept is the one the app already has */
+function appStyle(){try{const r=JSON.parse(localStorage.getItem('inkhand'));return r&&r.style==='ink'?'ink':'std'}catch(e){return'std'}}
+function keep(){try{localStorage.setItem('inkhand',JSON.stringify({style:appStyle(),skin:SET.skin,size:SET.size,hand:SET.hand,left:SET.left,rate:SET.rate}))}catch(e){}}
+try{const v=JSON.parse(localStorage.getItem('inkhand'));if(v&&SKINS[v.skin]){SET.skin=v.skin;SET.size=+v.size||SET.size;if(v.hand!=null&&!reduced)SET.hand=+v.hand;SET.left=+v.left||0;SET.rate=+v.rate||1;}}catch(e){}
+$('#mInk').setAttribute('aria-pressed',SET.style==='ink');$('#mStd').setAttribute('aria-pressed',SET.style==='std');
 function marks(){document.querySelectorAll('#skins button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.skin===SET.skin));document.querySelectorAll('[data-set]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===SET[b.dataset.set]))}
 document.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{SET[b.dataset.set]=+b.dataset.v;keep();dress();marks();hideHand()});
 /* the library: every character with where each stroke starts; tap one to watch it written */

@@ -1,9 +1,10 @@
 {
-  "version": "0.3.0",
+  "version": "0.3.1",
   "notes": [
-    "New: InkHand. Your notes are now written in a handwriting, and a virtual hand writes each character as you type.",
-    "Your page, lines and keyboard layout are unchanged. Only the writing is different.",
-    "Settings > InkHand: pick the hand (Elegant, 3D, Holographic, Robotic, Outline), its size, left or right hand, speed, or switch back to standard text. Try it on the practice page.",
-    "Hybrid is now the default keyboard. Classic and MathLive are still in Settings."
+    "Handwriting fonts are back. Settings > Writing style: InkHand, Kalam (default), Patrick Hand, Caveat or Standard. You can also change it from the Aa button at the top of any page.",
+    "Everything now stands on the blue lines, top to bottom: words, numbers, powers, roots, logs, and fraction bars sit right on the line. Tall shapes (fractions in brackets, fractions of fractions, matrices, sums, integrals) grow up and down in whole rows without overlapping.",
+    "Fractions: choose Bar on the line or Compact (fits between two lines) in Settings or under Aa.",
+    "Text size: smaller and larger, in Settings or under Aa.",
+    "Long lines of words and maths now wrap onto the next row instead of shrinking. The ruled lines are now exactly evenly spaced (they drifted slightly before)."
   ]
 }

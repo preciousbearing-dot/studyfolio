@@ -5,10 +5,18 @@
    as pen strokes in a see-through layer on top of the note. Nothing it does can move anything.
    New characters are written live, with a virtual hand, only right after real typing.
    Needs inkdata.js (stroke library) and inkskins.js (hand images). */
-const INK={style:'ink',skin:'elegant',hand:1,size:.095,left:0,rate:1};
+const INK={style:'std',skin:'elegant',hand:1,size:.095,left:0,rate:1};
 const inkCalm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* shared with the practice page under Settings, which writes the same record */
-function inkLoad(){try{const v=JSON.parse(localStorage.getItem('inkhand'));if(v&&SKINS[v.skin]){INK.skin=v.skin;INK.size=+v.size||.095;INK.style=v.style==='std'?'std':'ink';INK.hand=v.hand==null?1:+v.hand;INK.left=+v.left||0;INK.rate=+v.rate||1}}catch(e){}if(inkCalm)INK.hand=0}
+/* One writing style for the whole app: InkHand, or one of the handwriting fonts (and Standard). Fonts are the default again. */
+function inkSave(p){Object.assign(INK,p);try{localStorage.setItem('inkhand',JSON.stringify({style:INK.style,skin:INK.skin,size:INK.size,hand:INK.hand,left:INK.left,rate:INK.rate}))}catch(e){}}
+const WRITING=['InkHand','Kalam','Patrick Hand','Caveat','Standard'];
+const writingNow=()=>INK.style==='ink'?'InkHand':({Inter:'Standard'}[(S.hand||'').replace(/'/g,'')]||(S.hand||"'Kalam'").replace(/'/g,''));
+function setWriting(v){if(v==='InkHand')inkSave({style:'ink'});else{inkSave({style:'std'});S.hand=v==='Standard'?'Inter':`'${v}'`}}
+function inkLoad(){try{let v=JSON.parse(localStorage.getItem('inkhand'));
+ /* 0.3.1: the handwriting fonts are the default again; InkHand is a choice. Once, a 0.3.0 default is put back to the fonts. */
+ if(localStorage.getItem('wsv')!=='2'){localStorage.setItem('wsv','2');if(v&&v.style!=='std'){v.style='std';localStorage.setItem('inkhand',JSON.stringify(v))}}
+ if(v&&SKINS[v.skin]){INK.skin=v.skin;INK.size=+v.size||.095;INK.style=v.style==='ink'?'ink':'std';INK.hand=v.hand==null?1:+v.hand;INK.left=+v.left||0;INK.rate=+v.rate||1}}catch(e){}if(inkCalm)INK.hand=0}
 inkLoad();
 const inkActive=()=>INK.style==='ink'&&S.screen==='page';
 
@@ -26,7 +34,11 @@ const inkRnd=n=>{n=Math.sin(n*127.1+311.7)*43758.5453;return n-Math.floor(n)};
 /* where a font puts its baseline inside a line box, measured once per font */
 const inkCtx=document.createElement('canvas').getContext('2d'),inkAsc={};
 function inkAscent(cs,fs){const f=`${cs.fontStyle} ${cs.fontWeight} ${fs}px ${cs.fontFamily}`;if(inkAsc[f]!=null)return inkAsc[f];
- inkCtx.font=f;const m=inkCtx.measureText('x');return inkAsc[f]=m.fontBoundingBoxAscent!=null?m.fontBoundingBoxAscent:fs*.8}
+ inkCtx.font=f;const m=inkCtx.measureText('x');
+ const a=m.fontBoundingBoxAscent!=null?m.fontBoundingBoxAscent:fs*.8,d=m.fontBoundingBoxDescent!=null?m.fontBoundingBoxDescent:fs*.2,r=a/((a+d)||1);
+ /* a font that is still loading gives the wrong numbers: use them now, but measure again later */
+ try{if(document.fonts&&!document.fonts.check(f))return r}catch(e){}
+ return inkAsc[f]=r}
 
 /* the hiding rule, once for the page and once inside each MathLive field */
 const inkSheet=(()=>{try{const s=new CSSStyleSheet();s.replaceSync('[data-ih]{-webkit-text-fill-color:transparent}');return s}catch(e){return null}})();
@@ -40,10 +52,10 @@ function inkRead(blk){
  const walk=(root,inside)=>{const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
   while((n=tw.nextNode())){const p=n.parentElement;if(!p||!n.data.trim()||p.closest('.ih,.katex-mathml,.ML__sr-only,svg'))continue;
    if(inside?!p.closest('.ML__latex'):(p.closest('math-field')||!p.closest('.ML__latex,.katex-html,[data-a]')))continue;
-   const cs=getComputedStyle(p),fs=parseFloat(cs.fontSize)||17,asc=inkAscent(cs,fs),chars=[];let ok=p.children.length===0;
+   const cs=getComputedStyle(p),fs=parseFloat(cs.fontSize)||17,ar=inkAscent(cs,fs),chars=[];let ok=p.children.length===0;
    for(let i=0;i<n.data.length;i++){const c=n.data[i];if(INKSKIP.test(c))continue;const key=inkKey(c);if(!key){ok=false;continue}
     const r=document.createRange();r.setStart(n,i);r.setEnd(n,i+1);const q=r.getBoundingClientRect();if(q.width<.5||q.height<.5){ok=false;continue}
-    chars.push({ch:c,key,x:(q.left-ox)/k,w:q.width/k,base:(q.top-oy)/k+asc,fs})}
+    chars.push({ch:c,key,x:(q.left-ox)/k,w:q.width/k,base:(q.top-oy)/k+q.height/k*ar,fs})}
    out.push({el:p,ok,chars})}};
  walk(blk,false);blk.querySelectorAll('math-field').forEach(m=>{if(m.shadowRoot){inkShadow(m.shadowRoot);walk(m.shadowRoot,true)}});
  return out}

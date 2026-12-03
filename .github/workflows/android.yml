@@ -29,6 +29,8 @@ jobs:
           python3 -m playwright install --with-deps chromium
           python3 tests/test_app.py
           python3 tests/test_engines.py
+          python3 tests/test_inkhand.py
+          python3 tests/test_rules.py
       - name: Debug APK
         run: tools/ci_android.sh debug
 

@@ -6,7 +6,14 @@ Read this first, then `README.md`.
 An offline Android notebook for solving school maths (Nigerian SS1 to SS3) on a phone, with a custom maths keyboard.
 Precious is founder and final decision-maker. Claude is lead engineer. ChatGPT helps with vision and design.
 
-## Current state (1 December 2026)
+## Current state (3 December 2026)
+- 0.3.1: Writing style is one setting (Settings or the Aa button on the page): InkHand | Kalam (default) | Patrick Hand | Caveat | Standard. `localStorage.inkhand.style` is 'ink'|'std', `DATA.hand` is the font; the practice page `inkhand.html` no longer changes the writing style.
+  `src/js/rules.js` puts every note on the blue rules (32 px pitch, line at 31.4 px in the row): baseline for text, powers, roots, logs; the maths axis for fraction bars, matrices, sums, integrals. Rows used above and below are counted (`data-u`, `data-d`, `ruleExt`) so notes do not overlap. InkHand follows because it draws at the baseline.
+  Fractions: saved latex is always `\frac`; Compact (`DATA.cf`) is a display-time `\tfrac` (ml.js `mlShow`/`mlSave`). Text size `DATA.fs` 14-28. Typed plain text already split into rows (`wrap()` in editor.js); now a Hybrid line of maths and words also splits at a word, a gap or after `=` (`mlWrap` in ml.js; never inside fractions, brackets, roots or matrices; only when typing at the end). A line with no safe break still shrinks to fit.
+  Fixed: the ruled background had a 32.2 px pitch (lines drifted about 8 px by the page bottom).
+  Tests: `tests/test_rules.py` (lines, fonts, sizes, compact, InkHand, wrap, page tools, Back). Tested in a phone-sized browser only; not confirmed on his phone.
+
+## Earlier state (1 December 2026)
 - 0.3.0: InkHand. Notes are drawn as pen strokes over the app's own layout (`src/js/ink.js`, library `inkdata.js`, hands `inkskins.js` + `src/img/hands`); new characters are written live with a virtual hand only after real typing.
   Settings > InkHand opens the practice page `src/inkhand.html` (iframe, same settings record `localStorage.inkhand`). Hybrid is the default keyboard. Tested in a phone-sized browser only (`tests/test_inkhand.py`).
   Not confirmed on his phone. Later (his list): keyboard improvements and navigation gestures, a page-settings button and tools panel on the notebook page, undo and editing behaviours. Fraction lines and roots are still printed, not hand-drawn.
