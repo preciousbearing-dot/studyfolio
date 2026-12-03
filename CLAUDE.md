@@ -7,11 +7,29 @@ An offline Android notebook for solving school maths (Nigerian SS1 to SS3) on a 
 Precious is founder and final decision-maker. Claude is lead engineer. ChatGPT helps with vision and design.
 
 ## Current state (3 December 2026)
-- 0.3.1: Writing style is one setting (Settings or the Aa button on the page): InkHand | Kalam (default) | Patrick Hand | Caveat | Standard. `localStorage.inkhand.style` is 'ink'|'std', `DATA.hand` is the font; the practice page `inkhand.html` no longer changes the writing style.
-  `src/js/rules.js` puts every note on the blue rules (32 px pitch, line at 31.4 px in the row): baseline for text, powers, roots, logs; the maths axis for fraction bars, matrices, sums, integrals. Rows used above and below are counted (`data-u`, `data-d`, `ruleExt`) so notes do not overlap. InkHand follows because it draws at the baseline.
-  Fractions: saved latex is always `\frac`; Compact (`DATA.cf`) is a display-time `\tfrac` (ml.js `mlShow`/`mlSave`). Text size `DATA.fs` 14-28. Typed plain text already split into rows (`wrap()` in editor.js); now a Hybrid line of maths and words also splits at a word, a gap or after `=` (`mlWrap` in ml.js; never inside fractions, brackets, roots or matrices; only when typing at the end). A line with no safe break still shrinks to fit.
-  Fixed: the ruled background had a 32.2 px pitch (lines drifted about 8 px by the page bottom).
-  Tests: `tests/test_rules.py` (lines, fonts, sizes, compact, InkHand, wrap, page tools, Back). Tested in a phone-sized browser only; not confirmed on his phone.
+- Released: 0.3.1 (main = 60fe930 plus docs). Precious installed it on his phone on 3 Dec and reported that SOME fixes work and he found SOME SERIOUS BUGS. He has not yet described them: the first job of the next session is to get the bug list from him (ask for screenshots or a screen recording and the exact steps), reproduce each on a phone-sized browser, then fix. Nothing in 0.3.1 counts as verified on his phone except what he says works.
+- What 0.3.1 contains:
+  - Writing style is one setting (Settings, or the Aa button on the page's top bar): InkHand | Kalam (default) | Patrick Hand | Caveat | Standard. `localStorage.inkhand.style` is 'ink'|'std', `DATA.hand` is the font (`WRITING`, `setWriting`, `writingNow` in `ink.js`). The practice page `inkhand.html` no longer changes the app's writing style. One-time migration `localStorage.wsv==='2'` resets a 0.3.0 'ink' record to 'std'.
+  - `src/js/rules.js` puts every note on the blue rules (32 px pitch, rule at 31.4 px inside the row): the baseline for text, powers, roots, logs; the maths axis (0.25em above baseline) for fraction bars, matrices, big sums and integrals. Rows used above and below are counted (`data-u`, `data-d`, `ruleExt`) so notes do not overlap; `layout()` in `page.js` pushes blocks below. InkHand follows because it draws at the baseline.
+  - Fractions: saved latex is always `\frac`; Compact (`DATA.cf`) is a display-time `\tfrac` (ml.js `mlShow`/`mlSave`, `fracWalk`). Classic engine: `\displaystyle` unless compact. Text size `DATA.fs` 14-28 (step 2, default 18). Page tools panel (`toolsPanel()` in `screens.js`, `S.panel`), closed first by Back.
+  - Wrapping: typed plain text already split into rows (`wrap()` in editor.js). New: a Hybrid line of maths and words splits at a word, a gap or after `=` (`mlBreaks`/`mlWrap` in ml.js; never inside fractions, brackets, roots, matrices; only when typing at the end). A line with no safe break still shrinks to fit.
+  - Fixed: the ruled background had a 32.2 px pitch (lines drifted about 8 px by the page bottom; it was in 0.3.0 and earlier). Fixed: InkHand drew some maths letters low (font ascent measured before the font loaded; now a ratio, measured again after fonts load). Layout re-runs on `document.fonts` loading.
+  - Tests (all pass, phone-sized browser only): `test_app.py`, `test_engines.py`, `test_inkhand.py`, `test_rules.py` (needs Pillow). CI runs all four; Pillow was added to the workflow.
+- Design decisions to remember (disclosed to him): matrices, big sums and integrals are centred on the rule like fractions (entries are not on separate lines); text beside a fraction sits centred on the bar (baseline about 4.5 px below the rule); compact mode puts the text baseline on the rule and squeezes the fraction into about one row; fraction bars and roots are still printed, not hand-drawn.
+
+## Open issues and what was NOT tested (3 Dec 2026)
+- His serious bugs from the phone: unknown until he reports them. Do not guess.
+- Never run on a real phone: everything in 0.3.1, and also 0.1.1 and 0.2.0 items listed below.
+- Not tested at all in 0.3.1: margin notes, header blocks (`b.y<TOP`), dragging a note (hold to move), delete/duplicate grip position, selection outline, box/underline/highlight styled blocks, old notes saved before 0.3.1 (positions, `\dfrac`/`\tfrac` old latex), reduced-motion, very long expressions, nth roots, limits, vectors, degrees, empty notes, Patrick Hand/Caveat while editing live, Greek/symbol font fallback in the handwriting fonts, InkHand with wrapped or compact lines, `mlWrap` edge cases (paste, cursor in the middle, wrapping at the bottom of the page, undo after a split), real Android keyboard/touch behaviour, tools panel with the on-screen keyboard open, small screens, landscape.
+- Test weakness: `tests/test_rules.py` checks fraction bars against the drawn blue lines by pixels, but for non-fraction notes it compares `el._ref` (the app's own measured baseline) with the line, which is self-consistent and not independent. An independent glyph-bottom pixel check exists only in scratch scripts. Strengthen this.
+- Known weaknesses: a mixed maths-and-words line with no safe break shrinks; ink overlay on scaled notes depends on `inkRead` scale maths; `layout()` runs on every MathLive mutation (check performance on a real phone).
+- Parked by him (do not start without his word): the new open-book brass logo, animated splash and onboarding (needs his generated assets), keyboard improvements and navigation gestures, undo and editing behaviours, backup and export, hand-drawn fraction bars and roots, covers and artwork.
+- Pending from him: a reusable skill drafted with ChatGPT that he will bring (or install himself) for review. Review it by hand before installing (Rules).
+
+## Process lessons (3 Dec 2026)
+- The long session got overloaded and bugs reached him. In a fresh session: reproduce each report first, write a failing test, then fix; test against what is actually drawn (screenshot pixels), not against the code's own numbers.
+- Ask for screenshots or a screen recording of each bug and the steps. He dictates by voice, so read past mis-heard words.
+- Before any merge: run all four suites, then say plainly what was and was not tested.
 
 ## Earlier state (1 December 2026)
 - 0.3.0: InkHand. Notes are drawn as pen strokes over the app's own layout (`src/js/ink.js`, library `inkdata.js`, hands `inkskins.js` + `src/img/hands`); new characters are written live with a virtual hand only after real typing.
@@ -25,7 +43,6 @@ Precious is founder and final decision-maker. Claude is lead engineer. ChatGPT h
 - NOT confirmed on his phone: 0.1.1 (Phone tab, Back, in-app update) or any of 0.2.0 (touch cursor placement,
   no unwanted Android keyboard, MathLive keyboard height and feel).
 - No backup or export yet. He says current notes are test notes.
-- Known: a line mixing maths symbols and words shrinks to fit instead of wrapping.
 - He plans to demo and document the app on LinkedIn. Next feature direction: AI through Conduit (check working,
   show a better method) and voice typing.
 - A new brand direction (splash, shelf, covers) was proposed and is paused until he returns to it.
@@ -48,12 +65,12 @@ Precious is founder and final decision-maker. Claude is lead engineer. ChatGPT h
 
 ## Code
 `src/js`: `model` (data), `store` (IndexedDB), `editor` (structured maths, rendered with KaTeX), `keyboard`, `covers`,
-`screens`, `page` (drawing and gestures), `ml` (MathLive engine), `phone` (the phone's own keyboard), `update`, `back`, `main`. Plain JavaScript, no framework.
+`screens`, `page` (drawing, layout and gestures), `rules` (notes on the blue lines), `ink` (InkHand and writing style), `ml` (MathLive engine), `phone` (the phone's own keyboard), `update`, `back`, `main`. Plain JavaScript, no framework.
 `android/`: Capacitor config, native Java (full screen, updater), `patch_android.py`.
-Build: `tools/build_www.sh <node_modules>`. Test: `python3 tests/test_app.py` and `python3 tests/test_engines.py`. CI: `.github/workflows/android.yml`.
+Build: `tools/build_www.sh <node_modules>`. Test: `python3 tests/test_app.py`, `test_engines.py`, `test_inkhand.py`, `test_rules.py`. CI: `.github/workflows/android.yml`.
 
 ## Next, in order
-1. Fix what Precious reports from the real phone.
+1. Fix what Precious reports from the real phone (0.3.1 serious bugs first).
 2. Backup and export.
 3. His phone trial of the three keyboards; the default stays Classic until he chooses. Add TypeScript before considering React.
 4. Artwork: selectable book covers (Mathematics, Physics, Chemistry and more) and a richer splash that match his

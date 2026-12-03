@@ -2,7 +2,9 @@
 
 An offline notebook for Android with a mathematics keyboard, made for solving school maths on a phone.
 
-## What works in 0.2
+## What works in 0.3.1
+- Writing style: InkHand, Kalam (default), Patrick Hand, Caveat or Standard, from Settings or the Aa button on the page
+- Notes stand on the blue ruled lines (fraction bars sit on the line; a Compact fractions option); text size smaller and larger
 - Three maths keyboards to choose from in Settings: Classic, MathLive and Hybrid (Hybrid is the default)
 - InkHand: handwriting and a virtual hand for notes (Settings > InkHand)
 - A Phone tab that uses your own keyboard, with its suggestions and auto-correct
