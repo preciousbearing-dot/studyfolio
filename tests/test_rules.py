@@ -72,7 +72,7 @@ with sync_playwright() as p:
         for i, x in enumerate(r):
             rule = 96 + 32 * (1 + i * 3) + 31.5
             near = min(ln, key=lambda l: abs(l - rule))
-            v = (x['bar'] if x['bar'] is not None and not ev('DATA.cf') else x['ref']) - near
+            v = x['ref'] - near
             worst = max(worst, abs(v))
             if abs(v) > 1.2: bad.append((CASES[i][0], round(v, 1)))
         return worst, bad, ln
@@ -83,7 +83,37 @@ with sync_playwright() as p:
     check('blue lines are exactly 32 px apart all the way down', abs(pitch - 32) < .05, round(pitch, 3))
     for style, fs, cf in [('Kalam', 18, 0), ('Kalam', 14, 0), ('Kalam', 28, 0), ('Patrick Hand', 22, 0), ('Caveat', 18, 0), ('Standard', 18, 0), ('Standard', 28, 0), ('Kalam', 18, 1), ('Kalam', 28, 1), ('InkHand', 18, 0), ('InkHand', 28, 0), ('InkHand', 18, 1)]:
         setup(style, fs, cf); worst, bad, _ = deviation()
-        check(f'every note stands on its line: {style} {fs}px {"compact" if cf else "bar on the line"}', not bad, bad or round(worst, 2))
+        check(f'every note stands on its line: {style} {fs}px {"compact" if cf else "stands on the baseline"}', not bad, bad or round(worst, 2))
+
+    # independent of the app's own numbers: the lowest ink pixel of a flat-bottomed letter H must touch the blue line,
+    # and no blue line may cross the body of the writing (a strike-through)
+    def ink_check(style):
+        setup(style); pg.screenshot(path=f'{SHOTS}/ink.png'); im = Image.open(f'{SHOTS}/ink.png').convert('RGB'); px = im.load()
+        rows = [y for y in range(im.size[1]) if sum(1 for x in range(600, 700) if blue(px[x, y])) > 50]
+        rl = []
+        for y in rows:
+            if rl and y - rl[-1][-1] <= 1: rl[-1].append(y)
+            else: rl.append([y])
+        rl = [sum(l) / len(l) for l in rl]
+        bad = []
+        for i, (n, lat, txt) in enumerate(CASES):
+            if n not in ('text', 'frac', 'mixed', 'pow'): continue
+            r = ev(f"""()=>{{const b=document.querySelectorAll('#page .blk')[{i}];
+              const leaves=[...b.querySelectorAll('*')].filter(e=>!e.children.length&&e.textContent==='H');
+              if(!leaves.length)return null;const e=leaves[{'leaves.length-1' if n == 'frac' else '0'}];const q=e.getBoundingClientRect();
+              return [q.left,q.top,q.right,q.bottom]}}""")
+            if n == 'text' or not r:
+                r = ev(f"()=>{{const b=document.querySelectorAll('#page .blk')[{i}];const q=b.getBoundingClientRect();return [q.left,q.top,q.left+14,q.bottom]}}")
+            x0, y0, x1, y1 = [int(v * 2) for v in r]
+            low = None
+            for y in range(max(0, y0 - 24), min(im.size[1], y1 + 24)):
+                if any(sum(px[x, y]) < 330 for x in range(max(0, x0), min(im.size[0], x1))): low = y
+            if low is None: bad.append((n, 'no ink')); continue
+            d = low - min(rl, key=lambda l: abs(l - low))
+            if abs(d) > 7: bad.append((n, round(d / 2, 1)))     # 3.5 px
+        return bad
+    for st in ['Kalam', 'Standard', 'InkHand']:
+        b = ink_check(st); check(f'letters stand on the blue line in the picture ({st}): ' + str(b), not b)
 
     # InkHand and fonts give the same layout
     setup('Kalam'); a = ev("[...document.querySelectorAll('#page .blk')].map(b=>[b.offsetTop,b.dataset.u,b.dataset.d].join())")

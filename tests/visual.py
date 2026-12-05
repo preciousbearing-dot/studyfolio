@@ -1,5 +1,6 @@
 """Visual self-test: draws tricky notes in every writing style and saves screenshots to $SHOTS (default /tmp).
 Run tools/ci_web.sh first. Look at the PNGs; the checks below catch overlaps by pixels."""
+from PIL import Image
 import functools, http.server, json, os, pathlib, threading
 from playwright.sync_api import sync_playwright
 
@@ -40,6 +41,13 @@ with sync_playwright() as p:
             else: ev(f"blocks().push(blk({x},{y},[...{json.dumps(txt)}].map(c=>ch(null,c))))")
         ev('render()'); w(1500)
         pg.screenshot(path=f"{SHOTS}/visual_{st.replace(' ', '_')}.png")
+        # pixel checks on what is drawn: no blue ruling in the topic area (first 96 px of the page), and ruling does exist below it
+        top = ev("document.querySelector('#page').getBoundingClientRect().top"); k = ev("document.querySelector('#page').getBoundingClientRect().width/360")
+        im = Image.open(f"{SHOTS}/visual_{st.replace(' ', '_')}.png").convert('RGB'); px = im.load()
+        isblue = lambda q: q[2] > q[0] + 30 and q[2] > 200
+        rows = lambda a, b: [y for y in range(int((top + a * k) * 2), int((top + b * k) * 2)) if sum(1 for x in range(620, 720) if isblue(px[x, y])) > 50]
+        check(f'no blue lines in the topic area ({st})', not rows(2, 94), len(rows(2, 94)))
+        check(f'blue lines are drawn below the topic area ({st})', len(rows(100, 330)) >= 6)
     check('no page errors', not errs, errs)
     br.close()
 print('FAILED' if failed else 'ALL PASSED', len(failed)); raise SystemExit(1 if failed else 0)

@@ -7,7 +7,7 @@
    Then the rows the note uses above and below the rule are counted, so that notes never overlap.
    Works the same for words, KaTeX (Classic) and MathLive (Hybrid), and InkHand follows because it draws at the baseline. */
 const RULE_AT=31.4;       /* the baseline, measured from the top of its row */
-const AXIS=.25;           /* height of the maths axis above the baseline, in em */
+const AXIS=0;            /* notes stand on the baseline like normal writing: the blue line is never drawn through the ink (it was 0.25em: bar on the line) */
 const ruleCtx=document.createElement('canvas').getContext('2d');
 
 /* the nodes inside one note that carry TeX struts: [root element, kind] */
