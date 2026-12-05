@@ -115,6 +115,29 @@ with sync_playwright() as p:
     for st in ['Kalam', 'Standard', 'InkHand']:
         b = ink_check(st); check(f'letters stand on the blue line in the picture ({st}): ' + str(b), not b)
 
+    # ink is drawn ON TOP of the blue lines: where a stroke (the tail of y or g) runs across a line, the line must not show through it
+    def over_check(style):
+        setup(style); ev("()=>{blocks().length=0;blocks().push(blk(44,128,[...'gyjpq gyjpq'].map(c=>ch(null,c))))}"); ev('render()'); w(900)
+        pg.screenshot(path=f'{SHOTS}/over.png'); im = Image.open(f'{SHOTS}/over.png').convert('RGB'); px = im.load()
+        dark = lambda q: sum(q) < 420
+        rows = [y for y in range(im.size[1]) if sum(1 for x in range(600, 700) if blue(px[x, y])) > 50]
+        if not rows: return 'no lines'
+        g = []
+        for y in rows:
+            if g and y - g[-1][-1] <= 1: g[-1].append(y)
+            else: g.append([y])
+        ry = int(sum(g[1]) / len(g[1])); seen = covered = 0
+        ev("document.querySelector('#page').classList.remove('ruled')"); w(200)      # the same page on plain paper
+        pg.screenshot(path=f'{SHOTS}/over0.png'); px0 = Image.open(f'{SHOTS}/over0.png').convert('RGB').load()
+        for x in range(60, 700):
+            for yy in (ry - 1, ry, ry + 1):
+                if dark(px0[x, yy]):                        # ink is here on plain paper, so on ruled paper it must still be ink
+                    seen += 1
+                    if blue(px[x, yy]): covered += 1
+        return (seen, covered)
+    for st in ['Kalam', 'Standard', 'InkHand']:
+        r = over_check(st); check(f'blue line does not show through letters that cross it ({st}): {r}', r != 'no lines' and r[0] > 3 and r[1] == 0)
+
     # InkHand and fonts give the same layout
     setup('Kalam'); a = ev("[...document.querySelectorAll('#page .blk')].map(b=>[b.offsetTop,b.dataset.u,b.dataset.d].join())")
     setup('InkHand'); b = ev("[...document.querySelectorAll('#page .blk')].map(b=>[b.offsetTop,b.dataset.u,b.dataset.d].join())")

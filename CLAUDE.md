@@ -6,6 +6,11 @@ Read this first, then `README.md`.
 An offline Android notebook for solving school maths (Nigerian SS1 to SS3) on a phone, with a custom maths keyboard.
 Precious is founder and final decision-maker. Claude is lead engineer. ChatGPT helps with vision and design.
 
+## Update (5 December 2026, evening): 0.3.4
+- ROOT CAUSE of the 'strike-through': `#page.ruled:after` (the blue lines) was painted ABOVE the notes (a ::after is last, notes were z-index auto). Fixed with z-index 0 for the ruling and `#page .blk{z-index:1}`. AXIS=0 in 0.3.3 was the wrong fix for it (kept: text beside fractions now sits on the line anyway). `test_rules.py` `over_check` compares the same page on ruled and plain paper pixel by pixel (fails without the fix).
+- Underline style (`.blk.und`) is now a `::after` placed by `--ul` (set in `layout()`): 4px under the baseline, or under the whole note when it holds a fraction/matrix. It was a border-bottom at the bottom of the box, far below the text.
+- His photo of his real notebook (5 Dec) defines the next job: three fraction formats (A stacked, B slanted small, C mixed number with small slanted fraction), a mixed-number key, nested fractions neat, long-press on the fraction key opens a pop-up of formats. NOT started: confirm with him which format a plain tap gives (the key label a/b is slanted but the key outputs stacked now), and whether the topic area keeps faint lines (in his photo the topic sits on a line).
+
 ## Update (5 December 2026, later): 0.3.3
 - His rule: ink sits ON TOP of the blue line, never struck through. `AXIS=0` in rules.js: every note, including fractions, matrices, sums and integrals, stands on the baseline (the bar floats between the lines; the rule passes between bar and denominator). This replaces the 'bar on the rule' design decision below.
 - Library card page number now stored on leaving a page (`go()` in main.js).

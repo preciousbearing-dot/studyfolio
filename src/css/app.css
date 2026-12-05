@@ -61,7 +61,7 @@ h3{font:600 15px var(--disp);margin:20px 0 10px}
 .blk.hd{min-height:32px;padding:0 4px;align-items:center}
 .blk.txt{font-family:var(--hand);font-size:var(--fs,18px);white-space:pre}
 .blk.sel{outline:1.5px dashed var(--brass);outline-offset:2px}
-.blk.boxed{border:1.6px solid currentColor;padding:2px 8px}.blk.und{border-bottom:2px solid currentColor;border-radius:0}.blk.hl{background:#f2d36b66}
+.blk.boxed{border:1.6px solid currentColor;padding:2px 8px}.blk.und{border-radius:0}.blk.und:after{content:"";position:absolute;left:4px;right:4px;top:var(--ul,26px);border-bottom:2px solid currentColor;pointer-events:none}.blk.hl{background:#f2d36b66}
 .blk .katex{font-size:1.06em}
 /* writing style: the chosen font reaches digits, letters and symbols too; brackets, roots and big signs keep their own shapes */
 [data-ws="std"] .blk .katex,[data-ws="std"] .blk .katex .mathnormal,[data-ws="std"] .blk .katex .mathit,[data-ws="std"] .blk .katex .textrm,[data-ws="std"] .blk .ML__cmr,[data-ws="std"] .blk .ML__mathit,[data-ws="std"] .blk .ML__text{font-family:var(--hw)}
@@ -182,3 +182,7 @@ body{--keyboard-zindex:15}
 .blk .pfr{position:relative;top:.66em}
 /* edge to edge: the top bar runs under the camera cut-out and its buttons stay clear of it */
 .top{padding-top:calc(10px + env(safe-area-inset-top,0px))}
+/* the blue lines are paper: they sit under all writing (a ::after is painted last, so it used to lie over the ink) */
+#page:before,#page.ruled:after{z-index:0}
+#page .blk{z-index:1}
+#page .blk.grabbed{z-index:5}
