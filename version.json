@@ -1,11 +1,8 @@
 {
-  "version": "0.3.2",
+  "version": "0.3.3",
   "notes": [
-    "Space bar now gives a space (it was typing a semicolon). There is a separate ; key on the Basic tab and in ABC.",
-    "Arrow keys now carry on past the edge of a note: pressing left at the start or right at the end moves into the neighbouring note. New up and down keys jump to the note above or below.",
-    "Swipe left or right on the keys to change tab (Basic, Algebra, Geometry, Sets, Calculus, ABC). Sliding on the space bar still moves the cursor.",
-    "The first three lines of a page (topic area) no longer have blue lines.",
-    "Commas and full stops after a fraction now sit at the foot of the fraction. Text beside a fraction has a small gap. The AB arc key now draws an arc over both letters. The root sign in InkHand joins its bar.",
-    "Edge to edge: the app now fills the screen under the camera area (needs your check on the phone)."
+    "The blue lines no longer cross through writing. Everything now stands on the line like ink on a real ruled page, including text beside fractions, matrices, sums and integrals.",
+    "The library card now shows the page you really stopped on.",
+    "Behind the scenes: new automatic checks that look at the drawn page and type thousands of random keys, so more problems are caught before they reach you."
   ]
 }

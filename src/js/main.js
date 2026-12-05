@@ -10,7 +10,7 @@ function render(){
   phoneSync();mlSync();inkBind();
 }
 function setSize(v){const n=Math.max(14,Math.min(28,v));if(n===DATA.fs)return;DATA.fs=n;render();save()}
-function go(x){exitDisarm();if(S.screen==='page')leave();S.screen=x;S.menu=null;S.sel=null;S.kb=false;S.sheet=null;S.zoom=false;S.z=1;S.bars=false;render();save()}
+function go(x){exitDisarm();if(S.screen==='page'){const bk=book();if(bk)bk.last=S.pg;leave()}S.screen=x;S.menu=null;S.sel=null;S.kb=false;S.sheet=null;S.zoom=false;S.z=1;S.bars=false;render();save()}
 function openBook(id){UP.msg='';S.bookId=id;S.pg=book().last;hist=[];fut=[];go('page')}
 /* hold a cover to delete it */
 let held=false;
