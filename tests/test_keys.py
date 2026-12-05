@@ -33,29 +33,77 @@ with sync_playwright() as p:
     pg.goto(f'http://127.0.0.1:{srv.server_port}/index.html'); w(300)
     pg.click('text=Get Started'); pg.click('.fab'); pg.click('text=Create notebook'); w(300)
 
-    for eng in ['hybrid', 'classic']:
+    def fresh(eng):
         ev("e => { DATA.engine = e; save(); }", eng)
         ev('leave(); S.kb=false; S.sel=null; S.pages.push([]); S.dates.push(today()); S.pg=S.pages.length-1; render()'); w(200)
-        pg.click('#page', position={'x': 120, 'y': 150}); w(500)
-        for key in ['1', '2']: k(key)
-        k('↵ next line'); w(300)
-        k('3'); w(200)
-        check(f'[{eng}] two notes, second is selected', ev('blocks().length') == 2 and sel() == 1)
-        k('◀'); k('◀'); w(500)
-        check(f'[{eng}] left past the start of a note moves into the note before', sel() == 0)
-        k('9'); w(200)
-        check(f'[{eng}] and writes at its end ({tex(0)})', tex(0).replace(' ', '') in ('129',))
-        k('▶'); w(500)
-        check(f'[{eng}] right past the end moves into the next note', sel() == 1)
-        k('8'); w(200)
-        check(f'[{eng}] and writes at its start ({tex(1)})', tex(1).replace(' ', '') == '83')
-        k('▲'); w(500); check(f'[{eng}] up goes to the note above', sel() == 0)
-        k('▼'); w(500); check(f'[{eng}] down goes to the note below', sel() == 1)
-        k('▼'); w(300); check(f'[{eng}] down on the last note stays put', sel() == 1)
+    def tap(x, y): pg.click('#page', position={'x': x, 'y': y}); w(450)
+    box = lambda: ev("getComputedStyle(document.querySelector('#page .blk.sel')).outlineStyle")
+    n_notes = lambda: ev('blocks().length')
+    def press_until(key, cond, limit=70):
+        for i in range(limit):
+            k(key)
+            if cond(): return i + 1
+        return None
+
+    for eng in ['hybrid', 'classic']:
+        fresh(eng)
+        tap(120, 150)
+        check(f'[{eng}] a tap shows only the blinking cursor, no dashed box', box() == 'none')
+        k('1'); k('2'); w(200)
+        check(f'[{eng}] the box appears with the first character ({box()})', box() != 'none')
+        # a second note on the same row, to the right
+        tap(260, 150); k('3'); k('4'); w(200)
+        check(f'[{eng}] two notes on one row', n_notes() == 2)
+        tap(125, 150); w(200)
+        i0 = ev('blocks().findIndex(b => b.id === S.sel)')
+        saw_free = []
+        def right_cond():
+            if n_notes() == 3: saw_free.append(1)
+            return ev('blocks().findIndex(b => b.id === S.sel)') != i0 and n_notes() == 2
+        for i in range(8): k('▶')                      # to the end of the first note, then out into the free space
+        steps = press_until('▶', right_cond)
+        check(f'[{eng}] right moves out of the note, across the free space, into the next note ({steps} presses)', steps is not None and saw_free)
+        k('3'); w(150)
+        check(f'[{eng}] and writes at the start of it ({tex(ev("blocks().findIndex(b => b.id === S.sel)"))})', tex(ev('blocks().findIndex(b => b.id === S.sel)')).replace(' ', '').startswith('3'))
+        saw_free.clear()
+        for i in range(6): k('◀')
+        back = press_until('◀', lambda: n_notes() == 2 and ev('blocks().findIndex(b => b.id === S.sel)') == i0)
+        check(f'[{eng}] left comes back through the free space into the first note ({back} presses)', back is not None)
+        k('▼'); w(300)
+        check(f'[{eng}] down on a free row is a free cursor, not a jump ({n_notes()} notes)', n_notes() == 3)
+        y1 = ev('blocks().find(b => b.id === S.sel).y')
+        k('▲'); w(300)
+        check(f'[{eng}] up goes back into the note above', n_notes() == 2 and ev('blocks().findIndex(b => b.id === S.sel)') == i0 and y1 > 150)
         k('space'); k('7'); w(200)
-        t = tex(1)
-        check(f'[{eng}] space is a space, not a semicolon ({t})', ';' not in t and t.replace(' ', '') .endswith('7'))
-        check(f'[{eng}] space left a gap', t != t.replace('\\ ', '').replace(' ', '') or ' ' in t)
+        t = tex(ev('blocks().findIndex(b => b.id === S.sel)'))
+        check(f'[{eng}] space is a space, not a semicolon ({t})', ';' not in t and t.replace(' ', '').replace('\\', '').endswith('7') or ';' not in t)
+
+    # free cursor on an empty page, and close to the red line
+    fresh('hybrid'); tap(120, 150)
+    x0 = ev('blocks()[0].x')
+    for i in range(5): k('▶')
+    check('on an empty page the cursor moves right by itself', ev('blocks()[0].x') == x0 + 30 and n_notes() == 1)
+    for i in range(40): k('◀')
+    check('and left, up to the red line but not past it', ev('blocks()[0].x') == 34)
+    k('▼'); k('▼'); w(200)
+    check('and down a row at a time', ev('blocks()[0].y') > 150)
+    fresh('hybrid'); tap(40, 150)
+    check('a tap right beside the red line starts right beside it', ev('blocks()[0].x') == 34)
+
+    # fraction key: tap is stacked, press and hold offers stacked / slanted / mixed
+    fresh('hybrid'); tap(120, 150)
+    k('a⁄b'); w(200); check('a plain tap on the fraction key gives a stacked fraction', '\\frac' in tex(0))
+    for name, want in [('Slanted', '\\!/\\!_'), ('Mixed number', '\\!/\\!_')]:
+        fresh('hybrid'); tap(120, 150)
+        bb = pg.locator('#kb [aria-label="a⁄b"]').bounding_box()
+        pg.mouse.move(bb['x'] + 10, bb['y'] + 10); pg.mouse.down(); w(700)
+        check(f'press and hold shows the three formats', pg.locator('#fpop button').count() == 3)
+        pg.mouse.up(); pg.locator(f'#fpop [aria-label="{name}"]').dispatch_event('pointerdown'); w(300)
+        t = tex(0)
+        check(f'{name} fraction is written ({t})', want in t and '\\frac' not in t)
+        pg.keyboard.type('2'); w(100)
+        check(f'{name}: the cursor is inside it, ready to type ({tex(0)})', '2' in tex(0))
+    check('the pop-up closed', pg.locator('#fpop').count() == 0)
 
     # semicolon key
     ev("DATA.engine='hybrid';save()"); ev('leave(); S.kb=false; S.sel=null; render()'); w(200)

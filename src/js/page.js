@@ -9,12 +9,12 @@ function layout(){const p=$('#page');if(!p)return;
  /* 1. stand every note on its blue rule, fit wide ones, 2. keep notes from covering each other */
  ruleBusy=true;
  const all=blocks(),els=[...p.querySelectorAll('.blk')],byId=id=>all.find(b=>b.id==id);
- els.forEach(d=>{const b=byId(d.dataset.b);if(!b)return;ruleBlock(d,b);if(d._ref!=null)d.style.setProperty('--ul',(d.querySelector('.ML__mfrac,.mfrac,.ML__array,.mtable')?d.offsetHeight-2:d._ref+4)+'px');
+ els.forEach(d=>{const b=byId(d.dataset.b);if(!b)return;d.classList.toggle('emp',isEmpty(b));ruleBlock(d,b);if(d._ref!=null)d.style.setProperty('--ul',(d.querySelector('.ML__mfrac,.mfrac,.ML__array,.mtable')?d.offsetHeight-2:d._ref+4)+'px');
   const w=d.offsetWidth,max=356-ML,o=d._ref!=null&&b.y>=TOP?`0 ${d._ref}px`:'';
   if(b.m){/* margin notes never cross the red line */if(w>31){d.style.transformOrigin=o;d.style.transform=`scale(${31/w})`;d.style.left='3px'}}
   else if(w>max){d.style.transformOrigin=o;d.style.transform=`scale(${max/w})`;d.style.left=ML+'px'}
   else if(d.offsetLeft+w>356)d.style.left=(356-w)+'px'});
- const a=active();if(a&&a.y>=TOP){const ae=p.querySelector(`[data-b="${a.id}"]`);
+ const a=active();if(a&&a.y>=TOP&&!isEmpty(a)){/* an empty note is only a cursor: it never pushes the writing around */const ae=p.querySelector(`[data-b="${a.id}"]`);
   if(ae){const put=(b,el)=>{el.style.top=(b.y+(el._off||0))+'px'};const l=ae.offsetLeft,r=l+ae.offsetWidth;
    const over=b=>{const el=p.querySelector(`[data-b="${b.id}"]`);return el&&el.offsetLeft<r&&el.offsetLeft+el.offsetWidth>l?el:null};
    /* a note that grew upwards (a tall fraction, a root) must not sit on the line above it */

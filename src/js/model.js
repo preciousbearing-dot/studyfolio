@@ -8,7 +8,7 @@ const H=1408,TOP=96,ML=40;
 const today=()=>new Date().toLocaleDateString('en-GB');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const snapY=y=>y<TOP?Math.max(4,Math.min(60,Math.round(y/4)*4)):Math.min(H-32,TOP+Math.floor((y-TOP)/32)*32);
-const snapX=(x,y)=>Math.max(y<TOP?8:ML,Math.min(330,Math.round(x)));
+const snapX=(x,y)=>Math.max(y<TOP?8:34,Math.min(330,Math.round(x)));/* 34: the text starts just right of the red line (36) */
 const newNb=()=>({who:'',sub:'Mathematics',name:'',cls:'',leaves:40,c:5,paper:'ruled'});
 
 /* saved */

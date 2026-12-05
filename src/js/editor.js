@@ -48,12 +48,26 @@ function nextLine(){const b=active();if(!b)return;mark();const el=$(`[data-b="${
 function wrap(){const b=active();if(!b||b.latex!=null||b.m||!allText(b.root)||cur.i!==b.root.length)return;const x=356-b.x>=110?b.x:ML+4;const el=$(`[data-b="${b.id}"]`);if(!el||el.offsetWidth<=356-x)return;let j=b.root.length-1;while(j>0&&b.root[j].t!==' ')j--;if(j<1)return;const rest=b.root.splice(j).slice(1);const n=blk(x,Math.min(H-32,b.y<TOP?TOP:b.y+32),rest,{ink:b.ink});blocks().push(n);S.sel=n.id;cur={row:n.root,i:rest.length};done()}
 function leave(){const b=active();if(b&&isEmpty(b))blocks().splice(blocks().indexOf(b),1);S.sel=null}
 
-/* Arrow keys that carry on past the edge of a block: left and right follow reading order (top to bottom, left to right),
-   up and down go to the nearest block on the line above or below, the one closest to this block's left edge. */
-function hop(code){const b=active();if(!b)return;const all=blocks().slice().sort((p,q)=>p.y-q.y||p.x-q.x);let t=null,at='end';
- if(code==='left'||code==='right'){t=all[all.indexOf(b)+(code==='left'?-1:1)];at=code==='left'?'end':'start'}
- else{const up=code==='up',c=all.filter(o=>o!==b&&(up?o.y<b.y-8:o.y>b.y+8));
-  if(c.length){const ry=up?Math.max(...c.map(o=>o.y)):Math.min(...c.map(o=>o.y));t=c.filter(o=>Math.abs(o.y-ry)<16).sort((p,q)=>Math.abs(p.x-b.x)-Math.abs(q.x-b.x))[0]}}
- if(!t)return;const id=t.id;MF.mf=null;leave();
+/* Arrow keys move a free cursor over the whole page, step by step, through writing and empty space alike.
+   Inside a note they move through its characters. At the edge of a note the cursor steps out into the free space
+   (a new empty note, shown as just a blinking line), carries on across the row, and drops into the next note it reaches.
+   Up and down move one row (or, in the topic area, a few pixels); a note on that row is entered, otherwise the cursor stays free. */
+const CUR_STEP=6;
+function hop(code){const b=active();if(!b)return;const p=$('#page'),el=p&&p.querySelector(`[data-b="${b.id}"]`);if(!el)return;
+ const hor=code==='left'||code==='right',dir=(code==='right'||code==='down')?1:-1;
+ if(b.m&&hor)return;
+ const empty=isEmpty(b),minX=b.m?4:(b.y<TOP?8:34),maxX=b.m?4:330;let nx=b.x,ny=b.y;
+ if(hor)nx=empty?b.x+dir*CUR_STEP:(dir>0?b.x+el.offsetWidth-2:b.x-CUR_STEP);
+ else ny=dir<0?(b.y>TOP?b.y-32:b.y===TOP?60:Math.max(4,b.y-16)):(b.y<TOP?(b.y+16>60?TOP:b.y+16):Math.min(H-32,b.y+32));
+ if(hor&&(nx<minX||nx>maxX))return;if(!hor&&ny===b.y)return;
+ const rows=o=>o.y<TOP?o.y:o.y,near=o=>Math.abs(rows(o)-ny)<(ny<TOP?10:16);
+ let t=null,at='start';
+ for(const o of blocks()){if(o===b||!!o.m!==!!b.m||!near(o))continue;const oe=p.querySelector(`[data-b="${o.id}"]`);if(!oe)continue;const l=o.x,r=o.x+oe.offsetWidth;
+  if(hor){if(dir>0?(nx>=l-CUR_STEP&&nx<=r):(nx<=r&&nx>=l-CUR_STEP)){if(isEmpty(o))continue;t=o;at=dir>0?'start':'end';break}}
+  else if(nx>=l-CUR_STEP&&nx<=r){if(isEmpty(o))continue;t=o;at=(nx+4>l+(r-l)/2)?'end':'start';break}}
+ if(t)return jump(t,at);
+ if(empty){b.x=Math.max(minX,Math.min(maxX,nx));b.y=ny;return refresh()}
+ MF.mf=null;leave();mark();MF.pos=null;const n=blk(Math.max(minX,Math.min(maxX,nx)),ny,[],{ink:S.ink,m:b.m});blocks().push(n);S.sel=n.id;cur={row:n.root,i:0};S.kb=true;refresh()}
+function jump(t,at){const id=t.id;MF.mf=null;leave();
  S.sel=id;S.kb=true;if(t.latex!=null&&S.tab==='Phone')S.tab='Basic';MF.id=id;MF.pos=at==='start'?0:null;
  cur={row:t.root,i:at==='start'?0:t.root.length};refresh()}
