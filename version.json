@@ -1,8 +1,7 @@
 {
-  "version": "0.3.3",
+  "version": "0.3.4",
   "notes": [
-    "The blue lines no longer cross through writing. Everything now stands on the line like ink on a real ruled page, including text beside fractions, matrices, sums and integrals.",
-    "The library card now shows the page you really stopped on.",
-    "Behind the scenes: new automatic checks that look at the drawn page and type thousands of random keys, so more problems are caught before they reach you."
+    "The blue lines now sit underneath the writing. Before, they were painted on top, which is why the tails of y, g, j, p and q looked struck through. Now ink always covers the line, like a pen on real paper.",
+    "Underline now sits directly under the writing (your topic), not far below it. For fractions it goes under the whole note."
   ]
 }

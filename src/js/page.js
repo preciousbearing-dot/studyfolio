@@ -9,7 +9,7 @@ function layout(){const p=$('#page');if(!p)return;
  /* 1. stand every note on its blue rule, fit wide ones, 2. keep notes from covering each other */
  ruleBusy=true;
  const all=blocks(),els=[...p.querySelectorAll('.blk')],byId=id=>all.find(b=>b.id==id);
- els.forEach(d=>{const b=byId(d.dataset.b);if(!b)return;ruleBlock(d,b);
+ els.forEach(d=>{const b=byId(d.dataset.b);if(!b)return;ruleBlock(d,b);if(d._ref!=null)d.style.setProperty('--ul',(d.querySelector('.ML__mfrac,.mfrac,.ML__array,.mtable')?d.offsetHeight-2:d._ref+4)+'px');
   const w=d.offsetWidth,max=356-ML,o=d._ref!=null&&b.y>=TOP?`0 ${d._ref}px`:'';
   if(b.m){/* margin notes never cross the red line */if(w>31){d.style.transformOrigin=o;d.style.transform=`scale(${31/w})`;d.style.left='3px'}}
   else if(w>max){d.style.transformOrigin=o;d.style.transform=`scale(${max/w})`;d.style.left=ML+'px'}
