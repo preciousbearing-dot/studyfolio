@@ -30,6 +30,7 @@ function mlMount(node,b){
   m.position=MF.id===b.id&&MF.pos!=null?Math.min(MF.pos,m.lastOffset):m.lastOffset;
   MF.mf=m;MF.id=b.id;MF.base=m.getValue('latex-expanded');
   m.addEventListener('input',mlCommit);
+  m.addEventListener('move-out',e=>e.preventDefault());
   m.addEventListener('beforeinput',e=>{if(e.inputType==='insertLineBreak'){e.preventDefault();nextLine()}});
   m.focus();
 }
@@ -77,12 +78,14 @@ const ML_SHAPES={frac:'\\frac{#@}{#?}',sqrt:'\\sqrt{#?}',nroot:'\\sqrt[#?]{#?}',
 function mlAct(code,arg){
   if(!mlReady()){refresh();if(!mlReady())return}
   const m=MF.mf,math=l=>m.insert(l,{mode:'math',format:'latex',selectionMode:'placeholder'});
-  if(code==='ch')math(arg==='\\ '?'\;':arg);
+  if(code==='ch')math(arg);
   else if(code==='tx')m.insert(arg,{mode:'text'});
   else if(code==='s')math(arg[0]==='frac'&&DATA.cf&&!mlNested(m)?'\\tfrac{#@}{#?}':ML_SHAPES[arg[0]]);
   else if(code==='sq')math('#@^{'+arg+'}');
-  else if(code==='left')return m.executeCommand('moveToPreviousChar');
-  else if(code==='right')return m.executeCommand('moveToNextChar');
+  else if(code==='left'||code==='right'||code==='up'||code==='down'){
+    const before=m.position;m.executeCommand({left:'moveToPreviousChar',right:'moveToNextChar',up:'moveUp',down:'moveDown'}[code]);
+    if(m.position===before)hop(code);/* at the edge: carry on into the next block */
+    return}
   else if(code==='del'){
     if(!m.getValue()){const b=active();mark();blocks().splice(blocks().indexOf(b),1);S.sel=null;S.kb=false;return done()}
     m.executeCommand('deleteBackward');

@@ -58,7 +58,7 @@ with sync_playwright() as p:
         total = ev('document.querySelectorAll("#kb .row .k").length'); bad = []
         for i in range(total):
             label = ev('i => document.querySelectorAll("#kb .row .k")[i].getAttribute("aria-label")', i)
-            if label in ('↵ next line', '⌫', '⇧', '◀', '▶'): continue
+            if label in ('↵ next line', '⌫', '⇧', '◀', '▶', '▲', '▼'): continue
             ev('(() => { const b=active(); b.latex=""; b.root.length=0; S.tab=' + repr(tab) + '; MF.pos=null; refresh() })()')
             pg.locator('#kb .row .k').nth(i).click()
             got = latex()
@@ -110,7 +110,7 @@ with sync_playwright() as p:
         total = ev('document.querySelectorAll("#kb .row .k").length')
         for i in range(total):
             label = ev('i => document.querySelectorAll("#kb .row .k")[i].getAttribute("aria-label")', i)
-            if label in ('↵ next line', '⌫', '⇧', '◀', '▶', 'space'): continue
+            if label in ('↵ next line', '⌫', '⇧', '◀', '▶', '▲', '▼', 'space'): continue
             ev('(() => { const b=active(); delete b.latex; b.root.length=0; cur={row:b.root,i:0}; refresh() })()')
             pg.locator('#kb .row .k').nth(i).click()
             r = ev('(() => { const t = toLatex(active()); return [t, MathLive.validateLatex(t).map(e => e.code), mlMarkup(t).includes("ML__error")] })()')

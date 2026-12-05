@@ -42,10 +42,11 @@ h3{font:600 15px var(--disp);margin:20px 0 10px}
 #page{width:360px;height:1408px;position:absolute;transform-origin:0 0;background-color:var(--paper);color:#1f2b57}
 :root[data-theme-app="midnight"] #page{color:#d8e0ff}
 #page:before{content:"";position:absolute;inset:0;pointer-events:none}
-#page.ruled:before{background:linear-gradient(90deg,transparent 35px,var(--margin) 35px,var(--margin) 36.4px,transparent 36.4px),linear-gradient(transparent 30.8px,var(--line) 30.8px) 0 96px/100% 32px repeat-y}
+#page.ruled:before{background:linear-gradient(90deg,transparent 35px,var(--margin) 35px,var(--margin) 36.4px,transparent 36.4px)}
 #page.grid:before{top:96px;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:16px 16px;opacity:.7}
 #page.dotted:before{top:96px;background-image:radial-gradient(var(--line) 1.4px,transparent 1.7px);background-size:16px 16px;background-position:-8px -8px}
-#page.ruled:after{content:"";position:absolute;left:0;right:0;top:95px;height:1.4px;background:var(--line);pointer-events:none}
+/* the first 3 lines (96 px) are the free topic area: no ruling there, the blue lines start below it */
+#page.ruled:after{content:"";position:absolute;left:0;right:0;top:96px;bottom:0;pointer-events:none;background:linear-gradient(transparent 30.8px,var(--line) 30.8px) 0 0/100% 32px repeat-y}
 .pdate{position:absolute;right:14px;top:10px;font:13px var(--hand);opacity:.8;pointer-events:none}
 .pull{position:absolute;top:0;left:50%;transform:translateX(-50%);width:84px;height:18px;z-index:6}
 .pull:after{content:"";position:absolute;left:22px;right:22px;top:6px;height:4px;border-radius:4px;background:#1535;}
@@ -172,3 +173,12 @@ body{--keyboard-zindex:15}
 .szrow{display:flex;align-items:center;gap:8px}.szrow b{min-width:34px;text-align:center;font-size:15px}
 .szrow button{min-width:44px;min-height:38px;border-radius:10px;background:color-mix(in srgb,var(--fg) 9%,transparent);font-weight:600}
 .szrow .rs{margin-left:auto;font-weight:500;font-size:12.5px;padding:0 12px}
+
+/* words next to a fraction ("Magnitude:" then 3/4) get a small gap so they never touch */
+.blk .ML__text+.ML__mfrac,.blk .ML__mfrac+.ML__text{margin-left:.16em}
+
+/* horizontal finger moves on the keys reach the page so a swipe can change tab; up and down still scroll */
+#kb .row,#kb .row button{touch-action:pan-y}
+.blk .pfr{position:relative;top:.66em}
+/* edge to edge: the top bar runs under the camera cut-out and its buttons stay clear of it */
+.top{padding-top:calc(10px + env(safe-area-inset-top,0px))}

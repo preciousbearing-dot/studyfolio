@@ -53,7 +53,7 @@ function inkRead(blk){
   while((n=tw.nextNode())){const p=n.parentElement;if(!p||!n.data.trim()||p.closest('.ih,.katex-mathml,.ML__sr-only,svg'))continue;
    if(inside?!p.closest('.ML__latex'):(p.closest('math-field')||!p.closest('.ML__latex,.katex-html,[data-a]')))continue;
    const cs=getComputedStyle(p),fs=parseFloat(cs.fontSize)||17,ar=inkAscent(cs,fs),chars=[];let ok=p.children.length===0;
-   for(let i=0;i<n.data.length;i++){const c=n.data[i];if(INKSKIP.test(c))continue;const key=inkKey(c);if(!key){ok=false;continue}
+   for(let i=0;i<n.data.length;i++){const c=n.data[i];if(INKSKIP.test(c)||c==='\u221a')continue; /* the root sign stays printed: it is as tall as what it covers and must join its bar */const key=inkKey(c);if(!key){ok=false;continue}
     const r=document.createRange();r.setStart(n,i);r.setEnd(n,i+1);const q=r.getBoundingClientRect();if(q.width<.5||q.height<.5){ok=false;continue}
     chars.push({ch:c,key,x:(q.left-ox)/k,w:q.width/k,base:(q.top-oy)/k+q.height/k*ar,fs})}
    out.push({el:p,ok,chars})}};

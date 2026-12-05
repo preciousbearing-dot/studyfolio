@@ -6,6 +6,10 @@ Read this first, then `README.md`.
 An offline Android notebook for solving school maths (Nigerian SS1 to SS3) on a phone, with a custom maths keyboard.
 Precious is founder and final decision-maker. Claude is lead engineer. ChatGPT helps with vision and design.
 
+## Update (5 December 2026): 0.3.2
+- Built from his screen recording and requests: topic-area lines removed (`#page.ruled:after` starts at 96px), space bar fixed (ml.js inserted ';'), `;` key, `hop()` in editor.js (arrows leave a block; up/down keys), swipe between keyboard tabs (`swipeTabs` in keyboard.js), punctuation after fractions drops to the fraction foot (`rulePunct` in rules.js), AB arc key `\overgroup{AB}`, InkHand root sign printed, edge-to-edge in MainActivity.java (decorFits false, cutout ALWAYS/SHORT_EDGES, IME padding) plus `.top` safe-area padding. New `tests/test_keys.py` and `tests/visual.py` (screenshots only so far, asserts no page errors).
+- NOT verified on his phone: everything here. Edge-to-edge and the Java were not compiled or run locally (CI builds them). Not done: first-line shrink check, handle bar over content, empty dashed boxes, library page number, hand fade smear, pixel assertions in visual.py, emulator CI, stress typing. Tracker: Notion StudyFolio bugs database.
+
 ## Current state (3 December 2026)
 - Released: 0.3.1 (main = 60fe930 plus docs). Precious installed it on his phone on 3 Dec and reported that SOME fixes work and he found SOME SERIOUS BUGS. He has not yet described them: the first job of the next session is to get the bug list from him (ask for screenshots or a screen recording and the exact steps), reproduce each on a phone-sized browser, then fix. Nothing in 0.3.1 counts as verified on his phone except what he says works.
 - What 0.3.1 contains:

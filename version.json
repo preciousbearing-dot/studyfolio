@@ -1,10 +1,11 @@
 {
-  "version": "0.3.1",
+  "version": "0.3.2",
   "notes": [
-    "Handwriting fonts are back. Settings > Writing style: InkHand, Kalam (default), Patrick Hand, Caveat or Standard. You can also change it from the Aa button at the top of any page.",
-    "Everything now stands on the blue lines, top to bottom: words, numbers, powers, roots, logs, and fraction bars sit right on the line. Tall shapes (fractions in brackets, fractions of fractions, matrices, sums, integrals) grow up and down in whole rows without overlapping.",
-    "Fractions: choose Bar on the line or Compact (fits between two lines) in Settings or under Aa.",
-    "Text size: smaller and larger, in Settings or under Aa.",
-    "Long lines of words and maths now wrap onto the next row instead of shrinking. The ruled lines are now exactly evenly spaced (they drifted slightly before)."
+    "Space bar now gives a space (it was typing a semicolon). There is a separate ; key on the Basic tab and in ABC.",
+    "Arrow keys now carry on past the edge of a note: pressing left at the start or right at the end moves into the neighbouring note. New up and down keys jump to the note above or below.",
+    "Swipe left or right on the keys to change tab (Basic, Algebra, Geometry, Sets, Calculus, ABC). Sliding on the space bar still moves the cursor.",
+    "The first three lines of a page (topic area) no longer have blue lines.",
+    "Commas and full stops after a fraction now sit at the foot of the fraction. Text beside a fraction has a small gap. The AB arc key now draws an arc over both letters. The root sign in InkHand joins its bar.",
+    "Edge to edge: the app now fills the screen under the camera area (needs your check on the phone)."
   ]
 }
