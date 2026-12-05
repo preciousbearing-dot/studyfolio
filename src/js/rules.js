@@ -27,12 +27,18 @@ function ruleAxis(root,ml){
     for(const e of root.querySelectorAll(s)){const up=e.parentElement&&e.parentElement.closest(script);if(!up||!root.contains(up))return true}}
   return false;
 }
+/* a comma, full stop or semicolon straight after a fraction stands on the foot of the fraction (beside the bottom number),
+   as in handwriting, not up beside the bar */
+function rulePunct(root){
+  root.querySelectorAll('.ML__mfrac').forEach(f=>{let n=f.nextElementSibling;
+    while(n&&!n.children.length&&!n.textContent.trim())n=n.nextElementSibling;
+    if(n&&!n.children.length&&/^[,.;]$/.test(n.textContent))n.classList.add('pfr')})}
 /* baseline, height above it and depth below it of one note, in its own pixels (the page may be scaled) */
 function ruleMeasure(el){
   const br=el.getBoundingClientRect(),k=br.width/(el.offsetWidth||1)||1,lat=ruleLatex(el);
   if(lat===null)return null;                                  /* a MathLive field that has not drawn yet */
   if(lat){
-    const root=lat.root,fs=parseFloat(getComputedStyle(root).fontSize)||18;let base=null,asc=0,dep=0;
+    const root=lat.root,fs=parseFloat(getComputedStyle(root).fontSize)||18;if(lat.ml)rulePunct(root);let base=null,asc=0,dep=0;
     const struts=lat.ml?root.querySelectorAll(':scope > .ML__strut,:scope > .ML__strut--bottom'):root.querySelectorAll('.strut');
     for(const s of struts){const cs=getComputedStyle(s),h=parseFloat(cs.height)||0,r=s.getBoundingClientRect();
       if(lat.ml){if(s.classList.contains('ML__strut')){base=(r.bottom-br.top)/k;asc=Math.max(asc,h)}else{const va=parseFloat(cs.verticalAlign)||0;dep=Math.max(dep,-va)}}
@@ -76,7 +82,7 @@ let ruleBusy=false;
 
 /* ---------- writing style: the same font choice reaches the maths symbols too ---------- */
 const typeSheet=(()=>{try{const s=new CSSStyleSheet();
-  s.replaceSync(':host(.ws) .ML__cmr,:host(.ws) .ML__mathit,:host(.ws) .ML__latex{font-family:var(--hw)!important;font-style:normal!important}.ML__text+.ML__mfrac,.ML__mfrac+.ML__text{margin-left:.16em}');return s}catch(e){return null}})();
+  s.replaceSync(':host(.ws) .ML__cmr,:host(.ws) .ML__mathit,:host(.ws) .ML__latex{font-family:var(--hw)!important;font-style:normal!important}.ML__text+.ML__mfrac,.ML__mfrac+.ML__text{margin-left:.16em}.pfr{position:relative;top:.66em}');return s}catch(e){return null}})();
 function ruleTypeShadow(sr){if(!typeSheet||!sr||sr.__ws)return;sr.__ws=1;sr.adoptedStyleSheets=[...sr.adoptedStyleSheets,typeSheet]}
 
 /* fonts arrive after the first measurement (Kalam, the maths fonts): measure the page again when they have loaded */

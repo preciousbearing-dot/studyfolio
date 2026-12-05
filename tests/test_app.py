@@ -71,7 +71,7 @@ with sync_playwright() as p:
         total = ev('document.querySelectorAll("#kb .row .k").length'); bad = []
         for i in range(total):
             label = ev('i=>document.querySelectorAll("#kb .row .k")[i].getAttribute("aria-label")', i)
-            if label in ('↵ next line', '⌫', '⇧', '◀', '▶'): continue
+            if label in ('↵ next line', '⌫', '⇧', '◀', '▶', '▲', '▼'): continue
             ev('(()=>{const b=active();b.root.length=0;cur={row:b.root,i:0};refresh()})()')
             for _ in range(2): pg.locator('#kb .row .k').nth(i).click()
             if ev('!!document.querySelector("#page .katex-error")'): bad.append(label)

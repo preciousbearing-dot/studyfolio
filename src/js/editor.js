@@ -27,7 +27,8 @@ function html(b){const e=S.sel===b.id;
 /* ---------- editing ---------- */
 function ensure(){if(!active()){mark();let y=32;blocks().forEach(b=>y=Math.max(y,b.y+64));const b=blk(44,Math.min(y,768),[]);blocks().push(b);S.sel=b.id;cur={row:b.root,i:0}}}
 function put(a){cur.row.splice(cur.i,0,a);cur.i++}
-function act(code,arg){inkArm();ensure();S.menu=null;if(mlOn())return mlAct(code,arg);if(code==='left'||code==='right'){const p=positions(active().root);let n=p.findIndex(x=>x[0]===cur.row&&x[1]===cur.i)+(code==='left'?-1:1);if(p[n])cur={row:p[n][0],i:p[n][1]};return refresh()}
+function act(code,arg){inkArm();ensure();S.menu=null;if(mlOn())return mlAct(code,arg);if(code==='left'||code==='right'){const p=positions(active().root);let n=p.findIndex(x=>x[0]===cur.row&&x[1]===cur.i)+(code==='left'?-1:1);if(p[n]){cur={row:p[n][0],i:p[n][1]};return refresh()}return hop(code)}
+ if(code==='up'||code==='down')return hop(code);
  mark();
  if(code==='ch')put(ch(arg));
  else if(code==='tx'){put({l:null,t:arg});done();return wrap()}
@@ -46,3 +47,13 @@ function nextLine(){const b=active();if(!b)return;mark();const el=$(`[data-b="${
 /* long sentences wrap to the next line at the last space */
 function wrap(){const b=active();if(!b||b.latex!=null||b.m||!allText(b.root)||cur.i!==b.root.length)return;const x=356-b.x>=110?b.x:ML+4;const el=$(`[data-b="${b.id}"]`);if(!el||el.offsetWidth<=356-x)return;let j=b.root.length-1;while(j>0&&b.root[j].t!==' ')j--;if(j<1)return;const rest=b.root.splice(j).slice(1);const n=blk(x,Math.min(H-32,b.y<TOP?TOP:b.y+32),rest,{ink:b.ink});blocks().push(n);S.sel=n.id;cur={row:n.root,i:rest.length};done()}
 function leave(){const b=active();if(b&&isEmpty(b))blocks().splice(blocks().indexOf(b),1);S.sel=null}
+
+/* Arrow keys that carry on past the edge of a block: left and right follow reading order (top to bottom, left to right),
+   up and down go to the nearest block on the line above or below, the one closest to this block's left edge. */
+function hop(code){const b=active();if(!b)return;const all=blocks().slice().sort((p,q)=>p.y-q.y||p.x-q.x);let t=null,at='end';
+ if(code==='left'||code==='right'){t=all[all.indexOf(b)+(code==='left'?-1:1)];at=code==='left'?'end':'start'}
+ else{const up=code==='up',c=all.filter(o=>o!==b&&(up?o.y<b.y-8:o.y>b.y+8));
+  if(c.length){const ry=up?Math.max(...c.map(o=>o.y)):Math.min(...c.map(o=>o.y));t=c.filter(o=>Math.abs(o.y-ry)<16).sort((p,q)=>Math.abs(p.x-b.x)-Math.abs(q.x-b.x))[0]}}
+ if(!t)return;const id=t.id;MF.mf=null;leave();
+ S.sel=id;S.kb=true;if(t.latex!=null&&S.tab==='Phone')S.tab='Basic';MF.id=id;MF.pos=at==='start'?0:null;
+ cur={row:t.root,i:at==='start'?0:t.root.length};refresh()}

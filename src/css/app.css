@@ -176,3 +176,9 @@ body{--keyboard-zindex:15}
 
 /* words next to a fraction ("Magnitude:" then 3/4) get a small gap so they never touch */
 .blk .ML__text+.ML__mfrac,.blk .ML__mfrac+.ML__text{margin-left:.16em}
+
+/* horizontal finger moves on the keys reach the page so a swipe can change tab; up and down still scroll */
+#kb .row,#kb .row button{touch-action:pan-y}
+.blk .pfr{position:relative;top:.66em}
+/* edge to edge: the top bar runs under the camera cut-out and its buttons stay clear of it */
+.top{padding-top:calc(10px + env(safe-area-inset-top,0px))}
