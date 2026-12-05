@@ -73,7 +73,7 @@ function mlNested(m){try{const pre=m.getValue(0,m.position,'latex-expanded');con
     if(c==='{'){let k='g';if(exp[d]>0){k='f';exp[d]--}else{let j=i-1;while(j>=0&&pre[j]===' ')j--;if(pre[j]==='^'||pre[j]==='_')k='s'}st.push(k);exp[st.length]=0}
     else if(c==='}')st.pop()}
   return st.some(k=>k==='f'||k==='s')}catch(e){return true}}
-const ML_SHAPES={frac:'\\frac{#@}{#?}',sqrt:'\\sqrt{#?}',nroot:'\\sqrt[#?]{#?}',sup:'#@^{#?}',sub:'#@_{#?}',paren:'\\left(#?\\right)',abs:'\\left|#?\\right|',vec:'\\overrightarrow{#?}',bar:'\\overline{#?}',col:'\\begin{pmatrix}#?\\\\#?\\end{pmatrix}',mat:'\\begin{pmatrix}#?&#?\\\\#?&#?\\end{pmatrix}',int:'\\int_{#?}^{#?}',sum:'\\sum_{#?}^{#?}',lim:'\\lim_{#?}'};
+const ML_SHAPES={frac:'\\frac{#@}{#?}',fracs:'{}^{#@}\\!/\\!_{#?}',fracm:'#@{}^{#?}\\!/\\!_{#?}',sqrt:'\\sqrt{#?}',nroot:'\\sqrt[#?]{#?}',sup:'#@^{#?}',sub:'#@_{#?}',paren:'\\left(#?\\right)',abs:'\\left|#?\\right|',vec:'\\overrightarrow{#?}',bar:'\\overline{#?}',col:'\\begin{pmatrix}#?\\\\#?\\end{pmatrix}',mat:'\\begin{pmatrix}#?&#?\\\\#?&#?\\end{pmatrix}',int:'\\int_{#?}^{#?}',sum:'\\sum_{#?}^{#?}',lim:'\\lim_{#?}'};
 /* our own keys, driving MathLive (Hybrid) */
 function mlAct(code,arg){
   if(!mlReady()){refresh();if(!mlReady())return}

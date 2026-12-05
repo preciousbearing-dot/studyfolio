@@ -186,3 +186,8 @@ body{--keyboard-zindex:15}
 #page:before,#page.ruled:after{z-index:0}
 #page .blk{z-index:1}
 #page .blk.grabbed{z-index:5}
+/* press-and-hold fraction key: pop-up of formats */
+#fpop{position:fixed;z-index:80;display:flex;gap:6px;padding:6px;background:var(--paper,#fff);border:1px solid var(--line,#ccd);border-radius:14px;box-shadow:0 8px 24px #0005}
+#fpop .k{min-width:66px;height:52px;flex-direction:column;gap:2px}#fpop .k small{font:10px var(--ui);opacity:.7}
+/* an empty note is only the blinking cursor line: the dashed box appears with the first character */
+.blk.sel.emp{outline:none}

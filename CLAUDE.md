@@ -6,6 +6,13 @@ Read this first, then `README.md`.
 An offline Android notebook for solving school maths (Nigerian SS1 to SS3) on a phone, with a custom maths keyboard.
 Precious is founder and final decision-maker. Claude is lead engineer. ChatGPT helps with vision and design.
 
+## Update (5 December 2026, night): 0.3.5
+- Free cursor (his spec): empty note = only a blinking line (`.blk.sel.emp{outline:none}`, class set in `layout()`); `hop()` in editor.js moves it in 6px steps over the page; at a note's edge it steps out into free space (a new empty note) and enters the next note on the row when it reaches it; up/down move one row (topic area: 16px); an empty active note never pushes others in `layout()`; min x is now 34 (`snapX`) so writing can start beside the red line.
+- Fractions: tap on the key = stacked (key label now drawn stacked via `tex`, aria-label still 'a⁄b'); press and hold (420 ms, Hybrid/MathLive only) opens `#fpop` with Stacked, Slanted (`{}^{#@}\!/\!_{#?}`), Mixed number (`#@{}^{#?}\!/\!_{#?}`). Classic engine has no pop-up. No separate mixed-number key yet (it is in the pop-up).
+- Decided by him: the topic area has NO lines (he sometimes writes the topic on the first ruled line below it, or anywhere in the free area).
+- Tests: `test_keys.py` covers cursor box, free movement, red-line start, pop-up and formats.
+- NOT verified on his phone.
+
 ## Update (5 December 2026, evening): 0.3.4
 - ROOT CAUSE of the 'strike-through': `#page.ruled:after` (the blue lines) was painted ABOVE the notes (a ::after is last, notes were z-index auto). Fixed with z-index 0 for the ruling and `#page .blk{z-index:1}`. AXIS=0 in 0.3.3 was the wrong fix for it (kept: text beside fractions now sits on the line anyway). `test_rules.py` `over_check` compares the same page on ruled and plain paper pixel by pixel (fails without the fix).
 - Underline style (`.blk.und`) is now a `::after` placed by `--ul` (set in `layout()`): 4px under the baseline, or under the whole note when it holds a fraction/matrix. It was a border-bottom at the bottom of the box, far below the text.
