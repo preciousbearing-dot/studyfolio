@@ -14,7 +14,7 @@ let ids=[];
 function tex(row,edit,inner,plain){let o='';row.forEach((a,i)=>{if(edit&&cur.row===row&&cur.i===i)o+='\\htmlClass{caret}{\\phantom{|}}';let s;
  if(a.s){const r=a.r.map(x=>tex(x,edit,true,plain));s={frac:`\\frac{${r[0]}}{${r[1]}}`,sqrt:`\\sqrt{${r[0]}}`,nroot:`\\sqrt[${r[0]}]{${r[1]}}`,sup:`{}^{${r[0]}}`,sub:`{}_{${r[0]}}`,paren:`\\left(${r[0]}\\right)`,abs:`\\left|${r[0]}\\right|`,vec:`\\overrightarrow{${r[0]}}`,bar:`\\overline{${r[0]}}`,col:`\\begin{pmatrix}${r[0]}\\\\${r[1]}\\end{pmatrix}`,mat:`\\begin{pmatrix}${r[0]}&${r[1]}\\\\${r[2]}&${r[3]}\\end{pmatrix}`,int:`\\int_{${r[0]}}^{${r[1]}}`,sum:`\\sum_{${r[0]}}^{${r[1]}}`,lim:`\\lim_{${r[0]}}`}[a.s];
    if(a.s==='sup')s=`^{${r[0]}}`; if(a.s==='sub')s=`_{${r[0]}}`}
- else s=a.l!=null?a.l:`\\text{${a.t===' '?'~':texChar(a.t)}}`;
+ else s=a.l!=null?a.l:`\\text{${a.t===' '?(plain?' ':'~'):texChar(a.t)}}`;
  if(a.s==='sup'||a.s==='sub'){if(i===0||(edit&&cur.row===row&&cur.i===i)||repeated(row,i))o+='{}';o+=s}else if(plain)o+=s;else{ids.push(a);o+=`\\htmlData{a=${ids.length-1}}{${s}}`}});
  if(edit&&cur.row===row&&cur.i===row.length)o+='\\htmlClass{caret}{\\phantom{|}}';
  if(inner&&!row.length&&!(edit&&cur.row===row))o=plain?'\\placeholder{}':'\\square';return o}

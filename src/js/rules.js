@@ -76,7 +76,7 @@ let ruleBusy=false;
 
 /* ---------- writing style: the same font choice reaches the maths symbols too ---------- */
 const typeSheet=(()=>{try{const s=new CSSStyleSheet();
-  s.replaceSync(':host(.ws) .ML__cmr,:host(.ws) .ML__mathit,:host(.ws) .ML__latex{font-family:var(--hw)!important;font-style:normal!important}');return s}catch(e){return null}})();
+  s.replaceSync(':host(.ws) .ML__cmr,:host(.ws) .ML__mathit,:host(.ws) .ML__latex{font-family:var(--hw)!important;font-style:normal!important}.ML__text+.ML__mfrac,.ML__mfrac+.ML__text{margin-left:.16em}');return s}catch(e){return null}})();
 function ruleTypeShadow(sr){if(!typeSheet||!sr||sr.__ws)return;sr.__ws=1;sr.adoptedStyleSheets=[...sr.adoptedStyleSheets,typeSheet]}
 
 /* fonts arrive after the first measurement (Kalam, the maths fonts): measure the page again when they have loaded */
