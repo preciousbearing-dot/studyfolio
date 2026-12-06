@@ -94,7 +94,7 @@ function mlSlotNow(){
     br.classList.add('slot-on');
   }catch(e){}
 }
-const SLOT_CSS='.slot-on{background:rgba(201,162,75,.30);outline:1.5px solid #b8862b;outline-offset:1px;border-radius:3px}';
+const SLOT_CSS='.slot-on{background:#c5a46d55;border-radius:3px}'/* the same soft fill as an empty box, no outline */;
 /* our own keys, driving MathLive (Hybrid) */
 function mlAct(code,arg){
   if(!mlReady()){refresh();if(!mlReady())return}

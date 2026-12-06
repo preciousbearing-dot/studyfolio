@@ -1,4 +1,4 @@
 {
-  "version": "0.3.6",
-  "notes": "Fixes from your recording: the black layer over the page when the phone keyboard opens; choosing a fraction format no longer taps the key under it (you can also slide to it and let go); the cursor now goes straight from slot to slot in slanted and mixed fractions, and the slot you are in is highlighted."
+  "version": "0.3.7",
+  "notes": "Second try at the black band over the page when the phone keyboard opens (the system no longer resizes the screen as well). The extra outline on the active fraction box is gone; only the soft fill is left. Settings now shows a small Keyboard check line."
 }
