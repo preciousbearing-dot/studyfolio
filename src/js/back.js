@@ -22,6 +22,7 @@ async function goBack(){
     return go('library');
   }
   if(S.screen==='inkhand'){const f=$('#inkframe');try{if(f&&f.contentWindow.ihBack&&f.contentWindow.ihBack())return}catch(e){}return go('settings')}
+  if(S.screen==='lab')return go('settings');
   if(S.screen==='create'||S.screen==='settings')return go('library');
   if(Date.now()<exitUntil){exitDisarm();await flush();return AppPlugin.exitApp()}
   exitArm();

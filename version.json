@@ -1,4 +1,4 @@
 {
-  "version": "0.3.7",
-  "notes": "Second try at the black band over the page when the phone keyboard opens (the system no longer resizes the screen as well). The extra outline on the active fraction box is gone; only the soft fill is left. Settings now shows a small Keyboard check line."
+  "version": "0.3.8",
+  "notes": "New: Settings has an Engine lab, a separate test page for the new maths engine (fractions, powers, nesting on the blue lines, one cursor, and a Speed test button). It does not touch your notebooks. Please try it and tap Speed test."
 }

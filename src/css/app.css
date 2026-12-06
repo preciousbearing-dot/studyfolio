@@ -163,8 +163,8 @@ body{--keyboard-zindex:15}
 #inkhand{position:fixed;left:0;top:0;width:0;height:0;z-index:9;pointer-events:none;opacity:0;will-change:transform,opacity}
 #inkhand img{position:absolute;max-width:none;display:block;pointer-events:none;-webkit-user-drag:none}
 #inkhand img[data-line]{filter:var(--linefx,none)}
-#inkframe{flex:1;width:100%;border:0;min-height:0;background:var(--paper,#fff)}
-.screen:has(#inkframe){display:flex;flex-direction:column;height:100%}
+#inkframe,#labframe{flex:1;width:100%;border:0;min-height:0;background:var(--paper,#fff)}
+.screen:has(#inkframe),.screen:has(#labframe){display:flex;flex-direction:column;height:100%}
 
 /* page tools: writing style, size and fractions, straight from the page */
 .pgtools{position:absolute;left:8px;right:8px;top:58px;z-index:9;max-height:calc(100% - 70px);overflow:auto;background:var(--card);color:var(--fg);border-radius:14px;padding:12px 14px 14px;box-shadow:0 14px 30px -10px #0008;border:1px solid color-mix(in srgb,var(--fg) 14%,transparent);animation:drop .2s ease-out}

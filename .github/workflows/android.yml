@@ -36,6 +36,7 @@ jobs:
           python3 tests/test_inkhand.py
           python3 tests/test_rules.py
           python3 tests/test_keys.py
+          python3 tests/test_lab.py
           python3 tests/visual.py
           python3 tests/stress.py 120
       - name: Debug APK
