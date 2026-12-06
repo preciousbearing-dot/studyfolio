@@ -1,0 +1,67 @@
+/* The editor: state plus history, and one entry point for every key. */
+import { createDoc, freeCursor, isFree, locate, sameCursor } from './doc.js';
+import * as C from './commands.js';
+import { move as navMove } from './nav.js';
+import { createHistory, record, breakGroup, undo as hUndo, redo as hRedo } from './history.js';
+
+import { ownerOf } from './doc.js';
+function depthOf(ed) {
+  const loc = locate(ed.doc, ed.cursor); if (!loc) return 0;
+  let d = 0, ref = loc.ref;
+  while (ref !== 'root') { d++; const o = ownerOf(loc.block, ref); ref = o.ref; }
+  return d;
+}
+export function createEditor(opts = {}) {
+  const now = opts.now || (() => Date.now());
+  const ed = {
+    doc: opts.doc || createDoc(), cursor: freeCursor(opts.x ?? 34, opts.y ?? 96), sel: null,
+    history: createHistory(opts.history), stats: { safetyNet: 0, edges: 0 }, notice: null,
+  };
+  /* run a command; if it changed anything, record one history entry */
+  function run(kind, fn) {
+    const before = { doc: ed.doc, cursor: ed.cursor };
+    const res = fn(ed.doc, ed.cursor, ed.sel);
+    if (!res) return false;
+    const blocks = {};
+    for (const id of new Set([...Object.keys(before.doc.blocks), ...Object.keys(res.doc.blocks)])) {
+      const a = before.doc.blocks[id] || null, b = res.doc.blocks[id] || null;
+      if (a !== b) blocks[id] = [a, b];
+    }
+    const orderChanged = before.doc.order !== res.doc.order && JSON.stringify(before.doc.order) !== JSON.stringify(res.doc.order);
+    if (Object.keys(blocks).length || orderChanged) {
+      record(ed.history, { blocks, order: orderChanged ? [before.doc.order, res.doc.order] : null,
+        cursorBefore: before.cursor, cursorAfter: res.cursor, kind, t: now() });
+    } else breakGroup(ed.history);
+    ed.doc = res.doc; ed.cursor = res.cursor; ed.sel = null;
+    return true;
+  }
+  const api = {
+    ed,
+    type: (v, mode) => run('type', (d, c, s) => C.insertChar(d, c, s, v, mode)),
+    structure(kind) {
+      const ok = run('struct', (d, c, s) => C.insertStructure(d, c, s, kind));
+      ed.notice = ok && depthOf(ed) > 4 ? 'deep' : null; /* soft limit: a notice, the key still works */
+      return ok;
+    },
+    script: kind => run('struct', (d, c, s) => C.script(d, c, s, kind)),
+    backspace: () => run('bksp', C.backspace),
+    del: () => run('del', C.deleteForward),
+    /* arrows: no history entry, but they end a typing group */
+    move(dir) {
+      breakGroup(ed.history);
+      const n = navMove(ed.doc, ed.cursor, dir);
+      ed.sel = null;
+      if (!n) { ed.stats.edges++; return false; } /* the page cursor takes over (a later phase) */
+      ed.cursor = n; return true;
+    },
+    select(a, b) { ed.sel = C.makeSelection(ed.doc, a, b); return !!ed.sel; },
+    setCursor(c) { breakGroup(ed.history); ed.cursor = c; ed.sel = null; },
+    undo() { const r = hUndo(ed.history, ed.doc); if (!r) return false; apply(r); return true; },
+    redo() { const r = hRedo(ed.history, ed.doc); if (!r) return false; apply(r); return true; },
+  };
+  function apply(r) {
+    ed.doc = r.doc; ed.cursor = r.cursor; ed.sel = null;
+    if (!isFree(r.cursor)) { const loc = locate(ed.doc, r.cursor, ed.stats); void loc; }
+  }
+  return api;
+}
