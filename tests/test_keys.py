@@ -98,12 +98,43 @@ with sync_playwright() as p:
         bb = pg.locator('#kb [aria-label="a⁄b"]').bounding_box()
         pg.mouse.move(bb['x'] + 10, bb['y'] + 10); pg.mouse.down(); w(700)
         check(f'press and hold shows the three formats', pg.locator('#fpop button').count() == 3)
-        pg.mouse.up(); pg.locator(f'#fpop [aria-label="{name}"]').dispatch_event('pointerdown'); w(300)
+        pg.mouse.up(); ob = pg.locator(f'#fpop [aria-label="{name}"]').bounding_box()
+        pg.mouse.click(ob['x'] + ob['width'] / 2, ob['y'] + ob['height'] / 2); w(300)
+        check(f'{name}: choosing it does not tap the key or tab underneath', ev('S.tab') == 'Basic' and pg.locator('#fpop').count() == 0)
         t = tex(0)
         check(f'{name} fraction is written ({t})', want in t and '\\frac' not in t)
         pg.keyboard.type('2'); w(100)
         check(f'{name}: the cursor is inside it, ready to type ({tex(0)})', '2' in tex(0))
     check('the pop-up closed', pg.locator('#fpop').count() == 0)
+
+    # slide from the held key to an option and let go
+    fresh('hybrid'); tap(120, 150)
+    bb = pg.locator('#kb [aria-label="a⁄b"]').bounding_box()
+    pg.mouse.move(bb['x'] + 10, bb['y'] + 10); pg.mouse.down(); w(700)
+    ob = pg.locator('#fpop [aria-label="Slanted"]').bounding_box()
+    pg.mouse.move(ob['x'] + 20, ob['y'] + 20, steps=4); pg.mouse.up(); w(300)
+    check('slide and release on Slanted writes it and closes', '\\!/\\!_' in tex(0) and pg.locator('#fpop').count() == 0 and ev('S.tab') == 'Basic')
+
+    # slots: the cursor goes from box to box with no stops in between, and the box it is in is highlighted
+    slot = lambda: ev("(()=>{const e=MF.mf.shadowRoot.querySelector('.slot-on');return e?e.textContent.trim():null})()")
+    for shape, keys in [('Mixed number', ['7', 'R', '3', 'R', '4']), ('Slanted', ['3', 'R', '4'])]:
+        fresh('hybrid'); tap(120, 150)
+        bb = pg.locator('#kb [aria-label="a⁄b"]').bounding_box()
+        pg.mouse.move(bb['x'] + 10, bb['y'] + 10); pg.mouse.down(); w(700); pg.mouse.up()
+        ob = pg.locator(f'#fpop [aria-label="{shape}"]').bounding_box(); pg.mouse.click(ob['x'] + 20, ob['y'] + 20); w(300)
+        if shape == 'Mixed number': ev("MF.mf.executeCommand('moveToMathfieldStart')"); k('▶')
+        seen = []
+        for c in keys:
+            (k('▶') if c == 'R' else k(c)); w(120); seen.append(slot())
+        check(f'{shape}: figures land in their own boxes ({tex(0)})', ('\\mathord{7}{}^3' in tex(0) and '_4' in tex(0)) if shape == 'Mixed number' else ('{}^3' in tex(0) and '_4' in tex(0)))
+        check(f'{shape}: the box the cursor is in is highlighted ({seen})', all(seen))
+        ev("MF.mf.executeCommand('moveToMathfieldStart')")
+        stops = []
+        for i in range(8):
+            k('▶'); stops.append(slot())
+            if ev('blocks().length') > 1: break
+        gaps = ev("(()=>{const m=MF.mf;return 0})()")
+        check(f'{shape}: no stop between boxes (no stop without a highlighted box: {stops})', all(x is not None for x in stops[:3]))
 
     # semicolon key
     ev("DATA.engine='hybrid';save()"); ev('leave(); S.kb=false; S.sel=null; render()'); w(200)

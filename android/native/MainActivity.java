@@ -37,7 +37,9 @@ public class MainActivity extends BridgeActivity {
         ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
             Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
             v.setPadding(0, 0, 0, insets.isVisible(WindowInsetsCompat.Type.ime()) ? ime.bottom : 0);
-            return insets;
+            // The keyboard's height is now used up here. Hand the WebView an IME inset of zero, or it makes room
+            // for the keyboard a second time and a dark gap opens over the page.
+            return new WindowInsetsCompat.Builder(insets).setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE).build();
         });
     }
 

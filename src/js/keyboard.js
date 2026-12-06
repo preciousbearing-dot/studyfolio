@@ -41,16 +41,25 @@ function pickTab(t){const again=S.tab===t;S.tab=t;PH.up=false;if(t==='Phone'){en
  /* a second tap on Phone brings the keyboard back if Android hid it */
  if(again&&t==='Phone')PH.ta.blur();
  keys();drawPage();fit();phoneSync();mlSync()}
-function closePop(){const p=document.getElementById('fpop');if(p)p.remove()}
+let POPOFF=null;
+function closePop(){const p=document.getElementById('fpop');if(p)p.remove();if(POPOFF){document.removeEventListener('pointerdown',POPOFF,true);POPOFF=null}}
+/* after a choice the finger is still coming up: swallow that touch's click so it never reaches the key (or tab) underneath */
+function swallow(){SWIPED=Date.now()-300;const f=e=>{e.preventDefault();e.stopPropagation()};
+ ['click','pointerup','mouseup','touchend'].forEach(t=>document.addEventListener(t,f,true));
+ setTimeout(()=>['click','pointerup','mouseup','touchend'].forEach(t=>document.removeEventListener(t,f,true)),150)}
+function pick(o){closePop();swallow();act('s',[o.shape,2])}
 function showPop(b,opts){closePop();const p=document.createElement('div');p.id='fpop';
- opts.forEach(o=>{const x=document.createElement('button');x.className='k f';x.innerHTML=K(o.tex)+`<small>${o.name}</small>`;x.setAttribute('aria-label',o.name);
-  x.onpointerdown=e=>{e.preventDefault();e.stopPropagation();closePop();act('s',[o.shape,2])};p.appendChild(x)});
+ opts.forEach(o=>{const x=document.createElement('button');x.className='k f';x.innerHTML=K(o.tex)+`<small>${o.name}</small>`;x.setAttribute('aria-label',o.name);x._o=o;
+  x.onpointerdown=e=>{e.preventDefault();e.stopPropagation()};
+  x.onpointerup=e=>{e.preventDefault();e.stopPropagation();pick(o)};p.appendChild(x)});
  document.body.appendChild(p);const r=b.getBoundingClientRect(),w=p.offsetWidth;p.style.left=Math.max(6,Math.min(innerWidth-w-6,r.left+r.width/2-w/2))+'px';p.style.top=(r.top-p.offsetHeight-8)+'px';
- setTimeout(()=>document.addEventListener('pointerdown',e=>{if(!e.target.closest('#fpop'))closePop()},{once:true,capture:true}),0)}
+ /* a touch outside only closes the pop-up; it is not passed on to whatever is underneath */
+ setTimeout(()=>{if(!document.getElementById('fpop'))return;POPOFF=e=>{if(e.target.closest&&e.target.closest('#fpop'))return;e.preventDefault();e.stopPropagation();closePop();swallow()};document.addEventListener('pointerdown',POPOFF,true)},0)}
 function hold(b,k){let t,iv,pt,popped=false,sx=null,slid=false,rpt=false;const repeat=['◀','▶','▲','▼','⌫'].includes(k.label),space=k.label==='space';
  const stop=()=>{clearTimeout(t);clearInterval(iv)};
  b.onpointerdown=e=>{slid=rpt=false;popped=false;sx=e.clientX;if(k.pop&&mlOn())pt=setTimeout(()=>{popped=true;showPop(b,k.pop)},420);if(space)b.setPointerCapture(e.pointerId);if(repeat)t=setTimeout(()=>{rpt=true;iv=setInterval(()=>{if(!b.isConnected||!active())return stop();k.run()},85)},380)};
  b.onpointermove=e=>{if(!space||sx===null)return;const d=e.clientX-sx;if(Math.abs(d)>14){slid=true;sx=e.clientX;act(d<0?'left':'right')}};
- b.onpointerup=b.onpointercancel=b.onpointerleave=()=>{stop();clearTimeout(pt);sx=null};
+ b.onpointerup=e=>{stop();clearTimeout(pt);sx=null;if(popped){const o=document.elementFromPoint(e.clientX,e.clientY),x=o&&o.closest&&o.closest('#fpop .k');if(x&&x._o){e.preventDefault();pick(x._o)}}};
+ b.onpointercancel=b.onpointerleave=()=>{stop();clearTimeout(pt);sx=null};
  b.oncontextmenu=e=>e.preventDefault();
  b.onclick=()=>{if(!slid&&!rpt&&!popped&&Date.now()-SWIPED>450)k.run();slid=rpt=popped=false}}

@@ -29,7 +29,9 @@ function mlMount(node,b){
   m.setValue(mlShow(toLatex(b)),{silenceNotifications:true});
   m.position=MF.id===b.id&&MF.pos!=null?Math.min(MF.pos,m.lastOffset):m.lastOffset;
   MF.mf=m;MF.id=b.id;MF.base=m.getValue('latex-expanded');
-  m.addEventListener('input',mlCommit);
+  m.addEventListener('input',()=>{mlCommit();mlSlot()});
+  m.addEventListener('selection-change',mlSlot);
+  try{const st=document.createElement('style');st.textContent=SLOT_CSS;m.shadowRoot.appendChild(st)}catch(e){}
   m.addEventListener('move-out',e=>e.preventDefault());
   m.addEventListener('beforeinput',e=>{if(e.inputType==='insertLineBreak'){e.preventDefault();nextLine()}});
   m.focus();
@@ -73,7 +75,26 @@ function mlNested(m){try{const pre=m.getValue(0,m.position,'latex-expanded');con
     if(c==='{'){let k='g';if(exp[d]>0){k='f';exp[d]--}else{let j=i-1;while(j>=0&&pre[j]===' ')j--;if(pre[j]==='^'||pre[j]==='_')k='s'}st.push(k);exp[st.length]=0}
     else if(c==='}')st.pop()}
   return st.some(k=>k==='f'||k==='s')}catch(e){return true}}
-const ML_SHAPES={frac:'\\frac{#@}{#?}',fracs:'{}^{#@}\\!/\\!_{#?}',fracm:'#@{}^{#?}\\!/\\!_{#?}',sqrt:'\\sqrt{#?}',nroot:'\\sqrt[#?]{#?}',sup:'#@^{#?}',sub:'#@_{#?}',paren:'\\left(#?\\right)',abs:'\\left|#?\\right|',vec:'\\overrightarrow{#?}',bar:'\\overline{#?}',col:'\\begin{pmatrix}#?\\\\#?\\end{pmatrix}',mat:'\\begin{pmatrix}#?&#?\\\\#?&#?\\end{pmatrix}',int:'\\int_{#?}^{#?}',sum:'\\sum_{#?}^{#?}',lim:'\\lim_{#?}'};
+const ML_SHAPES={frac:'\\frac{#@}{#?}',fracs:'{}^{#@}\\!/\\!_{#?}',fracm:'\\mathord{#@}{}^{#?}\\!/\\!_{#?}',sqrt:'\\sqrt{#?}',nroot:'\\sqrt[#?]{#?}',sup:'#@^{#?}',sub:'#@_{#?}',paren:'\\left(#?\\right)',abs:'\\left|#?\\right|',vec:'\\overrightarrow{#?}',bar:'\\overline{#?}',col:'\\begin{pmatrix}#?\\\\#?\\end{pmatrix}',mat:'\\begin{pmatrix}#?&#?\\\\#?&#?\\end{pmatrix}',int:'\\int_{#?}^{#?}',sum:'\\sum_{#?}^{#?}',lim:'\\lim_{#?}'};
+/* The slanted and mixed fractions hold invisible spacers (\\! and an empty group). The cursor must never stop on them:
+   it goes from slot to slot. */
+function mlGap(m,p){
+  try{const mo=m._mathfield.model,a=mo.at(p),n=mo.at(p+1);if(!a||p<=0)return false;
+    return a.type==='spacing'||a.type==='group'||(n&&n.type==='spacing')||a.command==='\\mathord'||(a.value==='/'&&mo.at(p-1)&&mo.at(p-1).type==='spacing')}
+  catch(e){return false}}
+/* highlight the slot the cursor is in (the box where the next figure will go) */
+function mlSlot(){requestAnimationFrame(mlSlotNow)}
+function mlSlotNow(){
+  const m=MF.mf;if(!m||!m.isConnected||!m.shadowRoot)return;const sr=m.shadowRoot;
+  sr.querySelectorAll('.slot-on').forEach(e=>e.classList.remove('slot-on'));
+  try{
+    const at=m._mathfield.model.at(m.position);if(!at)return;
+    const el=sr.querySelector('[data-atom-id="'+at.id+'"]');let br=el&&el.parentElement;
+    if(!br||br.classList.contains('ML__base')||br.classList.contains('ML__latex'))return;
+    br.classList.add('slot-on');
+  }catch(e){}
+}
+const SLOT_CSS='.slot-on{background:rgba(201,162,75,.30);outline:1.5px solid #b8862b;outline-offset:1px;border-radius:3px}';
 /* our own keys, driving MathLive (Hybrid) */
 function mlAct(code,arg){
   if(!mlReady()){refresh();if(!mlReady())return}
@@ -83,14 +104,17 @@ function mlAct(code,arg){
   else if(code==='s')math(arg[0]==='frac'&&DATA.cf&&!mlNested(m)?'\\tfrac{#@}{#?}':ML_SHAPES[arg[0]]);
   else if(code==='sq')math('#@^{'+arg+'}');
   else if(code==='left'||code==='right'||code==='up'||code==='down'){
-    const before=m.position;m.executeCommand({left:'moveToPreviousChar',right:'moveToNextChar',up:'moveUp',down:'moveDown'}[code]);
+    const before=m.position,cmd={left:'moveToPreviousChar',right:'moveToNextChar',up:'moveUp',down:'moveDown'}[code];
+    let last=before;
+    for(let i=0;i<9;i++){m.executeCommand(cmd);if(m.position===last||!mlGap(m,m.position))break;last=m.position}/* skip the invisible spacers inside slanted and mixed fractions */
     if(m.position===before)hop(code);/* at the edge: carry on into the next block */
+    else mlSlot();
     return}
   else if(code==='del'){
     if(!m.getValue()){const b=active();mark();blocks().splice(blocks().indexOf(b),1);S.sel=null;S.kb=false;return done()}
     m.executeCommand('deleteBackward');
   }
-  mlCommit();
+  mlCommit();mlSlot();
 }
 /* Show MathLive's own keyboard only in the "MathLive" setting. It makes room for itself by padding the body,
    so all we do is keep the line being written in view. */

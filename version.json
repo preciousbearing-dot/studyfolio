@@ -1,10 +1,4 @@
 {
-  "version": "0.3.5",
-  "notes": [
-    "Free cursor: the arrow keys now move a blinking cursor all over the page, step by step. At the end of a note, right steps out into the free space and carries on until it reaches the next note on the row; left does the same. Up and down move one row at a time. This works on an empty page too.",
-    "Tapping the page now shows only the blinking cursor. The dashed box appears when you type the first character.",
-    "You can now tap right beside the red line and start writing close to it.",
-    "Fractions: press and hold the fraction key for three formats: stacked, slanted (fits in one row) and mixed number. A plain tap still gives the stacked fraction, and the key now looks stacked.",
-    "Fixed: a free cursor no longer pushes other notes down a row."
-  ]
+  "version": "0.3.6",
+  "notes": "Fixes from your recording: the black layer over the page when the phone keyboard opens; choosing a fraction format no longer taps the key under it (you can also slide to it and let go); the cursor now goes straight from slot to slot in slanted and mixed fractions, and the slot you are in is highlighted."
 }
