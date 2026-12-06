@@ -5,6 +5,8 @@ cd "$(dirname "$0")/.."
 NM="$1"; OUT=build/www
 rm -rf "$OUT"; mkdir -p "$OUT/vendor/katex" "$OUT/vendor/fonts"
 cp -r src/. "$OUT/"
+# the new editing engine (plain ES modules; the Engine lab imports them)
+mkdir -p "$OUT/engine"; cp engine/*.js "$OUT/engine/"
 cp "$NM/katex/dist/katex.min.js" "$NM/katex/dist/katex.min.css" "$OUT/vendor/katex/"
 cp -r "$NM/katex/dist/fonts" "$OUT/vendor/katex/"
 # MathLive uses the same maths fonts as KaTeX, so only its code, styles and licence are copied.

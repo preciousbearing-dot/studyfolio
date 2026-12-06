@@ -1,0 +1,167 @@
+/* The renderer: turns a document into DOM, and finds where the cursor is by measuring that DOM.
+   One caret element exists for the whole page, so two carets cannot be drawn. Everything is positioned from the blue-line
+   grid: the text baseline of a note sits ON the rule (ink on top of the line, never struck through). */
+import { slotNames } from './registry.js';
+import { isFree, locate } from './doc.js';
+import { refKey } from './rows.js';
+
+export const PITCH = 32, RULE = 30.8, TOP = 96, MARGIN_X = 34;
+const SHOW = { '-': '−', '*': '×' };
+
+const el = (tag, cls, attrs) => { const e = document.createElement(tag); if (cls) e.className = cls; if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+
+function rowEl(row, ref, depth) {
+  const r = el('span', 'row', { 'data-ref': refKey(ref) });
+  r.appendChild(el('i', 'pr'));
+  if (!row.length) r.classList.add('empty');
+  for (const n of row) r.appendChild(nodeEl(n, depth));
+  return r;
+}
+function slot(cls, n, name, depth) { const s = el('span', cls); s.appendChild(rowEl(n[name], { owner: n.id, slot: name }, depth)); return s; }
+
+function baseEl(n, depth) {
+  const d = depth + 1;
+  switch (n.type) {
+    case 'char': return el('span', n.mode === 'text' ? 'c t' : 'c', null);
+    case 'space': return el('span', 'sp');
+    case 'gap': return el('span', 'gap');
+    case 'tex': return el('span', 'tx');
+    case 'frac': {
+      if (n.form === 'slanted') {
+        const e = el('span', 'sl'); e.append(slot('nu', n, 'num', d), el('span', 'sg'), slot('de', n, 'den', d)); return e;
+      }
+      const e = el('span', 'fr'); e.append(slot('nu', n, 'num', d), el('span', 'bar'), slot('de', n, 'den', d)); return e;
+    }
+    case 'mixed': {
+      const e = el('span', 'mx'), s = el('span', 'sl');
+      s.append(slot('nu', n, 'num', d), el('span', 'sg'), slot('de', n, 'den', d));
+      e.append(slot('wh', n, 'whole', depth), s); return e;
+    }
+    case 'root': {
+      const e = el('span', 'rt');
+      if (n.index) e.appendChild(slot('ix', n, 'index', d));
+      const sign = el('span', 'rs'); sign.innerHTML = '<svg viewBox="0 0 10 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0.6 12 L3 10.6 L6 19 L9.4 1.2" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>';
+      e.append(sign, slot('rd', n, 'rad', depth));
+      return e;
+    }
+    case 'paren': { const e = el('span', 'pa'); e.append(el('span', 'pl'), slot('pb', n, 'body', depth), el('span', 'pq')); return e; }
+  }
+  return el('span', 'c');
+}
+function nodeEl(n, depth) {
+  const b = baseEl(n, depth);
+  if (n.type === 'char') b.textContent = SHOW[n.v] || n.v;
+  else if (n.type === 'tex') b.textContent = n.src || '';
+  else if (n.type === 'gap') b.textContent = '□';
+  const hasSup = n.sup !== undefined, hasSub = n.sub !== undefined;
+  if (!hasSup && !hasSub) { b.setAttribute('data-id', n.id); b.setAttribute('data-t', n.type); return b; }
+  const w = el('span', 'nw', { 'data-id': n.id, 'data-t': n.type });
+  w.appendChild(b);
+  const d = depth + 1;
+  if (hasSup && hasSub) {
+    const s = el('span', 'sc'); s.append(slot('su', n, 'sup', d), slot('sb', n, 'sub', d)); w.appendChild(s);
+  } else w.appendChild(slot(hasSup ? 'su only' : 'sb only', n, hasSup ? 'sup' : 'sub', d));
+  return w;
+}
+
+/* Put each stacked fraction's bar just above the rule and its denominator just below it. Outer first, because an inner
+   fraction sits inside an outer one that has already moved. vertical-align (not a transform) so the line box grows with it. */
+function settle(root) {
+  const fr = root.querySelectorAll('.fr');
+  for (const f of fr) {
+    const row = f.parentElement; const probe = row.querySelector(':scope > .pr');
+    const de = f.querySelector(':scope > .de');
+    f.style.verticalAlign = '0px';
+    const B = probe.getBoundingClientRect().top, T = de.getBoundingClientRect().top;
+    const fs = parseFloat(getComputedStyle(f).fontSize);
+    const gap = -fs * 0.14;                        /* the bar floats about 4 px above the rule, the denominator hangs below it */
+    f.style.verticalAlign = (T - (B + gap)).toFixed(2) + 'px';
+  }
+}
+
+export function createRenderer(page) {
+  const cache = new Map();   /* block id -> { block, el } */
+  const caret = el('div', 'caret'); caret.id = 'caret'; page.appendChild(caret);
+  const R = { page, caret, stats: { renders: 0, blocksBuilt: 0 } };
+
+  function place(b, dom) {
+    /* top: baseline on the rule of the row that starts at b.y */
+    dom.style.left = b.x + 'px'; dom.style.top = '0px';
+    const probe = dom.querySelector('.pr'); const pr = page.getBoundingClientRect();
+    const base = probe.getBoundingClientRect().top - pr.top;
+    dom.style.top = (b.y + RULE - base).toFixed(2) + 'px';
+  }
+  R.reset = function () { for (const [, c] of cache) c.el.remove(); cache.clear(); };
+  R.invalidate = function () { for (const [, c] of cache) c.block = null; };
+  R.render = function (doc, cursor, sel) {
+    R.stats.renders++;
+    const live = new Set(doc.order);
+    for (const [id, c] of cache) if (!live.has(id)) { c.el.remove(); cache.delete(id); }
+    for (const id of doc.order) {
+      const b = doc.blocks[id]; let c = cache.get(id);
+      if (!c || c.block !== b) {
+        const dom = el('div', 'blk', { 'data-b': id });
+        dom.appendChild(rowEl(b.row, 'root', 0));
+        if (c) c.el.replaceWith(dom); else page.appendChild(dom);
+        R.stats.blocksBuilt++;
+        settle(dom); place(b, dom);
+        c = { block: b, el: dom }; cache.set(id, c);
+      }
+    }
+    R.mark(doc, cursor, sel);
+  };
+  /* active slot fill and selection, then the caret */
+  R.mark = function (doc, cursor, sel) {
+    page.querySelectorAll('.on,.selected').forEach(e => e.classList.remove('on', 'selected'));
+    if (isFree(cursor)) return R.caretFree(cursor);
+    const loc = locate(doc, cursor); if (!loc) return;
+    const dom = cache.get(loc.block.id).el;
+    const rowDom = dom.querySelector(`[data-ref="${refKey(loc.ref)}"]`);
+    if (loc.ref !== 'root' && rowDom) rowDom.parentElement.classList.add('on');
+    if (sel && cache.has(sel.block)) {
+      const sd = cache.get(sel.block).el.querySelector(`[data-ref="${refKey(sel.row)}"]`);
+      if (sd) {
+        const kids = [...sd.children].filter(c => c.dataset.id);
+        const at = id => id === null ? 0 : kids.findIndex(c => c.dataset.id === id) + 1;
+        const i = at(sel.a), j = at(sel.b);
+        kids.slice(Math.min(i, j), Math.max(i, j)).forEach(c => c.classList.add('selected'));
+      }
+    }
+    R.caretAt(rowDom, loc);
+  };
+  R.caretFree = function (c) {
+    const fs = 18; showCaret(c.x, c.y + RULE - fs * 0.82, fs * 1.1, true);
+  };
+  R.caretAt = function (rowDom, loc) {
+    const pr = page.getBoundingClientRect();
+    const probe = rowDom.querySelector(':scope > .pr'); const B = probe.getBoundingClientRect().top - pr.top;
+    const fs = parseFloat(getComputedStyle(rowDom).fontSize);
+    let x;
+    if (loc.idx === 0) { const r = rowDom.classList.contains('empty') ? rowDom.getBoundingClientRect() : probe.getBoundingClientRect(); x = r.left - pr.left + (rowDom.classList.contains('empty') ? 2 : 0); }
+    else { const n = rowDom.querySelector(`:scope > [data-id="${loc.row[loc.idx - 1].id}"]`); x = n.getBoundingClientRect().right - pr.left; }
+    showCaret(x, B - fs * 0.82, fs * 1.1, false);
+  };
+  function showCaret(x, y, h, free) {
+    caret.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; caret.style.height = h.toFixed(1) + 'px';
+    caret.classList.toggle('free', free);
+    caret.style.animation = 'none'; void caret.offsetWidth; caret.style.animation = '';
+  }
+  /* a tap: which cursor does it mean? returns a cursor or null (null = empty page space) */
+  R.hit = function (target, clientX) {
+    const n = target.closest && target.closest('[data-id]');
+    const blk = target.closest && target.closest('.blk');
+    if (!blk) return null;
+    const rowDom = target.closest('.row[data-ref]');
+    const parse = s => { if (s === 'root') return 'root'; const i = s.lastIndexOf(':'); return { owner: s.slice(0, i), slot: s.slice(i + 1) }; };
+    /* innermost node under the finger, else the row itself */
+    const inRow = n && n.parentElement && n.parentElement.closest('.row[data-ref]');
+    if (n && inRow) {
+      const r = n.getBoundingClientRect(); const kids = [...inRow.children].filter(c => c.dataset.id); const k = kids.indexOf(n);
+      const after = clientX < r.left + r.width / 2 ? (k > 0 ? kids[k - 1].dataset.id : null) : n.dataset.id;
+      return { block: blk.dataset.b, row: parse(inRow.dataset.ref), after, hint: after === null ? 0 : kids.findIndex(c => c.dataset.id === after) + 1 };
+    }
+    if (rowDom) return { block: blk.dataset.b, row: parse(rowDom.dataset.ref), after: null, hint: 0 };
+    return null;
+  };
+  return R;
+}

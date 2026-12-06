@@ -23,6 +23,10 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - name: Build the web app
         run: tools/ci_web.sh
+      - name: Engine core tests (Node)
+        run: |
+          node tests/engine/acceptance.mjs
+          node tests/engine/fuzz.mjs 10 1000
       - name: Browser test
         run: |
           pip install --quiet playwright pillow
@@ -32,6 +36,7 @@ jobs:
           python3 tests/test_inkhand.py
           python3 tests/test_rules.py
           python3 tests/test_keys.py
+          python3 tests/test_lab.py
           python3 tests/visual.py
           python3 tests/stress.py 120
       - name: Debug APK

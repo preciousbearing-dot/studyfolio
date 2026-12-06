@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Engine lab</title>
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="lab.css">
+</head><body>
+<div id="app">
+ <header><b>Engine lab</b><span id="met" aria-live="polite">Tap the page, then type.</span></header>
+ <div id="tools" role="group" aria-label="Lab tools">
+  <button data-font="Kalam" aria-pressed="true">Kalam</button><button data-font="Patrick Hand" aria-pressed="false">Patrick</button><button data-font="Caveat" aria-pressed="false">Caveat</button><button data-font="Inter" aria-pressed="false">Standard</button>
+  <button id="bSamples">Samples</button><button id="bBench">Speed test</button><button id="bClear">Clear</button>
+ </div>
+ <div id="stage"><div id="page" aria-label="Test page. Tap to place the cursor."></div></div>
+ <div id="report" hidden></div>
+ <div id="tabs" role="group" aria-label="Keyboard tabs"><button data-tab="basic" aria-pressed="true">123</button><button data-tab="abc" aria-pressed="false">abc</button></div>
+ <div id="pad"></div>
+</div>
+<script type="module" src="engine/lab.js"></script>
+</body></html>
