@@ -78,6 +78,27 @@ with sync_playwright() as p:
     bad = sum(1 for i, (a, c) in enumerate(zip(A.get_flattened_data() if hasattr(A,'get_flattened_data') else A.getdata(), B.get_flattened_data() if hasattr(B,'get_flattened_data') else B.getdata())) if c < 110 and a > 140)
     check('ink is never struck through by the rules', bad == 0, bad)
 
+    # ---- air around signs; none for a sign that only marks a number ----
+    pg.evaluate("lab.clear(); lab.at(40,128); lab.keys('3 + 5 = − 2')")
+    g = pg.evaluate("""()=>{const c=[...document.querySelectorAll('.blk > .row > [data-id]')].map(e=>e.getBoundingClientRect());
+      return{plus:[c[1].left-c[0].right,c[2].left-c[1].right],eq:c[3].left-c[2].right,minusSign:c[5].left-c[4].right}}""")
+    check('signs: air on both sides of +', g['plus'][0] >= 3 and g['plus'][1] >= 3, g)
+    check('signs: air before =', g['eq'] >= 3, g)
+    check('signs: a sign on a number (= −2) stays tight to it', g['minusSign'] < 2.5, g)
+
+    # ---- numerator sits close on the bar, about as close as the denominator ----
+    pg.evaluate("lab.clear(); lab.at(40,128); lab.keys('8 [frac] 6')")
+    pg.evaluate("document.querySelector('#caret').style.visibility='hidden'")
+    fb = pg.query_selector('.fr').bounding_box()
+    pg2c = Image.open(io.BytesIO(pg.screenshot(clip={'x': fb['x'] - 2, 'y': fb['y'] - 3, 'width': fb['width'] + 4, 'height': fb['height'] + 6}))).convert('L')
+    W_, H_ = pg2c.size; px = pg2c.load()
+    cnt = [sum(1 for x in range(W_) if px[x, y] < 140) for y in range(H_)]
+    by = max(range(H_), key=lambda y: cnt[y]); ink = [y for y in range(H_) if cnt[y]]
+    up = [y for y in ink if y < by - 2]; dn = [y for y in ink if y > by + 2]
+    gap_n, gap_d = (by - max(up)) / 2, (min(dn) - by) / 2
+    check('fraction: numerator ink within 4 px of the bar', gap_n <= 4, gap_n)
+    check('fraction: numerator no further from the bar than the denominator + 1 px', gap_n <= gap_d + 1, (gap_n, gap_d))
+
     # ---- caret follows the slot ----
     pg.evaluate("lab.clear(); lab.at(40,128); lab.keys('1 [frac] 2')")
     c = pg.query_selector('#caret').evaluate(RECT); de = pg.query_selector('.fr > .de').evaluate(RECT)

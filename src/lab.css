@@ -19,6 +19,7 @@ header b{font:600 16px 'Playfair Display',serif}
 .row.empty{display:inline-block;min-width:.55em;height:.95em;vertical-align:-.12em;border:1px dashed #1f2b5755;border-radius:3px}
 .c.t{font-family:Inter,system-ui,sans-serif;font-size:.92em}
 .sp{display:inline-block;width:.3em}
+.op{margin:0 .22em}
 .gap{display:inline-block;color:#1f2b5766;border-radius:3px;min-width:.7em;text-align:center}
 .tx{font-family:ui-monospace,monospace;font-size:.85em}
 .on{background:#c5a46d55;border-radius:3px}
@@ -26,6 +27,7 @@ header b{font:600 16px 'Playfair Display',serif}
 /* stacked fraction: bar just above the rule, denominator just under it (placed by settle() in render.js) */
 .fr{display:inline-flex;flex-direction:column;align-items:center;margin:0 .12em}
 .fr>.nu,.fr>.de{display:block;text-align:center;padding:0 .12em;line-height:1.15;border-radius:3px}
+.fr>.nu{line-height:.54;padding-top:.34em}
 .fr>.bar{align-self:stretch;height:0;border-top:1.4px solid currentColor;margin:1px 0}
 .fr .fr,.fr .sl,.fr .mx,.fr .rt{font-size:.85em}
 /* slanted fraction: small raised numerator, slash, small lowered denominator, all placed from the baseline */

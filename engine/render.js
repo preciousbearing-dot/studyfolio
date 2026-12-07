@@ -7,6 +7,9 @@ import { refKey } from './rows.js';
 
 export const PITCH = 32, RULE = 30.8, TOP = 96, MARGIN_X = 34;
 const SHOW = { '-': '−', '*': '×' };
+/* signs that sit between two things get a little air on both sides (not when they only sign a number, as in −3) */
+const SPACED = new Set('+-−*×÷=<>≤≥≠±'.split(''));
+const isOp = n => !!n && n.type === 'char' && n.mode !== 'text' && SPACED.has(n.v);
 
 const el = (tag, cls, attrs) => { const e = document.createElement(tag); if (cls) e.className = cls; if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
 
@@ -14,7 +17,11 @@ function rowEl(row, ref, depth) {
   const r = el('span', 'row', { 'data-ref': refKey(ref) });
   r.appendChild(el('i', 'pr'));
   if (!row.length) r.classList.add('empty');
-  for (const n of row) r.appendChild(nodeEl(n, depth));
+  row.forEach((n, i) => {
+    const e = nodeEl(n, depth);
+    if (isOp(n) && (n.v === '=' || (i > 0 && !isOp(row[i - 1]) && row[i - 1].type !== 'space'))) e.classList.add('op');
+    r.appendChild(e);
+  });
   return r;
 }
 function slot(cls, n, name, depth) { const s = el('span', cls); s.appendChild(rowEl(n[name], { owner: n.id, slot: name }, depth)); return s; }
