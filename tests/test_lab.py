@@ -106,7 +106,8 @@ with sync_playwright() as p:
     check('active slot is filled', pg.evaluate("document.querySelectorAll('.on').length") == 1)
     pg.evaluate("lab.keys('▲')")
     nu = pg.query_selector('.fr > .nu').evaluate(RECT); c = pg.query_selector('#caret').evaluate(RECT)
-    check('caret moves up into the numerator', nu['t'] - 2 <= (c['t'] + c['b']) / 2 <= nu['b'] + 2, (c, nu))
+    bar = pg.query_selector('.fr > .bar').evaluate(RECT)
+    check('caret moves up into the numerator', nu['t'] - 6 <= (c['t'] + c['b']) / 2 <= nu['b'] + 6 and (c['t'] + c['b']) / 2 < bar['t'], (c, nu, bar))
 
     # ---- three levels: every child inside its parent, no overlaps between rows of a fraction ----
     pg.evaluate("lab.clear(); lab.at(40,128); lab.keys('1 [frac] 2 [frac] 4 [frac] 5 ▶ ▶ ▶ + 7')")
