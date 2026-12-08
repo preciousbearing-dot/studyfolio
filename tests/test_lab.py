@@ -161,6 +161,38 @@ with sync_playwright() as p:
     check('speed: slow keypress under 50 ms at 4x slower CPU', rep['workSlowMs'] < 50, rep['workSlowMs'])
     check('speed test ends with one caret', rep['carets'] == 1)
 
+    # ---- saving (P3): type, flush, reload -> the page comes back; damage -> previous version; old-notes check is read only ----
+    pg.evaluate("lab.ready")
+    pg.evaluate("lab.clear(); lab.at(40,128); lab.keys('1 2 [frac] 5 ▶ + x ^ 2')"); pg.evaluate("lab.flush()")
+    before = pg.evaluate("JSON.stringify(lab.ed.ed.doc.order.map(i=>lab.ed.ed.doc.blocks[i].row))")
+    pg.reload(); pg.evaluate("document.fonts.ready"); pg.evaluate("lab.ready"); pg.wait_for_timeout(300)
+    after = pg.evaluate("JSON.stringify(lab.ed.ed.doc.order.map(i=>lab.ed.ed.doc.blocks[i].row))")
+    check('saved page is restored after reload', before == after and pg.evaluate("document.querySelectorAll('.fr').length") == 1 and carets() == 1, (before[:80], after[:80]))
+    # a second save, then damage the current record directly in the database
+    pg.evaluate("lab.keys('▶ ▶ + 7')"); pg.evaluate("lab.flush()")
+    pg.evaluate('''async()=>{const s=lab.store;const r=await s.get('pages','lab/p1');r.blocks[0].row[0].v='ZZ';await s.apply([{op:'put',store:'pages',key:'lab/p1',value:r}])}''')
+    pg.reload(); pg.evaluate("document.fonts.ready"); pg.evaluate("lab.ready"); pg.wait_for_timeout(300)
+    info = pg.evaluate("lab.loadInfo")
+    check('damaged page opens from the previous version and says so', info['source'] == 'previous' and info['notice'] and carets() == 1, info)
+    check('the damaged copy is kept', pg.evaluate("lab.store.keys('quarantine').then(k=>k.length)") == 1)
+    pg.evaluate("lab.saver.flush()")
+    # old notes check: no database -> nothing created; with a database -> report, database untouched
+    pg.evaluate("indexedDB.deleteDatabase('studyfolio')"); pg.wait_for_timeout(200)
+    pg.click('#bOld'); pg.wait_for_timeout(300)
+    check('old notes check with no notebooks says so and creates nothing', 'No notebooks found' in pg.inner_text('#report') and not pg.evaluate("indexedDB.databases().then(l=>l.some(d=>d.name==='studyfolio'))"))
+    pg.evaluate('''async()=>{await new Promise((ok,no)=>{const o=indexedDB.open('studyfolio',1);o.onupgradeneeded=()=>o.result.createObjectStore('kv');o.onsuccess=()=>{const db=o.result;const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put({books:[{id:1,title:'Old',pages:[[{id:1,x:40,y:128,root:[{s:'frac',r:[[{l:'1'}],[{l:'2'}]]},{l:'+'},{l:'\\pi'}]},{id:2,x:40,y:160,latex:'\\frac{1}{2'}]]}]},'state');tx.oncomplete=()=>{db.close();ok()}}})}''')
+    snap = pg.evaluate('''()=>new Promise(ok=>{const o=indexedDB.open('studyfolio');o.onsuccess=()=>{const r=o.result.transaction('kv').objectStore('kv').get('state');r.onsuccess=()=>{o.result.close();ok(JSON.stringify(r.result))}}})''')
+    pg.click('#bOld'); pg.wait_for_timeout(400)
+    rep = pg.inner_text('#report')
+    snap2 = pg.evaluate('''()=>new Promise(ok=>{const o=indexedDB.open('studyfolio');o.onsuccess=()=>{const r=o.result.transaction('kv').objectStore('kv').get('state');r.onsuccess=()=>{o.result.close();ok(JSON.stringify(r.result))}}})''')
+    check('old notes check reports notes and kinds', 'notes: 2' in rep and 'kept whole: 1' in rep and 'kept as LaTeX in part: 1' in rep, rep)
+    check('old notes check does not change the notebooks', snap == snap2)
+    pg.click('#bExport'); pg.wait_for_timeout(300)
+    check('export makes a file text', 'Export of the lab page' in pg.inner_text('#report'))
+    pg.click('#bImport'); pg.wait_for_timeout(300)
+    check('import test makes a copy', 'Imported as a new copy' in pg.inner_text('#report'), pg.inner_text('#report'))
+    check('no page errors while saving', not errs, errs)
+
     # ---- reached from Settings inside the app, and Back returns to Settings ----
     pg2 = ctx.new_page(); e2 = []
     pg2.on('pageerror', lambda e: e2.append(str(e)))
