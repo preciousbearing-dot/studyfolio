@@ -5,6 +5,10 @@ import { createRenderer, PITCH, TOP, MARGIN_X } from './render.js';
 import { freeCursor } from './doc.js';
 import { checkAll } from './check.js';
 import { countNodes } from './rows.js';
+import { idbStore } from './idb.js';
+import { createSaver, loadPage, pkey } from './persist.js';
+import { exportBook, importBook, rollBackup } from './backup.js';
+import { convertLegacyState } from './legacy.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const page = $('#page');
@@ -12,6 +16,8 @@ let t = 0; /* clock for typing groups: real time */
 let ed = createEditor({ x: MARGIN_X, y: TOP + PITCH });
 const R = createRenderer(page);
 const M = { work: [], frame: [] };
+let store = null, saver = null;
+const say = t => { const out = $('#report'); out.hidden = false; out.textContent = t; };
 
 const MOVES = { '▶': 'right', '◀': 'left', '▲': 'up', '▼': 'down' };
 const STRUCT = { '[frac]': 'frac', '[slanted]': 'slanted', '[mixed]': 'mixed', '[root]': 'root', '[nroot]': 'nroot', '[paren]': 'paren' };
@@ -43,6 +49,7 @@ function press(token) {
   const ok = apply(token);
   R.render(ed.ed.doc, ed.ed.cursor, ed.ed.sel);
   const t1 = performance.now();
+  if (saver) saver.dirty('lab', 'p1', ed.ed.doc);
   M.work.push(t1 - t0); if (M.work.length > 600) M.work.shift();
   requestAnimationFrame(() => { M.frame.push(performance.now() - t0); if (M.frame.length > 600) M.frame.shift(); show(); });
   return ok;
@@ -135,7 +142,7 @@ function samples() {
   SAMPLES.forEach(([, k], i) => { at(MARGIN_X + 2, TOP + 32 + i * 96); keys(k); });
   ed.setCursor(freeCursor(MARGIN_X, TOP + 32 + SAMPLES.length * 96)); R.render(ed.ed.doc, ed.ed.cursor, null);
 }
-function clear() { ed = createEditor({ x: MARGIN_X, y: TOP + PITCH }); R.reset(); R.render(ed.ed.doc, ed.ed.cursor, null); M.work.length = 0; M.frame.length = 0; show(); $('#report').hidden = true; }
+function clear() { ed = createEditor({ x: MARGIN_X, y: TOP + PITCH }); R.reset(); R.render(ed.ed.doc, ed.ed.cursor, null); if (saver) saver.dirty('lab', 'p1', ed.ed.doc); M.work.length = 0; M.frame.length = 0; show(); $('#report').hidden = true; }
 $('#bSamples').onclick = samples;
 $('#bClear').onclick = clear;
 
@@ -165,6 +172,58 @@ async function bench() {
 }
 $('#bBench').onclick = bench;
 
+/* ---- saving (P3): the lab page is saved in its own database, apart from the notebooks ---- */
+async function initStore() {
+  try { store = await idbStore(); } catch (e) { say('Saving is not available here: ' + e.message); return; }
+  const books = await store.get('books', 'lab');
+  if (!books) await store.apply([{ op: 'put', store: 'books', key: 'lab', value: { id: 'lab', title: 'Engine lab', pages: ['p1'] } }]);
+  saver = createSaver(store, { onError: e => say('Could not save: ' + e.message + '. Your page is still on screen; it will try again.') });
+  const r = await loadPage(store, 'lab', 'p1');
+  if (r.source !== 'new') { ed = createEditor({ x: MARGIN_X, y: TOP + PITCH, doc: r.doc }); R.reset(); R.render(ed.ed.doc, ed.ed.cursor, null); }
+  saver.remember('lab', 'p1', ed.ed.doc);
+  if (r.locked) saver.lock(pkey('lab', 'p1'));
+  if (r.notice) say(r.notice);
+  window.lab.loadInfo = { source: r.source, notice: r.notice };
+  rollBackup(store).catch(() => {});
+}
+addEventListener('pagehide', () => saver && saver.flush());
+document.addEventListener('visibilitychange', () => { if (document.hidden && saver) saver.flush(); });
+
+/* ---- read-only check of the notes in the current app: nothing is written anywhere ---- */
+async function legacyState() {
+  if (indexedDB.databases) { const l = await indexedDB.databases(); if (!l.some(d => d.name === 'studyfolio')) return null; }
+  return new Promise((ok, no) => {
+    const o = indexedDB.open('studyfolio');
+    let created = false; o.onupgradeneeded = () => { created = true; o.transaction.abort(); };
+    o.onerror = () => ok(created ? null : undefined); o.onblocked = () => ok(undefined);
+    o.onsuccess = () => { const db = o.result; try { const r = db.transaction('kv', 'readonly').objectStore('kv').get('state'); r.onsuccess = () => { db.close(); ok(r.result || null); }; r.onerror = () => { db.close(); ok(undefined); }; } catch (e) { db.close(); ok(undefined); } };
+  });
+}
+async function checkOld() {
+  say('Reading your notebooks (read only)…');
+  let st; try { st = await legacyState(); } catch (e) { st = undefined; }
+  if (st === undefined) return say('Could not read the notebooks here. Nothing was changed.');
+  if (!st) return say('No notebooks found on this phone yet. Nothing was changed.');
+  const { report } = convertLegacyState(st), t = report.totals, lines = [];
+  for (const b of report.books) for (const p of b.pages) for (const k of p.blocks) if (k.kind !== 'native' || !k.same) lines.push(`${b.title} p${p.page}: ${k.kind}${k.same ? '' : ' CONTENT DIFFERS'}  ${String(k.before).slice(0, 40)}`);
+  const out = `Old notes check (read only, nothing written)\nnotebooks: ${report.books.length}   notes: ${t.blocks}\nfully converted: ${t.native}   kept as LaTeX in part: ${t.tex}   kept whole: ${t.whole}   empty: ${t.empty}\ncontent differs: ${t.changedContent}\n` + (lines.length ? '\nneeds a look:\n' + lines.slice(0, 40).join('\n') : '\nall notes convert cleanly');
+  window.labOld = report; say(out);
+}
+$('#bOld').onclick = checkOld;
+$('#bExport').onclick = async () => {
+  if (!store) return say('Saving is not available here.');
+  await saver.flush(); const text = await exportBook(store, 'lab'); let copied = false;
+  try { await navigator.clipboard.writeText(text); copied = true; } catch (e) { }
+  window.labExport = text;
+  const keys = await store.keys('backups');
+  say(`Export of the lab page: ${(text.length / 1024).toFixed(1)} KB, ${copied ? 'copied to the clipboard' : 'not copied (the phone refused); it is kept in this page'}.\nDaily backups kept: ${keys.length} (${keys.slice(-3).join(', ') || 'none yet'})`);
+};
+$('#bImport').onclick = async () => {
+  if (!store || !window.labExport) return say('Tap Export first, then Import test reads it back as a copy.');
+  const r = await importBook(store, window.labExport); say(r.errors && r.errors.length ? r.errors[0] : `Imported as a new copy: ${r.bookId} (${r.pages} page). Nothing was overwritten.`);
+};
+
 buildPad('basic');
 R.render(ed.ed.doc, ed.ed.cursor, null);
-window.lab = { press, keys, at, bench, samples, clear, R, page, get ed() { return ed; }, M };
+window.lab = { press, keys, at, bench, samples, clear, R, page, get ed() { return ed; }, M, get store() { return store; }, get saver() { return saver; }, flush: () => saver ? saver.flush() : Promise.resolve(), checkOld, loadInfo: null };
+window.lab.ready = initStore();

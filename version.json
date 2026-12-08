@@ -1,4 +1,4 @@
 {
-  "version": "0.3.9",
-  "notes": "Engine lab: a little air around + \u2212 \u00d7 \u00f7 = and the other signs between numbers (a sign on a number, like \u22123, stays tight), and the stacked numerator now sits close on the bar."
+  "version": "0.3.10",
+  "notes": "Engine lab now saves its page safely (restores when you reopen), with Export, Import test and a read-only 'Check old notes' button that shows how your current notes would convert. Your notebooks are not touched."
 }
