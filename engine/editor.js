@@ -2,6 +2,9 @@
 import { createDoc, freeCursor, isFree, locate, sameCursor } from './doc.js';
 import * as C from './commands.js';
 import { move as navMove } from './nav.js';
+import * as B from './blocks.js';
+import { hopTarget, fakeCtx } from './page.js';
+import { withoutBlock } from './doc.js';
 import { createHistory, record, breakGroup, undo as hUndo, redo as hRedo } from './history.js';
 
 import { ownerOf } from './doc.js';
@@ -17,11 +20,21 @@ export function createEditor(opts = {}) {
     doc: opts.doc || createDoc(), cursor: freeCursor(opts.x ?? 34, opts.y ?? 96), sel: null,
     history: createHistory(opts.history), stats: { safetyNet: 0, edges: 0 }, notice: null,
   };
+  /* a note that has become empty is removed in the same step (the cursor then stands free where it was) */
+  function dropEmpty(prevDoc, res) {
+    let { doc, cursor } = res;
+    for (const id of Object.keys(doc.blocks)) {
+      const b = doc.blocks[id];
+      if (b.row.length === 0 && prevDoc.blocks[id] !== b) { doc = withoutBlock(doc, id); if (cursor && cursor.block === id) cursor = freeCursor(b.x, b.y); }
+    }
+    return doc === res.doc ? res : { doc, cursor };
+  }
   /* run a command; if it changed anything, record one history entry */
   function run(kind, fn) {
     const before = { doc: ed.doc, cursor: ed.cursor };
-    const res = fn(ed.doc, ed.cursor, ed.sel);
+    let res = fn(ed.doc, ed.cursor, ed.sel);
     if (!res) return false;
+    res = dropEmpty(before.doc, res);
     const blocks = {};
     for (const id of new Set([...Object.keys(before.doc.blocks), ...Object.keys(res.doc.blocks)])) {
       const a = before.doc.blocks[id] || null, b = res.doc.blocks[id] || null;
@@ -53,6 +66,18 @@ export function createEditor(opts = {}) {
       ed.sel = null;
       if (!n) { ed.stats.edges++; return false; } /* the page cursor takes over (a later phase) */
       ed.cursor = n; return true;
+    },
+    /* whole-note commands (one undo step each) */
+    moveBlock: (id, x, y) => run('block', (d, c) => B.moveBlock(d, c, id, x, y)),
+    deleteBlock: id => run('block', (d, c) => B.deleteBlock(d, c, id)),
+    duplicateBlock: id => run('block', (d, c) => B.duplicateBlock(d, c, id)),
+    /* an arrow key: inside the note first; at its edge (or on free space) the page cursor takes over */
+    step(dir, ctx) {
+      if (!isFree(ed.cursor) && api.move(dir)) return true;
+      breakGroup(ed.history);
+      const t = hopTarget(ed.doc, ed.cursor, dir, ctx || fakeCtx(ed.doc));
+      ed.sel = null; if (!t) return false;
+      ed.cursor = t; return true;
     },
     select(a, b) { ed.sel = C.makeSelection(ed.doc, a, b); return !!ed.sel; },
     setCursor(c) { breakGroup(ed.history); ed.cursor = c; ed.sel = null; },

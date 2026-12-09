@@ -1,4 +1,4 @@
 {
-  "version": "0.3.10",
-  "notes": "Engine lab now saves its page safely (restores when you reopen), with Export, Import test and a read-only 'Check old notes' button that shows how your current notes would convert. Your notebooks are not touched."
+  "version": "0.3.11",
+  "notes": "Engine lab: the dashed outline that grows as you type, press and hold a note for Move / Select / Duplicate / Delete (drag after holding to move), a sel key to select with the arrows, arrows that step out of a note into free space and into the next note, and an emptied note disappears leaving only the blinking line."
 }

@@ -2,7 +2,7 @@
    It never touches the notebook or its saved data. window.lab is the handle the browser tests use. */
 import { createEditor } from './editor.js';
 import { createRenderer, PITCH, TOP, MARGIN_X } from './render.js';
-import { freeCursor } from './doc.js';
+import { freeCursor, cursorAt } from './doc.js';
 import { checkAll } from './check.js';
 import { countNodes } from './rows.js';
 import { idbStore } from './idb.js';
@@ -22,8 +22,16 @@ const say = t => { const out = $('#report'); out.hidden = false; out.textContent
 const MOVES = { '▶': 'right', '◀': 'left', '▲': 'up', '▼': 'down' };
 const STRUCT = { '[frac]': 'frac', '[slanted]': 'slanted', '[mixed]': 'mixed', '[root]': 'root', '[nroot]': 'nroot', '[paren]': 'paren' };
 
+let selMode = false, selAnchor = null, pickId = null;
+function arrow(dir) {
+  const ok = ed.step(dir, R.ctx(ed.ed.doc));
+  if (selMode && selAnchor && !ed.ed.cursor.free) ed.select(selAnchor, ed.ed.cursor);
+  return ok;
+}
 function apply(token) {
-  if (MOVES[token]) return ed.move(MOVES[token]);
+  if (MOVES[token]) return arrow(MOVES[token]);
+  if (token === 'sel') { selMode = !selMode; selAnchor = selMode && !ed.ed.cursor.free ? ed.ed.cursor : null; if (selMode && !selAnchor) selMode = false; return true; }
+  selMode = false; selAnchor = null;
   if (STRUCT[token]) return ed.structure(STRUCT[token]);
   switch (token) {
     case '⌫': return ed.backspace();
@@ -47,6 +55,8 @@ function show() {
 function press(token) {
   const t0 = performance.now();
   const ok = apply(token);
+  if (pickId && !ed.ed.doc.blocks[pickId]) closeBar();
+  document.querySelector('#pad [data-k="sel"]')?.classList.toggle('on', selMode);
   R.render(ed.ed.doc, ed.ed.cursor, ed.ed.sel);
   const t1 = performance.now();
   if (saver) saver.dirty('lab', 'p1', ed.ed.doc);
@@ -58,14 +68,67 @@ function keys(text) { for (const tk of text.split(/\s+/).filter(Boolean)) press(
 function at(x, y) { ed.setCursor(freeCursor(Math.max(MARGIN_X, x), y)); R.render(ed.ed.doc, ed.ed.cursor, null); }
 const rowTop = y => y < TOP ? Math.max(0, Math.round((y - 12) / 16) * 16) : TOP + Math.floor((y - TOP) / PITCH) * PITCH;
 
-/* ---- taps on the page ---- */
-page.addEventListener('pointerup', e => {
+/* ---- touches on the page: tap places the cursor; press and hold on a note picks it (Move, Select, Duplicate, Delete); drag after holding moves it ---- */
+const bar = document.createElement('div'); bar.id = 'bar'; bar.hidden = true;
+bar.innerHTML = '<button data-a="move">Move</button><button data-a="select">Select</button><button data-a="dup">Duplicate</button><button data-a="del" class="danger">Delete</button>';
+page.appendChild(bar);
+let armMove = null;
+function openBar(id) {
+  pickId = id; R.pick = id; R.render(ed.ed.doc, ed.ed.cursor, ed.ed.sel);
+  const b = R.box(id); if (!b) return closeBar();
+  bar.hidden = false; const w = bar.offsetWidth || 250;
+  bar.style.left = Math.max(4, Math.min(page.clientWidth - w - 4, b.l)) + 'px'; bar.style.top = Math.max(4, b.t - 44) + 'px';
+}
+function closeBar() { pickId = null; R.pick = null; armMove = null; bar.hidden = true; R.render(ed.ed.doc, ed.ed.cursor, ed.ed.sel); }
+bar.addEventListener('pointerdown', e => e.stopPropagation());
+bar.addEventListener('pointerup', e => e.stopPropagation());
+bar.addEventListener('click', e => {
+  const a = e.target.closest('button')?.dataset.a; if (!a || !pickId) return;
+  const id = pickId;
+  if (a === 'del') { ed.deleteBlock(id); closeBar(); }
+  else if (a === 'dup') { ed.duplicateBlock(id); const nid = ed.ed.cursor.block; R.render(ed.ed.doc, ed.ed.cursor, null); openBar(nid); }
+  else if (a === 'select') {
+    const b = ed.ed.doc.blocks[id]; const c0 = cursorAt(id, 'root', b.row, 0), c1 = cursorAt(id, 'root', b.row, b.row.length);
+    ed.setCursor(c1); ed.select(c0, c1); closeBar();
+  } else if (a === 'move') { armMove = id; say('Drag the note where you want it.'); }
+  if (a !== 'move') { $('#report').hidden = true; if (saver) saver.dirty('lab', 'p1', ed.ed.doc); }
+  R.render(ed.ed.doc, ed.ed.cursor, ed.ed.sel); show();
+});
+const snapY = y => y < TOP ? Math.max(4, Math.round(y / 4) * 4) : Math.min(1376, TOP + Math.round((y - TOP) / PITCH) * PITCH);
+let g = null;
+page.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse' && e.button !== 0) return;
-  const c = R.hit(e.target, e.clientX);
+  const blk = e.target.closest('.blk');
+  g = { id: blk ? blk.dataset.b : null, x0: e.clientX, y0: e.clientY, held: false, drag: false, cancel: false, timer: null, tap: e.target };
+  if (g.id && armMove === g.id) { g.held = true; }
+  else if (g.id) g.timer = setTimeout(() => { if (g && !g.cancel) { g.held = true; navigator.vibrate && navigator.vibrate(12); openBar(g.id); } }, 420);
+});
+page.addEventListener('pointermove', e => {
+  if (!g) return; const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
+  if (!g.held) { if (Math.hypot(dx, dy) > 8) { clearTimeout(g.timer); g.cancel = true; } return; }
+  if (Math.hypot(dx, dy) > 4 || g.drag) { g.drag = true; if (pickId !== g.id) openBar(g.id); bar.hidden = true; R.drag(g.id, dx, dy); }
+});
+page.addEventListener('touchmove', e => { if (g && g.held) e.preventDefault(); }, { passive: false });
+function finish(e, cancelled) {
+  if (!g) return; const s = g; g = null; clearTimeout(s.timer);
+  if (s.held) {
+    if (s.drag && !cancelled) {
+      const b = ed.ed.doc.blocks[s.id], dx = e.clientX - s.x0, dy = e.clientY - s.y0;
+      R.dragEnd(s.id); ed.moveBlock(s.id, b.x + dx, snapY(b.y + dy)); armMove = null;
+      R.render(ed.ed.doc, ed.ed.cursor, ed.ed.sel); if (saver) saver.dirty('lab', 'p1', ed.ed.doc); openBar(s.id);
+    } else if (s.drag) { R.dragEnd(s.id); openBar(s.id); }
+    return;
+  }
+  if (s.cancel || cancelled) return;
+  if (pickId) closeBar();
+  const c = R.hit(s.tap, e.clientX);
   if (c) { ed.setCursor(c); R.render(ed.ed.doc, ed.ed.cursor, null); return; }
   const r = page.getBoundingClientRect();
   at(e.clientX - r.left, rowTop(e.clientY - r.top));
-});
+}
+page.addEventListener('pointerup', e => finish(e, false));
+page.addEventListener('pointercancel', e => finish(e, true));
+addEventListener('keydown', e => { if (e.key === 'Escape' && pickId) closeBar(); });
 
 /* ---- the pad ---- */
 const frac = (a, b, cls) => `<span class="kf ${cls || ''}"><i>${a}</i><i>${b}</i></span>`;
@@ -74,7 +137,7 @@ const PADS = {
     [...'1234567890'].map(k => [k]),
     [['+'], ['-', '−'], ['*', '×'], ['÷'], ['='], ['('], [')'], ['.'], [','], ['⌫', '⌫', 'alt', 1]],
     [['[frac]', frac('a', 'b'), 'alt'], ['[slanted]', frac('a', 'b', 'sl'), 'alt'], ['[mixed]', '<span class="km">1<span class="kf sl"><i>a</i><i>b</i></span></span>', 'alt'], ['[root]', '√', 'alt'], ['[nroot]', 'ⁿ√', 'alt'], ['[paren]', '( )', 'alt'], ['^', 'xⁿ', 'alt'], ['_', 'xₙ', 'alt']],
-    [['◀', '◀', 'alt', 1], ['▲', '▲', 'alt', 1], ['▼', '▼', 'alt', 1], ['▶', '▶', 'alt', 1], ['⌦', '⌦', 'alt', 1], ['undo', '↶', 'alt'], ['redo', '↷', 'alt'], ['space', '␣', 'alt']],
+    [['◀', '◀', 'alt', 1], ['▲', '▲', 'alt', 1], ['▼', '▼', 'alt', 1], ['▶', '▶', 'alt', 1], ['⌦', '⌦', 'alt', 1], ['undo', '↶', 'alt'], ['redo', '↷', 'alt'], ['space', '␣', 'alt'], ['sel', 'sel', 'alt']],
   ],
   abc: [
     [...'qwertyuiop'].map(k => [k]),
@@ -225,5 +288,5 @@ $('#bImport').onclick = async () => {
 
 buildPad('basic');
 R.render(ed.ed.doc, ed.ed.cursor, null);
-window.lab = { press, keys, at, bench, samples, clear, R, page, get ed() { return ed; }, M, get store() { return store; }, get saver() { return saver; }, flush: () => saver ? saver.flush() : Promise.resolve(), checkOld, loadInfo: null };
+window.lab = { openBar, closeBar, get pickId() { return pickId; }, press, keys, at, bench, samples, clear, R, page, get ed() { return ed; }, M, get store() { return store; }, get saver() { return saver; }, flush: () => saver ? saver.flush() : Promise.resolve(), checkOld, loadInfo: null };
 window.lab.ready = initStore();

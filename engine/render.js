@@ -2,7 +2,7 @@
    One caret element exists for the whole page, so two carets cannot be drawn. Everything is positioned from the blue-line
    grid: the text baseline of a note sits ON the rule (ink on top of the line, never struck through). */
 import { slotNames } from './registry.js';
-import { isFree, locate } from './doc.js';
+import { isFree, locate, cursorAt } from './doc.js';
 import { refKey } from './rows.js';
 
 export const PITCH = 32, RULE = 30.8, TOP = 96, MARGIN_X = 34;
@@ -120,6 +120,8 @@ export function createRenderer(page) {
   /* active slot fill and selection, then the caret */
   R.mark = function (doc, cursor, sel) {
     page.querySelectorAll('.on,.selected').forEach(e => e.classList.remove('on', 'selected'));
+    /* the dashed outline: only once a note has something in it, and only on the note being written; a picked note is outlined solid */
+    for (const [id, c] of cache) { const b = doc.blocks[id]; c.el.classList.toggle('act', !!cursor && cursor.block === id && !!b && b.row.length > 0); c.el.classList.toggle('pick', R.pick === id); }
     if (isFree(cursor)) return R.caretFree(cursor);
     const loc = locate(doc, cursor); if (!loc) return;
     const dom = cache.get(loc.block.id).el;
@@ -137,6 +139,7 @@ export function createRenderer(page) {
     R.caretAt(rowDom, loc);
   };
   R.caretFree = function (c) {
+    R.lastX = c.x;
     const fs = 18; showCaret(c.x, c.y + RULE - fs * 0.82, fs * 1.1, true);
   };
   R.caretAt = function (rowDom, loc) {
@@ -146,6 +149,7 @@ export function createRenderer(page) {
     let x;
     if (loc.idx === 0) { const r = rowDom.classList.contains('empty') ? rowDom.getBoundingClientRect() : probe.getBoundingClientRect(); x = r.left - pr.left + (rowDom.classList.contains('empty') ? 2 : 0); }
     else { const n = rowDom.querySelector(`:scope > [data-id="${loc.row[loc.idx - 1].id}"]`); x = n.getBoundingClientRect().right - pr.left; }
+    R.lastX = x;
     showCaret(x, B - fs * 0.82, fs * 1.1, false);
   };
   function showCaret(x, y, h, free) {
@@ -170,5 +174,28 @@ export function createRenderer(page) {
     if (rowDom) return { block: blk.dataset.b, row: parse(rowDom.dataset.ref), after: null, hint: 0 };
     return null;
   };
+  /* geometry for the page cursor (page.js) */
+  R.box = function (id) {
+    const c = cache.get(id); if (!c) return null; const r = c.el.getBoundingClientRect(), p = page.getBoundingClientRect();
+    return { l: r.left - p.left, r: r.right - p.left, t: r.top - p.top, b: r.bottom - p.top };
+  };
+  R.ctx = function (doc) {
+    return {
+      box: id => R.box(id), caretX: () => R.lastX || 0,
+      enter(id, where) {
+        const b = doc.blocks[id];
+        if (where === 'start') return cursorAt(id, 'root', b.row, 0);
+        if (where === 'end') return cursorAt(id, 'root', b.row, b.row.length);
+        const c = cache.get(id); const pr = page.getBoundingClientRect();
+        const root = c.el.querySelector(':scope > .row'); const kids = [...root.children].filter(k => k.dataset.id);
+        let best = 0, bd = Math.abs(root.getBoundingClientRect().left - pr.left - where.x);
+        kids.forEach((k, i) => { const d = Math.abs(k.getBoundingClientRect().right - pr.left - where.x); if (d < bd) { bd = d; best = i + 1; } });
+        return cursorAt(id, 'root', b.row, best);
+      },
+    };
+  };
+  /* dragging a note: only a visual shift while the finger moves; the move itself is one command on release */
+  R.drag = (id, dx, dy) => { const c = cache.get(id); if (c) { c.el.style.transform = `translate(${dx}px,${dy}px)`; c.el.classList.add('dragging'); } };
+  R.dragEnd = id => { const c = cache.get(id); if (c) { c.el.style.transform = ''; c.el.classList.remove('dragging'); } };
   return R;
 }
