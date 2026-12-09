@@ -139,7 +139,7 @@ with sync_playwright() as p:
 
     # ---- random keys, taps and undo: one caret, valid document, no errors ----
     rnd = random.Random(7)
-    toks = list('0123456789xyz+−=') + ['[frac]', '[slanted]', '[mixed]', '[root]', '[nroot]', '[paren]', '^', '_', '⌫', '⌫', '◀', '▶', '▲', '▼', 'undo', 'redo']
+    toks = list('0123456789xyz+−=') + ['sel', 'sel', '▶', '◀', '▲', '▼', '[frac]', '[slanted]', '[mixed]', '[root]', '[nroot]', '[paren]', '^', '_', '⌫', '⌫', '◀', '▶', '▲', '▼', 'undo', 'redo']
     pg.evaluate("lab.clear()")
     probs = []
     for i in range(300):
@@ -160,6 +160,46 @@ with sync_playwright() as p:
     check('speed: typical keypress under 16 ms at 4x slower CPU', rep['workTypicalMs'] < 16, rep['workTypicalMs'])
     check('speed: slow keypress under 50 ms at 4x slower CPU', rep['workSlowMs'] < 50, rep['workSlowMs'])
     check('speed test ends with one caret', rep['carets'] == 1)
+
+    # ---- page behaviours (P2b) ----
+    pg.evaluate("lab.clear(); lab.at(40,128)")
+    check('P2b: an empty spot shows only the caret (no outline)', pg.evaluate("document.querySelectorAll('.blk').length") == 0 and carets() == 1)
+    pg.evaluate("lab.keys('1')")
+    w1 = pg.query_selector('.blk.act').evaluate(RECT)
+    check('P2b: after the first character the dashed outline appears', pg.evaluate("getComputedStyle(document.querySelector('.blk.act')).outlineStyle") == 'dashed')
+    pg.evaluate("lab.keys('2 3 4 5 6')"); w2 = pg.query_selector('.blk.act').evaluate(RECT)
+    check('P2b: the outline grows as you type', (w2['r'] - w2['l']) > (w1['r'] - w1['l']) + 20, (w1, w2))
+    pg.evaluate("lab.keys('▶')")
+    check('P2b: stepping out of the note leaves free space and no outline', pg.evaluate("lab.ed.ed.cursor.free===true && document.querySelectorAll('.blk.act').length")==0 and carets()==1)
+    pg.evaluate("lab.keys('▶ ▶')"); x0 = pg.evaluate("lab.ed.ed.cursor.x"); pg.evaluate("lab.keys('▶')")
+    check('P2b: free space is walked in small steps', pg.evaluate("lab.ed.ed.cursor.x") - x0 == 6)
+    pg.evaluate("lab.keys('◀ ◀ ◀ ◀ ◀ ◀')")
+    check('P2b: walking back into the note enters it', pg.evaluate("!lab.ed.ed.cursor.free") and carets() == 1)
+    # press and hold -> bar; drag -> moves; one undo puts it back
+    pg.evaluate("lab.clear(); lab.at(40,128); lab.keys('7 8 9'); lab.at(40,224); lab.keys('1')")
+    bb = pg.query_selector('.blk').bounding_box(); start_y = pg.evaluate("lab.ed.ed.doc.blocks[lab.ed.ed.doc.order[0]].y")
+    pg.mouse.move(bb['x'] + 8, bb['y'] + bb['height'] / 2); pg.mouse.down(); pg.wait_for_timeout(520)
+    check('P2b: press and hold picks the note and shows Move / Select / Duplicate / Delete', pg.evaluate("document.querySelectorAll('.blk.pick').length")==1 and pg.is_visible('#bar') and pg.inner_text('#bar').replace(chr(10),' ').count('Delete')==1)
+    pg.mouse.move(bb['x'] + 8, bb['y'] + 70, steps=6); pg.mouse.up(); pg.wait_for_timeout(100)
+    end_y = pg.evaluate("lab.ed.ed.doc.blocks[lab.ed.ed.doc.order[0]].y")
+    check('P2b: dragging after holding moves the note onto a ruled row', end_y != start_y and (end_y - 96) % 32 == 0, (start_y, end_y))
+    pg.evaluate("lab.closeBar(); lab.press('undo')")
+    check('P2b: one undo puts the note back', pg.evaluate("lab.ed.ed.doc.blocks[lab.ed.ed.doc.order[0]].y") == start_y)
+    # duplicate and delete from the bar
+    pg.evaluate("lab.openBar(lab.ed.ed.doc.order[0])"); pg.click('#bar [data-a=dup]'); pg.wait_for_timeout(100)
+    check('P2b: Duplicate makes a copy and picks it', pg.evaluate("lab.ed.ed.doc.order.length")==3 and pg.evaluate("document.querySelectorAll('.blk.pick').length")==1)
+    pg.click('#bar [data-a=del]'); pg.wait_for_timeout(100)
+    check('P2b: Delete removes the picked note', pg.evaluate("lab.ed.ed.doc.order.length")==2 and not pg.is_visible('#bar') and carets()==1)
+    pg.evaluate("lab.press('undo')"); check('P2b: undo brings the deleted note back', pg.evaluate("lab.ed.ed.doc.order.length")==3)
+    # select a note, wrap it in a fraction; select and delete
+    pg.evaluate("lab.clear(); lab.at(40,128); lab.keys('1 2 3'); lab.openBar(lab.ed.ed.doc.order[0])"); pg.click('#bar [data-a=select]'); pg.wait_for_timeout(100)
+    check('P2b: Select highlights the whole note', pg.evaluate("document.querySelectorAll('.selected').length")==3)
+    pg.evaluate("lab.keys('[frac]')")
+    check('P2b: the fraction key wraps the selection into a numerator', pg.evaluate("document.querySelectorAll('.fr > .nu .c').length")==3 and carets()==1)
+    pg.evaluate("lab.clear(); lab.at(40,128); lab.keys('4 5 6 sel ◀ ◀')")
+    check('P2b: the sel key extends a selection with the arrows', pg.evaluate("document.querySelectorAll('.selected').length")==2)
+    pg.evaluate("lab.keys('⌫')"); check('P2b: backspace deletes the selection', pg.evaluate("lab.ed.ed.doc.blocks[lab.ed.ed.doc.order[0]].row.length")==1)
+    pg.evaluate("lab.keys('⌫')"); check('P2b: emptying a note removes it and leaves only the caret', pg.evaluate("lab.ed.ed.doc.order.length")==0 and carets()==1 and pg.evaluate("document.querySelectorAll('.blk').length")==0)
 
     # ---- saving (P3): type, flush, reload -> the page comes back; damage -> previous version; old-notes check is read only ----
     pg.evaluate("lab.ready")

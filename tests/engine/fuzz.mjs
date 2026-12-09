@@ -18,6 +18,14 @@ const CH = '0123456789abxyz+-=.,()'.split('');
 export function genOps(seed, n) {
   const r = rng(seed), pick = a => a[Math.floor(r() * a.length)], ops = [];
   for (let i = 0; i < n; i++) {
+    if (r() < 0.16) {   /* page-level operations */
+      const y = r();
+      if (y < 0.55) ops.push(['step', pick(['left', 'right', 'up', 'down'])]);
+      else if (y < 0.7) ops.push(['bmove', Math.floor(r() * 99), Math.floor(r() * 300), Math.floor(r() * 1400)]);
+      else if (y < 0.85) ops.push(['bdup', Math.floor(r() * 99)]);
+      else ops.push(['bdel', Math.floor(r() * 99)]);
+      continue;
+    }
     const x = r();
     if (x < 0.34) ops.push(['type', pick(CH), r() < 0.1 ? 'text' : 'math']);
     else if (x < 0.36) ops.push(['type', ' ', r() < 0.5 ? 'text' : 'math']);
@@ -33,7 +41,7 @@ export function genOps(seed, n) {
   }
   return ops;
 }
-const snap = ed => JSON.stringify({ d: { blocks: ed.ed.doc.blocks, order: ed.ed.doc.order }, c: ed.ed.cursor });
+const snap = ed => JSON.stringify({ d: { blocks: ed.ed.doc.order.map(id => ed.ed.doc.blocks[id]), order: ed.ed.doc.order }, c: ed.ed.cursor });
 export function applyOp(ed, op) {
   switch (op[0]) {
     case 'type': return ed.type(op[1], op[2]);
@@ -42,6 +50,10 @@ export function applyOp(ed, op) {
     case 'bksp': return ed.backspace();
     case 'del': return ed.del();
     case 'move': return ed.move(op[1]);
+    case 'step': return ed.step(op[1]);
+    case 'bmove': { const o = ed.ed.doc.order; return o.length ? ed.moveBlock(o[op[1] % o.length], op[2], op[3]) : false; }
+    case 'bdup': { const o = ed.ed.doc.order; return o.length && o.length < 40 ? ed.duplicateBlock(o[op[1] % o.length]) : false; }
+    case 'bdel': { const o = ed.ed.doc.order; return o.length ? ed.deleteBlock(o[op[1] % o.length]) : false; }
     case 'undo': return ed.undo();
     case 'redo': return ed.redo();
     case 'sel': { const a = ed.ed.cursor; if (a.free) return false; for (let i = 0; i < op[1]; i++) ed.move('left'); const b = ed.ed.cursor; if (b.free) return false; return ed.select(b, a) ? (ed.ed.cursor = a, true) : false; }
@@ -49,7 +61,7 @@ export function applyOp(ed, op) {
   }
   throw new Error('bad op ' + op);
 }
-const CHANGING = new Set(['type', 'struct', 'script', 'bksp', 'del']);
+const CHANGING = new Set(['type', 'struct', 'script', 'bksp', 'del', 'bmove', 'bdup', 'bdel']);
 /* Run a list of operations; return null if all is well, or a description of the first failure. */
 export function runOps(ops, { sweepEvery = 10, stopAt = Infinity, onStep } = {}) {
   let t = 0;
@@ -95,7 +107,7 @@ export function shrink(ops, category, opts) {
   }
   return cur;
 }
-const show = f => { try { const o = JSON.parse(f); return JSON.stringify(o.c) + ' ' + Object.values(o.d.blocks).map(b => fmtRow(b.row, null, 'root')).join(' | '); } catch (e) { return f; } };
+const show = f => { try { const o = JSON.parse(f); return JSON.stringify(o.c) + ' ' + o.d.blocks.map(b => fmtRow(b.row, null, 'root')).join(' | '); } catch (e) { return f; } };
 export function report(seed, steps, ops, f) {
   console.log(`FAIL seed=${seed} steps=${steps} at step ${f.step} op=${JSON.stringify(f.op)}`);
   console.log('  problems:', f.problems.join('; '));

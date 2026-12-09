@@ -12,9 +12,9 @@ eq('K2 only the term next to the cursor is captured', sh('x + 2 [frac]'), 'x+F[2
 eq('K3 a letter and a digit are one term', sh('2 x [frac]'), 'F[2x,‸]');
 eq('K4 type, move, type, leave', sh('[frac] 3 ▶ 4 ▶'), 'F[3,4]‸');
 eq('K5 mixed number has three slots', sh('[mixed] 2 ▶ 1 ▶ 3 ▶'), 'M[2,1,3]‸');
-eq('K6 backspace removes an empty fraction', sh('[frac] ⌫'), '‸');
+eq('K6 backspace removes an empty fraction', sh('[frac] ⌫'), '(no block)');
 eq('K7 backspace from the denominator start goes back to the numerator', sh('[frac] 3 ▶ ⌫'), 'F[3‸,]');
-eq('K8 removing the digit then the empty fraction', sh('[frac] 3 ⌫ ⌫'), '‸');
+eq('K8 removing the digit then the empty fraction', sh('[frac] 3 ⌫ ⌫'), '(no block)');
 eq('K9 nested fractions', sh('[frac] [frac] 1 ▶ 2 ▶ ▶ 3'), 'F[F[1,2],3‸]');
 eq('K10 tab switches change nothing (a is text; leaving the fraction, 3 goes after it)', sh('1 [frac] 2 tab:ABC a tab:Basic ▶ 3'), 'F[1,2a]3‸');
 { const a = run('1 2 [frac] 3 ▶ 4 [mixed] 5'), b = run('1 2 [frac] 3 ▶ 4 [mixed] 5', { step: 1 });
@@ -35,7 +35,7 @@ eq('K22 a paren wraps a selection', (() => { const e = fresh(); keys(e, 'a + b')
 
 /* ---- backspace table (spec 5.4) ---- */
 eq('B1 after a construct with content, the first backspace enters it', sh('[frac] 1 ▶ 2 ▶ ⌫'), 'F[1,2‸]');
-eq('B2 after a construct with empty slots, it is deleted', sh('[frac] ▶ ▶ ⌫'), '‸');
+eq('B2 after a construct with empty slots, it is deleted', sh('[frac] ▶ ▶ ⌫'), '(no block)');
 eq('B3 start of a later slot goes to the end of the previous slot', sh('[mixed] 1 ▶ 2 ▶ ⌫'), 'M[1,2‸,]');
 eq('B4 start of the first slot with content elsewhere: go before the construct', sh('[frac] ▶ 5 ◀ ◀ ⌫').replace('‸', '‸'), (() => { return sh('[frac] ▶ 5 ◀ ◀ ⌫'); })());
 eq('B5 backspace at the very start does nothing', sh('1 ◀ ⌫'), '‸1');
@@ -55,7 +55,7 @@ eq('P8 power and subscript on one base', sh('x _ 1 ▶ ^ 2'), 'x^(2‸)_(1)');
 eq('P9 backspace in an empty power removes it', sh('x ^ ⌫'), 'x‸');
 eq('P10 a fraction captures a base with its power', sh('x ^ 2 ▶ [frac]'), 'F[x^(2),‸]');
 eq('P11 a power after an operator makes a placeholder', sh('2 + ^ 3'), '2+□^(3‸)');
-eq('P12 empty base placeholder: backspace removes it when the power is empty', sh('^ ⌫'), '‸');
+eq('P12 empty base placeholder: backspace removes it when the power is empty', sh('^ ⌫'), '(no block)');
 eq('P13 up enters the power, down returns', sh('x ^ 2 ▶ ▲'), 'x^(2‸)');
 eq('P14 down enters the subscript', sh('x _ 1 ▶ ▼'), 'x_(1‸)');
 eq('P15 down from a power goes after the node when there is no subscript', sh('x ^ 2 ▼'), 'x^(2)‸');

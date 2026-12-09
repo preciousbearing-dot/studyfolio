@@ -27,6 +27,7 @@ jobs:
         run: |
           node tests/engine/acceptance.mjs
           node tests/engine/persist.mjs
+          node tests/engine/pageops.mjs
           node tests/engine/fuzz.mjs 10 1000
       - name: Browser test
         run: |
