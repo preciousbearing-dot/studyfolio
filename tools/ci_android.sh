@@ -11,7 +11,7 @@ rm -rf build/android-project && mkdir -p build/android-project
 cp -r build/www android/capacitor.config.json build/android-project/
 cd build/android-project
 npm init -y > /dev/null
-npm install --no-audit --no-fund @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor/app@8
+npm install --no-audit --no-fund @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor/app@8 @capacitor/filesystem@8 @capacitor/share@8
 npx cap add android
 npx cap sync android
 python3 "$ROOT/android/patch_android.py" android "${GITHUB_RUN_NUMBER:-1}" "$VERSION"

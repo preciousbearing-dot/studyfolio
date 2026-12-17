@@ -2,7 +2,8 @@
 
 An offline notebook for Android with a mathematics keyboard, made for solving school maths on a phone.
 
-## What works in 0.3.1
+## What works
+- Keeping notebooks safe (0.4.0): save a copy to Google Drive, WhatsApp or email and open it again; a copy on the phone for each of the last 7 days; Recently deleted for 30 days
 - Writing style: InkHand, Kalam (default), Patrick Hand, Caveat or Standard, from Settings or the Aa button on the page
 - Notes stand on the blue ruled lines (fraction bars sit on the line; a Compact fractions option); text size smaller and larger
 - Three maths keyboards to choose from in Settings: Classic, MathLive and Hybrid (Hybrid is the default)
@@ -18,7 +19,7 @@ An offline notebook for Android with a mathematics keyboard, made for solving sc
 - The Android back button closes one layer at a time and asks before exiting
 
 ## Not built yet
-Backup and export, handwriting and drawing, diagrams, voice typing, AI hints, a full check against the WAEC syllabus.
+Automatic backup to the cloud, handwriting and drawing, diagrams, voice typing, AI hints, a full check against the WAEC syllabus.
 
 ## Layout
 `src/` the app (plain HTML, CSS and JavaScript) · `android/` Android settings and icons · `tools/` build scripts · `tests/` phone-sized browser test

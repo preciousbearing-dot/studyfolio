@@ -30,12 +30,12 @@ const DO={
   dup:()=>{const b=active();S.menu=null;mark();const n=blk(b.x,Math.min(H-32,b.y+64),JSON.parse(JSON.stringify(b.root)),{ink:b.ink,cls:b.cls,m:b.m});if(b.latex!=null)n.latex=b.latex;MF.pos=null;blocks().push(n);S.sel=n.id;cur={row:n.root,i:n.root.length};done()},
   finish:()=>{S.menu=null;leave();S.kb=false;done()},
   boxed:()=>style('boxed'),und:()=>style('und'),hl:()=>style('hl'),
-  confirmDel:()=>{DATA.books=DATA.books.filter(b=>b.id!==S.del);S.sheet=null;render();save()},
+  confirmDel:()=>{trashBook(S.del);S.sheet=null;SAFE.msg='';render();save()},...SAFE_DO,
   update:()=>showUpdate(),check:()=>checkUpdate(true)};
 app.addEventListener('click',e=>{
   const t=e.target.closest('[data-go],[data-do],[data-set],[data-ink],[data-open]');if(!t)return;const d=t.dataset;
   if(d.open){if(!held)openBook(+d.open);held=false;return}
-  if(d.go)return go(d.go);if(d.do)return DO[d.do]();
+  if(d.go)return go(d.go);if(d.do)return DO[d.do](d.arg);
   if(d.ink){S.ink=d.ink;const b=active();if(b){mark();b.ink=d.ink;done()}return}
   const k=d.set,v=d.v;
   if(k==='c')S.nb.c=COVERS.indexOf(v);else if(k==='sub'||k==='leaves')S.nb[k]=v;else if(k==='npaper')S.nb.paper=v;

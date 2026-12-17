@@ -31,7 +31,7 @@ jobs:
           node tests/engine/fuzz.mjs 10 1000
       - name: Browser test
         run: |
-          pip install --quiet playwright pillow
+          pip install --quiet playwright==1.66.0 pillow==12.0.0
           python3 -m playwright install --with-deps chromium
           python3 tests/test_app.py
           python3 tests/test_engines.py
@@ -39,6 +39,7 @@ jobs:
           python3 tests/test_rules.py
           python3 tests/test_keys.py
           python3 tests/test_lab.py
+          python3 tests/test_safe.py
           python3 tests/visual.py
           python3 tests/stress.py 120
       - name: Debug APK
