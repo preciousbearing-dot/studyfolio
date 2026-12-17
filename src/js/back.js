@@ -13,6 +13,13 @@ function exitArm(){
 async function goBack(){
   if(UP.open)return hideUpdate();
   if(S.sheet){S.sheet=null;return render()}
+  if(S.screen==='book2'){
+    if(S.panel){S.panel=false;return render()}
+    if(window.NB2&&NB2.back())return;
+    if(S.kb){S.kb=false;render();return save()}
+    if(S.bars){S.bars=false;return render()}
+    return go('library');
+  }
   if(S.screen==='page'){
     if(S.panel){S.panel=false;return render()}
     if(S.menu!=null){S.menu=null;if(!S.kb)S.sel=null;render();return save()}

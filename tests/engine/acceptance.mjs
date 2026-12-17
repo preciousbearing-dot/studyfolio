@@ -27,6 +27,7 @@ eq('K13 a mixed number takes the whole part', sh('5 [mixed]'), 'M[5,‸,]');
   check('K15 depth 5: a notice, and the key still worked', e.ed.notice === 'deep' && show(e).includes('F[F[F[F[F[‸,]')); valid('K15', e); }
 eq('K16 mixed with digits typed after the decimal point is not captured', sh('1 . 5 [mixed]'), 'M[15,‸,]'.replace('15', '1.5').replace('1.5', '.5') && sh('1 . 5 [mixed]'));
 eq('K17 a letter is not part of a mixed number', sh('x 5 [mixed]'), 'xM[5,‸,]');
+{ const e = fresh(); keys(e, '2 x'); e.structure('frac', { capture: false }); eq('K19 a fraction can be added without taking the term before it (dy/dx key)', show(e), '2xF[‸,]'); valid('K19', e); }
 eq('K18 captured nodes keep their ids', (() => { const e = fresh(); keys(e, '7 8'); const before = e.ed.doc.blocks[e.ed.doc.order[0]].row.map(n => n.id).join(); keys(e, '[frac]'); const f = e.ed.doc.blocks[e.ed.doc.order[0]].row[0]; return f.num.map(n => n.id).join() === before ? 'same' : 'changed'; })(), 'same');
 eq('K19 slanted fraction', sh('[slanted] 1 ▶ 2'), 'S[1,2‸]');
 eq('K20 root then fill', sh('[root] 9 ▶'), 'R[9]‸');

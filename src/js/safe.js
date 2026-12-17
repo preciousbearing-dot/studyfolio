@@ -16,7 +16,8 @@ const FilesPlugin = nativePlugin('Filesystem'), SharePlugin = nativePlugin('Shar
 const pad2 = n => String(n).padStart(2, '0');
 const dayKey = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
 const niceDate = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-const hasWriting = books => books.some(b => b.pages.some(p => p.length));
+const pageHasWriting = p => Array.isArray(p) ? p.length > 0 : !!(p && Array.isArray(p.order) && p.order.length);
+const hasWriting = books => books.some(b => Array.isArray(b.pages) && b.pages.some(pageHasWriting));
 
 /* ---------- checking and cleaning notebooks read from a file or a daily copy ---------- */
 
@@ -57,15 +58,17 @@ function cleanBlock(b) {
 /* a clean copy with fresh ids, or null if it is not a notebook */
 function cleanBook(b) {
   if (!b || typeof b !== 'object' || !Array.isArray(b.pages)) return null;
-  const pages = b.pages.slice(0, 2000).map(p => Array.isArray(p) ? p.map(cleanBlock).filter(Boolean) : []);
-  if (!pages.length) pages.push([]);
+  const eng = b.engine === 2;
+  if (eng && !window.NB2) return null;                       /* the new engine has not loaded: refuse rather than guess */
+  const pages = b.pages.slice(0, 2000).map(p => eng ? NB2.cleanDoc(p).doc : Array.isArray(p) ? p.map(cleanBlock).filter(Boolean) : []);
+  if (!pages.length) pages.push(eng ? NB2.emptyDoc() : []);
   const meta = b.meta && typeof b.meta === 'object' ? b.meta : {};
   const dates = pages.map((_, i) => str(Array.isArray(b.dates) ? b.dates[i] : '', 20) || today());
   return {
     id: DATA.uid++, title: str(b.title, 80) || 'Notebook', cover: num(b.cover, 0, 5, 0) | 0,
     paper: PAPERS.includes(b.paper) ? b.paper : 'ruled', leaves: num(b.leaves, 1, 500, 40) | 0,
     meta: { who: str(meta.who, 80), sub: str(meta.sub, 80), cls: str(meta.cls, 80), date: str(meta.date, 20) || today() },
-    pages, dates, last: num(b.last, 0, pages.length - 1, 0) | 0,
+    pages, dates, last: num(b.last, 0, pages.length - 1, 0) | 0, ...(eng ? { engine: 2 } : {}),
   };
 }
 

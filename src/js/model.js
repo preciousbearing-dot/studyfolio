@@ -9,7 +9,8 @@ const today=()=>new Date().toLocaleDateString('en-GB');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const snapY=y=>y<TOP?Math.max(4,Math.min(60,Math.round(y/4)*4)):Math.min(H-32,TOP+Math.floor((y-TOP)/32)*32);
 const snapX=(x,y)=>Math.max(y<TOP?8:34,Math.min(330,Math.round(x)));/* 34: the text starts just right of the red line (36) */
-const newNb=()=>({who:'',sub:'Mathematics',name:'',cls:'',leaves:40,c:5,paper:'ruled'});
+const newNb=()=>({who:'',sub:'Mathematics',name:'',cls:'',leaves:40,c:5,paper:'ruled',eng:'Current'});
+const NEW_ENGINE='New engine (test)';
 
 /* saved */
 const DATA={books:[],uid:1,engine:'hybrid',hy:1,theme:'ivory',hand:"'Kalam'",fs:18,cf:0,trash:[],lastExport:0,remindAt:0};
@@ -27,6 +28,8 @@ const blk=(x,y,root,o={})=>Object.assign({id:DATA.uid++,x,y,root},o);
 function createBook(n){
   const b={id:DATA.uid++,title:n.name.trim()||n.sub,cover:n.c,paper:n.paper,leaves:+n.leaves,
     meta:{who:n.who,sub:n.sub,cls:n.cls,date:today()},pages:[[]],dates:[today()],last:0};
+  /* a notebook on the new engine: each page is an engine document (see js/nb2.js) */
+  if(n.eng===NEW_ENGINE){b.engine=2;b.pages=[{nextId:1,blocks:{},order:[]}]}
   DATA.books.unshift(b);return b;
 }
 

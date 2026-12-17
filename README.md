@@ -3,6 +3,7 @@
 An offline notebook for Android with a mathematics keyboard, made for solving school maths on a phone.
 
 ## What works
+- New maths engine for new notebooks (0.5.0, test): choose Maths engine > New engine (test) when making a notebook
 - Keeping notebooks safe (0.4.0): save a copy to Google Drive, WhatsApp or email and open it again; a copy on the phone for each of the last 7 days; Recently deleted for 30 days
 - Writing style: InkHand, Kalam (default), Patrick Hand, Caveat or Standard, from Settings or the Aa button on the page
 - Notes stand on the blue ruled lines (fraction bars sit on the line; a Compact fractions option); text size smaller and larger

@@ -1,4 +1,4 @@
 {
-  "version": "0.4.0",
-  "notes": "Your notebooks are safer: Settings > Your notebooks can save a copy of all your notebooks to Google Drive, WhatsApp or email, and open a saved copy again. A copy is also kept on the phone each day for the last 7 days. A deleted notebook now waits in Recently deleted for 30 days, so it can be brought back. Hold a notebook on the shelf to save a copy of just that one."
+  "version": "0.5.0",
+  "notes": "Try the new maths engine: when you make a new notebook, choose Maths engine > New engine (test). It writes stacked, slanted and mixed fractions, powers, roots and brackets, with a cursor that moves freely over the page. Hold a note to move, select, duplicate or delete it. Keys it cannot do yet are greyed out. Your other notebooks are not changed."
 }

@@ -6,12 +6,14 @@ function render(){
   const old=$('#stage')||$('.scroll'),same=lastScreen===S.screen,top=old&&same?old.scrollTop:0,left=old&&same?old.scrollLeft:0;lastScreen=S.screen;
   app.innerHTML=V[S.screen]()+(S.sheet?`<div class="sheet">${SHEETS[S.sheet]()}</div>`:'');
   if(S.screen==='page'){keys();drawPage();$('#stage').scrollTop=top;$('#stage').scrollLeft=left;fit();bindPage()}
+  else if(S.screen==='book2'){if(window.NB2)NB2.mount();$('#stage').scrollTop=top}
   else{if($('.scroll'))$('.scroll').scrollTop=top;bindShelf()}
   phoneSync();mlSync();inkBind();
 }
 function setSize(v){const n=Math.max(14,Math.min(28,v));if(n===DATA.fs)return;DATA.fs=n;render();save()}
-function go(x){exitDisarm();if(S.screen==='page'){const bk=book();if(bk)bk.last=S.pg;leave()}S.screen=x;S.menu=null;S.sel=null;S.kb=false;S.sheet=null;S.zoom=false;S.z=1;S.bars=false;render();save()}
-function openBook(id){UP.msg='';S.bookId=id;S.pg=book().last;hist=[];fut=[];go('page')}
+function go(x){exitDisarm();if(S.screen==='page'){const bk=book();if(bk)bk.last=S.pg;leave()}if(S.screen==='book2'){const bk=book();if(bk)bk.last=S.pg;if(window.NB2)NB2.leave()}S.screen=x;S.menu=null;S.sel=null;S.kb=false;S.sheet=null;S.zoom=false;S.z=1;S.bars=false;render();save()}
+function openBook(id){UP.msg='';S.bookId=id;S.pg=Math.min(book().last,book().pages.length-1);hist=[];fut=[];go(book().engine===2?'book2':'page')}
+const B2=()=>S.screen==='book2'&&window.NB2;/* a notebook on the new engine is open */
 /* hold a cover to delete it */
 let held=false;
 function bindShelf(){
@@ -21,9 +23,9 @@ function bindShelf(){
 }
 function style(c){const b=active();if(!b)return;mark();b.cls=b.cls===c?'':c;done()}
 const DO={
-  undo:()=>restore(hist,fut),redo:()=>restore(fut,hist),prev:()=>turn(-1),next:()=>turn(1),
+  undo:()=>B2()?NB2.undo():restore(hist,fut),redo:()=>B2()?NB2.redo():restore(fut,hist),prev:()=>B2()?NB2.turn(-1):turn(-1),next:()=>B2()?NB2.turn(1):turn(1),
   bars:()=>{S.bars=true;render()},tools:()=>{S.panel=!S.panel;S.bars=S.panel||S.bars;render()},smaller:()=>setSize(DATA.fs-2),larger:()=>setSize(DATA.fs+2),sizeReset:()=>setSize(18),close:()=>{S.sheet=null;render()},paper:()=>{S.sheet='paper';S.kb=false;render()},
-  kb:()=>{S.kb=!S.kb;if(!S.kb)leave();else ensure();S.bars=false;render()},
+  kb:()=>{S.kb=!S.kb;if(!B2()){if(!S.kb)leave();else ensure()}S.bars=false;render()},
   custom:()=>{S.nb=newNb();go('create')},
   make:()=>{const b=createBook(S.nb);openBook(b.id)},
   remove:()=>{S.menu=null;mark();blocks().splice(blocks().indexOf(active()),1);S.sel=null;S.kb=false;done()},
@@ -40,9 +42,10 @@ app.addEventListener('click',e=>{
   const k=d.set,v=d.v;
   if(k==='c')S.nb.c=COVERS.indexOf(v);else if(k==='sub'||k==='leaves')S.nb[k]=v;else if(k==='npaper')S.nb.paper=v;
   else if(k==='engine')DATA.engine=Object.keys(ENGINES).find(e=>ENGINES[e]===v);
+  else if(k==='eng')S.nb.eng=v;
   else if(k==='writing')setWriting(v);else if(k==='frac')DATA.cf=v==='Compact'?1:0;
   else if(k==='hand')S.hand=v==='Inter'?'Inter':`'${v}'`;else S[k]=v;
   render();save()});
 app.addEventListener('input',e=>{const m=e.target.id.match(/^nb-(who|sub|cls)$/);if(m)S.nb[m[1]]=e.target.value;if(e.target.id==='nbn')S.nb.name=e.target.value});
 addEventListener('resize',()=>fit());
-load().then(()=>{render();setTimeout(()=>checkUpdate(false),CHECK_AFTER);if(document.fonts)document.fonts.ready.then(()=>{if(S.screen==='page')refresh()})});
+load().then(()=>{render();setTimeout(()=>checkUpdate(false),CHECK_AFTER);if(document.fonts)document.fonts.ready.then(()=>{if(S.screen==='page')refresh();if(B2())NB2.relayout()})});

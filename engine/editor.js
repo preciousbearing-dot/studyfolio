@@ -51,8 +51,8 @@ export function createEditor(opts = {}) {
   const api = {
     ed,
     type: (v, mode) => run('type', (d, c, s) => C.insertChar(d, c, s, v, mode)),
-    structure(kind) {
-      const ok = run('struct', (d, c, s) => C.insertStructure(d, c, s, kind));
+    structure(kind, opts) {
+      const ok = run('struct', (d, c, s) => C.insertStructure(d, c, s, kind, opts));
       ed.notice = ok && depthOf(ed) > 4 ? 'deep' : null; /* soft limit: a notice, the key still works */
       return ok;
     },
