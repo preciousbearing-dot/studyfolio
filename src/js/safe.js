@@ -1,7 +1,8 @@
 'use strict';
 /* Keeping the notebooks safe.
-   - Save a copy: one file with one notebook or all of them, sent through Android's share sheet
-     (Google Drive, WhatsApp, Gmail, Files...). In a plain browser it downloads.
+   - Save a copy: one file with one notebook or all of them. On Android it opens the system's own save screen, where the
+     person picks Google Drive, Downloads or a memory card, and the app writes the file itself (so it knows it worked).
+     Send a copy hands the same file to the share sheet (WhatsApp, Gmail...). In a plain browser both download.
    - Open a saved copy: the notebooks in the file come back as NEW notebooks. Nothing on the phone is ever overwritten.
    - Daily copies: the first time the app saves on a new day, a full copy of the library is kept on the phone.
      The newest 7 days are kept. Any notebook in them can be brought back (again as a new notebook).
@@ -11,7 +12,7 @@
 const SAFE = { msg: '', day: null, backups: null, busy: false };
 const SAFE_FORMAT = 'studyfolio-library';
 const SAFE_KEEP_DAYS = 7, SAFE_TRASH_DAYS = 30, SAFE_REMIND_DAYS = 7, DAY_MS = 86400000;
-const FilesPlugin = nativePlugin('Filesystem'), SharePlugin = nativePlugin('Share');
+const FilesPlugin = nativePlugin('Filesystem'), SharePlugin = nativePlugin('Share'), SaveAsPlugin = nativePlugin('StudyFolioFiles');
 
 const pad2 = n => String(n).padStart(2, '0');
 const dayKey = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
@@ -81,25 +82,34 @@ function fileName(label) {
   const clean = String(label).replace(/[^A-Za-z0-9 _-]+/g, '').trim().replace(/\s+/g, '-').slice(0, 40) || 'notebooks';
   return `StudyFolio-${clean}-${dayKey()}.json`;
 }
-async function exportBooks(books, label) {
+/* how: 'save' (system save screen, the app writes the file) or 'send' (share sheet) */
+async function exportBooks(books, label, how = 'save') {
   if (SAFE.busy) return;
   SAFE.busy = true; SAFE.msg = 'Preparing the file…'; render();
   const text = libraryFile(books), name = fileName(label);
+  let where = name;
   try {
-    if (FilesPlugin && SharePlugin) {
+    if (how === 'save' && SaveAsPlugin) {
+      const r = await SaveAsPlugin.saveAs({ name, text });
+      if (!r || !r.saved) throw new Error('Save canceled');
+      where = r.name || name;
+      SAFE.msg = `Saved: ${where}. It is a real file now, so it stays safe even if this phone is lost (when you saved it to Google Drive).`;
+    } else if (FilesPlugin && SharePlugin) {
       const w = await FilesPlugin.writeFile({ path: name, data: text, directory: 'CACHE', encoding: 'utf8' });
-      await SharePlugin.share({ title: 'StudyFolio notebooks', dialogTitle: 'Keep a copy of your notebooks', files: [w.uri] });
+      /* no title: some apps (Google Drive) use it as the file name and drop the .json ending */
+      await SharePlugin.share({ dialogTitle: 'Send a copy of your notebooks', files: [w.uri] });
+      SAFE.msg = `Sent: ${name}. Check that it arrived (in Drive, open My Drive; in WhatsApp, the chat).`;
     } else {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
       a.download = name; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      SAFE.msg = `Copy made: ${name}. Keep it somewhere safe, such as Google Drive or a chat with yourself.`;
     }
     DATA.lastExport = Date.now();
-    SAFE.msg = `Copy made: ${name}. Keep it somewhere safe, such as Google Drive or a chat with yourself.`;
   } catch (e) {
-    const cancelled = /cancel/i.test(String(e && e.message));
-    SAFE.msg = cancelled ? 'No copy was saved (you closed the share screen).' : 'The copy could not be made. Try again.';
+    const m = String(e && e.message);
+    SAFE.msg = /cancel/i.test(m) ? 'No copy was saved (you closed the screen).' : 'The copy could not be made. Try again, or try Send a copy.';
   }
   SAFE.busy = false; render(); save();
 }
@@ -204,7 +214,7 @@ const safeLine = () => `<p class="note" aria-live="polite" id="safemsg">${esc(SA
 const safeSettings = () => `<h3>Your notebooks</h3>
 <p class="note">They are saved on this phone. A copy is kept each day for the last ${SAFE_KEEP_DAYS} days. If the phone is lost or the app is removed, only a copy saved somewhere else (Google Drive, WhatsApp, email) can bring them back.</p>
 <p class="note">Last copy saved elsewhere: ${DATA.lastExport ? niceDate(DATA.lastExport) : 'never'}.</p>
-<div class="chips"><button class="chip" data-do="exportAll">Save a copy of all</button><button class="chip" data-do="importCopy">Open a saved copy</button>
+<div class="chips"><button class="chip" data-do="exportAll">Save a copy of all</button><button class="chip" data-do="sendAll">Send a copy</button><button class="chip" data-do="importCopy">Open a saved copy</button>
 <button class="chip" data-do="showBackups">Daily copies</button><button class="chip" data-do="showTrash">Recently deleted (${(DATA.trash || []).length})</button></div>${safeLine()}`;
 const safeReminder = () => remindBackup() ? `<div class="card upd safe"><span>Your notebooks live only on this phone. Save a copy to Google Drive or WhatsApp to keep them safe.</span><div class="chips"><button class="cta" data-do="exportAll">Save a copy</button><button class="chip" data-do="remindLater">Later</button></div></div>` : '';
 
@@ -219,6 +229,7 @@ ${safeLine()}<p><button class="chip" data-do="close">Done</button></p>`,
 
 const SAFE_DO = {
   exportAll: () => exportBooks(DATA.books, DATA.books.length === 1 ? DATA.books[0].title : 'all'),
+  sendAll: () => exportBooks(DATA.books, DATA.books.length === 1 ? DATA.books[0].title : 'all', 'send'),
   exportOne: () => { const b = DATA.books.find(x => x.id === S.del); if (b) exportBooks([b], b.title); },
   importCopy: () => pickImport(),
   remindLater: () => { DATA.remindAt = Date.now(); render(); save(); },

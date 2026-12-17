@@ -29,6 +29,11 @@ with sync_playwright() as p:
     doc = lambda: ev('NB2.state.ed.ed.doc')
     def touch(kind, pts): cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': pts})
 
+    # ---- every writing style draws digits at the same height (his recording, 18 Dec: Caveat and Patrick Hand were smaller)
+    hs = ev("""async()=>{const o={};for(const f of ["Kalam","Patrick Hand","Caveat","Inter"]){await document.fonts.load(`100px '${f}'`);
+      const c=document.createElement('canvas').getContext('2d');c.font=`100px '${f}'`;o[f]=c.measureText('0123456789').actualBoundingBoxAscent}return o}""")
+    check('digits are the same height in every writing style (within 4%)', max(hs.values()) / min(hs.values()) < 1.04)
+    if max(hs.values()) / min(hs.values()) >= 1.04: print(hs)
     pg.click('text=Get Started')
     # an old-style notebook first, so we can check it is left alone
     ev("const o=createBook(newNb());o.title='Old';o.pages[0].push(blk(44,128,[ch('7')]));save()")
@@ -141,6 +146,31 @@ with sync_playwright() as p:
     pg.click('#page', position={'x': 120, 'y': 600}); w(200)
     ev("NB2.state.ed.setCursor({free:true,x:44,y:1376})"); keys('1'); k('↵ next line'); keys('2')
     check('next line at the bottom continues on the next page', ev('S.pg===1 && NB2.state.ed.ed.doc.order.length===1 && S.kb'))
+
+    # ---- the free cursor walks under notes (his 18 Dec recording: it jumped into the note above, and could not step down)
+    cur = lambda: ev('NB2.state.ed.ed.cursor')
+    def walk_under(label, fmt, rows):
+        ev("NB2.state.ed.setCursor({free:true,x:44,y:%d})" % (416 if fmt == 'Slanted' else 608))
+        keys('3', '×')
+        fk = pg.locator('#kb [aria-label="a⁄b"]').bounding_box()
+        pg.mouse.move(fk['x'] + 10, fk['y'] + 10); pg.mouse.down(); w(600)
+        pg.click(f'#fpop [aria-label="{fmt}"]'); w(200); keys('4', '▶', '3')
+        d = doc(); note = d['blocks'][d['order'][-1]]; below = note['y'] + 32 * rows
+        k('▼')
+        c = cur()
+        check(f'{label}: down from inside the note steps out to the first clear row below it', c.get('free') and c['y'] == below)
+        ev("NB2.state.ed.setCursor({free:true,x:200,y:%d})" % below)
+        for _ in range(40): k('◀')
+        c = cur()
+        check(f'{label}: walking left under the note stays under it', c.get('free') and c['y'] == below and c['x'] <= 40)
+        ev("NB2.state.ed.setCursor({free:true,x:200,y:%d})" % note['y'])
+        inside = False
+        for _ in range(40):
+            k('◀')
+            if not cur().get('free'): inside = True; break
+        check(f'{label}: walking left on its own row still enters it', inside)
+    walk_under('slanted fraction', 'Slanted', 1)
+    walk_under('stacked fraction', 'Stacked', 2)
     ev('NB2.turn(-1)'); w(200)
 
     # ---- Back closes one layer at a time
