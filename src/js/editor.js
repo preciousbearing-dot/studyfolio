@@ -27,7 +27,7 @@ function html(b){const e=S.sel===b.id;
 /* ---------- editing ---------- */
 function ensure(){if(!active()){mark();let y=32;blocks().forEach(b=>y=Math.max(y,b.y+64));const b=blk(44,Math.min(y,768),[]);blocks().push(b);S.sel=b.id;cur={row:b.root,i:0}}}
 function put(a){cur.row.splice(cur.i,0,a);cur.i++}
-function act(code,arg){inkArm();ensure();S.menu=null;if(mlOn())return mlAct(code,arg);if(code==='left'||code==='right'){const p=positions(active().root);let n=p.findIndex(x=>x[0]===cur.row&&x[1]===cur.i)+(code==='left'?-1:1);if(p[n]){cur={row:p[n][0],i:p[n][1]};return refresh()}return hop(code)}
+function act(code,arg){if(B2())return NB2.act(code,arg);inkArm();ensure();S.menu=null;if(mlOn())return mlAct(code,arg);if(code==='left'||code==='right'){const p=positions(active().root);let n=p.findIndex(x=>x[0]===cur.row&&x[1]===cur.i)+(code==='left'?-1:1);if(p[n]){cur={row:p[n][0],i:p[n][1]};return refresh()}return hop(code)}
  if(code==='up'||code==='down')return hop(code);
  mark();
  if(code==='ch')put(ch(arg));
@@ -43,7 +43,7 @@ function act(code,arg){inkArm();ensure();S.menu=null;if(mlOn())return mlAct(code
  done()}
 function refresh(){if(S.screen==='page'&&S.kb&&$('#kb')&&!S.sheet){const st=$('#stage'),t=st.scrollTop,l=st.scrollLeft;drawPage();st.scrollTop=t;st.scrollLeft=l;fit();phoneSync();mlSync()}else render()}
 function done(){refresh();save()}
-function nextLine(){const b=active();if(!b)return;mark();const el=$(`[data-b="${b.id}"]`);const rows=1+(el&&b.y>=TOP?+el.dataset.d||0:0);let y=b.y<TOP?TOP:b.y+rows*32;leave();const over=y>H-32;if(over){turn(1);y=TOP;S.kb=true}const n=blk(b.m?4:snapX(b.x,y),y,[],{ink:S.ink,m:b.m});blocks().push(n);S.sel=n.id;MF.pos=null;cur={row:n.root,i:0};if(over){render();save()}else done()}
+function nextLine(){if(B2())return NB2.nextLine();const b=active();if(!b)return;mark();const el=$(`[data-b="${b.id}"]`);const rows=1+(el&&b.y>=TOP?+el.dataset.d||0:0);let y=b.y<TOP?TOP:b.y+rows*32;leave();const over=y>H-32;if(over){turn(1);y=TOP;S.kb=true}const n=blk(b.m?4:snapX(b.x,y),y,[],{ink:S.ink,m:b.m});blocks().push(n);S.sel=n.id;MF.pos=null;cur={row:n.root,i:0};if(over){render();save()}else done()}
 /* long sentences wrap to the next line at the last space */
 function wrap(){const b=active();if(!b||b.latex!=null||b.m||!allText(b.root)||cur.i!==b.root.length)return;const x=356-b.x>=110?b.x:ML+4;const el=$(`[data-b="${b.id}"]`);if(!el||el.offsetWidth<=356-x)return;let j=b.root.length-1;while(j>0&&b.root[j].t!==' ')j--;if(j<1)return;const rest=b.root.splice(j).slice(1);const n=blk(x,Math.min(H-32,b.y<TOP?TOP:b.y+32),rest,{ink:b.ink});blocks().push(n);S.sel=n.id;cur={row:n.root,i:rest.length};done()}
 function leave(){const b=active();if(b&&isEmpty(b))blocks().splice(blocks().indexOf(b),1);S.sel=null}

@@ -1,6 +1,6 @@
 'use strict';
 /* Drawing the page, and gestures: tap to write, hold to move, swipe, zoom. */
-function drawPage(){const p=$('#page');if(!p)return;mlKeep();ids=[];p.innerHTML=`<div class="pdate">Date: ${S.dates[S.pg]||today()}</div>`+(blocks().length?'':'<div class="empty">Tap the top space for your topic,<br>or any line to start writing.</div>');
+function drawPage(){const p=$('#page');if(!p||S.screen!=='page')return;mlKeep();ids=[];p.innerHTML=`<div class="pdate">Date: ${S.dates[S.pg]||today()}</div>`+(blocks().length?'':'<div class="empty">Tap the top space for your topic,<br>or any line to start writing.</div>');
  blocks().forEach(b=>{const d=document.createElement('div');const e=S.sel===b.id;d.className=`blk ${b.cls||''} ${e?'sel':''} ${b.root.length&&allText(b.root)?'txt':''} ${b.y<TOP?'hd':''}`;d.dataset.b=b.id;d.style.left=b.x+'px';d.style.top=b.y+'px';if(b.ink)d.style.color=b.ink;const live=e&&mlOn();if(!live)d.innerHTML=html(b);
   p.appendChild(d);if(live)mlMount(d,b)});
  layout();const a=active();

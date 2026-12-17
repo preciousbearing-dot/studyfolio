@@ -13,49 +13,6 @@ header b{font:600 16px 'Playfair Display',serif}
 #page{position:relative;width:100%;min-width:360px;height:1408px;background:var(--paper);color:var(--ink);font:400 18px/1.25 var(--hand);touch-action:pan-y}
 #page:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(90deg,transparent 35px,var(--margin) 35px,var(--margin) 36.4px,transparent 36.4px)}
 #page:after{content:"";position:absolute;left:0;right:0;top:96px;bottom:0;z-index:0;pointer-events:none;background:linear-gradient(transparent 30.8px,var(--line) 30.8px) 0 0/100% 32px repeat-y}
-.blk{position:absolute;z-index:1;white-space:nowrap}
-.row{display:inline}
-.pr{display:inline-block;width:0;height:0}
-.row.empty{display:inline-block;min-width:.55em;height:.95em;vertical-align:-.12em;border:1px dashed #1f2b5755;border-radius:3px}
-.c.t{font-family:Inter,system-ui,sans-serif;font-size:.92em}
-.sp{display:inline-block;width:.3em}
-.op{margin:0 .22em}
-.gap{display:inline-block;color:#1f2b5766;border-radius:3px;min-width:.7em;text-align:center}
-.tx{font-family:ui-monospace,monospace;font-size:.85em}
-.on{background:#c5a46d55;border-radius:3px}
-.selected{background:#5b8def44;border-radius:2px}
-/* stacked fraction: bar just above the rule, denominator just under it (placed by settle() in render.js) */
-.fr{display:inline-flex;flex-direction:column;align-items:center;margin:0 .12em}
-.fr>.nu,.fr>.de{display:block;text-align:center;padding:0 .12em;line-height:1.15;border-radius:3px}
-.fr>.nu{line-height:.54;padding-top:.34em}
-.fr>.bar{align-self:stretch;height:0;border-top:1.4px solid currentColor;margin:1px 0}
-.fr .fr,.fr .sl,.fr .mx,.fr .rt{font-size:.85em}
-/* slanted fraction: small raised numerator, slash, small lowered denominator, all placed from the baseline */
-.sl{display:inline-block;white-space:nowrap;margin:0 .1em 0 .06em}
-.sl>.nu,.sl>.de{display:inline-block;font-size:.7em;position:relative;border-radius:3px;line-height:1.1}
-.sl>.nu{top:-.5em}
-.sl>.de{top:.28em}
-.sg{display:inline-block;position:relative;width:.3em;height:1em;vertical-align:-.12em;margin:0 -.03em}
-.sg:after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1.3px solid currentColor;transform:rotate(24deg)}
-.mx{display:inline-block;white-space:nowrap}
-.mx>.wh{display:inline-block;border-radius:3px}
-/* powers and subscripts */
-.nw{white-space:nowrap}
-.su.only,.sb.only{font-size:.7em;border-radius:3px;line-height:1}
-.su.only{vertical-align:.55em}.sb.only{vertical-align:-.3em}
-.sc{display:inline-flex;flex-direction:column;font-size:.7em;vertical-align:.79em}
-.sc>span{display:block;line-height:1;border-radius:3px}
-/* roots and brackets (simple here; refined in a later phase) */
-.rt{display:inline-block;position:relative;padding:.2em .14em 0 .8em;margin-left:.08em}
-.rt:before{content:"";position:absolute;left:.7em;right:0;top:.04em;border-top:1.4px solid currentColor}
-.rs{position:absolute;left:.08em;top:.04em;bottom:-.14em;width:.64em;display:block}
-.rs svg{width:100%;height:100%;display:block}
-.rt>.ix{position:absolute;left:-.12em;top:.42em;font-size:.55em;line-height:1}
-.pl:before{content:"("}.pq:before{content:")"}
-.pa{white-space:nowrap}.pb{border-radius:3px}
-#caret{position:absolute;left:0;top:0;width:2px;height:20px;background:#b8862f;border-radius:1px;z-index:5;pointer-events:none;animation:blink 1.05s steps(1,end) infinite}
-@keyframes blink{50%{opacity:0}}
-@media (prefers-reduced-motion:reduce){#caret{animation:none}}
 #report{margin:0;padding:8px 12px;background:#fff;border-top:1px solid #ddd;font:12px/1.4 ui-monospace,monospace;white-space:pre-wrap;max-height:30vh;overflow:auto}
 #tabs{display:flex;gap:6px;padding:6px 8px 0;background:#d8d2c2}
 #pad{padding:6px 4px 10px;background:#d8d2c2;display:grid;gap:5px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
@@ -74,9 +31,6 @@ header b{font:600 16px 'Playfair Display',serif}
 .kf.sl i:first-child:after{content:"/";font-size:15px;vertical-align:-1px;margin:0 -1px}
 .km{font-size:14px}
 
-.blk.act{outline:1px dashed #b8862f;outline-offset:4px;border-radius:3px}
-.blk.pick{outline:1.6px solid #b8862f;outline-offset:4px;border-radius:3px;background:#c5a46d1f}
-.blk.dragging{opacity:.85;z-index:3;filter:drop-shadow(0 3px 6px #0003)}
 #bar{position:absolute;z-index:6;display:flex;gap:2px;padding:3px;background:var(--forest);border-radius:999px;box-shadow:0 4px 12px #0004}
 #bar button{border:0;background:transparent;color:#F5F0E6;font:13px Inter,system-ui,sans-serif;padding:7px 11px;border-radius:999px}
 #bar button:active{background:#ffffff26}

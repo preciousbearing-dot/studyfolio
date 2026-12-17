@@ -98,7 +98,7 @@ function inkMutated(recs){if(inkBusy)return;const set=new Set();let all=false;
 let inkPage=null;
 /* called after every full redraw of the page */
 function inkBind(){inkLoad();if(inkPage){inkPage.disconnect();inkPage=null}
- const p=document.querySelector('#page');inkHandPlace();if(!p)return inkEnd();
+ const p=document.querySelector('#page');inkHandPlace();if(!p||S.screen!=='page')return inkEnd();
  inkPage=new MutationObserver(inkMutated);inkPage.observe(p,{childList:true,subtree:true,characterData:true});
  inkSync();setTimeout(()=>inkSync(),80);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>inkSync())}
 function inkClear(){document.querySelectorAll('#page .ih').forEach(e=>e.remove());document.querySelectorAll('#page [data-ih]').forEach(e=>e.removeAttribute('data-ih'));

@@ -70,7 +70,7 @@ export function insertChar(doc, cursor, sel, v, mode = 'math') {
 }
 
 /* ---- structures ---- */
-export function insertStructure(doc, cursor, sel, kind) {
+export function insertStructure(doc, cursor, sel, kind, opts = {}) {
   const ids = idMaker(doc);
   const mixed = kind === 'mixed';
   const build = (cap) => {
@@ -96,7 +96,7 @@ export function insertStructure(doc, cursor, sel, kind) {
   const r = selRange(doc, sel);
   if (r && r.block.id === loc.block.id && JSON.stringify(r.ref) === JSON.stringify(loc.ref)) {
     from = r.from; to = r.to; cap = loc.row.slice(from, to);
-  } else if (kind === 'frac' || kind === 'slanted' || kind === 'mixed') {
+  } else if ((kind === 'frac' || kind === 'slanted' || kind === 'mixed') && opts.capture !== false) {
     while (from > 0 && capturable(loc.row[from - 1], mixed)) from--;
     cap = loc.row.slice(from, to);
   }

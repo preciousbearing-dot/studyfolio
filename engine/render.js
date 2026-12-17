@@ -73,7 +73,7 @@ function nodeEl(n, depth) {
 
 /* Put each stacked fraction's bar just above the rule and its denominator just below it. Outer first, because an inner
    fraction sits inside an outer one that has already moved. vertical-align (not a transform) so the line box grows with it. */
-function settle(root) {
+function settle(root, k) {
   const fr = root.querySelectorAll('.fr');
   for (const f of fr) {
     const row = f.parentElement; const probe = row.querySelector(':scope > .pr');
@@ -82,7 +82,7 @@ function settle(root) {
     const B = probe.getBoundingClientRect().top, T = de.getBoundingClientRect().top;
     const fs = parseFloat(getComputedStyle(f).fontSize);
     const gap = -fs * 0.14;                        /* the bar floats about 4 px above the rule, the denominator hangs below it */
-    f.style.verticalAlign = (T - (B + gap)).toFixed(2) + 'px';
+    f.style.verticalAlign = ((T - B) / k - gap).toFixed(2) + 'px';
   }
 }
 
@@ -90,18 +90,23 @@ export function createRenderer(page) {
   const cache = new Map();   /* block id -> { block, el } */
   const caret = el('div', 'caret'); caret.id = 'caret'; page.appendChild(caret);
   const R = { page, caret, stats: { renders: 0, blocksBuilt: 0 } };
+  /* The page may be drawn scaled (the notebook fits a 360 px page to the phone's width). Measurements come in screen pixels;
+     positions are set in page pixels. k converts: page px = screen px / k. */
+  let k = 1;
+  const scale = () => { const w = page.offsetWidth; k = w ? (page.getBoundingClientRect().width / w) || 1 : 1; return k; };
+  R.scale = () => k;
 
   function place(b, dom) {
     /* top: baseline on the rule of the row that starts at b.y */
     dom.style.left = b.x + 'px'; dom.style.top = '0px';
     const probe = dom.querySelector('.pr'); const pr = page.getBoundingClientRect();
-    const base = probe.getBoundingClientRect().top - pr.top;
+    const base = (probe.getBoundingClientRect().top - pr.top) / k;
     dom.style.top = (b.y + RULE - base).toFixed(2) + 'px';
   }
   R.reset = function () { for (const [, c] of cache) c.el.remove(); cache.clear(); };
   R.invalidate = function () { for (const [, c] of cache) c.block = null; };
   R.render = function (doc, cursor, sel) {
-    R.stats.renders++;
+    R.stats.renders++; scale();
     const live = new Set(doc.order);
     for (const [id, c] of cache) if (!live.has(id)) { c.el.remove(); cache.delete(id); }
     for (const id of doc.order) {
@@ -111,7 +116,7 @@ export function createRenderer(page) {
         dom.appendChild(rowEl(b.row, 'root', 0));
         if (c) c.el.replaceWith(dom); else page.appendChild(dom);
         R.stats.blocksBuilt++;
-        settle(dom); place(b, dom);
+        settle(dom, k); place(b, dom);
         c = { block: b, el: dom }; cache.set(id, c);
       }
     }
@@ -119,6 +124,7 @@ export function createRenderer(page) {
   };
   /* active slot fill and selection, then the caret */
   R.mark = function (doc, cursor, sel) {
+    scale();
     page.querySelectorAll('.on,.selected').forEach(e => e.classList.remove('on', 'selected'));
     /* the dashed outline: only once a note has something in it, and only on the note being written; a picked note is outlined solid */
     for (const [id, c] of cache) { const b = doc.blocks[id]; c.el.classList.toggle('act', !!cursor && cursor.block === id && !!b && b.row.length > 0); c.el.classList.toggle('pick', R.pick === id); }
@@ -144,11 +150,11 @@ export function createRenderer(page) {
   };
   R.caretAt = function (rowDom, loc) {
     const pr = page.getBoundingClientRect();
-    const probe = rowDom.querySelector(':scope > .pr'); const B = probe.getBoundingClientRect().top - pr.top;
+    const probe = rowDom.querySelector(':scope > .pr'); const B = (probe.getBoundingClientRect().top - pr.top) / k;
     const fs = parseFloat(getComputedStyle(rowDom).fontSize);
     let x;
-    if (loc.idx === 0) { const r = rowDom.classList.contains('empty') ? rowDom.getBoundingClientRect() : probe.getBoundingClientRect(); x = r.left - pr.left + (rowDom.classList.contains('empty') ? 2 : 0); }
-    else { const n = rowDom.querySelector(`:scope > [data-id="${loc.row[loc.idx - 1].id}"]`); x = n.getBoundingClientRect().right - pr.left; }
+    if (loc.idx === 0) { const r = rowDom.classList.contains('empty') ? rowDom.getBoundingClientRect() : probe.getBoundingClientRect(); x = (r.left - pr.left) / k + (rowDom.classList.contains('empty') ? 2 : 0); }
+    else { const n = rowDom.querySelector(`:scope > [data-id="${loc.row[loc.idx - 1].id}"]`); x = (n.getBoundingClientRect().right - pr.left) / k; }
     R.lastX = x;
     showCaret(x, B - fs * 0.82, fs * 1.1, false);
   };
@@ -176,8 +182,8 @@ export function createRenderer(page) {
   };
   /* geometry for the page cursor (page.js) */
   R.box = function (id) {
-    const c = cache.get(id); if (!c) return null; const r = c.el.getBoundingClientRect(), p = page.getBoundingClientRect();
-    return { l: r.left - p.left, r: r.right - p.left, t: r.top - p.top, b: r.bottom - p.top };
+    const c = cache.get(id); if (!c) return null; const r = c.el.getBoundingClientRect(), p = page.getBoundingClientRect(); scale();
+    return { l: (r.left - p.left) / k, r: (r.right - p.left) / k, t: (r.top - p.top) / k, b: (r.bottom - p.top) / k };
   };
   R.ctx = function (doc) {
     return {
@@ -188,13 +194,13 @@ export function createRenderer(page) {
         if (where === 'end') return cursorAt(id, 'root', b.row, b.row.length);
         const c = cache.get(id); const pr = page.getBoundingClientRect();
         const root = c.el.querySelector(':scope > .row'); const kids = [...root.children].filter(k => k.dataset.id);
-        let best = 0, bd = Math.abs(root.getBoundingClientRect().left - pr.left - where.x);
-        kids.forEach((k, i) => { const d = Math.abs(k.getBoundingClientRect().right - pr.left - where.x); if (d < bd) { bd = d; best = i + 1; } });
+        let best = 0, bd = Math.abs((root.getBoundingClientRect().left - pr.left) / k - where.x);
+        kids.forEach((kid, i) => { const d = Math.abs((kid.getBoundingClientRect().right - pr.left) / k - where.x); if (d < bd) { bd = d; best = i + 1; } });
         return cursorAt(id, 'root', b.row, best);
       },
     };
   };
-  /* dragging a note: only a visual shift while the finger moves; the move itself is one command on release */
+  /* dragging a note: only a visual shift while the finger moves; the move itself is one command on release (dx, dy in page px) */
   R.drag = (id, dx, dy) => { const c = cache.get(id); if (c) { c.el.style.transform = `translate(${dx}px,${dy}px)`; c.el.classList.add('dragging'); } };
   R.dragEnd = id => { const c = cache.get(id); if (c) { c.el.style.transform = ''; c.el.classList.remove('dragging'); } };
   return R;

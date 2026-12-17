@@ -1,0 +1,49 @@
+/* The new engine's drawing of notes (engine/render.js). Shared by the Engine lab and the notebook.
+   Everything is scoped to a page with class "eng", so none of it can reach the rest of the app. */
+.eng{font-weight:400;line-height:1.25}
+.eng .blk{position:absolute;z-index:1;white-space:nowrap}
+.eng .row{display:inline}
+.eng .pr{display:inline-block;width:0;height:0}
+.eng .row.empty{display:inline-block;min-width:.55em;height:.95em;vertical-align:-.12em;border:1px dashed #1f2b5755;border-radius:3px}
+.eng .c.t{font-family:Inter,system-ui,sans-serif;font-size:.92em}
+.eng .sp{display:inline-block;width:.3em}
+.eng .op{margin:0 .22em}
+.eng .gap{display:inline-block;color:#1f2b5766;border-radius:3px;min-width:.7em;text-align:center}
+.eng .tx{font-family:ui-monospace,monospace;font-size:.85em}
+.eng .on{background:#c5a46d55;border-radius:3px}
+.eng .selected{background:#5b8def44;border-radius:2px}
+/* stacked fraction: bar just above the rule, denominator just under it (placed by settle() in render.js) */
+.eng .fr{display:inline-flex;flex-direction:column;align-items:center;margin:0 .12em}
+.eng .fr>.nu,.eng .fr>.de{display:block;text-align:center;padding:0 .12em;line-height:1.15;border-radius:3px}
+.eng .fr>.nu{line-height:.54;padding-top:.34em}
+.eng .fr>.bar{align-self:stretch;height:0;border-top:1.4px solid currentColor;margin:1px 0}
+.eng .fr .fr,.eng .fr .sl,.eng .fr .mx,.eng .fr .rt{font-size:.85em}
+/* slanted fraction: small raised numerator, slash, small lowered denominator, all placed from the baseline */
+.eng .sl{display:inline-block;white-space:nowrap;margin:0 .1em 0 .06em}
+.eng .sl>.nu,.eng .sl>.de{display:inline-block;font-size:.7em;position:relative;border-radius:3px;line-height:1.1}
+.eng .sl>.nu{top:-.5em}
+.eng .sl>.de{top:.28em}
+.eng .sg{display:inline-block;position:relative;width:.3em;height:1em;vertical-align:-.12em;margin:0 -.03em}
+.eng .sg:after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1.3px solid currentColor;transform:rotate(24deg)}
+.eng .mx{display:inline-block;white-space:nowrap}
+.eng .mx>.wh{display:inline-block;border-radius:3px}
+/* powers and subscripts */
+.eng .nw{white-space:nowrap}
+.eng .su.only,.eng .sb.only{font-size:.7em;border-radius:3px;line-height:1}
+.eng .su.only{vertical-align:.55em}.eng .sb.only{vertical-align:-.3em}
+.eng .sc{display:inline-flex;flex-direction:column;font-size:.7em;vertical-align:.79em}
+.eng .sc>span{display:block;line-height:1;border-radius:3px}
+/* roots and brackets (simple here; refined in a later phase) */
+.eng .rt{display:inline-block;position:relative;padding:.2em .14em 0 .8em;margin-left:.08em}
+.eng .rt:before{content:"";position:absolute;left:.7em;right:0;top:.04em;border-top:1.4px solid currentColor}
+.eng .rs{position:absolute;left:.08em;top:.04em;bottom:-.14em;width:.64em;display:block}
+.eng .rs svg{width:100%;height:100%;display:block}
+.eng .rt>.ix{position:absolute;left:-.12em;top:.42em;font-size:.55em;line-height:1}
+.eng .pl:before{content:"("}.eng .pq:before{content:")"}
+.eng .pa{white-space:nowrap}.eng .pb{border-radius:3px}
+.eng #caret{position:absolute;left:0;top:0;width:2px;height:20px;background:#b8862f;border-radius:1px;z-index:5;pointer-events:none;animation:blink 1.05s steps(1,end) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.eng #caret{animation:none}}
+.eng .blk.act{outline:1px dashed #b8862f;outline-offset:4px;border-radius:3px}
+.eng .blk.pick{outline:1.6px solid #b8862f;outline-offset:4px;border-radius:3px;background:#c5a46d1f}
+.eng .blk.dragging{opacity:.85;z-index:3;filter:drop-shadow(0 3px 6px #0003)}

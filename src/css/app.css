@@ -70,7 +70,7 @@ h3{font:600 15px var(--disp);margin:20px 0 10px}
 @keyframes bl{50%{opacity:0}}@media(prefers-reduced-motion:reduce){.caret{animation:none}}
 .grip{position:absolute;z-index:6;display:flex;gap:4px;font:12px var(--ui)}
 .grip button{background:var(--forest);color:#F5F0E6;border-radius:7px;padding:4px 9px;touch-action:none}
-.empty{position:absolute;left:46px;right:20px;top:230px;text-align:center;font:17px var(--hand);opacity:.55;pointer-events:none}
+#page>.empty{position:absolute;left:46px;right:20px;top:230px;text-align:center;font:17px var(--hand);opacity:.55;pointer-events:none}
 .tools{display:flex;gap:4px;overflow-x:auto;padding:6px 8px;background:var(--card);border-top:1px solid color-mix(in srgb,var(--fg) 12%,transparent);flex:none}
 .tools button{white-space:nowrap;padding:7px 10px;border-radius:9px;font-size:13px;background:color-mix(in srgb,var(--fg) 7%,transparent)}
 .dot{width:30px;height:30px;border-radius:50%;flex:none;padding:0!important}
@@ -81,7 +81,7 @@ h3{font:600 15px var(--disp);margin:20px 0 10px}
 #phone{position:fixed;left:0;bottom:0;width:100%;height:1px;opacity:0;pointer-events:none;border:0;padding:0;resize:none;font-size:16px;z-index:-1}
 #tabs button{padding:9px 10px 7px;font-size:12.5px;white-space:nowrap;color:var(--mute);border-bottom:2px solid transparent}
 #tabs button.on{color:var(--fg);border-color:var(--brass);font-weight:600}
-.row{display:flex;gap:4px;margin-top:5px}
+#kb .row{display:flex;gap:4px;margin-top:5px}
 .k{flex:1;min-width:0;height:42px;background:var(--key);border-radius:8px;display:grid;place-items:center;font-size:15px;box-shadow:0 1px 0 #0003;user-select:none}
 .k.f{background:color-mix(in srgb,var(--brass) 35%,var(--key))}.k:active{transform:translateY(1px);filter:brightness(.92)}
 .k .katex{font-size:.98em}
@@ -196,3 +196,16 @@ body{--keyboard-zindex:15}
 .safe-row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid color-mix(in srgb,var(--fg) 10%,transparent)}
 .safe-row small{color:var(--mute);display:block}
 .safe-row>span:last-child{display:flex;gap:6px;flex-shrink:0}
+/* a notebook page on the new engine (js/nb2.js, css/engine.css): the old note styles must not reach it */
+#page.eng{font-family:var(--hand);font-size:var(--fs,18px);line-height:1.25}
+#page.eng .blk{padding:0;display:block;align-items:normal;font-size:inherit;border-radius:0;transform-origin:0 0;white-space:nowrap}
+#page.eng .c.t{font-family:inherit;font-size:1em}
+#page.eng #caret{display:block;margin:0;vertical-align:baseline}
+#page.eng:not(.typing) #caret{display:none}
+#page.eng:not(.typing) .blk.act{outline:0}
+#nbbar{position:absolute;z-index:6;display:flex;gap:2px;padding:3px;background:var(--forest);border-radius:999px;box-shadow:0 4px 12px #0004;font:13px var(--ui)}
+#nbbar[hidden]{display:none}
+#nbbar button{color:#F5F0E6;padding:7px 11px;border-radius:999px}
+#nbbar button.danger{color:#ffb4a8;border:0;margin:0}
+#kb .k.off{opacity:.32}
+#nbnote{position:fixed;left:16px;right:16px;bottom:16px;background:var(--forest);color:#F5F0E6;border-radius:12px;padding:12px;z-index:40;font-size:13px}
