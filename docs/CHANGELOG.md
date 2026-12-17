@@ -2,6 +2,13 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.5.1 (18 December 2026): fixes from his first phone recording
+- Save a copy: his Drive upload through the share sheet did not arrive (and Drive used our share title "StudyFolio notebooks" as the file name, without .json). Save now uses Android's save screen (ACTION_CREATE_DOCUMENT, new native plugin `StudyFolioFiles` in `android/native/StudyFolioFilesPlugin.java`); the app writes the file and only then counts it as saved. "Send a copy" keeps the share sheet, without a title.
+- Engine page cursor (`engine/page.js`): a note belongs to its own row; ink dipping less than 12 px into the next row no longer captures the cursor. Down from inside a note lands on the first row its ink does not fill. Fixes walking left under a note (it jumped into it) and Down not leaving a note.
+- Fonts: `size-adjust` on Patrick Hand (109%) and Caveat (126%) so digits are as tall as in Kalam.
+- Tests: 7 new checks in `test_nb2.py` (fail without the fixes), `test_safe.py` covers Save and Send.
+- NOT verified on his phone; the native save screen is compiled in CI only.
+
 ## 0.5.0 (17 December 2026): notebooks on the new engine
 - Create screen: Maths engine "Current" or "New engine (test)". A new-engine notebook stores each page as an engine document in `book.pages[i]` (`book.engine === 2`) and opens on the `book2` screen (`src/js/nb2.js`). Old notebooks are untouched.
 - Works: the app's keyboard (keys the engine cannot do yet are greyed out: matrix, column, |x|, vector, bar, arc, integrals and sums with limits, lim, vec i), fraction pop-up (stacked, slanted, mixed), free cursor, next line (clears a fraction's denominator), hold menu (Move, Select, Duplicate, Delete, drag to move), undo/redo, pages (buttons, swipe, next line at the foot), Back layers, writing style and size, saving, safe copies, repair of a damaged page (original kept in `book.quarantine`).

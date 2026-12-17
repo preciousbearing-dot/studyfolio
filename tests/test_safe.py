@@ -118,20 +118,25 @@ with sync_playwright() as p:
     check('no page errors', not errs)
     if errs: print(errs)
 
-    # ---- on Android: the file goes through the share sheet
+    # ---- on Android: Save uses the system save screen; Send uses the share sheet
     c2 = b.new_context(viewport={'width': 384, 'height': 800}, has_touch=True, is_mobile=True)
     c2.add_init_script('''window.__calls=[];window.__cancel=false;window.Capacitor={Plugins:{
+      StudyFolioFiles:{async saveAs(o){window.__calls.push(['saveAs',o.name,o.text.length]);if(window.__cancel)throw new Error('Save canceled');return{saved:true,name:o.name}}},
       Filesystem:{async writeFile(o){window.__calls.push(['write',o.path,o.directory,o.encoding,o.data.length]);return{uri:'file:///cache/'+o.path}}},
-      Share:{async share(o){window.__calls.push(['share',o.files]);if(window.__cancel)throw new Error('Share canceled');return{}}}}};''')
+      Share:{async share(o){window.__calls.push(['share',o.files,o.title||null]);if(window.__cancel)throw new Error('Share canceled');return{}}}}};''')
     p2 = c2.new_page(); errs2 = []; p2.on('pageerror', lambda e: errs2.append(str(e)))
     p2.goto(URL); p2.wait_for_timeout(500); p2.click('text=Get Started')
     p2.evaluate("const b=createBook(newNb());b.pages[0].push(blk(44,128,[ch('7')]));go('settings')"); p2.wait_for_timeout(200)
     p2.click('text=Save a copy of all'); p2.wait_for_timeout(300)
     calls = p2.evaluate('window.__calls')
-    check('Android: the copy is written to the app cache as text', calls[0][0] == 'write' and calls[0][2] == 'CACHE' and calls[0][3] == 'utf8' and calls[0][4] > 50)
-    check('Android: then handed to the share sheet', calls[1] == ['share', ['file:///cache/' + calls[0][1]]] and p2.evaluate('DATA.lastExport>0'))
+    check('Android: Save opens the system save screen with a .json name and the whole file', len(calls) == 1 and calls[0][0] == 'saveAs' and calls[0][1].endswith('.json') and calls[0][2] > 50)
+    check('Android: a written file counts as a copy and says where it went', p2.evaluate('DATA.lastExport>0') and 'Saved: ' in p2.inner_text('#safemsg'))
     p2.evaluate('DATA.lastExport=0;window.__cancel=true'); p2.click('text=Save a copy of all'); p2.wait_for_timeout(300)
-    check('Android: closing the share screen is not counted as a copy', p2.evaluate('DATA.lastExport===0') and 'No copy was saved' in p2.inner_text('#safemsg'))
+    check('Android: closing the save screen is not counted as a copy', p2.evaluate('DATA.lastExport===0') and 'No copy was saved' in p2.inner_text('#safemsg'))
+    p2.evaluate('window.__calls=[];window.__cancel=false'); p2.click('text=Send a copy'); p2.wait_for_timeout(300)
+    calls = p2.evaluate('window.__calls')
+    check('Android: Send writes the file to the app cache as text', calls[0][0] == 'write' and calls[0][2] == 'CACHE' and calls[0][3] == 'utf8' and calls[0][4] > 50)
+    check('Android: then hands it to the share sheet without a title (Drive used the title as the file name)', calls[1][:2] == ['share', ['file:///cache/' + calls[0][1]]] and calls[1][2] is None and p2.evaluate('DATA.lastExport>0'))
     check('Android: no page errors', not errs2)
     b.close()
 

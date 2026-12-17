@@ -1,4 +1,4 @@
 {
-  "version": "0.5.0",
-  "notes": "Try the new maths engine: when you make a new notebook, choose Maths engine > New engine (test). It writes stacked, slanted and mixed fractions, powers, roots and brackets, with a cursor that moves freely over the page. Hold a note to move, select, duplicate or delete it. Keys it cannot do yet are greyed out. Your other notebooks are not changed."
+  "version": "0.5.1",
+  "notes": "Save a copy now opens Android's own save screen: choose Google Drive (or Downloads) and the app writes the file itself and tells you it worked. Send a copy still offers WhatsApp and email. New engine: the cursor now walks under a note instead of jumping into it, and Down steps out of a note to the line below. Caveat and Patrick Hand are now the same size as Kalam."
 }
