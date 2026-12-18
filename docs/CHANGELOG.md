@@ -2,6 +2,14 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.7.1 (18 December 2026): box, underline, highlight, ink colours (test app only)
+- A note has an optional `look` (`engine/blocks.js` `cleanLook`): `box`, `under`, `hl` (yellow, green, pink, blue), `ink` (black, red, green; blue is the page ink and is stored as nothing). Only these exact names survive; `NB2.cleanDoc` and the page repair (`engine/persist.js`) clean it, so nothing from a file reaches a class name. `styleBlock` is one undo step.
+- Drawn round the note without moving it (`src/css/engine.css`): the box and underline are pseudo-elements, the highlight a marker band behind; the ink stays on its line. Dark mode draws lighter inks and dimmer highlights.
+- Hold a note: the menu gains Style (Box, Underline, Done; four highlighters and none; four inks). Tools bar: Box, Underline, Highlight (yellow) and four ink dots act on the held note or the note the cursor is in; with neither, a message says what to do. The ink is also the pen (`DATA.pen`): new notes take it in the same undo step.
+- Old notebooks: `cls` (`boxed`, `und`, `hl`) and the four old ink colours are kept by `cleanBook` and become the look in `NB2.fromOld`.
+- Tests: 20 new checks in `test_nb2.py` (pixels for the box, underline, highlight and red ink; the writing does not move off its line; undo; pen ink for new notes; dark mode; restart; file cleaning; old notes). All suites pass in desktop Chromium.
+- NOT verified on his phone: all of 0.7.1.
+
 ## 0.7.0 (18 December 2026): one app (test app only)
 - His word: clean slate, new engine only. Removed `editor.js`, `covers.js`, `page.js`, `phone.js`, `rules.js`, `ml.js`, `ink.js` and MathLive (no longer fetched by `tools/ci_web.sh`). Tests for them removed: `test_engines`, `test_rules`, `test_keys`, `test_inkhand`, `visual.py`, `stress.py`.
 - The React shell draws every screen but the open page: Home with a time-of-day greeting (six parts of the day, special moments, never the same line twice; tap to change), bottom bar with a raised ＋, ＋ sheet (New notebook; Quick page into one "Rough work" notebook, reusing an unwritten last page; Add a file and Ask the tutor say "later"), New notebook (cover grows as you choose, subject, class, paper), Library (cover-out wooden shelves, one per subject, Recently used, Other for rough work), the flight (a book flies off its shelf and opens to the page; Back closes it into its place), hold menu, Rename, Change cover (15 covers: 9 drawn, 6 from his photos), Move (with a new shelf), Delete (to Recently deleted), Arrange (drag; the others make room; rename or remove empty shelves), Library style (10 walls, 4 woods, brass/carved/no plates, roomy/cosy; live, with Reset), Settings (first name for the greetings, Appearance, handwriting, size, copies, old notebooks, updates), School (SS1 to SS3 topics by term, ticks saved), Classroom (coming soon).

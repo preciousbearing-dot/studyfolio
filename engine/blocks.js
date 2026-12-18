@@ -1,4 +1,4 @@
-/* Whole-note commands: move, delete, duplicate. Each is one undo step. */
+/* Whole-note commands: move, delete, duplicate, style. Each is one undo step. */
 import { idMaker, withBlock, withoutBlock, freeCursor, cursorAt } from './doc.js';
 import { slotNames } from './registry.js';
 
@@ -25,4 +25,26 @@ export function duplicateBlock(doc, cursor, id) {
   const order = []; for (const x of doc.order) { order.push(x); if (x === id) order.push(nb.id); }
   const d = { nextId: ids.next(), blocks: { ...doc.blocks, [nb.id]: nb }, order };
   return { doc: d, cursor: cursorAt(nb.id, 'root', row, row.length) };
+}
+
+/* A note's look: a box round it, a line under it, a highlighter colour behind it, and the colour of its ink.
+   Only these names are ever stored (they become CSS classes, never raw colours), so a file cannot bring anything else in. */
+export const HIGHLIGHTS = ['yellow', 'green', 'pink', 'blue'];
+export const INKS = ['blue', 'black', 'red', 'green'];   /* blue is the page's own ink and is stored as no colour */
+export function cleanLook(l) {
+  if (!l || typeof l !== 'object') return null;
+  const o = {};
+  if (l.box === true) o.box = true;
+  if (l.under === true) o.under = true;
+  if (HIGHLIGHTS.includes(l.hl)) o.hl = l.hl;
+  if (INKS.includes(l.ink) && l.ink !== 'blue') o.ink = l.ink;
+  return Object.keys(o).length ? o : null;
+}
+/* patch: { box?: bool, under?: bool, hl?: colour | null, ink?: colour | null } */
+export function styleBlock(doc, cursor, id, patch) {
+  const b = doc.blocks[id]; if (!b) return null;
+  const look = cleanLook({ ...(b.look || {}), ...patch });
+  if (JSON.stringify(look) === JSON.stringify(b.look || null)) return null;
+  const nb = { ...b }; if (look) nb.look = look; else delete nb.look;
+  return { doc: withBlock(doc, nb), cursor };
 }

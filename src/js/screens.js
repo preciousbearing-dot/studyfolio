@@ -10,11 +10,12 @@ const chips=(list,val,key,names)=>`<div class="chips">${list.map(x=>`<button cla
 const toolsPanel=()=>`<div class="pgtools" role="dialog" aria-label="Page tools"><h4>Writing style</h4>${chips(WRITING,writingNow(),'writing')}<h4>Text size</h4>${sizer()}</div>`;
 const total=b=>Math.max(b.leaves*2,b.pages.length);
 const ICON_BACK='<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';
+const INK_DOTS=['blue','black','red','green'].map(c=>`<button class="dot ink-${c}" data-ink="${c}" aria-pressed="false" aria-label="${c[0].toUpperCase()+c.slice(1)} ink"></button>`).join('');
 const V={
 home:()=>'',
 book2:()=>`<div class="screen work"><div id="stage"><div id="fit"><div id="page" class="${S.paper} eng ${S.kb?'typing':''}" aria-label="Notebook page. Tap to write."><div class="pdate">Date: ${esc(S.dates[S.pg]||today())}</div></div></div></div>
 ${S.bars?`<div class="top over"><button class="ib" data-do="closeBook" aria-label="Back to the shelf">${ICON_BACK}</button><h2>${esc(book().title)}<small>Page ${S.pg+1} of ${total(book())}</small></h2><button class="ib" data-do="tools" aria-label="Page tools: writing style and size" aria-expanded="${S.panel}">Aa</button><button class="ib" data-do="prev" aria-label="Previous page">‹</button><button class="ib" data-do="next" aria-label="Next page">›</button></div>${S.panel?toolsPanel():''}`:'<button class="pull" data-do="bars" aria-label="Show toolbar"></button>'}
-${S.bars||S.kb?`<div class="tools"><button data-do="undo">↶ Undo</button><button data-do="redo" aria-label="Redo">↷</button><button data-do="tools">Aa Style</button><button data-do="paper">Paper</button><button data-do="kb">${S.kb?'Hide keys':'Keys'}</button></div>`:''}${S.kb?'<div id="kb"></div>':''}</div>`,
+${S.bars||S.kb?`<div class="tools"><button data-do="undo">↶ Undo</button><button data-do="redo" aria-label="Redo">↷</button><button data-do="lk" data-arg="box" aria-pressed="false">Box</button><button data-do="lk" data-arg="under" aria-pressed="false">Underline</button><button data-do="lk" data-arg="hl" aria-pressed="false" class="hlb">Highlight</button>${INK_DOTS}<button data-do="tools">Aa Style</button><button data-do="paper">Paper</button><button data-do="kb">${S.kb?'Hide keys':'Keys'}</button></div>`:''}${S.kb?'<div id="kb"></div>':''}</div>`,
 };
 const SHEETS={
 paper:()=>`<h3>Paper style</h3>${chips(PAPERS,S.paper,'paper',PAPER_NAMES)}<p><button class="chip" data-do="close">Done</button></p>`,

@@ -10,6 +10,7 @@ import { freeCursor, isFree, cursorAt, createDoc } from '../engine/doc.js';
 import { validateDoc } from '../engine/check.js';
 import { repairRecord } from '../engine/persist.js';
 import { convertLegacyBlock } from '../engine/legacy.js';
+import { cleanLook, HIGHLIGHTS, INKS } from '../engine/blocks.js';
 
 const PAGE_W = 360, PAGE_H = 1408, LAST_ROW = PAGE_H - PITCH, HOLD_MS = 420;
 const NB = { ed: null, R: null, bookId: null, pg: -1, pick: null, armMove: null, gesture: null };
@@ -24,11 +25,17 @@ export function cleanDoc(raw) {
   if (raw && typeof raw === 'object' && raw.blocks && typeof raw.blocks === 'object' && !Array.isArray(raw.blocks) && !validateDoc(raw).length) doc = raw;
   else if (raw && typeof raw === 'object') { const r = repairRecord(raw); if (r) { doc = r.doc; changed = true; } }
   if (!doc) { doc = createDoc(); changed = !!raw; }
-  /* a block's place must be a number on the page */
+  /* a block's place must be a number on the page, and its look only the known names */
   let blocks = null;
   for (const id of doc.order) {
     const b = doc.blocks[id], x = clampNum(b.x, 0, PAGE_W - 4, MARGIN_X), y = clampNum(b.y, 0, LAST_ROW, TOP);
-    if (x !== b.x || y !== b.y) { blocks = blocks || { ...doc.blocks }; blocks[id] = { ...b, x, y }; changed = true; }
+    const look = b.look === undefined ? undefined : cleanLook(b.look);
+    const lookBad = b.look !== undefined && JSON.stringify(look) !== JSON.stringify(b.look);
+    if (x !== b.x || y !== b.y || lookBad) {
+      blocks = blocks || { ...doc.blocks };
+      const nb = { ...b, x, y }; if (look) nb.look = look; else delete nb.look;
+      blocks[id] = nb; changed = true;
+    }
   }
   if (blocks) doc = { ...doc, blocks };
   return { doc, changed };
@@ -43,10 +50,17 @@ export function fromOld(blocks) {
     const id = ids.b(), row = convertLegacyBlock(b, ids).row;
     if (!row.length) continue;
     doc.blocks[id] = { id, x: b.x, y: b.y, row };
+    const look = oldLook(b); if (look) doc.blocks[id].look = look;
     doc.order.push(id);
   }
   doc.nextId = n;
   return cleanDoc(doc).doc;
+}
+/* box, underline, highlight and ink of a note from before 0.7.0 (safe.js keeps only these names and colours) */
+const OLD_INKS = { '#1d1d1d': 'black', '#a8262c': 'red', '#17663f': 'green' };
+function oldLook(b) {
+  const cls = typeof b.cls === 'string' ? b.cls.split(/\s+/) : [];
+  return cleanLook({ box: cls.includes('boxed'), under: cls.includes('und'), hl: cls.includes('hl') ? 'yellow' : undefined, ink: OLD_INKS[b.ink] });
 }
 const hasWriting = doc => !!(doc && Array.isArray(doc.order) && doc.order.length);
 
@@ -96,7 +110,7 @@ function openPage() {
     bk.pages[S.pg] = r.doc; save();
     notice('This page was damaged and was repaired as far as possible. The original is kept.');
   }
-  NB.ed = createEditor({ doc: r.doc, x: MARGIN_X, y: TOP });
+  NB.ed = createEditor({ doc: r.doc, x: MARGIN_X, y: TOP, pen: pen() });
   NB.bookId = bk.id; NB.pg = S.pg; NB.pick = null; NB.armMove = null;
 }
 function notice(text) {
@@ -111,6 +125,7 @@ function draw() {
   NB.R.pick = NB.pick;
   NB.R.render(E().doc, E().cursor, E().sel);
   placeBar();
+  syncTools();
   if (S.kb) keepCaretInView();
 }
 function keepCaretInView() {
@@ -190,11 +205,16 @@ export function turn(d, keepKeys) {
 
 function makeBar(page) {
   const bar = document.createElement('div'); bar.id = 'nbbar'; bar.hidden = true; bar.setAttribute('role', 'toolbar');
-  bar.innerHTML = '<button data-a="move">Move</button><button data-a="select">Select</button><button data-a="dup">Duplicate</button><button data-a="del" class="danger">Delete</button>';
+  barMain(bar);
   for (const t of ['pointerdown', 'pointerup']) bar.addEventListener(t, ev => ev.stopPropagation());
   bar.addEventListener('click', ev => {
     ev.stopPropagation();
-    const a = ev.target.closest('button')?.dataset.a, id = NB.pick; if (!a || !id) return;
+    const btn = ev.target.closest('button'), a = btn?.dataset.a, id = NB.pick; if (!a || !id) return;
+    if (a === 'style') { barStyle(bar); return placeBar(); }
+    if (a === 'done') { barMain(bar); NB.pick = null; return draw(); }
+    if (a === 'box' || a === 'under') { const l = E().doc.blocks[id].look || {}; NB.ed.styleBlock(id, { [a]: !l[a] }); commit(); return draw(); }
+    if (a === 'hl') { NB.ed.styleBlock(id, { hl: btn.dataset.v || null }); commit(); return draw(); }
+    if (a === 'ink') { NB.ed.styleBlock(id, { ink: btn.dataset.v }); commit(); return draw(); }
     if (a === 'del') { NB.ed.deleteBlock(id); NB.pick = null; }
     else if (a === 'dup') { NB.ed.duplicateBlock(id); NB.pick = E().cursor.block; }
     else if (a === 'select') {
@@ -206,16 +226,62 @@ function makeBar(page) {
   });
   page.appendChild(bar);
 }
+const BAR_MAIN = '<button data-a="move">Move</button><button data-a="select">Select</button><button data-a="style">Style</button><button data-a="dup">Duplicate</button><button data-a="del" class="danger">Delete</button>';
+const NAMES = { yellow: 'Yellow', green: 'Green', pink: 'Pink', blue: 'Blue', black: 'Black', red: 'Red' };
+function barMain(bar) { bar.className = ''; bar.innerHTML = BAR_MAIN; }
+/* the Style panel: box, underline, a highlighter, an ink */
+function barStyle(bar) {
+  bar.className = 'style';
+  bar.innerHTML = '<div class="nbs-row"><button data-a="box" class="nbs-box">Box</button><button data-a="under" class="nbs-under">Underline</button><button data-a="done" class="nbs-done">Done</button></div>'
+    + '<div class="nbs-row"><span>Highlight</span><button data-a="hl" data-v="" class="sw none" aria-label="No highlight"></button>'
+    + HIGHLIGHTS.map(c => `<button data-a="hl" data-v="${c}" class="sw hl-${c}" aria-label="${NAMES[c]} highlight"></button>`).join('') + '</div>'
+    + '<div class="nbs-row"><span>Ink</span>' + INKS.map(c => `<button data-a="ink" data-v="${c}" class="sw ink-${c}" aria-label="${NAMES[c]} ink"></button>`).join('') + '</div>';
+}
 function placeBar() {
   const bar = g$('#nbbar'); if (!bar) return;
-  if (!NB.pick || !E().doc.blocks[NB.pick]) { NB.pick = null; bar.hidden = true; return; }
+  if (!NB.pick || !E().doc.blocks[NB.pick]) { NB.pick = null; bar.hidden = true; if (bar.className) barMain(bar); return; }
   const b = NB.R.box(NB.pick); bar.hidden = false;
-  const w = bar.offsetWidth || 250;
+  if (bar.className === 'style') {
+    const l = E().doc.blocks[NB.pick].look || {};
+    bar.querySelector('.nbs-box').setAttribute('aria-pressed', !!l.box);
+    bar.querySelector('.nbs-under').setAttribute('aria-pressed', !!l.under);
+    bar.querySelectorAll('[data-a="hl"]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === (l.hl || '')));
+    bar.querySelectorAll('[data-a="ink"]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === (l.ink || 'blue')));
+  }
+  const w = bar.offsetWidth || 250, h = bar.offsetHeight || 40;
   bar.style.left = Math.max(4, Math.min(PAGE_W - w - 4, b.l)) + 'px';
-  bar.style.top = (b.t > 48 ? b.t - 44 : b.b + 8) + 'px';
+  bar.style.top = (b.t > h + 14 ? b.t - h - 10 : b.b + 12) + 'px';
+}
+
+/* ---------- the tools bar: Box, Underline, Highlight and the pen's ink, for the note being written ---------- */
+
+const pen = () => (INKS.includes(DATA.pen) && DATA.pen !== 'blue' ? { ink: DATA.pen } : null);
+/* the note the tools act on: the one held, else the one the cursor is in */
+const current = () => { if (!NB.ed) return null; if (NB.pick && E().doc.blocks[NB.pick]) return NB.pick; const c = E().cursor; return !isFree(c) && E().doc.blocks[c.block] ? c.block : null; };
+export function style(what) {
+  const id = current();
+  if (!id) { notice('Tap inside a note (or hold it) first, then choose Box, Underline or Highlight.'); return false; }
+  const l = E().doc.blocks[id].look || {};
+  NB.ed.styleBlock(id, what === 'hl' ? { hl: l.hl ? null : 'yellow' } : { [what]: !l[what] });
+  commit(); draw(); return true;
+}
+/* choosing an ink: the pen keeps it for new notes, and the note being written changes too */
+export function ink(c) {
+  if (!INKS.includes(c)) return;
+  DATA.pen = c === 'blue' ? '' : c; save();
+  if (NB.ed) NB.ed.setPen(pen());
+  const id = current(); if (id) { NB.ed.styleBlock(id, { ink: c }); commit(); }
+  draw();
+}
+function syncTools() {
+  const t = g$('.tools'); if (!t) return;
+  const id = current(), l = (id && E().doc.blocks[id].look) || {};
+  for (const [k, on] of [['box', !!l.box], ['under', !!l.under], ['hl', !!l.hl]]) { const b = t.querySelector(`[data-do="lk"][data-arg="${k}"]`); if (b) b.setAttribute('aria-pressed', on); }
+  const now = id ? (l.ink || 'blue') : (DATA.pen || 'blue');
+  t.querySelectorAll('[data-ink]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ink === now));
 }
 /* back button: the hold menu closes first */
-export function back() { if (NB.pick || NB.armMove) { NB.pick = null; NB.armMove = null; draw(); return true; } return false; }
+export function back() { if (NB.pick || NB.armMove) { const bar = g$('#nbbar'); if (bar && bar.className) barMain(bar); NB.pick = null; NB.armMove = null; draw(); return true; } return false; }
 
 /* ---------- touches on the page ---------- */
 
@@ -274,4 +340,4 @@ function tap(target, cx, cy) {
 }
 
 /* the classic scripts reach this module through window.NB2 */
-window.NB2 = { fromOld, mount, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };
+window.NB2 = { fromOld, mount, style, ink, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };

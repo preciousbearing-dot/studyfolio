@@ -31,9 +31,10 @@ function closeBook(){
 const DO={
   undo:()=>NB2.undo(),redo:()=>NB2.redo(),prev:()=>NB2.turn(-1),next:()=>NB2.turn(1),closeBook,
   bars:()=>{S.bars=true;render()},tools:()=>{S.panel=!S.panel;S.bars=S.panel||S.bars;render()},smaller:()=>setSize(DATA.fs-2),larger:()=>setSize(DATA.fs+2),sizeReset:()=>setSize(18),close:()=>{S.sheet=null;render()},paper:()=>{S.sheet='paper';S.kb=false;render()},
-  kb:()=>{S.kb=!S.kb;S.bars=false;render()}};
+  kb:()=>{S.kb=!S.kb;S.bars=false;render()},lk:a=>NB2.style(a)};
 app.addEventListener('click',e=>{
-  const t=e.target.closest('[data-do],[data-set]');if(!t||!B2())return;const d=t.dataset;
+  const t=e.target.closest('[data-do],[data-set],[data-ink]');if(!t||!B2())return;const d=t.dataset;
+  if(d.ink)return NB2.ink(d.ink);
   if(d.do)return DO[d.do](d.arg);
   if(d.set==='writing')setWriting(d.v);else if(d.set==='paper'&&PAPERS.includes(d.v))S.paper=d.v;
   render();save()});

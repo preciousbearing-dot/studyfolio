@@ -86,6 +86,17 @@ function settle(root, k) {
   }
 }
 
+/* a note's look as classes (the names are checked when a page is read; anything else is ignored here too) */
+const LOOK_CLASS = { box: 'lk-box', under: 'lk-under' };
+const SAFE_NAME = /^[a-z]{1,12}$/;
+function lookClasses(l) {
+  if (!l) return '';
+  let c = '';
+  for (const k in LOOK_CLASS) if (l[k] === true) c += ' ' + LOOK_CLASS[k];
+  if (SAFE_NAME.test(l.hl || '')) c += ' hl-' + l.hl;
+  if (SAFE_NAME.test(l.ink || '')) c += ' ink-' + l.ink;
+  return c;
+}
 export function createRenderer(page) {
   const cache = new Map();   /* block id -> { block, el } */
   const caret = el('div', 'caret'); caret.id = 'caret'; page.appendChild(caret);
@@ -112,7 +123,7 @@ export function createRenderer(page) {
     for (const id of doc.order) {
       const b = doc.blocks[id]; let c = cache.get(id);
       if (!c || c.block !== b) {
-        const dom = el('div', 'blk', { 'data-b': id });
+        const dom = el('div', 'blk' + lookClasses(b.look), { 'data-b': id });
         dom.appendChild(rowEl(b.row, 'root', 0));
         if (c) c.el.replaceWith(dom); else page.appendChild(dom);
         R.stats.blocksBuilt++;

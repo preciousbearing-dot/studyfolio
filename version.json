@@ -1,4 +1,4 @@
 {
-  "version": "0.7.0",
-  "notes": "One app. A new Home that greets you by the time of day, a bottom bar with Home, Library, School and Classroom, and a + button for a new notebook or a quick page of rough work. Your notebooks stand on wooden shelves: tap one and it opens like a real book; hold it to rename it, change its cover, move it or arrange the shelves. Fifteen covers, and a Library style with walls, woods and name plates. Every notebook now uses the new maths pages, and each page is saved on its own. Your notebooks from before are kept for 30 days: Settings can save a copy of them or bring them into the new app."
+  "version": "0.7.1",
+  "notes": "Box, underline and highlight a line of working, and write in blue, black, red or green. Hold a note and tap Style, or use the buttons above the keys: they act on the line you are writing, and the ink you choose stays for the next lines. Notes from your old notebooks keep their boxes, underlines, highlights and colours."
 }

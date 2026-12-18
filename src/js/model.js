@@ -13,7 +13,7 @@ const PAPERS=['ruled','grid','dotted','blank'];
 
 /* saved */
 const DATA={v:7,books:[],shelves:[],uid:1,theme:'forest',mode:'light',tour:0,hand:"'Kalam'",fs:18,name:'',trash:[],lastExport:0,remindAt:0,
-  lib:{wall:'classic',wood:'classic',plate:'brass',space:'roomy'},legacy:null};
+  pen:'',lib:{wall:'classic',wood:'classic',plate:'brass',space:'roomy'},legacy:null};
 /* on screen only: 'home' means the new shell is showing; 'book2' means a notebook page is open */
 const S={screen:'home',bookId:null,pg:0,tab:'Basic',kb:false,tabX:0,sheet:null,bars:false,panel:false,zoom:false,z:1};
 const book=()=>DATA.books.find(b=>b.id===S.bookId);

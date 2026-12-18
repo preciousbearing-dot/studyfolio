@@ -19,6 +19,7 @@ export function createEditor(opts = {}) {
   const ed = {
     doc: opts.doc || createDoc(), cursor: freeCursor(opts.x ?? 34, opts.y ?? 96), sel: null,
     history: createHistory(opts.history), stats: { safetyNet: 0, edges: 0 }, notice: null,
+    pen: B.cleanLook(opts.pen),   /* the look a new note starts with (its ink colour) */
   };
   /* a note that has become empty is removed in the same step (the cursor then stands free where it was) */
   function dropEmpty(prevDoc, res) {
@@ -29,12 +30,22 @@ export function createEditor(opts = {}) {
     }
     return doc === res.doc ? res : { doc, cursor };
   }
+  /* a note written just now takes the pen's look (in the same undo step) */
+  function withPen(prevDoc, res) {
+    let blocks = null;
+    for (const id of res.doc.order) {
+      const b = res.doc.blocks[id];
+      if (!prevDoc.blocks[id] && !b.look) { blocks = blocks || { ...res.doc.blocks }; blocks[id] = { ...b, look: { ...ed.pen } }; }
+    }
+    return blocks ? { doc: { ...res.doc, blocks }, cursor: res.cursor } : res;
+  }
   /* run a command; if it changed anything, record one history entry */
   function run(kind, fn) {
     const before = { doc: ed.doc, cursor: ed.cursor };
     let res = fn(ed.doc, ed.cursor, ed.sel);
     if (!res) return false;
     res = dropEmpty(before.doc, res);
+    if (ed.pen) res = withPen(before.doc, res);
     const blocks = {};
     for (const id of new Set([...Object.keys(before.doc.blocks), ...Object.keys(res.doc.blocks)])) {
       const a = before.doc.blocks[id] || null, b = res.doc.blocks[id] || null;
@@ -71,6 +82,8 @@ export function createEditor(opts = {}) {
     moveBlock: (id, x, y) => run('block', (d, c) => B.moveBlock(d, c, id, x, y)),
     deleteBlock: id => run('block', (d, c) => B.deleteBlock(d, c, id)),
     duplicateBlock: id => run('block', (d, c) => B.duplicateBlock(d, c, id)),
+    styleBlock: (id, patch) => run('block', (d, c) => B.styleBlock(d, c, id, patch)),
+    setPen(look) { ed.pen = B.cleanLook(look); },
     /* an arrow key: inside the note first; at its edge (or on free space) the page cursor takes over */
     step(dir, ctx) {
       if (!isFree(ed.cursor) && api.move(dir)) return true;

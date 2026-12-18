@@ -58,6 +58,10 @@ function cleanBlock(b) {
   const out = { x: num(b.x, 0, 356, 44), y: num(b.y, 0, H - 32, TOP), root: cleanRow(b.root) };
   if (typeof b.latex === 'string') { if (UNSAFE_TEX.test(b.latex)) return null; out.latex = b.latex.slice(0, 5000); }
   if (b.m) out.m = true;
+  /* box, underline, highlight and the four ink colours of the old app: only these exact names come through */
+  const cls = typeof b.cls === 'string' ? b.cls.split(/\s+/).filter(c => ['boxed', 'und', 'hl'].includes(c)) : [];
+  if (cls.length) out.cls = cls.join(' ');
+  if (['#1f2b57', '#1d1d1d', '#a8262c', '#17663f'].includes(b.ink)) out.ink = b.ink;
   return out;
 }
 const cleanCover = c => COVER_IDS.includes(c) ? c : Number.isInteger(c) && OLD_COVERS[c] ? OLD_COVERS[c] : 'forest';
