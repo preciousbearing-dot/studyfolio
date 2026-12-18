@@ -1,9 +1,10 @@
 'use strict';
 /* The notebook page's frame: top bar, tools bar, writing style panel and the paper sheet.
    The page itself is drawn by js/nb2.js; every other screen by the new shell (shell/). */
-const WRITING=['Kalam','Patrick Hand','Caveat','Standard'];
-const writingNow=()=>({Inter:'Standard'}[(S.hand||'').replace(/'/g,'')]||(S.hand||"'Kalam'").replace(/'/g,''));
-function setWriting(v){if(WRITING.includes(v))S.hand=v==='Standard'?'Inter':`'${v}'`}
+/* InkHand draws pen strokes over the chosen font's layout (src/js/inkpen.js), so choosing it keeps the font */
+const WRITING=['InkHand','Kalam','Patrick Hand','Caveat','Standard'];
+const writingNow=()=>DATA.ink&&DATA.ink.on?'InkHand':({Inter:'Standard'}[(S.hand||'').replace(/'/g,'')]||(S.hand||"'Kalam'").replace(/'/g,''));
+function setWriting(v){if(!WRITING.includes(v))return;if(window.NB2)NB2.inkhand.prefs();DATA.ink=Object.assign({},DATA.ink,{on:v==='InkHand'?1:0});if(v!=='InkHand')S.hand=v==='Standard'?'Inter':`'${v}'`}
 const PAPER_NAMES={ruled:'Ruled',grid:'Squared',dotted:'Dotted',blank:'Plain'};
 const sizer=()=>`<div class="szrow"><button data-do="smaller" aria-label="Smaller text">A−</button><b>${DATA.fs}</b><button data-do="larger" aria-label="Larger text">A+</button><button class="rs" data-do="sizeReset">Reset</button></div>`;
 const chips=(list,val,key,names)=>`<div class="chips">${list.map(x=>`<button class="chip ${String(x)===String(val)?'on':''}" data-set="${key}" data-v="${x}">${names?names[x]:x}</button>`).join('')}</div>`;

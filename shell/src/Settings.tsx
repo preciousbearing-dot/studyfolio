@@ -12,7 +12,20 @@ const HANDS = [
   { id: "'Patrick Hand'", name: 'Patrick Hand' },
   { id: "'Caveat'", name: 'Caveat' },
   { id: 'Inter', name: 'Standard' },
+  { id: 'ink', name: 'InkHand' },
 ];
+/* the virtual hand that writes with InkHand (images in src/img/hands, named in src/js/inkskins.js) */
+const SKINS = [
+  { id: 'elegant', name: 'Elegant' },
+  { id: 'three', name: '3D' },
+  { id: 'holo', name: 'Holographic' },
+  { id: 'robot', name: 'Robotic' },
+  { id: 'line', name: 'Outline' },
+] as const;
+const ONOFF = [{ id: '1', name: 'On' }, { id: '0', name: 'Off' }] as const;
+const HSIZE = [{ id: '0.075', name: 'Small' }, { id: '0.095', name: 'Medium' }, { id: '0.115', name: 'Big' }] as const;
+const SIDE = [{ id: '0', name: 'Right' }, { id: '1', name: 'Left' }] as const;
+const PACE = [{ id: '1', name: 'Keeps up with you' }, { id: '0.5', name: 'Slow, to watch' }] as const;
 
 function Message() {
   const m = safe().msg;
@@ -32,6 +45,9 @@ export function Settings() {
     data().name = name.trim().slice(0, 40);
     changed();
   };
+  const ink = d.ink ?? {};
+  const inkOn = ink.on === 1;
+  const setInk = (p: Partial<NonNullable<typeof d.ink>>) => { data().ink = { ...(data().ink ?? {}), ...p }; changed(); };
   const size = (n: number) => {
     data().fs = Math.max(14, Math.min(28, n));
     changed();
@@ -51,7 +67,22 @@ export function Settings() {
         <Row icon="palette" tone="green" title="Appearance" sub={`${theme} · ${t.mode === 'auto' ? 'Auto' : t.mode === 'dark' ? 'Dark' : 'Light'}`} onClick={() => push({ kind: 'appearance' })} />
       </div>
       <p className="sh-sub">Handwriting</p>
-      <Chips wrap label="Handwriting" items={HANDS} value={d.hand ?? "'Kalam'"} onPick={hand => { data().hand = hand; changed(); }} />
+      <Chips wrap label="Handwriting" items={HANDS} value={inkOn ? 'ink' : d.hand ?? "'Kalam'"} onPick={hand => { if (hand === 'ink') setInk({ on: 1 }); else { data().hand = hand; setInk({ on: 0 }); } }} />
+      {inkOn && (
+        <div className="sh-inkhand">
+          <p className="sh-note">InkHand writes every character with a pen, and a hand writes each new one as you type.</p>
+          <p className="sh-sub">The hand</p>
+          <Chips wrap label="The hand" items={SKINS} value={ink.skin ?? 'elegant'} onPick={skin => setInk({ skin })} />
+          <p className="sh-sub">Show the hand</p>
+          <Chips label="Show the hand" items={ONOFF} value={ink.hand === 0 ? '0' : '1'} onPick={v => setInk({ hand: +v })} />
+          <p className="sh-sub">Hand size</p>
+          <Chips label="Hand size" items={HSIZE} value={String(ink.size ?? 0.095)} onPick={v => setInk({ size: +v })} />
+          <p className="sh-sub">Writing hand</p>
+          <Chips label="Writing hand" items={SIDE} value={ink.left ? '1' : '0'} onPick={v => setInk({ left: +v })} />
+          <p className="sh-sub">Pace</p>
+          <Chips wrap label="Pace" items={PACE} value={ink.rate === 0.5 ? '0.5' : '1'} onPick={v => setInk({ rate: +v })} />
+        </div>
+      )}
       <p className="sh-sub">Writing size</p>
       <div className="sh-sizer">
         <button onClick={() => size(d.fs - 2)} aria-label="Smaller writing">A−</button>

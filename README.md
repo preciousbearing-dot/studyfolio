@@ -14,7 +14,7 @@ An offline notebook for Android with a mathematics keyboard, made for solving sc
 - Everything works without internet; in-app updates; the Android back button closes one layer at a time and asks before exiting
 
 ## Not built yet
-Box, underline, highlight and ink colours on the new pages, InkHand in the notebook, adding files, the tutor, classes, automatic backup to the cloud, drawing, diagrams, voice typing, AI hints, a full check against the WAEC syllabus.
+Adding files, the tutor, classes, automatic backup to the cloud, drawing, diagrams, voice typing, AI hints, a full check against the WAEC syllabus.
 
 ## Layout
 `src/` the app (plain HTML, CSS and JavaScript) · `shell/` the new app shell (TypeScript + React) · `android/` Android settings and icons · `tools/` build scripts · `tests/` phone-sized browser test

@@ -2,6 +2,13 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.7.2 (18 December 2026): InkHand in the notebook (test app only)
+- `src/js/inkpen.js` (ES module, imported by `nb2.js`; needs the classic `inkdata.js` and `inkskins.js`, now loaded by `index.html`). After each render, every note without an ink layer is read: each `.c`, `.pl`, `.pq` the stroke library can draw gets pen strokes in an `svg.ih` inside the note (page pixels, baseline from its row's `.pr` probe, wobble seeded by the node id so it never changes) and class `ih-g`, which `.eng.inked` makes see-through. The engine's layout, cursor and taps are untouched. Root signs, fraction bars, tall brackets, `tex` and anything without strokes stay printed. Strokes use `currentColor`, so ink colours and dark mode apply.
+- Live writing: a key (`act` ch, tx, s, sq) arms it; one or two characters new on the page are written stroke by stroke with the hand (never slower than the typing). Reduced motion or the hand off: drawn at once. After the fade the hand is set `visibility:hidden` (the 0.3 hand left a pale smear). The Outline hand is drawn light in dark mode.
+- Settings: `DATA.ink = {on, skin, hand, size, left, rate}` (read once from the old `localStorage.inkhand`). InkHand is a Handwriting chip in Settings and in the page's Aa Style; it keeps the font underneath. Settings shows the hand (5), show the hand, size, writing hand, pace when InkHand is on.
+- Tests: 14 new checks in `test_nb2.py` (every character drawn and its glyph hidden, nothing moves, strokes stand on the line, the hand writes and then leaves the screen completely, hand off, nothing rewritten on redraw, ink colour, back to a font) and 4 in `test_shell.py` (Settings). Desktop Chromium only.
+- NOT verified on his phone: all of 0.7.2, in particular the hand's speed and fade in Android WebView, and fonts that load late (the page is redrawn when they arrive).
+
 ## 0.7.1 (18 December 2026): box, underline, highlight, ink colours (test app only)
 - A note has an optional `look` (`engine/blocks.js` `cleanLook`): `box`, `under`, `hl` (yellow, green, pink, blue), `ink` (black, red, green; blue is the page ink and is stored as nothing). Only these exact names survive; `NB2.cleanDoc` and the page repair (`engine/persist.js`) clean it, so nothing from a file reaches a class name. `styleBlock` is one undo step.
 - Drawn round the note without moving it (`src/css/engine.css`): the box and underline are pseudo-elements, the highlight a marker band behind; the ink stays on its line. Dark mode draws lighter inks and dimmer highlights.

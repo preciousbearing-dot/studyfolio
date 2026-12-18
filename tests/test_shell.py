@@ -116,6 +116,15 @@ with sync_playwright() as p:
     check('back closes Appearance and leaves Settings', ev("document.querySelectorAll('#shell .sh-panel').length") == 1 and ev("document.querySelectorAll('.sh-theme').length") == 0)
     check('the choice is saved', ev('[DATA.theme,DATA.mode]') == ['forest', 'dark'])
     check('Settings is drawn in Forest dark', near(pixel(pg, 4, 790), hexrgb('#0C1A16')))
+    # InkHand is a handwriting choice; its hand's options show only when it is chosen
+    check('hand options are hidden until InkHand is chosen', pg.locator('#shell .sh-inkhand').count() == 0)
+    pg.click('#shell [aria-label="Handwriting"] >> text=InkHand'); w(250)
+    check('choosing InkHand shows the hand, its size, side and pace', ev('DATA.ink.on') == 1 and pg.locator('#shell .sh-inkhand [role="radiogroup"]').count() == 5)
+    pg.click('#shell [aria-label="The hand"] >> text=Outline'); w(150); pg.click('#shell [aria-label="Writing hand"] >> text=Left'); w(150)
+    check('the hand and side are saved', ev('[DATA.ink.skin,DATA.ink.left]') == ['line', 1])
+    shot('settings-inkhand')
+    pg.click('#shell [aria-label="Handwriting"] >> text=Kalam'); w(250)
+    check('choosing a font turns InkHand off and keeps the hand', ev('[DATA.ink.on,DATA.ink.skin,DATA.hand]') == [0, 'line', "'Kalam'"] and pg.locator('#shell .sh-inkhand').count() == 0)
     # a notebook page at night
     ev('window.__back()'); w(400)
     pg.click('#shell .sh-plus'); w(400); pg.click('#shell >> text=New notebook'); w(500); pg.click('#shell >> text=Place on the'); w(1800)

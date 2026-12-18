@@ -11,6 +11,7 @@ import { validateDoc } from '../engine/check.js';
 import { repairRecord } from '../engine/persist.js';
 import { convertLegacyBlock } from '../engine/legacy.js';
 import { cleanLook, HIGHLIGHTS, INKS } from '../engine/blocks.js';
+import * as INKH from './inkpen.js';
 
 const PAGE_W = 360, PAGE_H = 1408, LAST_ROW = PAGE_H - PITCH, HOLD_MS = 420;
 const NB = { ed: null, R: null, bookId: null, pg: -1, pick: null, armMove: null, gesture: null };
@@ -112,6 +113,7 @@ function openPage() {
   }
   NB.ed = createEditor({ doc: r.doc, x: MARGIN_X, y: TOP, pen: pen() });
   NB.bookId = bk.id; NB.pg = S.pg; NB.pick = null; NB.armMove = null;
+  INKH.forget(bk.id + ':' + S.pg);
 }
 function notice(text) {
   let t = g$('#nbnote'); if (!t) { t = document.createElement('div'); t.id = 'nbnote'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
@@ -124,6 +126,7 @@ function draw() {
   if (!NB.R) return;
   NB.R.pick = NB.pick;
   NB.R.render(E().doc, E().cursor, E().sel);
+  INKH.paint(NB.R.page, NB.R.scale(), NB.bookId + ':' + NB.pg);   /* InkHand, when chosen: pen strokes over the laid-out note */
   placeBar();
   syncTools();
   if (S.kb) keepCaretInView();
@@ -149,7 +152,7 @@ export function mount() {
 }
 export function relayout() { if (S.screen === 'book2' && NB.R) { NB.R.invalidate(); draw(); } }
 /* leaving the screen */
-export function leave() { if (NB.ed) commit(); NB.ed = null; NB.R = null; NB.pg = -1; NB.pick = null; NB.armMove = null; }   /* the page is read again on the next visit */
+export function leave() { INKH.stop(); if (NB.ed) commit(); NB.ed = null; NB.R = null; NB.pg = -1; NB.pick = null; NB.armMove = null; }   /* the page is read again on the next visit */
 
 /* ---------- keys ---------- */
 
@@ -157,6 +160,7 @@ export function act(code, arg) {
   if (!NB.ed) return;
   const e = NB.ed; NB.pick = null;
   if (code === 'left' || code === 'right' || code === 'up' || code === 'down') { e.step(code, NB.R.ctx(E().doc)); return draw(); }
+  if (code === 'ch' || code === 'tx' || code === 's' || code === 'sq') INKH.arm();
   if (code === 'ch') {
     if (MACROS[arg]) MACROS[arg](e);
     else { const s = charsFor(arg); if (s === null) return; for (const ch of s) e.type(ch, 'math'); }
@@ -340,4 +344,4 @@ function tap(target, cx, cy) {
 }
 
 /* the classic scripts reach this module through window.NB2 */
-window.NB2 = { fromOld, mount, style, ink, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };
+window.NB2 = { fromOld, mount, style, ink, inkhand: INKH, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };

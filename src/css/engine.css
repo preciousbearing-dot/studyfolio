@@ -58,3 +58,9 @@
 :root[data-dark] .eng .blk.hl-yellow{--hlc:#c9a8204d}:root[data-dark] .eng .blk.hl-green{--hlc:#3f9a4a4d}:root[data-dark] .eng .blk.hl-pink{--hlc:#b84f7a4d}:root[data-dark] .eng .blk.hl-blue{--hlc:#3d7fb84d}
 .eng .blk.ink-black{color:#1d1d1d}.eng .blk.ink-red{color:#b3262e}.eng .blk.ink-green{color:#17663f}
 :root[data-dark] .eng .blk.ink-black{color:#e9e7e2}:root[data-dark] .eng .blk.ink-red{color:#ff8a8a}:root[data-dark] .eng .blk.ink-green{color:#7fd6a0}
+/* InkHand (src/js/inkpen.js): the printed glyph is hidden only where pen strokes are drawn in its place */
+.eng.inked .ih-g{color:transparent!important}
+.eng .blk>svg.ih{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+#inkhand{position:fixed;left:0;top:0;width:0;height:0;z-index:9;pointer-events:none;opacity:0;visibility:hidden}
+#inkhand img{position:absolute;max-width:none;display:block;pointer-events:none;-webkit-user-drag:none}
+:root[data-dark] #inkhand img[data-line]{filter:invert(1) brightness(.9)}

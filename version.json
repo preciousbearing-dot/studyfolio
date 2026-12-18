@@ -1,4 +1,4 @@
 {
-  "version": "0.7.1",
-  "notes": "Box, underline and highlight a line of working, and write in blue, black, red or green. Hold a note and tap Style, or use the buttons above the keys: they act on the line you are writing, and the ink you choose stays for the next lines. Notes from your old notebooks keep their boxes, underlines, highlights and colours."
+  "version": "0.7.2",
+  "notes": "InkHand is back: choose it under Handwriting in Settings, or in the page's Aa Style. Every character is written with a pen, and a hand writes each new one as you type. Choose the hand, its size, right or left, and its pace in Settings."
 }
