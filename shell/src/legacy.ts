@@ -1,8 +1,50 @@
-/* The old shell (src/js/*.js) is a set of classic scripts that share globals.
-   This file is the only place the new shell reaches into them, so the contract stays small and typed. */
+/* The app core (src/js/*.js) is a set of classic scripts that share globals: the saved data (DATA), storage,
+   the notebook page, backups and updates. This file is the only place the new shell reaches into them,
+   so the contract stays small and typed. */
 
-/** The saved settings the new shell reads and writes (a part of the old DATA object). */
-export interface SavedSettings {
+/** One page: an engine document (drawn by src/js/nb2.js). The shell only counts its blocks. */
+export interface PageDoc {
+  order: string[];
+}
+
+export interface Book {
+  id: number;
+  title: string;
+  /** One of COVER ids (covers.tsx). */
+  cover: string;
+  paper: string;
+  leaves: number;
+  meta: { who: string; sub: string; cls: string; date: string };
+  pages: PageDoc[];
+  dates: string[];
+  /** The page it was left on. */
+  last: number;
+  engine: 2;
+  /** When it was made and last opened (ms). */
+  made?: number;
+  used?: number;
+  /** The notebook that Quick page writes into. */
+  rough?: boolean;
+}
+
+export interface Shelf {
+  id: number;
+  name: string;
+  ids: number[];
+}
+
+export interface LibLook {
+  wall: string;
+  wood: string;
+  plate: string;
+  space: string;
+}
+
+/** The saved settings and library (DATA in src/js/model.js). */
+export interface SavedData {
+  books: Book[];
+  shelves: Shelf[];
+  uid: number;
   /** 'forest' | 'midnight' | 'cocoa' | 'pure'; before 0.6.0 it was 'ivory' | 'midnight' | 'library'. */
   theme?: string;
   /** 'light' | 'dark' | 'auto' (added in 0.6.0). */
@@ -11,24 +53,90 @@ export interface SavedSettings {
   tour?: number;
   /** The writing font, for example "'Kalam'". */
   hand?: string;
+  fs: number;
+  /** The student's first name, for the greetings. */
+  name: string;
+  trash: { at: number; book: Book }[];
+  lastExport: number;
+  lib: LibLook;
 }
 
-/* DATA is a top-level const in src/js/model.js. Such a const is shared by every classic script by name,
-   but it is not a property of window, so it is read by name here (the bundler leaves free names alone). */
-declare const DATA: SavedSettings | undefined;
+export interface SafeState {
+  msg: string;
+  busy: boolean;
+  backups: { key: string; at: number; books: { id: number; title: string; pages: number }[] }[] | null;
+}
+
+export interface SafeApi {
+  exportAll(): void;
+  sendAll(): void;
+  exportOne(id: number): void;
+  importCopy(): void;
+  remindLater(): void;
+  showBackups(): Promise<void>;
+  restoreBackup(key: string, id: number): void;
+  untrash(id: number): void;
+  purge(id: number): void;
+  trash(id: number): void;
+  exportOld(): void;
+  bringOld(): void;
+  /** When the old notebooks are deleted (ms), or 0 when there are none. */
+  oldUntil(): number;
+  remindBackup(): boolean;
+  niceDate(t: number): string;
+  hasWriting(books: Book[]): boolean;
+  clear(): void;
+}
+
+export interface UpdateState {
+  info: { version: string } | null;
+  msg: string;
+  checking: boolean;
+}
+
+/* These are top-level consts and functions of the classic scripts. They are shared by every classic script by name,
+   but consts are not properties of window, so they are read by name here (the bundler leaves free names alone). */
+declare const DATA: SavedData | undefined;
+declare const SAFE: SafeState | undefined;
+declare const SAFE_API: SafeApi | undefined;
+declare const UP: UpdateState | undefined;
+declare const APP_VERSION: string | undefined;
+declare function emptyDoc(): PageDoc;
+declare function today(): string;
+declare function openBook(id: number, pg?: number): boolean;
+declare function checkUpdate(byHand: boolean): void;
+declare function showUpdate(): void;
 
 interface LegacyWindow {
   /** Saves DATA 200 ms later (src/js/store.js). */
   save?: () => void;
 }
-
 const w = window as unknown as LegacyWindow;
 
-/** The saved settings, or an empty object before the old shell has started. */
-export function settings(): SavedSettings {
-  return typeof DATA === 'undefined' ? {} : DATA;
+const blank: SavedData = { books: [], shelves: [], uid: 1, fs: 18, name: '', trash: [], lastExport: 0, lib: { wall: 'classic', wood: 'classic', plate: 'brass', space: 'roomy' } };
+
+/** The saved data, or an empty library before the core has started (or in isolation). */
+export function data(): SavedData {
+  return typeof DATA === 'undefined' ? blank : DATA;
 }
+/** The part the theme code reads and writes. */
+export const settings = data;
 
 export function saveSettings(): void {
   w.save?.();
+}
+export const save = saveSettings;
+
+export const safe = (): SafeState => (typeof SAFE === 'undefined' ? { msg: '', busy: false, backups: null } : SAFE);
+export const safeApi = (): SafeApi | null => (typeof SAFE_API === 'undefined' ? null : SAFE_API);
+export const update = (): UpdateState => (typeof UP === 'undefined' ? { info: null, msg: '', checking: false } : UP);
+export const version = (): string => (typeof APP_VERSION === 'undefined' ? '' : APP_VERSION);
+export const newPage = (): PageDoc => (typeof emptyDoc === 'function' ? emptyDoc() : { order: [] });
+export const todayText = (): string => (typeof today === 'function' ? today() : new Date().toLocaleDateString('en-GB'));
+export const open = (id: number, pg?: number): boolean => (typeof openBook === 'function' ? openBook(id, pg) : false);
+export function checkForUpdate(): void {
+  if (typeof checkUpdate === 'function') checkUpdate(true);
+}
+export function showTheUpdate(): void {
+  if (typeof showUpdate === 'function') showUpdate();
 }

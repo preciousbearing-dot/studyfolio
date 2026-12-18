@@ -36,14 +36,11 @@ with sync_playwright() as p:
     check('digits are the same height in every writing style (within 4%)', max(hs.values()) / min(hs.values()) < 1.04)
     if max(hs.values()) / min(hs.values()) >= 1.04: print(hs)
     enter(pg)
-    # an old-style notebook first, so we can check it is left alone
-    ev("const o=createBook(newNb());o.title='Old';o.pages[0].push(blk(44,128,[ch('7')]));save()")
-    pg.click('.fab')
-    check('the create screen offers the new engine', pg.locator('text=New engine (test)').count() == 1)
-    pg.click('text=New engine (test)')
-    check('choosing it says what is not in it yet', 'Not in it yet' in pg.inner_text('.screen'))
-    pg.click('text=Create notebook'); w(500)
+    # a notebook is made from the ＋ button, flies off the shelf and opens
+    pg.click('#shell .sh-plus'); w(400); pg.click('#shell >> text=New notebook'); w(500)
+    pg.click('#shell >> text=Place on the'); w(1800)
     check('the notebook opens on the new-engine page', ev("S.screen==='book2' && book().engine===2 && !Array.isArray(book().pages[0])"))
+    check('the shell steps aside while the page is open', ev("document.querySelector('#shell .sh-view')===null && !document.querySelector('#app').hidden"))
     check('no old editor is drawn on it', pg.locator('#page .katex, #page math-field').count() == 0)
 
     # ---- writing
@@ -182,27 +179,28 @@ with sync_playwright() as p:
     ev('goBack()'); w(150)
     check('then the keys', not ev('S.kb') and ev("S.screen==='book2'"))
     ev('goBack()'); w(300)
-    check('then returns to the library', ev("S.screen==='library'"))
-    check('the shelf says it is on the new engine', 'new engine' in pg.inner_text('.shelf'))
+    check('then closes the notebook back to Home', ev("S.screen==='home'")); w(1400)
+    check('the notebook lands back on the shelf (no flight left over)', pg.locator('#shell .sh-fly').count() == 0 and pg.locator('#shell .sh-view').count() == 1)
 
     # ---- saved: survives a restart
     count = len(ev('DATA.books.find(b=>b.engine===2).pages[0].order'))
     ev('flush()'); w(300); pg.reload(); w(800)
     enter(pg)
-    pg.locator('[data-open]').first.click(); w(600)
-    check('after a restart the new-engine notebook reopens with its notes', ev("S.screen==='book2'") and pg.locator('#page .blk').count() == count)
-    check('the old notebook is untouched and opens in the old editor', ev("DATA.books.find(b=>b.title==='Old').pages[0][0].root[0].l")=='7')
+    pg.click('#shell >> text=Open page'); w(1700)
+    check('after a restart the notebook reopens from Home with its notes', ev("S.screen==='book2'") and pg.locator('#page .blk').count() == count)
+    check('each page is its own record in the store', ev('''new Promise(ok=>{const o=indexedDB.open('studyfolio2');o.onsuccess=()=>{const r=o.result.transaction('pages').objectStore('pages').getAllKeys();r.onsuccess=()=>{o.result.close();ok(r.result.length)}}})''') == ev('book().pages.length'))
 
     # ---- a damaged page is repaired, the original kept
-    ev("go('library')"); w(200)
+    ev("closeBook()"); w(1400)
     ev("const bk=DATA.books.find(b=>b.engine===2);bk.pages[0]={nextId:2,order:['b1','zz'],blocks:{b1:{id:'b1',x:'far',y:128,row:[{id:'n9',type:'char',v:'5',mode:'math'},{type:'weird'}]}}};bk.last=0;render()")
-    pg.locator('[data-open]').first.click(); w(500)
+    pg.click('#shell >> text=Open page'); w(1700)
     bk = ev('book()')
     check('a damaged page opens repaired, with a message', pg.locator('#nbnote').count() == 1 and len(bk['pages'][0]['order']) == 1 and isinstance(bk['pages'][0]['blocks'][bk['pages'][0]['order'][0]]['x'], (int, float)))
     check('the damaged original is kept with the notebook', len(bk.get('quarantine', [])) == 1)
 
     # ---- safe copies include new-engine notebooks
-    ev("go('settings')"); w(200)
+    ev("closeBook()"); w(1400)
+    pg.click('#shell [aria-label="Settings"]'); w(500)
     with pg.expect_download() as dl: pg.click('text=Save a copy of all')
     f = tmp / 'c.json'; dl.value.save_as(f); data = json.loads(f.read_text())
     eb = [x for x in data['books'] if x.get('engine') == 2]
@@ -210,7 +208,7 @@ with sync_playwright() as p:
     with pg.expect_file_chooser() as fc: pg.click('text=Open a saved copy')
     fc.value.set_files(str(f)); w(400)
     check('opening the copy brings it back as a new-engine notebook', ev('DATA.books.filter(b=>b.engine===2).length') == 2)
-    ev("go('library')"); w(200); ev("openBook(DATA.books.filter(b=>b.engine===2)[0].id)"); w(500)
+    ev("goBack()"); w(400); ev("openBook(DATA.books.filter(b=>b.engine===2)[0].id)"); w(500)
     check('and it opens with its writing', ev("S.screen==='book2'") and pg.locator('#page .blk').count() >= 1)
     check('no page errors', not errs)
     if errs: print(errs)

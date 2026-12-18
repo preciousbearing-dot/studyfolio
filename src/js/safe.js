@@ -1,15 +1,18 @@
 'use strict';
-/* Keeping the notebooks safe.
+/* Keeping the notebooks safe. The screens for all of this are drawn by the new shell (shell/src/Settings.tsx);
+   this file does the work, and calls refresh() so the screens show the result (SAFE.msg).
    - Save a copy: one file with one notebook or all of them. On Android it opens the system's own save screen, where the
      person picks Google Drive, Downloads or a memory card, and the app writes the file itself (so it knows it worked).
      Send a copy hands the same file to the share sheet (WhatsApp, Gmail...). In a plain browser both download.
    - Open a saved copy: the notebooks in the file come back as NEW notebooks. Nothing on the phone is ever overwritten.
+     Copies made before 0.7.0 are turned into new-engine notebooks on the way in (js/nb2.js fromOld).
    - Daily copies: the first time the app saves on a new day, a full copy of the library is kept on the phone.
      The newest 7 days are kept. Any notebook in them can be brought back (again as a new notebook).
    - Recently deleted: a deleted notebook waits 30 days before it is really gone, and can be brought back.
+   - Old notebooks: the notebooks of the app before 0.7.0, offered for 30 days (store.js), to save or bring over.
    Anything read from a file is checked and cleaned first, so a damaged or hostile file cannot break the app. */
 
-const SAFE = { msg: '', day: null, backups: null, busy: false };
+const SAFE = { msg: '', day: null, backups: null, busy: false, old: null };
 const SAFE_FORMAT = 'studyfolio-library';
 const SAFE_KEEP_DAYS = 7, SAFE_TRASH_DAYS = 30, SAFE_REMIND_DAYS = 7, DAY_MS = 86400000;
 const FilesPlugin = nativePlugin('Filesystem'), SharePlugin = nativePlugin('Share'), SaveAsPlugin = nativePlugin('StudyFolioFiles');
@@ -19,16 +22,18 @@ const dayKey = (t = Date.now()) => { const d = new Date(t); return `${d.getFullY
 const niceDate = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const pageHasWriting = p => Array.isArray(p) ? p.length > 0 : !!(p && Array.isArray(p.order) && p.order.length);
 const hasWriting = books => books.some(b => Array.isArray(b.pages) && b.pages.some(pageHasWriting));
+/* tells the screens to draw again (the new shell listens) */
+const refresh = () => { if (window.SHELL) SHELL.refresh(); };
 
 /* ---------- checking and cleaning notebooks read from a file or a daily copy ---------- */
 
 /* LaTeX commands that could open links or add markup are never accepted from a file */
 const UNSAFE_TEX = /\\(href|url|includegraphics|html\w*|class|cssId|style|data)\b/i;
 const SHAPES = { frac: 2, sqrt: 1, nroot: 2, sup: 1, sub: 1, paren: 1, abs: 1, vec: 1, bar: 1, col: 2, mat: 4, int: 2, sum: 2, lim: 1 };
-const STYLES = ['', 'boxed', 'und', 'hl'];
-const PAPERS = ['ruled', 'grid', 'dotted', 'blank'];
 const str = (v, max = 200) => typeof v === 'string' ? v.slice(0, max) : '';
 const num = (v, lo, hi, d) => Number.isFinite(+v) ? Math.max(lo, Math.min(hi, +v)) : d;
+/* covers before 0.7.0 were numbers: Forest, Slate, Burgundy, Brass, Exercise book, Signature */
+const OLD_COVERS = ['forest', 'midnight', 'oxblood', 'cocoa', 'exercise', 'forest'];
 
 function cleanAtom(a, depth) {
   if (!a || typeof a !== 'object' || depth > 40) return null;
@@ -47,29 +52,39 @@ function cleanAtom(a, depth) {
 function cleanRow(row, depth = 0) {
   return Array.isArray(row) ? row.map(a => cleanAtom(a, depth)).filter(Boolean) : [];
 }
+/* a note of the app before 0.7.0 */
 function cleanBlock(b) {
   if (!b || typeof b !== 'object') return null;
-  const out = { id: DATA.uid++, x: num(b.x, 0, 356, 44), y: num(b.y, 0, H - 32, TOP), root: cleanRow(b.root) };
+  const out = { x: num(b.x, 0, 356, 44), y: num(b.y, 0, H - 32, TOP), root: cleanRow(b.root) };
   if (typeof b.latex === 'string') { if (UNSAFE_TEX.test(b.latex)) return null; out.latex = b.latex.slice(0, 5000); }
-  if (STYLES.includes(b.cls) && b.cls) out.cls = b.cls;
-  if (typeof b.ink === 'string' && /^#[0-9a-f]{3,8}$/i.test(b.ink)) out.ink = b.ink;
   if (b.m) out.m = true;
   return out;
 }
-/* a clean copy with fresh ids, or null if it is not a notebook */
+const cleanCover = c => COVER_IDS.includes(c) ? c : Number.isInteger(c) && OLD_COVERS[c] ? OLD_COVERS[c] : 'forest';
+/* a clean copy with a fresh id, or null if it is not a notebook. Every page comes out as an engine document. */
+/* an engine page from a file: every LaTeX piece that could reach outside (links, pictures, HTML) is taken out */
+function texSafe(x, depth = 0) {
+  if (depth > 60 || x === null || typeof x !== 'object') return x;
+  if (Array.isArray(x)) return x.filter(n => !(n && n.type === 'tex' && (typeof n.v !== 'string' || UNSAFE_TEX.test(n.v)))).map(n => texSafe(n, depth + 1));
+  const o = {};
+  for (const k of Object.keys(x)) if (k !== '__proto__') o[k] = texSafe(x[k], depth + 1);
+  return o;
+}
 function cleanBook(b) {
   if (!b || typeof b !== 'object' || !Array.isArray(b.pages)) return null;
+  if (!window.NB2) return null;                              /* the engine has not loaded: refuse rather than guess */
   const eng = b.engine === 2;
-  if (eng && !window.NB2) return null;                       /* the new engine has not loaded: refuse rather than guess */
-  const pages = b.pages.slice(0, 2000).map(p => eng ? NB2.cleanDoc(p).doc : Array.isArray(p) ? p.map(cleanBlock).filter(Boolean) : []);
-  if (!pages.length) pages.push(eng ? NB2.emptyDoc() : []);
+  const pages = b.pages.slice(0, 2000).map(p => eng ? NB2.cleanDoc(texSafe(p)).doc : NB2.fromOld(Array.isArray(p) ? p.map(cleanBlock).filter(Boolean) : []));
+  if (!pages.length) pages.push(emptyDoc());
   const meta = b.meta && typeof b.meta === 'object' ? b.meta : {};
   const dates = pages.map((_, i) => str(Array.isArray(b.dates) ? b.dates[i] : '', 20) || today());
+  const now = Date.now();
   return {
-    id: DATA.uid++, title: str(b.title, 80) || 'Notebook', cover: num(b.cover, 0, 5, 0) | 0,
+    id: DATA.uid++, title: str(b.title, 80) || 'Notebook', cover: cleanCover(b.cover),
     paper: PAPERS.includes(b.paper) ? b.paper : 'ruled', leaves: num(b.leaves, 1, 500, 40) | 0,
     meta: { who: str(meta.who, 80), sub: str(meta.sub, 80), cls: str(meta.cls, 80), date: str(meta.date, 20) || today() },
-    pages, dates, last: num(b.last, 0, pages.length - 1, 0) | 0, ...(eng ? { engine: 2 } : {}),
+    pages, dates, last: num(b.last, 0, pages.length - 1, 0) | 0, engine: 2, made: num(b.made, 0, now, now), used: num(b.used, 0, now, 0),
+    ...(b.rough === true ? { rough: true } : {}),
   };
 }
 
@@ -85,7 +100,7 @@ function fileName(label) {
 /* how: 'save' (system save screen, the app writes the file) or 'send' (share sheet) */
 async function exportBooks(books, label, how = 'save') {
   if (SAFE.busy) return;
-  SAFE.busy = true; SAFE.msg = 'Preparing the file…'; render();
+  SAFE.busy = true; SAFE.msg = 'Preparing the file…'; refresh();
   const text = libraryFile(books), name = fileName(label);
   let where = name;
   try {
@@ -111,7 +126,7 @@ async function exportBooks(books, label, how = 'save') {
     const m = String(e && e.message);
     SAFE.msg = /cancel/i.test(m) ? 'No copy was saved (you closed the screen).' : 'The copy could not be made. Try again, or try Send a copy.';
   }
-  SAFE.busy = false; render(); save();
+  SAFE.busy = false; refresh(); save();
 }
 
 /* ---------- open a saved copy (import) ---------- */
@@ -132,12 +147,12 @@ function pickImport() {
   input.type = 'file'; input.style.display = 'none';
   input.onchange = async () => {
     const f = input.files && input.files[0]; input.remove(); if (!f) return;
-    if (f.size > 50 * 1048576) { SAFE.msg = 'That file is too large to be a StudyFolio copy.'; return render(); }
+    if (f.size > 50 * 1048576) { SAFE.msg = 'That file is too large to be a StudyFolio copy.'; return refresh(); }
     const r = importText(await f.text());
     SAFE.msg = r.error ? r.error
       : r.added.length ? `Opened ${r.added.length} notebook${r.added.length > 1 ? 's' : ''} from the copy. They are on your shelf as new notebooks.${r.skipped ? ` ${r.skipped} could not be read.` : ''}`
       : 'There were no notebooks in that file.';
-    render(); save();
+    refresh(); save();
   };
   document.body.appendChild(input); input.click();
 }
@@ -145,7 +160,7 @@ function pickImport() {
 /* ---------- daily copies on the phone ---------- */
 
 async function backupKeys() {
-  const keys = await req(kv('readonly').getAllKeys());
+  const keys = await req(store('meta', 'readonly').getAllKeys());
   return keys.filter(k => String(k).startsWith('backup:')).sort();
 }
 /* the first save of a day keeps a full copy of the library; the newest SAFE_KEEP_DAYS days are kept */
@@ -156,7 +171,7 @@ async function backupToday() {
   try {
     const have = await backupKeys(), key = 'backup:' + day;
     if (have.includes(key) || !hasWriting(DATA.books)) return;
-    const tx = db.transaction('kv', 'readwrite'), st = tx.objectStore('kv');
+    const tx = db.transaction('meta', 'readwrite'), st = tx.objectStore('meta');
     st.put({ at: Date.now(), app: typeof APP_VERSION === 'string' ? APP_VERSION : '', books: DATA.books }, key);
     for (const old of have.concat(key).sort().reverse().slice(SAFE_KEEP_DAYS)) st.delete(old);
     await new Promise((ok, no) => { tx.oncomplete = ok; tx.onerror = tx.onabort = () => no(tx.error); });
@@ -166,21 +181,20 @@ async function loadBackups() {
   const out = [];
   try {
     for (const key of (await backupKeys()).reverse()) {
-      const v = await req(kv('readonly').get(key));
+      const v = await req(store('meta', 'readonly').get(key));
       if (v && Array.isArray(v.books)) out.push({ key, at: v.at, books: v.books.map(b => ({ id: b.id, title: str(b.title, 80) || 'Notebook', pages: Array.isArray(b.pages) ? b.pages.length : 0 })) });
     }
   } catch (e) { SAFE.msg = 'The daily copies could not be read.'; }
   SAFE.backups = out;
 }
-async function restoreFromBackup(arg) {
-  const [key, id] = String(arg).split('|');
-  const v = await req(kv('readonly').get(key)), src = v && v.books.find(b => String(b.id) === id);
+async function restoreFromBackup(key, id) {
+  const v = await req(store('meta', 'readonly').get(key)), src = v && v.books.find(b => String(b.id) === String(id));
   const n = src && cleanBook(src);
-  if (!n) { SAFE.msg = 'That notebook could not be brought back.'; return render(); }
+  if (!n) { SAFE.msg = 'That notebook could not be brought back.'; return refresh(); }
   n.title = (n.title + ` (copy of ${niceDate(v.at)})`).slice(0, 80);
   DATA.books.unshift(n);
   SAFE.msg = `“${n.title}” is back on your shelf.`;
-  render(); save();
+  refresh(); save();
 }
 
 /* ---------- recently deleted ---------- */
@@ -204,38 +218,49 @@ function expireTrash() {
   DATA.trash = (Array.isArray(DATA.trash) ? DATA.trash : []).filter(x => x && x.book && x.at > limit);
 }
 
-/* ---------- reminder on the shelf ---------- */
+/* ---------- the notebooks of the app before 0.7.0 ---------- */
+
+/* the date after which they are deleted, or 0 when there are none */
+const oldUntil = () => DATA.legacy && !DATA.legacy.gone && DATA.legacy.books ? DATA.legacy.seen + OLD_KEEP_DAYS * DAY_MS : 0;
+async function oldBooks() {
+  try { const v = await loadOld(); return v ? v.books : []; } catch (e) { return []; }
+}
+async function exportOld() {
+  const books = await oldBooks();
+  if (!books.length) { SAFE.msg = 'There are no old notebooks left.'; return refresh(); }
+  exportBooks(books, 'old-notebooks');
+}
+/* copies of the old notebooks become new notebooks; the old ones are not touched */
+async function bringOld() {
+  if (SAFE.busy) return;
+  SAFE.busy = true; SAFE.msg = 'Bringing your old notebooks over…'; refresh();
+  const books = await oldBooks();
+  const added = []; let skipped = 0;
+  for (const b of books) { const n = cleanBook(b); if (n) { n.title = n.title.slice(0, 80); added.push(n); } else skipped++; }
+  DATA.books.unshift(...added);
+  if (DATA.legacy) DATA.legacy.brought = Date.now();
+  SAFE.busy = false;
+  SAFE.msg = added.length ? `${added.length} old notebook${added.length > 1 ? 's are' : ' is'} on your shelf now.${skipped ? ` ${skipped} could not be read.` : ''} Check them: anything the new pages cannot draw yet is kept as plain text.`
+    : 'There were no old notebooks to bring over.';
+  refresh(); save();
+}
+
+/* ---------- reminder on Home ---------- */
 
 const remindBackup = () => hasWriting(DATA.books) && Date.now() - Math.max(DATA.lastExport || 0, DATA.remindAt || 0) > SAFE_REMIND_DAYS * DAY_MS;
 
-/* ---------- what the screens show ---------- */
-
-const safeLine = () => `<p class="note" aria-live="polite" id="safemsg">${esc(SAFE.msg)}</p>`;
-const safeSettings = () => `<h3>Your notebooks</h3>
-<p class="note">They are saved on this phone. A copy is kept each day for the last ${SAFE_KEEP_DAYS} days. If the phone is lost or the app is removed, only a copy saved somewhere else (Google Drive, WhatsApp, email) can bring them back.</p>
-<p class="note">Last copy saved elsewhere: ${DATA.lastExport ? niceDate(DATA.lastExport) : 'never'}.</p>
-<div class="chips"><button class="chip" data-do="exportAll">Save a copy of all</button><button class="chip" data-do="sendAll">Send a copy</button><button class="chip" data-do="importCopy">Open a saved copy</button>
-<button class="chip" data-do="showBackups">Daily copies</button><button class="chip" data-do="showTrash">Recently deleted (${(DATA.trash || []).length})</button></div>${safeLine()}`;
-const safeReminder = () => remindBackup() ? `<div class="card upd safe"><span>Your notebooks live only on this phone. Save a copy to Google Drive or WhatsApp to keep them safe.</span><div class="chips"><button class="cta" data-do="exportAll">Save a copy</button><button class="chip" data-do="remindLater">Later</button></div></div>` : '';
-
-const SAFE_SHEETS = {
-  backups: () => `<h3>Daily copies</h3><p class="note">One copy of all your notebooks for each of the last ${SAFE_KEEP_DAYS} days you used the app. Bringing a notebook back adds it as a new notebook; nothing is replaced.</p>
-${SAFE.backups === null ? '<p class="note">Reading…</p>' : SAFE.backups.length ? SAFE.backups.map(d => `<div class="card"><strong>${niceDate(d.at)}</strong>${d.books.map(b => `<div class="safe-row"><span>${esc(b.title)} <small>${b.pages} page${b.pages === 1 ? '' : 's'}</small></span><button class="chip" data-do="restoreBackup" data-arg="${esc(d.key)}|${esc(String(b.id))}">Bring back</button></div>`).join('')}</div>`).join('') : '<p class="note">No daily copies yet. The first one is made the first time you use the app on a new day.</p>'}
-${safeLine()}<p><button class="chip" data-do="close">Done</button></p>`,
-  trash: () => `<h3>Recently deleted</h3><p class="note">Deleted notebooks stay here for ${SAFE_TRASH_DAYS} days, then they are gone.</p>
-${(DATA.trash || []).length ? DATA.trash.map(t => `<div class="safe-row"><span>${esc(t.book.title)} <small>deleted ${niceDate(t.at)}</small></span><span><button class="chip" data-do="untrash" data-arg="${t.book.id}">Bring back</button> <button class="danger" data-do="purge" data-arg="${t.book.id}">Delete forever</button></span></div>`).join('') : '<p class="note">Nothing here.</p>'}
-${safeLine()}<p><button class="chip" data-do="close">Done</button></p>`,
-};
-
-const SAFE_DO = {
+/* what the new shell may call */
+const SAFE_API = {
   exportAll: () => exportBooks(DATA.books, DATA.books.length === 1 ? DATA.books[0].title : 'all'),
   sendAll: () => exportBooks(DATA.books, DATA.books.length === 1 ? DATA.books[0].title : 'all', 'send'),
-  exportOne: () => { const b = DATA.books.find(x => x.id === S.del); if (b) exportBooks([b], b.title); },
+  exportOne: id => { const b = DATA.books.find(x => x.id === id); if (b) exportBooks([b], b.title); },
   importCopy: () => pickImport(),
-  remindLater: () => { DATA.remindAt = Date.now(); render(); save(); },
-  showBackups: async () => { SAFE.msg = ''; SAFE.backups = null; S.sheet = 'backups'; render(); await flush(); await loadBackups(); if (S.sheet === 'backups') render(); },
-  restoreBackup: arg => restoreFromBackup(arg),
-  showTrash: () => { SAFE.msg = ''; S.sheet = 'trash'; render(); },
-  untrash: arg => { untrash(arg); render(); save(); },
-  purge: arg => { purgeTrash(arg); render(); save(); },
+  remindLater: () => { DATA.remindAt = Date.now(); refresh(); save(); },
+  showBackups: async () => { SAFE.msg = ''; SAFE.backups = null; refresh(); await flush(); await loadBackups(); refresh(); },
+  restoreBackup: (key, id) => restoreFromBackup(key, id),
+  untrash: id => { untrash(id); refresh(); save(); },
+  purge: id => { purgeTrash(id); refresh(); save(); },
+  trash: id => { trashBook(id); refresh(); save(); },
+  exportOld, bringOld, oldUntil, remindBackup, niceDate, hasWriting,
+  clear: () => { SAFE.msg = ''; refresh(); },
 };

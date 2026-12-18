@@ -9,6 +9,7 @@ import { createRenderer, PITCH, TOP, MARGIN_X } from '../engine/render.js';
 import { freeCursor, isFree, cursorAt, createDoc } from '../engine/doc.js';
 import { validateDoc } from '../engine/check.js';
 import { repairRecord } from '../engine/persist.js';
+import { convertLegacyBlock } from '../engine/legacy.js';
 
 const PAGE_W = 360, PAGE_H = 1408, LAST_ROW = PAGE_H - PITCH, HOLD_MS = 420;
 const NB = { ed: null, R: null, bookId: null, pg: -1, pick: null, armMove: null, gesture: null };
@@ -31,6 +32,21 @@ export function cleanDoc(raw) {
   }
   if (blocks) doc = { ...doc, blocks };
   return { doc, changed };
+}
+/* a page of the app before 0.7.0 (a list of notes, already cleaned by safe.js) as an engine document.
+   Anything the engine cannot read yet is kept whole as text, never dropped (see engine/legacy.js). */
+export function fromOld(blocks) {
+  let n = 1;
+  const ids = { n: () => 'n' + n++, b: () => 'b' + n++ };
+  const doc = createDoc();
+  for (const b of Array.isArray(blocks) ? blocks : []) {
+    const id = ids.b(), row = convertLegacyBlock(b, ids).row;
+    if (!row.length) continue;
+    doc.blocks[id] = { id, x: b.x, y: b.y, row };
+    doc.order.push(id);
+  }
+  doc.nextId = n;
+  return cleanDoc(doc).doc;
 }
 const hasWriting = doc => !!(doc && Array.isArray(doc.order) && doc.order.length);
 
@@ -258,4 +274,4 @@ function tap(target, cx, cy) {
 }
 
 /* the classic scripts reach this module through window.NB2 */
-window.NB2 = { mount, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };
+window.NB2 = { fromOld, mount, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };

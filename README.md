@@ -3,25 +3,18 @@
 An offline notebook for Android with a mathematics keyboard, made for solving school maths on a phone.
 
 ## What works
-- A new look (0.6.0, test app): splash, welcome tour, new icon, and four themes (Forest, Midnight, Cocoa, Pure) in light or dark, from Settings > Appearance
-- New maths engine for new notebooks (0.5.0, test): choose Maths engine > New engine (test) when making a notebook
-- Keeping notebooks safe (0.4.0): save a copy to Google Drive, WhatsApp or email and open it again; a copy on the phone for each of the last 7 days; Recently deleted for 30 days
-- Writing style: InkHand, Kalam (default), Patrick Hand, Caveat or Standard, from Settings or the Aa button on the page
-- Notes stand on the blue ruled lines (fraction bars sit on the line; a Compact fractions option); text size smaller and larger
-- Three maths keyboards to choose from in Settings: Classic, MathLive and Hybrid (Hybrid is the default)
-- InkHand: handwriting and a virtual hand for notes (Settings > InkHand)
-- A Phone tab that uses your own keyboard, with its suggestions and auto-correct
-- Press and hold a note for Delete, Duplicate and Done
-- Notebooks with their own pages, covers (including the Signature cover) and paper styles
-- Tap anywhere to write; number your work left of the red margin line
-- Structured maths keyboard (fractions, roots, powers, matrices, sets, trigonometry, calculus)
-- Hold a note to move it, swipe to turn pages, double-tap to zoom, undo and redo
-- Everything is saved on the phone and works without internet
-- In-app updates with release notes, download progress and install
-- The Android back button closes one layer at a time and asks before exiting
+- One app (0.7.0, test app): Home with a greeting for the time of day, a bottom bar (Home, Library, School, Classroom) and a ＋ button for a new notebook or a quick page of rough work
+- A Library of wooden shelves, one per subject: tap a notebook and it opens like a real book; hold it to rename it, change its cover, move it, arrange the shelves by dragging, save a copy or delete it
+- Fifteen covers and a Library style (walls, woods, name plates, spacing); four themes (Forest, Midnight, Cocoa, Pure) in light, dark or auto
+- The maths page: a free cursor, stacked, slanted and mixed fractions, powers, roots, the structured maths keyboard, hold a note to move, duplicate or delete it, undo and redo, pages and swipes
+- Writing style Kalam (default), Patrick Hand, Caveat or Standard, and writing size
+- School: SS1 to SS3 maths topics by term, ticked off as the class covers them
+- Keeping notebooks safe: save a copy to Google Drive, WhatsApp or email and open it again; a copy on the phone for each of the last 7 days; Recently deleted for 30 days. Each page is saved on its own
+- Notebooks from before 0.7 are kept for 30 days and can be saved or brought into the new app
+- Everything works without internet; in-app updates; the Android back button closes one layer at a time and asks before exiting
 
 ## Not built yet
-Automatic backup to the cloud, handwriting and drawing, diagrams, voice typing, AI hints, a full check against the WAEC syllabus.
+Box, underline, highlight and ink colours on the new pages, InkHand in the notebook, adding files, the tutor, classes, automatic backup to the cloud, drawing, diagrams, voice typing, AI hints, a full check against the WAEC syllabus.
 
 ## Layout
 `src/` the app (plain HTML, CSS and JavaScript) · `shell/` the new app shell (TypeScript + React) · `android/` Android settings and icons · `tools/` build scripts · `tests/` phone-sized browser test

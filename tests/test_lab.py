@@ -234,17 +234,6 @@ with sync_playwright() as p:
     check('import test makes a copy', 'Imported as a new copy' in pg.inner_text('#report'), pg.inner_text('#report'))
     check('no page errors while saving', not errs, errs)
 
-    # ---- reached from Settings inside the app, and Back returns to Settings ----
-    pg.evaluate("indexedDB.deleteDatabase('studyfolio')"); pg.wait_for_timeout(200)  # the fixture above is not a full notebook
-    pg2 = ctx.new_page(); e2 = []
-    pg2.on('pageerror', lambda e: e2.append(str(e)))
-    pg2.goto(f'http://127.0.0.1:{srv.server_port}/index.html'); enter(pg2)
-    pg2.evaluate("go('settings')"); pg2.wait_for_timeout(200)
-    pg2.click('[data-go="lab"]'); pg2.wait_for_timeout(800)
-    fr = pg2.frame_locator('#labframe')
-    check('Settings opens the Engine lab', fr.locator('#page').count() == 1 and not e2, e2)
-    pg2.evaluate("goBack()"); pg2.wait_for_timeout(300)
-    check('Back from the lab returns to Settings', pg2.evaluate("S.screen") == 'settings')
     b.close()
 
 print('\nFAILED: ' + ', '.join(failed) if failed else '\nALL PASSED')

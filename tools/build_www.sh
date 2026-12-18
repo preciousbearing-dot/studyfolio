@@ -9,10 +9,6 @@ cp -r src/. "$OUT/"
 mkdir -p "$OUT/engine"; cp engine/*.js "$OUT/engine/"
 cp "$NM/katex/dist/katex.min.js" "$NM/katex/dist/katex.min.css" "$OUT/vendor/katex/"
 cp -r "$NM/katex/dist/fonts" "$OUT/vendor/katex/"
-# MathLive uses the same maths fonts as KaTeX, so only its code, styles and licence are copied.
-mkdir -p "$OUT/vendor/mathlive"
-cp "$NM/mathlive/mathlive.min.js" "$NM/mathlive/mathlive-static.css" "$NM/mathlive/LICENSE.txt" "$OUT/vendor/mathlive/"
-sed -i 's#url(fonts/#url(../katex/fonts/#g' "$OUT/vendor/mathlive/mathlive-static.css"
 for f in inter-latin-{400,500,600}-normal playfair-display-latin-600-normal kalam-latin-400-normal patrick-hand-latin-400-normal caveat-latin-500-normal \
          fraunces-latin-{400,600}-normal fraunces-latin-400-italic; do
   pkg="${f%-latin-*}"; src="$NM/@fontsource/$pkg/files/$f.woff2"

@@ -89,8 +89,8 @@ with sync_playwright() as p:
     check('slide 3 names the books', ev("document.querySelector('.sh-plate-maths').textContent").startswith('Mathematics'))
     shot('tour3')
     pg.click('text=Get started'); w(500)
-    check('Get started opens the library', ev('SHELL.phase()') == 'app' and ev('S.screen') == 'library')
-    check('the shell no longer covers the app', ev("document.querySelector('#shell').children.length") == 0)
+    check('Get started opens Home', ev('SHELL.phase()') == 'app' and ev('S.screen') == 'home' and ev("!!document.querySelector('#shell .sh-home')"))
+    check('the old app screen stays hidden until a notebook opens', ev("document.querySelector('#app').hidden"))
     w(400)
     pg.reload(); w(200)
     until(pg, "SHELL.phase()!=='splash'", 5000)
@@ -99,10 +99,10 @@ with sync_playwright() as p:
 
     # ---------- themes ----------
     check('new installs start on Forest, light', ev('[DATA.theme,DATA.mode]') == ['forest', 'light'])
-    check('the library is drawn on the Forest ivory', near(pixel(pg, 190, 600), hexrgb('#F6F1E7')))
-    pg.click('[data-go="settings"]'); w(300)
-    pg.click('text=Theme and dark mode'); w(500); shot('appearance')
-    check('Appearance opens', ev("!!document.querySelector('.sh-panel')"))
+    check('Home is drawn on the Forest ivory', near(pixel(pg, 4, 300), hexrgb('#F6F1E7')))
+    pg.click('#shell [aria-label="Settings"]'); w(400)
+    pg.click('#shell .sh-panel >> text=Appearance'); w(500); shot('appearance')
+    check('Appearance opens over Settings', ev("document.querySelectorAll('#shell .sh-panel').length") == 2)
     check('it lists four themes', ev("document.querySelectorAll('.sh-theme').length") == 4)
     cases = [('Midnight', 'Light', '#F2F0EB', None), ('Cocoa', 'Dark', '#17100C', '#221A15'), ('Pure', 'Dark', '#161616', '#1D1D1D'), ('Pure', 'Light', '#FFFFFF', None), ('Forest', 'Dark', '#0C1A16', '#16211D')]
     for theme, mode, bg, night in cases:
@@ -113,16 +113,16 @@ with sync_playwright() as p:
             check(f'{theme} {mode}: the preview page is dark', near(pixel(pg, *[round(v) for v in prev]), hexrgb(night), 10))
     shot('appearance-dark')
     ev('window.__back()'); w(400)
-    check('back closes Appearance', not ev("!!document.querySelector('.sh-panel')") and ev('S.screen') == 'settings')
+    check('back closes Appearance and leaves Settings', ev("document.querySelectorAll('#shell .sh-panel').length") == 1 and ev("document.querySelectorAll('.sh-theme').length") == 0)
     check('the choice is saved', ev('[DATA.theme,DATA.mode]') == ['forest', 'dark'])
-    check('Settings is drawn in Forest dark', near(pixel(pg, 190, 790), hexrgb('#0C1A16')))
+    check('Settings is drawn in Forest dark', near(pixel(pg, 4, 790), hexrgb('#0C1A16')))
     # a notebook page at night
-    pg.click('[aria-label="Back"]'); w(300)
-    pg.click('.fab'); pg.click('text=Create notebook'); w(600)
+    ev('window.__back()'); w(400)
+    pg.click('#shell .sh-plus'); w(400); pg.click('#shell >> text=New notebook'); w(500); pg.click('#shell >> text=Place on the'); w(1800)
     check('the notebook page is dark in dark mode', near(pixel(pg, 200, 500), hexrgb('#16211D'), 10))
     check('the writing is light in dark mode', ev("getComputedStyle(document.querySelector('#page')).color") == 'rgb(220, 230, 242)')
     shot('page-dark')
-    ev("go('library')"); w(300)
+    ev("closeBook()"); w(1400)
     # Auto follows the phone
     ev("DATA.mode='auto'; render()"); pg.emulate_media(color_scheme='dark'); w(300)
     check('Auto is dark when the phone is dark', ev("document.documentElement.hasAttribute('data-dark')"))
@@ -132,13 +132,18 @@ with sync_playwright() as p:
     if errs: print(errs[:5])
     c.close()
 
-    # ---------- settings from before 0.6.0 ----------
-    for old, want in [('midnight', ['midnight', 'dark']), ('library', ['forest', 'dark']), ('ivory', ['forest', 'light'])]:
+    # ---------- settings from the app before 0.7.0 (and themes from before 0.6.0) carry over ----------
+    OLD = '''v=>new Promise(ok=>{const o=indexedDB.open('studyfolio');o.onupgradeneeded=()=>o.result.createObjectStore('kv');
+      o.onsuccess=()=>{const t=o.result.transaction('kv','readwrite');t.objectStore('kv').put(v,'state');t.oncomplete=()=>{o.result.close();ok(1)}}})'''
+    for old, mode, want in [('midnight', None, ['midnight', 'dark']), ('library', None, ['forest', 'dark']), ('ivory', None, ['forest', 'light']), ('cocoa', 'dark', ['cocoa', 'dark'])]:
         c2 = b.new_context(viewport={'width': 384, 'height': 800})
-        p2 = c2.new_page(); p2.goto(URL); enter(p2)
-        p2.evaluate(f"DATA.theme='{old}'; delete DATA.mode; flush()"); p2.wait_for_timeout(300)
-        p2.reload(); enter(p2)
-        check(f'an old {old} theme becomes {want[0]} {want[1]}', p2.evaluate('[DATA.theme,DATA.mode]') == want)
+        p2 = c2.new_page(); p2.goto(URL.replace('index.html', 'version.json'))
+        st = {'v': 6, 'books': [], 'uid': 1, 'theme': old, 'tour': 1, 'hand': "'Caveat'"}
+        if mode: st['mode'] = mode
+        p2.evaluate(OLD, st)
+        p2.goto(URL); enter(p2)
+        check(f'an old {old}{" " + mode if mode else ""} theme becomes {want[0]} {want[1]}', p2.evaluate('[DATA.theme,DATA.mode]') == want)
+        check(f'the old handwriting choice is kept ({old})', p2.evaluate('DATA.hand') == "'Caveat'")
         c2.close()
 
     # ---------- the splash always ends, even if the first drawing fails ----------

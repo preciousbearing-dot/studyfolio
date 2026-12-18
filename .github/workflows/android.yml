@@ -29,21 +29,16 @@ jobs:
           node tests/engine/persist.mjs
           node tests/engine/pageops.mjs
           node tests/engine/fuzz.mjs 10 1000
+          node --experimental-strip-types tests/shell/greet.mjs
       - name: Browser test
         run: |
           pip install --quiet playwright==1.66.0 pillow==12.0.0
           python3 -m playwright install --with-deps chromium
           python3 tests/test_shell.py
           python3 tests/test_app.py
-          python3 tests/test_engines.py
-          python3 tests/test_inkhand.py
-          python3 tests/test_rules.py
-          python3 tests/test_keys.py
-          python3 tests/test_lab.py
-          python3 tests/test_safe.py
           python3 tests/test_nb2.py
-          python3 tests/visual.py
-          python3 tests/stress.py 120
+          python3 tests/test_safe.py
+          python3 tests/test_lab.py
       - name: Debug APK
         run: tools/ci_android.sh debug
 

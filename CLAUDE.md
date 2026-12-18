@@ -6,20 +6,19 @@ Read this first, then `README.md`. History lives in `docs/CHANGELOG.md`; keep th
 An offline Android notebook for solving school maths (Nigerian SS1 to SS3) on a phone, with its own maths keyboard. It should feel like his real exercise book: ink standing on the blue lines, stacked, slanted and mixed fractions, a cursor that moves freely over the page. Later: checking working, hints, voice, diagrams.
 Precious is founder and final decision-maker. Claude is lead engineer. ChatGPT helps with vision and design.
 
-## Current state (18 December 2026): main is 0.5.1, the test app is 0.6.0
-- Two editors live side by side:
-  1. Old notebooks: Classic, MathLive and Hybrid (Hybrid default), drawn by `page.js`, `editor.js`, `ml.js`, `rules.js`. Notes are `{id,x,y,m,cls,ink,root|latex}` in `book.pages[i]` (arrays).
-  2. New engine (`engine/`), used by the Engine lab and by notebooks made with "New engine (test)" (`book.engine === 2`, each page an engine document `{nextId, order, blocks}`, screen `book2`, module `src/js/nb2.js`).
-- Keeping notebooks safe (0.4.0, `src/js/safe.js`): save a copy (share sheet), open a saved copy (always new notebooks, cleaned), daily copies on the phone (7 days), Recently deleted (30 days), shelf reminder.
-- New look, first part (0.6.0, test app only, NOT on main): a TypeScript + React shell (`shell/`) draws the splash, welcome tour, Appearance and four themes (Forest, Midnight, Cocoa, Pure; light, dark, auto) over the old screens. His artwork is in `src/img/art` (credits `docs/design/ART.md`). Design canvas: https://claude.ai/artifact/V4y1b5ra8qRjzjr3CEmA5Y
-- Test channel: pushes to `claude/...` branches publish "StudyFolio Test" (separate app id, data and updates) to the `apk-test` pre-release. Merge 0.6.0 to `main` only when he approves the test app.
-- All data is still ONE IndexedDB record (`studyfolio`/`kv`/`state`), written 200 ms after a change. The engine's per-page store (`engine/persist.js`, checksums, quarantine) is used only by the lab so far.
-- NOT verified on his phone: 0.4.0, 0.5.0, 0.5.1 and 0.6.0 entirely (share sheet, file picker for Open a saved copy, new-engine notebooks), and everything listed as unverified in `docs/CHANGELOG.md`.
+## Current state (18 December 2026): main is 0.5.1, the test app is 0.7.0
+- ONE app (0.7.0, test app only, NOT on main), approved on the design canvas (https://claude.ai/artifact/V4y1b5ra8qRjzjr3CEmA5Y). He gave his word to remove the old editors: Classic, MathLive, Hybrid, the old page and InkHand-in-the-notebook are gone. Every notebook is an engine notebook (`book.engine === 2`, each page `{nextId, order, blocks}`), drawn by `src/js/nb2.js` on screen `book2`.
+- The React shell (`shell/`) draws every screen except the open page: splash, tour, Home (time-of-day greeting), bottom bar (Home, Library, ＋, School, Classroom), ＋ sheet (New notebook, Quick page into "Rough work", Add a file and Ask the tutor say "later"), Library (cover-out wooden shelves by subject, Recently used), hold menu (Open, Rename, Change cover, Move, Arrange, Save a copy, Delete), Arrange (drag), Library style (walls, woods, plates, spacing), 15 covers (9 drawn, 6 from his photos), the open/close flight, Settings, School (topic ticks per class), Classroom (coming soon). `#app` shows only while a notebook is open.
+- Storage (0.7): IndexedDB `studyfolio2`: `meta['state']` (DATA with page counts), `meta['backup:YYYY-MM-DD']` (daily copies, 7), `pages['<bookId>:<i>']` (one record per page, only changed pages written, one transaction). Deleted notebooks keep their pages there until purged.
+- Old data: the 0.6 database `studyfolio` is never written. On the first 0.7 run his look (theme, mode, writing, size, tour) is copied and `DATA.legacy={seen,books}` noted; Settings > Notebooks from the old app can save a copy or bring them over (converted with `NB2.fromOld`). After 30 days the old database is deleted.
+- Keeping notebooks safe (`src/js/safe.js`, logic only; the screens are in `shell/src/Settings.tsx`): save a copy (Android save screen), send a copy (share sheet), open a saved copy (always new notebooks, cleaned), daily copies, Recently deleted (30 days), Home reminder.
+- Test channel: pushes to `claude/...` branches publish "StudyFolio Test" (separate app id, data and updates) to the `apk-test` pre-release. Merge 0.7.0 to `main` only when he approves the test app.
+- NOT verified on his phone: 0.4.0 to 0.7.0 entirely, and everything listed as unverified in `docs/CHANGELOG.md`.
 
 ## Plan, in order (agreed 17 Dec: "build according to your order")
 1. Done: protect his notes (0.4.0).
-2. Done, waiting for his trial: new engine in the notebook, new notebooks only (0.5.0). Next for it: box/underline/highlight and ink colours, wrapping long lines, zoom, page-turn animation, phone keyboard, matrices, logs, integrals.
-3. Clean up: move the old shell's screens (`screens`, `page`, `keyboard`, `main`) into the new TS/React shell (`shell/`) one by one, as he approved the redesign (Home, Notebook, School, Classroom, Library are on the canvas); move storage to per-page records; convert old notes (`engine/legacy.js` has a dry run). Removing Classic, MathLive and Hybrid needs HIS EXPLICIT WORD (not yet given).
+2. Done, waiting for his trial: new engine in the notebook (0.5.0). Next, BEFORE the stable release of 0.7: box/underline/highlight, ink colours, InkHand back in the notebook. Then wrapping long lines, zoom, page-turn animation, phone keyboard, matrices, logs, integrals.
+3. Done, waiting for his trial: one app in the TS/React shell, per-page storage, old notes converted (0.7.0). Still in the old style: the open page's top bar, tools and keyboard (`screens.js`, `keyboard.js`); `src/css/app.css` still holds rules for removed screens.
 4. Real-phone testing: the test channel exists (0.6.0); an Android emulator step with screenshots in CI, a per-release phone checklist.
 5. Then features: offline "check my working", hint-first AI through Conduit, WAEC topic templates, search, PDF export, voice, diagrams.
 
@@ -41,19 +40,18 @@ Precious is founder and final decision-maker. Claude is lead engineer. ChatGPT h
 - Anything read from a file (import, backup) goes through `cleanBook` in `safe.js` (and `NB2.cleanDoc` for engine pages). KaTeX runs with `trust:true`, so unsafe LaTeX must never come in from outside.
 
 ## Code
-- `src/js` (classic scripts, shared globals, compressed style in the older files): `model` (data, `DATA` saved, `S` screen state), `store` (IndexedDB), `safe` (copies, backups, recently deleted), `editor` (Classic editor), `keyboard`, `covers`, `screens`, `page` (old page drawing, layout, gestures), `rules` (old notes on the blue lines), `ink` (InkHand), `ml` (MathLive), `phone`, `update`, `back`, `main`. `nb2.js` is an ES module (new-engine page) reached as `window.NB2`; `B2()` in `main.js` says the new-engine page is open.
-- `shell/` (TypeScript + React, Vite): `main.tsx` (window.SHELL, splash timing), `theme.ts` (themes, CSS variables), `legacy.ts` (the only reader of `DATA`), `Splash`, `Welcome`, `Scenes` (writing on the pictures), `Appearance`. `cd shell && npm ci && npm run build` (type-checks, then bundles to `build/shell`).
+- `src/js` (classic scripts, shared globals): `model` (`DATA` saved, `S` screen state: `home` or `book2`), `store` (IndexedDB `studyfolio2`, old-data check), `safe` (copies, backups, recently deleted, old notebooks; `SAFE_API` for the shell), `keyboard`, `screens` (the open page's bar and tools), `update`, `back` (layers: update, shell, page layers, close book, press twice to exit), `main` (`openBook`, `closeBook`, `render`). `nb2.js` is an ES module reached as `window.NB2` (`fromOld` converts old notes). `inkdata`, `inkskins`, `inkhand.html` are the standalone InkHand page.
+- `shell/` (TypeScript + React, Vite): `main.tsx` (`window.SHELL`: back, open, refresh, closed, loaded, phase, applyTheme), `state.ts` (view, layer stack, flight), `legacy.ts` (the only reader of `DATA`/`SAFE`), `data.ts` (shelves, create, quick page, arrange, library look), `greet.ts`, `covers.tsx`/`covers.css`, `Fly.tsx`, `Home`, `Library`, `BookMenu`, `NewBook`, `Arrange`, `LibStyle`, `Settings`, `School`, `Appearance`, `Splash`, `Welcome`, `app.css` (0.7 styles; tour styles are in `shell.css`, so never reuse a class from it). `cd shell && npm ci && npm run build` (type-checks, then bundles to `build/shell`).
 - `engine/` (ES modules, readable): `registry`, `doc`, `rows`, `nav`, `commands`, `history`, `editor`, `page` (page cursor), `blocks`, `render` (DOM renderer, scale-aware), `check`, `serialize`, `persist`, `backup`, `store`, `idb`, `migrate`, `legacy`, `lab`.
 - CSS: `src/css/app.css` (app), `src/css/engine.css` (engine drawing, scoped to `.eng`), `src/lab.css`.
 - `android/`: Capacitor config, native Java (full screen, updater), `patch_android.py`. Plugins: app, filesystem, share (`tools/ci_android.sh`).
-- Build: `tools/ci_web.sh` (fetches pinned libraries, builds `build/www`). Tests: `node tests/engine/{acceptance,persist,pageops}.mjs`, `node tests/engine/fuzz.mjs 10 1000`, `python3 tests/test_{shell,app,engines,inkhand,rules,keys,lab,safe,nb2}.py` (they enter the app through `tests/sfenter.py`), `tests/visual.py`, `tests/stress.py 120`. CI: `.github/workflows/android.yml` (Playwright 1.66.0 pinned).
+- Build: `tools/ci_web.sh` (fetches pinned libraries, builds `build/www`). Tests: `node tests/engine/{acceptance,persist,pageops}.mjs`, `node tests/engine/fuzz.mjs 10 1000`, `node --experimental-strip-types tests/shell/greet.mjs`, `python3 tests/test_{shell,app,nb2,safe,lab}.py` (they enter the app through `tests/sfenter.py`). CI: `.github/workflows/android.yml` (Playwright 1.66.0 pinned).
 - Running the browser tests in a cloud session: the pre-installed Chromium may have another build number than Playwright expects; point `PLAYWRIGHT_BROWSERS_PATH` at a folder of symlinks named for the expected build.
 
-## Known weaknesses (from the 14 Dec review)
-- Old editors patch MathLive internals (`m._mathfield.model`) and fake slanted/mixed fractions with spacers; layout measures the DOM and moves notes in a loop (`layout()`); notes on one row can overlap; very tall notes reach into the row below.
-- Old undo copies the whole notebook per keystroke and puts the cursor at the end of the note.
-- Tests run in desktop Chromium with touch emulation, never on Android WebView.
-- Settings still shows a "Keyboard check" debug line (kept for his keyboard-band check from 0.3.7).
+## Known weaknesses
+- Tests run in desktop Chromium with touch emulation, never on Android WebView. The open/close flight, blur and textures are untested on a real phone.
+- Arrange starts a drag on touch at once (no hold), so scrolling in Arrange must start between books.
+- Each daily copy holds every page of every notebook; large libraries make large copies.
 
 ## Parked by him (do not start without his word)
 Covers and artwork beyond the redesign, hand-drawn fraction bars and roots. A reusable skill drafted with ChatGPT that he will bring: review by hand before installing. Cover references are listed in `docs/CHANGELOG.md` (ask him to attach the images again).

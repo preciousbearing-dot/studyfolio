@@ -1,6 +1,8 @@
 'use strict';
 /* ---------- keyboard ---------- */
 /* press and hold the fraction key: the three ways he writes a fraction (stacked, slanted, mixed number) */
+/* the keys write through the new engine's page (js/nb2.js) */
+const act=(code,arg)=>{if(B2())NB2.act(code,arg)},nextLine=()=>{if(B2())NB2.nextLine()};
 const FRACS=[{tex:'\\tfrac{a}{b}',shape:'frac',name:'Stacked'},{tex:'{}^{a}\\!/\\!_{b}',shape:'fracs',name:'Slanted'},{tex:'n\\,{}^{a}\\!/\\!_{b}',shape:'fracm',name:'Mixed number'}];
 const c=(label,l)=>({label,code:'ch',arg:l||label,run:()=>act('ch',l||label)}), s=(label,t,n)=>({label,f:1,code:'s',arg:[t,n],run:()=>act('s',[t,n])}), sym=(show,l)=>({tex:show,code:'ch',arg:l||show,run:()=>act('ch',l||show)}), fn=n=>({label:n,code:'ch',arg:'\\'+n+' ',run:()=>act('ch','\\'+n+' ')});
 const K=t=>katex.renderToString(t,{throwOnError:false,strict:false});
@@ -14,12 +16,11 @@ const LAY={
 const del=()=>({label:'⌫',f:1,run:()=>act('del')});
 function keys(){const kb=$('#kb');if(!kb)return;const t=['Basic','Algebra','Geometry & trig','Sets & stats','Calculus','ABC'];
  let rows;if(S.tab==='ABC'){rows=['qwertyuiop','asdfghjkl','zxcvbnm'].map(r=>[...r].map(x=>{const v=S.shift?x.toUpperCase():x;return{label:v,run:()=>{S.shift=false;act('tx',v)}}}));rows[2].unshift({label:'⇧',f:1,run:()=>{S.shift=!S.shift;keys()}});rows[2].push(del());
-  const typed=x=>({label:x,run:()=>act('tx',x)});rows.unshift([...'1234567890'].map(typed));rows.push([...'.,;:?-()'].map(typed))}else rows=S.tab==='Phone'?[]:LAY[S.tab].slice();
- if(engine()==='mathlive'&&!B2())return mlBar(kb);
- if(S.tab!=='Phone')rows.push([{label:'◀',f:1,run:()=>act('left')},{label:'▲',f:1,run:()=>act('up')},{label:'▼',f:1,run:()=>act('down')},{label:'▶',f:1,run:()=>act('right')},{label:'space',run:()=>act(S.tab==='ABC'?'tx':'ch',S.tab==='ABC'?' ':'\\ ')},{label:'↵ next line',f:1,run:nextLine},...(S.tab==='ABC'?[]:[del()])]);
+  const typed=x=>({label:x,run:()=>act('tx',x)});rows.unshift([...'1234567890'].map(typed));rows.push([...'.,;:?-()'].map(typed))}else rows=LAY[S.tab].slice();
+ rows.push([{label:'◀',f:1,run:()=>act('left')},{label:'▲',f:1,run:()=>act('up')},{label:'▼',f:1,run:()=>act('down')},{label:'▶',f:1,run:()=>act('right')},{label:'space',run:()=>act(S.tab==='ABC'?'tx':'ch',S.tab==='ABC'?' ':'\\ ')},{label:'↵ next line',f:1,run:nextLine},...(S.tab==='ABC'?[]:[del()])]);
  const tb=(x,l=x)=>`<button class="${x===S.tab?'on':''}" data-tab="${x}">${l}</button>`;
- kb.innerHTML=`<div id="tabs"><div class="tscroll">${t.map(x=>tb(x)).join('')}</div>${B2()?'':tb('Phone','⌨ Phone')}</div>`;
- rows.forEach(r=>{const d=document.createElement('div');d.className='row';r.forEach(k=>{const b=document.createElement('button');b.className='k'+(k.f?' f':'');if(k.tex)b.innerHTML=K(k.tex);else b.textContent=k.label;b.setAttribute('aria-label',k.aria||k.label||k.tex);if(k.label==='space'||k.label==='↵ next line')b.style.flex=2.4;if(B2()&&k.code&&!NB2.can(k.code,k.arg)){b.disabled=true;b.classList.add('off');b.title='Not in the new engine yet'}hold(b,k);d.appendChild(b)});kb.appendChild(d)});
+ kb.innerHTML=`<div id="tabs"><div class="tscroll">${t.map(x=>tb(x)).join('')}</div></div>`;
+ rows.forEach(r=>{const d=document.createElement('div');d.className='row';r.forEach(k=>{const b=document.createElement('button');b.className='k'+(k.f?' f':'');if(k.tex)b.innerHTML=K(k.tex);else b.textContent=k.label;b.setAttribute('aria-label',k.aria||k.label||k.tex);if(k.label==='space'||k.label==='↵ next line')b.style.flex=2.4;if(k.code&&!NB2.can(k.code,k.arg)){b.disabled=true;b.classList.add('off');b.title='Not in the new engine yet'}hold(b,k);d.appendChild(b)});kb.appendChild(d)});
  const sc=kb.querySelector('.tscroll');sc.scrollLeft=S.tabX||0;sc.onscroll=()=>{S.tabX=sc.scrollLeft};
  kb.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>pickTab(b.dataset.tab));swipeTabs(kb,t)}
 /* swipe the keys left or right to change tab (the space bar keeps its own slide, which moves the cursor) */
@@ -32,15 +33,7 @@ function swipeTabs(kb,t){
   const n=t.indexOf(S.tab)+(dx<0?1:-1);if(n<0||n>=t.length)return;
   SWIPED=Date.now();pickTab(t[n]);
   const sc=$('#kb .tscroll'),on=sc&&sc.querySelector('.on');if(on){sc.scrollLeft=on.offsetLeft-(sc.clientWidth-on.offsetWidth)/2;S.tabX=sc.scrollLeft}}}
-/* with MathLive's own keyboard we only need the switch between it and the phone keyboard */
-function mlBar(kb){const on=S.tab==='Phone';kb.innerHTML=`<div id="tabs"><div class="tscroll"><button class="${on?'':'on'}" data-tab="Basic">MathLive keyboard</button></div><button class="${on?'on':''}" data-tab="Phone">⌨ Phone</button></div>`;
- kb.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>pickTab(b.dataset.tab))}
-function pickTab(t){const again=S.tab===t;S.tab=t;PH.up=false;if(t==='Phone'){ensure();
- /* the phone keyboard writes ordinary text, so after a MathLive note it starts a new line */
- const b=active();if(b.latex===''){delete b.latex}else if(b.latex!=null){S.kb=true;nextLine()}}
- /* a second tap on Phone brings the keyboard back if Android hid it */
- if(again&&t==='Phone')PH.ta.blur();
- keys();drawPage();fit();phoneSync();mlSync()}
+function pickTab(t){S.tab=t;keys()}
 let POPOFF=null;
 function closePop(){const p=document.getElementById('fpop');if(p)p.remove();if(POPOFF){document.removeEventListener('pointerdown',POPOFF,true);POPOFF=null}}
 /* after a choice the finger is still coming up: swallow that touch's click so it never reaches the key (or tab) underneath */
@@ -57,7 +50,7 @@ function showPop(b,opts){closePop();const p=document.createElement('div');p.id='
  setTimeout(()=>{if(!document.getElementById('fpop'))return;POPOFF=e=>{if(e.target.closest&&e.target.closest('#fpop'))return;e.preventDefault();e.stopPropagation();closePop();swallow()};document.addEventListener('pointerdown',POPOFF,true)},0)}
 function hold(b,k){let t,iv,pt,popped=false,sx=null,slid=false,rpt=false;const repeat=['◀','▶','▲','▼','⌫'].includes(k.label),space=k.label==='space';
  const stop=()=>{clearTimeout(t);clearInterval(iv)};
- b.onpointerdown=e=>{slid=rpt=false;popped=false;sx=e.clientX;if(k.pop&&(mlOn()||B2()))pt=setTimeout(()=>{popped=true;showPop(b,k.pop)},420);if(space)b.setPointerCapture(e.pointerId);if(repeat)t=setTimeout(()=>{rpt=true;iv=setInterval(()=>{if(!b.isConnected||!(B2()||active()))return stop();k.run()},85)},380)};
+ b.onpointerdown=e=>{slid=rpt=false;popped=false;sx=e.clientX;if(k.pop)pt=setTimeout(()=>{popped=true;showPop(b,k.pop)},420);if(space)b.setPointerCapture(e.pointerId);if(repeat)t=setTimeout(()=>{rpt=true;iv=setInterval(()=>{if(!b.isConnected||!B2())return stop();k.run()},85)},380)};
  b.onpointermove=e=>{if(!space||sx===null)return;const d=e.clientX-sx;if(Math.abs(d)>14){slid=true;sx=e.clientX;act(d<0?'left':'right')}};
  b.onpointerup=e=>{stop();clearTimeout(pt);sx=null;if(popped){const o=document.elementFromPoint(e.clientX,e.clientY),x=o&&o.closest&&o.closest('#fpop .k');if(x&&x._o){e.preventDefault();pick(x._o)}}};
  b.onpointercancel=b.onpointerleave=()=>{stop();clearTimeout(pt);sx=null};

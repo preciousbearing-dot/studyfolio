@@ -1,14 +1,26 @@
-/* StudyFolio's new shell. It draws over the old screens (src/js) in #shell and, for now, owns:
-   the splash, the welcome tour, the Appearance panel and the theme colours.
-   The old shell talks to it through window.SHELL (see the Shell interface below). */
+/* StudyFolio's shell. It draws every screen in #shell: the splash, the welcome tour, Home, Library, School,
+   Classroom, Settings and their sheets, and the motion of a notebook opening and closing. The notebook page itself
+   is drawn by the app core (src/js, js/nb2.js) in #app. The core talks to the shell through window.SHELL. */
 import { useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import './shell.css';
+import './app.css';
 import { Appearance } from './Appearance';
+import { Arrange } from './Arrange';
 import { BOOK, DESK, HAND, SHELF, preload } from './art';
+import { BookMenu, CoverSheet, DeleteSheet, MoveSheet, RenameSheet } from './BookMenu';
+import { setTextures } from './covers';
+import { placeAll } from './data';
+import { FlyingBook, bookClosed } from './Fly';
+import { Home, Nav, PlusSheet, Soon } from './Home';
 import { saveSettings, settings } from './legacy';
+import { LibStyle } from './LibStyle';
+import { Library } from './Library';
+import { NewBook } from './NewBook';
+import { Classroom, School } from './School';
+import { Backups, OldBooks, Settings, Trash } from './Settings';
 import { Splash } from './Splash';
-import { get, set, useShell, type Panel, type Phase } from './state';
+import { bump, get, pop, push, set, useShell, type Layer, type Panel, type Phase } from './state';
 import { apply } from './theme';
 import { Welcome } from './Welcome';
 
@@ -41,14 +53,50 @@ function endTour(): void {
   appReady();
 }
 
+function LayerView({ l }: { l: Layer }) {
+  switch (l.kind) {
+    case 'plus': return <PlusSheet />;
+    case 'newbook': return <NewBook />;
+    case 'menu': return <BookMenu id={l.id!} />;
+    case 'rename': return <RenameSheet id={l.id!} />;
+    case 'cover': return <CoverSheet id={l.id!} />;
+    case 'move': return <MoveSheet id={l.id!} />;
+    case 'delete': return <DeleteSheet id={l.id!} />;
+    case 'arrange': return <Arrange />;
+    case 'libstyle': return <LibStyle />;
+    case 'settings': return <Settings />;
+    case 'appearance': return <Appearance onClose={pop} />;
+    case 'backups': return <Backups />;
+    case 'trash': return <Trash />;
+    case 'old': return <OldBooks />;
+    case 'soon': return <Soon what={l.what ?? ''} />;
+  }
+}
+
+function Screens() {
+  const s = useShell();
+  if (s.book) return null;
+  const View = { home: Home, library: Library, school: School, classroom: Classroom }[s.view];
+  return (
+    <div className="sh-app" data-view={s.view}>
+      <View key={s.view} />
+      <Nav />
+      {s.layers.map((l, i) => (
+        <LayerView key={i + l.kind} l={l} />
+      ))}
+    </div>
+  );
+}
+
 function App() {
   const s = useShell();
   /* index.html shows a plain dark cover (#boot) until this first draw, so nothing else flashes first. */
   useEffect(() => document.getElementById('boot')?.remove(), []);
   return (
     <>
+      {s.phase !== 'splash' && <Screens />}
+      {s.fly && <FlyingBook key={s.fly.id + s.fly.phase} {...s.fly} done={s.book && s.fly.phase === 'opening'} />}
       {s.phase === 'tour' && <Welcome step={s.step} onStep={step => set({ step })} onDone={endTour} />}
-      {s.panel === 'appearance' && <Appearance onClose={() => set({ panel: null })} />}
       {(s.phase === 'splash' || s.leaving) && (
         <Splash
           leaving={s.leaving}
@@ -67,7 +115,11 @@ export interface Shell {
   /** Android back: true if the new shell used the press (closed a panel, went back a slide). */
   back(): boolean;
   /** Opens a panel drawn by the new shell. */
-  open(panel: Exclude<Panel, null>): void;
+  open(panel: Panel): void;
+  /** The saved data changed: draw again. */
+  refresh(): void;
+  /** A notebook page closed: the book flies back to its place. */
+  closed(id: number): void;
   /** Recolours the app for the saved theme (cheap when nothing changed). */
   applyTheme(): void;
   /** 'splash', 'tour' or 'app' (tests read it too). */
@@ -82,26 +134,40 @@ export interface Shell {
 const shell: Shell = {
   back() {
     const s = get();
-    if (s.panel) {
-      set({ panel: null });
+    if (s.phase === 'splash') return true;
+    if (s.phase === 'tour') {
+      if (s.step === 0) return false;
+      set({ step: s.step - 1 });
       return true;
     }
-    if (s.phase === 'splash') return true;
-    if (s.phase === 'tour' && s.step > 0) {
-      set({ step: s.step - 1 });
+    if (s.fly) return true; /* a book is flying: wait for it */
+    if (s.book) return false; /* the page's own layers, then it closes (src/js/back.js) */
+    if (s.layers.length) {
+      pop();
+      return true;
+    }
+    if (s.view !== 'home') {
+      set({ view: 'home' });
       return true;
     }
     return false;
   },
   open(panel) {
-    set({ panel });
+    push({ kind: panel });
   },
+  refresh() {
+    placeAll();
+    bump();
+  },
+  closed: bookClosed,
   applyTheme: apply,
   phase: () => get().phase,
   loaded() {
     if (loaded) return;
     loaded = true;
     apply();
+    placeAll();
+    bump();
     if (settings().tour !== 1) preload([DESK, HAND, SHELF]);
     endSplash();
   },
@@ -110,6 +176,7 @@ const shell: Shell = {
 (window as unknown as { SHELL: Shell }).SHELL = shell;
 
 const host = document.getElementById('shell');
+setTextures();
 if (host) {
   createRoot(host).render(<App />);
   preload([BOOK]);
