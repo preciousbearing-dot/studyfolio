@@ -46,7 +46,7 @@ with sync_playwright() as p:
     # ---- writing
     pg.click('#page', position={'x': 120, 'y': 170}); w(300)
     check('a tap opens the keys with the free cursor showing', ev('S.kb') and pg.locator('#page #caret').is_visible())
-    check('no phone-keyboard tab on the new engine', pg.locator('#kb [data-tab="Phone"]').count() == 0)
+    check('the phone-keyboard tab is there', pg.locator('#kb [data-tab="Phone"]').count() == 1)
     keys('3', 'x', 'a⁄b', '4', '▶', '+', '2', '=', '7')
     d = doc(); bl = d['blocks'][d['order'][0]]
     check('a note with a fraction is written', [n['type'] for n in bl['row']] == ['frac', 'char', 'char', 'char', 'char'])
@@ -119,10 +119,10 @@ with sync_playwright() as p:
     def lowest_ink(el_index):
         r = pg.locator('#page .blk').nth(el_index).bounding_box()
         lo = None
+        xs = range(int(r['x']), int(r['x'] + r['width']))
         for yy in range(int(r['y']), int(r['y'] + r['height']) + 1):
-            for xx in range(int(r['x']), int(r['x'] + r['width'])):
-                R, G, B = png.getpixel((xx, yy))
-                if B > 60 and R < 90 and G < 90: lo = yy; break
+            ink = [xx for xx in xs if (lambda q: q[2] > 60 and q[0] < 90 and q[1] < 90)(png.getpixel((xx, yy)))]
+            if ink and len(ink) < 0.6 * len(xs): lo = yy          # a row inked nearly edge to edge is the underline, not writing
         return lo
     rule = lambda y: ev(f"(()=>{{const p=document.querySelector('#page').getBoundingClientRect();const k=p.width/360;return p.top+({y}+30.8)*k}})()")
     lo = lowest_ink(1)  # the line x² − 5x + 6 = 0 (no descenders)
@@ -159,8 +159,10 @@ with sync_playwright() as p:
     shot('nb2_looks')
     im = snap(); r = pg.locator('#page .blk').nth(1).bounding_box()
     ux = int(r['x'] + r['width'] / 2); yb = int(r['y'] + r['height'])
-    under = any(im.getpixel((ux, yy))[0] - im.getpixel((ux, yy))[1] > 80 and im.getpixel((ux, yy))[2] < 120 for yy in range(yb - 2, yb + 7))
-    check('the underline is drawn under the note in red', under)
+    redq = lambda q: q[0] - q[1] > 80 and q[2] < 120
+    xs = range(int(r['x']) + 2, int(r['x'] + r['width']) - 2)
+    under = [yy for yy in range(int(r['y']), yb + 7) if sum(redq(im.getpixel((xx, yy))) for xx in xs) > 0.85 * len(xs)]
+    check(f'the underline is drawn under the note in red, across it (rows {under})', bool(under) and under[0] > r['y'] + r['height'] / 2)
     ys = [im.getpixel((int(r['x']) + 2, int(r['y']) + 3)), im.getpixel((int(r['x'] + r['width']) - 2, int(r['y']) + 3))]
     check(f'the yellow highlight is behind the note {ys}', all(q[0] > 200 and q[1] > 190 and q[2] < 175 for q in ys))
     px = [im.getpixel((xx, yy)) for yy in range(int(r['y']), int(r['y'] + r['height'])) for xx in range(int(r['x']), int(r['x'] + r['width']))]

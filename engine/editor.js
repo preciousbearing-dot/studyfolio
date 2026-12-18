@@ -83,6 +83,7 @@ export function createEditor(opts = {}) {
     deleteBlock: id => run('block', (d, c) => B.deleteBlock(d, c, id)),
     duplicateBlock: id => run('block', (d, c) => B.duplicateBlock(d, c, id)),
     styleBlock: (id, patch) => run('block', (d, c) => B.styleBlock(d, c, id, patch)),
+    splitBlock: (id, at, x, y, into) => run('wrap', (d, c) => B.splitBlock(d, c, id, at, x, y, into)),
     setPen(look) { ed.pen = B.cleanLook(look); },
     /* an arrow key: inside the note first; at its edge (or on free space) the page cursor takes over */
     step(dir, ctx) {

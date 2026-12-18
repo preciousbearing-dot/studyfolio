@@ -1,4 +1,4 @@
 {
-  "version": "0.7.2",
-  "notes": "InkHand is back: choose it under Handwriting in Settings, or in the page's Aa Style. Every character is written with a pen, and a hand writes each new one as you type. Choose the hand, its size, right or left, and its pace in Settings."
+  "version": "0.7.3",
+  "notes": "Writing is more comfortable: the underline sits right under the writing (inside a box), long lines move to the next line, pinch to zoom with a Fit button, the space shows at once, pages turn with a page curl that follows your finger (Aa Style can turn it off), hold Basic keys for more keys, and a Phone tab for your phone's own keyboard."
 }

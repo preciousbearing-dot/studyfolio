@@ -39,15 +39,15 @@ h3{font:600 15px var(--disp);margin:20px 0 10px}
 #stage.zoom{overflow:auto;touch-action:pan-x pan-y}
 .work #stage{position:relative;flex:1;inset:auto;min-height:0}
 #fit{position:relative;overflow:hidden}
-#page{width:360px;height:1408px;position:absolute;transform-origin:0 0;background-color:var(--paper);color:var(--ink)}
+:is(#page,.pgcopy){width:360px;height:1408px;position:absolute;transform-origin:0 0;background-color:var(--paper);color:var(--ink)}
 /* dark mode: the dark ink colours (navy, black) would vanish on the night page, so they are written in light ink */
-:root[data-dark] #page .blk[style*="rgb(31, 43, 87)"],:root[data-dark] #page .blk[style*="rgb(29, 29, 29)"]{color:var(--ink)!important}
-#page:before{content:"";position:absolute;inset:0;pointer-events:none}
-#page.ruled:before{background:linear-gradient(90deg,transparent 35px,var(--margin) 35px,var(--margin) 36.4px,transparent 36.4px)}
-#page.grid:before{top:96px;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:16px 16px;opacity:.7}
-#page.dotted:before{top:96px;background-image:radial-gradient(var(--line) 1.4px,transparent 1.7px);background-size:16px 16px;background-position:-8px -8px}
+:root[data-dark] :is(#page,.pgcopy) .blk[style*="rgb(31, 43, 87)"],:root[data-dark] :is(#page,.pgcopy) .blk[style*="rgb(29, 29, 29)"]{color:var(--ink)!important}
+:is(#page,.pgcopy):before{content:"";position:absolute;inset:0;pointer-events:none}
+:is(#page,.pgcopy).ruled:before{background:linear-gradient(90deg,transparent 35px,var(--margin) 35px,var(--margin) 36.4px,transparent 36.4px)}
+:is(#page,.pgcopy).grid:before{top:96px;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:16px 16px;opacity:.7}
+:is(#page,.pgcopy).dotted:before{top:96px;background-image:radial-gradient(var(--line) 1.4px,transparent 1.7px);background-size:16px 16px;background-position:-8px -8px}
 /* the first 3 lines (96 px) are the free topic area: no ruling there, the blue lines start below it */
-#page.ruled:after{content:"";position:absolute;left:0;right:0;top:96px;bottom:0;pointer-events:none;background:linear-gradient(transparent 30.8px,var(--line) 30.8px) 0 0/100% 32px repeat-y}
+:is(#page,.pgcopy).ruled:after{content:"";position:absolute;left:0;right:0;top:96px;bottom:0;pointer-events:none;background:linear-gradient(transparent 30.8px,var(--line) 30.8px) 0 0/100% 32px repeat-y}
 .pdate{position:absolute;right:14px;top:10px;font:13px var(--hand);opacity:.8;pointer-events:none}
 .pull{position:absolute;top:0;left:50%;transform:translateX(-50%);width:84px;height:18px;z-index:6}
 .pull:after{content:"";position:absolute;left:22px;right:22px;top:6px;height:4px;border-radius:4px;background:#1535;}
@@ -71,7 +71,7 @@ h3{font:600 15px var(--disp);margin:20px 0 10px}
 @keyframes bl{50%{opacity:0}}@media(prefers-reduced-motion:reduce){.caret{animation:none}}
 .grip{position:absolute;z-index:6;display:flex;gap:4px;font:12px var(--ui)}
 .grip button{background:var(--forest);color:var(--onp);border-radius:7px;padding:4px 9px;touch-action:none}
-#page>.empty{position:absolute;left:46px;right:20px;top:230px;text-align:center;font:17px var(--hand);opacity:.55;pointer-events:none}
+:is(#page,.pgcopy)>.empty{position:absolute;left:46px;right:20px;top:230px;text-align:center;font:17px var(--hand);opacity:.55;pointer-events:none}
 .tools{display:flex;gap:4px;overflow-x:auto;padding:6px 8px;background:var(--card);border-top:1px solid color-mix(in srgb,var(--fg) 12%,transparent);flex:none}
 .tools button{white-space:nowrap;padding:7px 10px;border-radius:9px;font-size:13px;background:color-mix(in srgb,var(--fg) 7%,transparent)}
 .dot{width:30px;height:30px;border-radius:50%;flex:none;padding:0!important}
@@ -112,12 +112,12 @@ h3{font:600 15px var(--disp);margin:20px 0 10px}
 .label input{font-size:max(14px,4.8cqw)}
 .prev.big{width:min(100%,300px)}
 
-.blk,.k,#page{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.blk,.k,:is(#page,.pgcopy){user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .blk.grabbed{z-index:5;scale:1.07;rotate:-1deg;background:color-mix(in srgb,var(--paper) 92%,var(--brass));box-shadow:0 14px 24px -6px #0006,0 0 0 1.5px var(--brass);outline:0;transition:scale .15s,rotate .15s,box-shadow .15s}
 .k[aria-label=space]{touch-action:none}
 .cta{background:var(--forest);color:var(--onp);border-radius:12px;padding:13px 26px;font-weight:600}
 
-#page .blk{max-width:none}
+:is(#page,.pgcopy) .blk{max-width:none}
 .upd{display:flex;gap:10px;align-items:center;justify-content:space-between}
 .emptylib{text-align:center;color:var(--mute);margin-top:18px;line-height:1.6}
 .toast{position:absolute;left:16px;right:16px;bottom:16px;background:#7a2b2b;color:#fff;border-radius:12px;padding:12px;z-index:40;font-size:13px}
@@ -167,9 +167,9 @@ body{--keyboard-zindex:15}
 /* edge to edge: the top bar runs under the camera cut-out and its buttons stay clear of it */
 .top{padding-top:calc(10px + env(safe-area-inset-top,0px))}
 /* the blue lines are paper: they sit under all writing (a ::after is painted last, so it used to lie over the ink) */
-#page:before,#page.ruled:after{z-index:0}
-#page .blk{z-index:1}
-#page .blk.grabbed{z-index:5}
+:is(#page,.pgcopy):before,:is(#page,.pgcopy).ruled:after{z-index:0}
+:is(#page,.pgcopy) .blk{z-index:1}
+:is(#page,.pgcopy) .blk.grabbed{z-index:5}
 /* press-and-hold fraction key: pop-up of formats */
 #fpop{position:fixed;z-index:80;display:flex;gap:6px;padding:6px;background:var(--paper,#fff);border:1px solid var(--line,#ccd);border-radius:14px;box-shadow:0 8px 24px #0005}
 #fpop .k{min-width:66px;height:52px;flex-direction:column;gap:2px}#fpop .k small{font:10px var(--ui);opacity:.7}
@@ -181,12 +181,12 @@ body{--keyboard-zindex:15}
 .safe-row small{color:var(--mute);display:block}
 .safe-row>span:last-child{display:flex;gap:6px;flex-shrink:0}
 /* a notebook page on the new engine (js/nb2.js, css/engine.css): the old note styles must not reach it */
-#page.eng{font-family:var(--hand);font-size:var(--fs,18px);line-height:1.25}
-#page.eng .blk{padding:0;display:block;align-items:normal;font-size:inherit;border-radius:0;transform-origin:0 0;white-space:nowrap}
-#page.eng .c.t{font-family:inherit;font-size:1em}
-#page.eng #caret{display:block;margin:0;vertical-align:baseline}
-#page.eng:not(.typing) #caret{display:none}
-#page.eng:not(.typing) .blk.act{outline:0}
+:is(#page,.pgcopy).eng{font-family:var(--hand);font-size:var(--fs,18px);line-height:1.25}
+:is(#page,.pgcopy).eng .blk{padding:0;display:block;align-items:normal;font-size:inherit;border-radius:0;transform-origin:0 0;white-space:nowrap}
+:is(#page,.pgcopy).eng .c.t{font-family:inherit;font-size:1em}
+:is(#page,.pgcopy).eng #caret{display:block;margin:0;vertical-align:baseline}
+:is(#page,.pgcopy).eng:not(.typing) #caret{display:none}
+:is(#page,.pgcopy).eng:not(.typing) .blk.act{outline:0}
 #nbbar{position:absolute;z-index:6;display:flex;gap:2px;padding:3px;background:var(--bar);border-radius:999px;box-shadow:0 4px 12px #0004;font:13px var(--ui)}
 #nbbar[hidden]{display:none}
 #nbbar button{color:var(--onbar);padding:7px 11px;border-radius:999px}
@@ -208,3 +208,35 @@ body{--keyboard-zindex:15}
 .tools .hlb{background:linear-gradient(transparent 55%,#f6dc5a99 55%) ,color-mix(in srgb,var(--fg) 7%,transparent)}
 #kb .k.off{opacity:.32}
 #nbnote{position:fixed;left:16px;right:16px;bottom:16px;background:var(--bar);color:var(--onbar);border-radius:12px;padding:12px;z-index:40;font-size:13px}
+
+/* zoom (main.js fit/setZoom): the pill shows how far, and puts the page back */
+#zpill{position:absolute;right:12px;z-index:7;padding:8px 14px;border-radius:999px;background:var(--bar);color:var(--onbar);font:600 13px var(--ui);box-shadow:0 4px 14px #0004}
+#zpill b{margin-left:6px;padding-left:8px;border-left:1px solid color-mix(in srgb,var(--onbar) 35%,transparent)}
+.pgtools .hint{margin:4px 0 0;font-size:12px;opacity:.7}
+/* turning the page (nb2.js flip): the old leaf turns on its spine over the new page */
+#flip{position:fixed;z-index:8;overflow:hidden;pointer-events:none}
+#flip>div{position:absolute;inset:0;overflow:hidden}
+#flip .leaf{position:absolute;z-index:auto;box-shadow:none;overflow:hidden;background:var(--paper)}
+#flip .leaf>div{position:relative}
+#flip .cl-under{background:var(--paper)}
+/* the lifted part: the back of the paper (the writing shows faintly through), shaded toward the fold */
+#flip .cl-flap{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:0 0;filter:drop-shadow(-6px 4px 10px #0004)}
+#flip .cl-inner{position:absolute;inset:0;overflow:hidden}
+#flip .cl-copy{position:absolute;inset:0;overflow:hidden}
+#flip .cl-back{position:absolute;inset:0;background:var(--paper);opacity:.86}
+#flip .cl-fshade,#flip .cl-ushade{position:absolute;left:0;top:0;width:90px;transform-origin:0 0;pointer-events:none}
+#flip .cl-fshade{background:linear-gradient(90deg,#0003 0,#fff7 18%,#0000 45%,#0001 100%);width:140px}
+#flip .cl-ushade{background:linear-gradient(90deg,#0005 0,#0002 18%,#0000 60%);width:70px}
+#pglabel{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 18px);transform:translate(-50%,-8px);z-index:9;padding:6px 14px;border-radius:999px;background:var(--bar);color:var(--onbar);font:600 13px var(--ui);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
+#pglabel.show{opacity:.94;transform:translate(-50%,0)}
+/* a key that holds related keys: a small mark in its corner; held, they open above it (keyboard.js GROUPS) */
+.k.more{position:relative}
+.k.more:after{content:"";position:absolute;right:5px;top:5px;width:4px;height:4px;border-top:1.5px solid currentColor;border-right:1.5px solid currentColor;opacity:.45;border-radius:0 1px 0 0}
+#fpop.grid{flex-wrap:wrap;width:min(calc(100vw - 12px),364px)}
+#fpop.grid .k{min-width:0;flex:0 0 calc((100% - 30px)/6);height:46px;font-size:17px}
+#fpop .k{font-size:18px}
+/* the Phone tab: the box the phone keyboard writes into is there but not seen */
+#phonein{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;resize:none;font-size:16px;caret-color:transparent}
+#kb .phint{margin:6px 12px 2px;font:13px var(--ui);color:var(--mute)}
+#kb .phint button{margin-left:6px;padding:4px 10px;border-radius:999px;background:var(--forest);color:var(--onp);font:600 12px var(--ui)}
+#kb{position:relative}

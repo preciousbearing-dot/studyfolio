@@ -48,3 +48,49 @@ export function styleBlock(doc, cursor, id, patch) {
   const nb = { ...b }; if (look) nb.look = look; else delete nb.look;
   return { doc: withBlock(doc, nb), cursor };
 }
+
+/* Wrapping a long line: the nodes of the note's top row from `at` on go to a new note at (x, y), or to the front of the
+   note `into` (the line that already continues it). Spaces at the break are dropped; the moved nodes keep their ids, so a
+   cursor among them follows them. The new note takes the first one's look. */
+const isSpace = n => (n.type === 'char' && n.v === ' ') || n.type === 'space';
+const holds = (n, id) => n.id === id || slotNames(n).some(s => n[s].some(m => holds(m, id)));
+export function splitBlock(doc, cursor, id, at, x, y, into) {
+  const b = doc.blocks[id]; if (!b || !(at > 0 && at < b.row.length)) return null;
+  const head = b.row.slice(0, at), tail = b.row.slice(at);
+  while (head.length && isSpace(head[head.length - 1])) head.pop();
+  while (tail.length && isSpace(tail[0])) tail.shift();
+  if (!head.length || !tail.length) return null;
+  const ids = idMaker(doc);
+  let d = withBlock(doc, { ...b, row: head }), nid;
+  const t = into && into !== id ? doc.blocks[into] : null;
+  if (t) {
+    nid = t.id;
+    const last = tail[tail.length - 1], first = t.row[0];
+    const gap = first && last.type === 'char' && last.mode === 'text' && first.type === 'char' && first.mode === 'text' && !isSpace(first)
+      ? [{ id: ids.n(), type: 'char', v: ' ', mode: 'text' }] : [];
+    d = withBlock(d, { ...t, row: [...tail, ...gap, ...t.row] }, ids.next());
+  } else {
+    nid = ids.b();
+    const nb = { id: nid, x: clamp(Math.round(x), MIN_X, MAX_X), y: clamp(Math.round(y), TOP, PAGE_H - ROW), row: tail };
+    if (b.look) nb.look = { ...b.look };
+    nb.cont = true;                                  /* made by wrapping: a later wrap may join it */
+    const order = []; for (const o of d.order) { order.push(o); if (o === id) order.push(nid); }
+    d = { nextId: ids.next(), blocks: { ...d.blocks, [nid]: nb }, order };
+  }
+  /* the cursor: still in the first line, or among the moved nodes */
+  let c = cursor;
+  if (cursor && cursor.block === id) {
+    const moved = cursor.row === 'root' ? cursor.after !== null && b.row.findIndex(n => n.id === cursor.after) >= at
+      : tail.some(n => holds(n, cursor.row.owner));
+    if (moved) {
+      const row = d.blocks[nid].row;
+      if (cursor.row === 'root') {
+        const after = row.some(n => n.id === cursor.after) ? cursor.after : null;
+        c = cursorAt(nid, 'root', row, after === null ? 0 : row.findIndex(n => n.id === after) + 1);
+      } else c = { ...cursor, block: nid };
+    } else if (cursor.row === 'root' && cursor.after !== null && !head.some(n => n.id === cursor.after)) {
+      c = cursorAt(id, 'root', head, head.length);          /* it stood after a space that was dropped */
+    }
+  }
+  return { doc: d, cursor: c };
+}

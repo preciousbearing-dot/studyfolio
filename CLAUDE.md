@@ -6,7 +6,7 @@ Read this first, then `README.md`. History lives in `docs/CHANGELOG.md`; keep th
 An offline Android notebook for solving school maths (Nigerian SS1 to SS3) on a phone, with its own maths keyboard. It should feel like his real exercise book: ink standing on the blue lines, stacked, slanted and mixed fractions, a cursor that moves freely over the page. Later: checking working, hints, voice, diagrams.
 Precious is founder and final decision-maker. Claude is lead engineer. ChatGPT helps with vision and design.
 
-## Current state (18 December 2026): main is 0.5.1, the test app is 0.7.2
+## Current state (18 December 2026): main is 0.5.1, the test app is 0.7.3
 - ONE app (0.7.x, test app only, NOT on main), approved on the design canvas (https://claude.ai/artifact/V4y1b5ra8qRjzjr3CEmA5Y). He gave his word to remove the old editors: Classic, MathLive, Hybrid and the old page are gone; InkHand returned in 0.7.2 as pen strokes over the engine's layout. Every notebook is an engine notebook (`book.engine === 2`, each page `{nextId, order, blocks}`), drawn by `src/js/nb2.js` on screen `book2`.
 - The React shell (`shell/`) draws every screen except the open page: splash, tour, Home (time-of-day greeting), bottom bar (Home, Library, ＋, School, Classroom), ＋ sheet (New notebook, Quick page into "Rough work", Add a file and Ask the tutor say "later"), Library (cover-out wooden shelves by subject, Recently used), hold menu (Open, Rename, Change cover, Move, Arrange, Save a copy, Delete), Arrange (drag), Library style (walls, woods, plates, spacing), 15 covers (9 drawn, 6 from his photos), the open/close flight, Settings, School (topic ticks per class), Classroom (coming soon). `#app` shows only while a notebook is open.
 - Storage (0.7): IndexedDB `studyfolio2`: `meta['state']` (DATA with page counts), `meta['backup:YYYY-MM-DD']` (daily copies, 7), `pages['<bookId>:<i>']` (one record per page, only changed pages written, one transaction). Deleted notebooks keep their pages there until purged.
@@ -17,7 +17,7 @@ Precious is founder and final decision-maker. Claude is lead engineer. ChatGPT h
 
 ## Plan, in order (agreed 17 Dec: "build according to your order")
 1. Done: protect his notes (0.4.0).
-2. Done, waiting for his trial: new engine in the notebook (0.5.0). Done in the test app: box/underline/highlight and ink colours (0.7.1), InkHand back in the notebook (0.7.2, `src/js/inkpen.js`). Next: wrapping long lines, zoom, page-turn animation, phone keyboard, matrices, logs, integrals.
+2. Done, waiting for his trial: new engine in the notebook (0.5.0). Done in the test app: box/underline/highlight and ink colours (0.7.1), InkHand back in the notebook (0.7.2, `src/js/inkpen.js`); wrapping, pinch zoom, page curl (`src/js/pagecurl.js`), held Basic keys, Phone tab (0.7.3). Next: a word-suggestion strip for the ABC tab (offline list), matrices, logs, integrals.
 3. Done, waiting for his trial: one app in the TS/React shell, per-page storage, old notes converted (0.7.0). Still in the old style: the open page's top bar, tools and keyboard (`screens.js`, `keyboard.js`); `src/css/app.css` still holds rules for removed screens.
 4. Real-phone testing: the test channel exists (0.6.0); an Android emulator step with screenshots in CI, a per-release phone checklist.
 5. Then features: offline "check my working", hint-first AI through Conduit, WAEC topic templates, search, PDF export, voice, diagrams.
@@ -45,7 +45,7 @@ Precious is founder and final decision-maker. Claude is lead engineer. ChatGPT h
 - `engine/` (ES modules, readable): `registry`, `doc`, `rows`, `nav`, `commands`, `history`, `editor`, `page` (page cursor), `blocks`, `render` (DOM renderer, scale-aware), `check`, `serialize`, `persist`, `backup`, `store`, `idb`, `migrate`, `legacy`, `lab`.
 - CSS: `src/css/app.css` (app), `src/css/engine.css` (engine drawing, scoped to `.eng`), `src/lab.css`.
 - `android/`: Capacitor config, native Java (full screen, updater), `patch_android.py`. Plugins: app, filesystem, share (`tools/ci_android.sh`).
-- Build: `tools/ci_web.sh` (fetches pinned libraries, builds `build/www`). Tests: `node tests/engine/{acceptance,persist,pageops}.mjs`, `node tests/engine/fuzz.mjs 10 1000`, `node --experimental-strip-types tests/shell/greet.mjs`, `python3 tests/test_{shell,app,nb2,safe,lab}.py` (they enter the app through `tests/sfenter.py`). CI: `.github/workflows/android.yml` (Playwright 1.66.0 pinned).
+- Build: `tools/ci_web.sh` (fetches pinned libraries, builds `build/www`). Tests: `node tests/engine/{acceptance,persist,pageops}.mjs`, `node tests/engine/fuzz.mjs 10 1000`, `node --experimental-strip-types tests/shell/greet.mjs`, `python3 tests/test_{shell,app,nb2,safe,lab,write}.py` (they enter the app through `tests/sfenter.py`). CI: `.github/workflows/android.yml` (Playwright 1.66.0 pinned).
 - Running the browser tests in a cloud session: the pre-installed Chromium may have another build number than Playwright expects; point `PLAYWRIGHT_BROWSERS_PATH` at a folder of symlinks named for the expected build.
 
 ## Known weaknesses

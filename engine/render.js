@@ -57,7 +57,8 @@ function baseEl(n, depth) {
 }
 function nodeEl(n, depth) {
   const b = baseEl(n, depth);
-  if (n.type === 'char') b.textContent = SHOW[n.v] || n.v;
+  /* a typed space is a no-break space on the page: a plain one at the end of a note is swallowed until the next word */
+  if (n.type === 'char') b.textContent = n.v === ' ' ? '\u00a0' : SHOW[n.v] || n.v;
   else if (n.type === 'tex') b.textContent = n.src || '';
   else if (n.type === 'gap') b.textContent = '□';
   const hasSup = n.sup !== undefined, hasSub = n.sub !== undefined;
@@ -86,6 +87,17 @@ function settle(root, k) {
   }
 }
 
+/* Where a note's underline goes: just under the blue line of its lowest baseline (a denominator or subscript counts),
+   so it sits under the writing, not under the font's empty descent. The box is kept below it, so the line is inside. */
+function marks(dom, k) {
+  const top = dom.getBoundingClientRect().top, h = dom.offsetHeight;
+  let low = 0;
+  for (const p of dom.querySelectorAll('.pr')) low = Math.max(low, (p.getBoundingClientRect().top - top) / k);
+  const fs = parseFloat(getComputedStyle(dom).fontSize) || 18;
+  const ul = low + fs * 0.2;
+  dom.style.setProperty('--ul', ul.toFixed(1) + 'px');
+  dom.style.setProperty('--bb', (-Math.max(4, ul + 5 - h)).toFixed(1) + 'px');
+}
 /* a note's look as classes (the names are checked when a page is read; anything else is ignored here too) */
 const LOOK_CLASS = { box: 'lk-box', under: 'lk-under' };
 const SAFE_NAME = /^[a-z]{1,12}$/;
@@ -127,7 +139,7 @@ export function createRenderer(page) {
         dom.appendChild(rowEl(b.row, 'root', 0));
         if (c) c.el.replaceWith(dom); else page.appendChild(dom);
         R.stats.blocksBuilt++;
-        settle(dom, k); place(b, dom);
+        settle(dom, k); place(b, dom); marks(dom, k);
         c = { block: b, el: dom }; cache.set(id, c);
       }
     }

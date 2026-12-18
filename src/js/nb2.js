@@ -12,6 +12,7 @@ import { repairRecord } from '../engine/persist.js';
 import { convertLegacyBlock } from '../engine/legacy.js';
 import { cleanLook, HIGHLIGHTS, INKS } from '../engine/blocks.js';
 import * as INKH from './inkpen.js';
+import { makeCurl } from './pagecurl.js';
 
 const PAGE_W = 360, PAGE_H = 1408, LAST_ROW = PAGE_H - PITCH, HOLD_MS = 420;
 const NB = { ed: null, R: null, bookId: null, pg: -1, pick: null, armMove: null, gesture: null };
@@ -32,9 +33,11 @@ export function cleanDoc(raw) {
     const b = doc.blocks[id], x = clampNum(b.x, 0, PAGE_W - 4, MARGIN_X), y = clampNum(b.y, 0, LAST_ROW, TOP);
     const look = b.look === undefined ? undefined : cleanLook(b.look);
     const lookBad = b.look !== undefined && JSON.stringify(look) !== JSON.stringify(b.look);
-    if (x !== b.x || y !== b.y || lookBad) {
+    const contBad = b.cont !== undefined && b.cont !== true;
+    if (x !== b.x || y !== b.y || lookBad || contBad) {
       blocks = blocks || { ...doc.blocks };
       const nb = { ...b, x, y }; if (look) nb.look = look; else delete nb.look;
+      if (contBad) delete nb.cont;
       blocks[id] = nb; changed = true;
     }
   }
@@ -81,6 +84,8 @@ const WORDS = /^\\(sin|cos|tan|log|ln) $/;
 const SHAPES = { frac: 'frac', fracs: 'slanted', fracm: 'mixed', sqrt: 'root', nroot: 'nroot', paren: 'paren' };
 const typeAll = (e, s) => { for (const ch of s) e.type(ch, 'math'); };
 const MACROS = {
+  /* the cube root: a root with 3 written in its index, the cursor inside */
+  cbrt: e => { e.structure('nroot'); typeAll(e, '3'); e.move('right'); },
   '\\frac{dy}{dx}': e => { e.structure('frac', { capture: false }); typeAll(e, 'dy'); e.move('right'); typeAll(e, 'dx'); e.move('right'); },
   '\\frac{d}{dx}': e => { e.structure('frac', { capture: false }); typeAll(e, 'd'); e.move('right'); typeAll(e, 'dx'); e.move('right'); },
   '{}^{n}C_{r}': e => { e.script('sup'); typeAll(e, 'n'); e.move('right'); typeAll(e, 'C'); e.script('sub'); typeAll(e, 'r'); e.move('right'); },
@@ -136,6 +141,8 @@ function keepCaretInView() {
   const r = c.getBoundingClientRect(), s = st.getBoundingClientRect();
   if (r.bottom > s.bottom - 24) st.scrollTop += r.bottom - s.bottom + s.height / 3;
   else if (r.top < s.top + 8) st.scrollTop -= s.top - r.top + 40;
+  if (r.right > s.right - 16) st.scrollLeft += r.right - s.right + s.width / 3;          /* zoomed in: follow the writing sideways */
+  else if (r.left < s.left + 8) st.scrollLeft -= s.left - r.left + s.width / 3;
 }
 /* called by the app's render() each time the book2 screen is drawn */
 export function mount() {
@@ -150,6 +157,8 @@ export function mount() {
   if (S.kb) keys();
   draw();
 }
+/* a second finger came down: whatever the first one started (hold, drag, tap) is called off */
+export function cancelGesture() { const gs = NB.gesture; if (!gs) return; clearTimeout(gs.timer); if (gs.curl) gs.curl.end(0, true); if (gs.drag) { NB.R.dragEnd(gs.id); draw(); } NB.gesture = null; }
 export function relayout() { if (S.screen === 'book2' && NB.R) { NB.R.invalidate(); draw(); } }
 /* leaving the screen */
 export function leave() { INKH.stop(); if (NB.ed) commit(); NB.ed = null; NB.R = null; NB.pg = -1; NB.pick = null; NB.armMove = null; }   /* the page is read again on the next visit */
@@ -159,7 +168,7 @@ export function leave() { INKH.stop(); if (NB.ed) commit(); NB.ed = null; NB.R =
 export function act(code, arg) {
   if (!NB.ed) return;
   const e = NB.ed; NB.pick = null;
-  if (code === 'left' || code === 'right' || code === 'up' || code === 'down') { e.step(code, NB.R.ctx(E().doc)); return draw(); }
+  if (code === 'left' || code === 'right' || code === 'up' || code === 'down') { e.step(code, NB.R.ctx(E().doc)); window.phoneReset?.(); return draw(); }
   if (code === 'ch' || code === 'tx' || code === 's' || code === 'sq') INKH.arm();
   if (code === 'ch') {
     if (MACROS[arg]) MACROS[arg](e);
@@ -171,6 +180,47 @@ export function act(code, arg) {
   } else if (code === 'sq') { e.script('sup'); typeAll(e, arg); e.move('right'); }
   else if (code === 'del') e.backspace();
   commit(); draw();
+  if (code !== 'del') wrap();
+}
+
+/* ---------- wrapping: a line that runs past the page edge continues on the next line, a whole word at a time ---------- */
+
+const EDGE = PAGE_W - 14;                                  /* the writing stops 14 px before the paper's edge, like a real margin */
+const BREAK_OPS = new Set('+-−=<>≤≥≠×÷±'.split(''));
+/* where the top row of a note should break: after the last space that fits, else before the last sign that fits
+   (maths continues with its sign: "= 2x + 3" on the next line), else after the last character that fits */
+function breakAt(id) {
+  const row = NB.R.page.querySelector(`[data-b="${id}"] > .row`); if (!row) return -1;
+  const pr = NB.R.page.getBoundingClientRect(), k = NB.R.scale();
+  const kids = [...row.children].filter(c => c.dataset.id), right = kids.map(c => (c.getBoundingClientRect().right - pr.left) / k);
+  const b = E().doc.blocks[id], fits = i => i > 0 && right[i - 1] <= EDGE;
+  let space = -1, op = -1, ch = -1;
+  b.row.forEach((n, i) => {
+    if (!fits(i)) return;
+    if ((n.type === 'char' && n.v === ' ') || n.type === 'space') space = i + 1;
+    else if (n.type === 'char' && BREAK_OPS.has(n.v)) op = i;
+    ch = i;
+  });
+  return space > 0 && space < b.row.length ? space : op > 0 ? op : ch;
+}
+function wrap() {
+  if (!NB.ed || !NB.R) return;
+  let c = E().cursor, id = isFree(c) ? null : c.block;
+  for (let guard = 0; id && guard < 8; guard++) {
+    const box = NB.R.box(id), b = E().doc.blocks[id];
+    if (!box || !b || box.r <= EDGE) return;
+    const at = breakAt(id); if (at <= 0) return;
+    /* the next line under the note's lowest part; a line that wrapping made there earlier is its continuation */
+    const below = box.b - (b.y + PITCH), y0 = b.y + PITCH * (1 + (below > 12 ? Math.ceil((below - 12) / PITCH) : 0));
+    const doc = E().doc, into = doc.order.find(o => o !== id && doc.blocks[o].cont === true && doc.blocks[o].y === y0 && doc.blocks[o].x === b.x) || null;
+    let y = y0;
+    const busy = yy => doc.order.some(o => { if (o === id) return false; const r = NB.R.box(o), q = doc.blocks[o]; return r && q.y <= yy && r.b > yy + 4 && r.r > b.x && r.l < EDGE; });
+    if (!into) while (y <= LAST_ROW && busy(y)) y += PITCH;
+    if (!into && y > LAST_ROW) return;                      /* no room left on this page: the line stays as it is */
+    if (!NB.ed.splitBlock(id, at, b.x, y, into)) return;
+    commit(); draw();
+    id = into;                                              /* the line it joined may now be too long in its turn */
+  }
 }
 export function undo() { if (NB.ed) { NB.pick = null; NB.armMove = null; if (NB.ed.undo()) commit(); draw(); } }
 export function redo() { if (NB.ed) { NB.pick = null; NB.armMove = null; if (NB.ed.redo()) commit(); draw(); } }
@@ -200,9 +250,94 @@ export function turn(d, keepKeys) {
     if (!hasWriting(bk.pages[S.pg])) return;           /* no new page after an empty one */
     bk.pages.push(createDoc()); bk.dates.push(today());
   }
+  const snap = pageSnap();
   S.pg = to; bk.last = to; NB.pg = -1;
   if (!keepKeys) S.kb = false;
   render(); save();
+  flip(snap, d > 0, to + 1, bk.pages.length);
+}
+
+/* ---------- turning the page: the page is turned by its corner, like a reading app (pagecurl.js) ---------- */
+
+/* a picture of the page as it is now (a copy of its drawing, without ids, caret or menus), and where it was on the screen */
+function pageSnap() {
+  const fit = g$('#fit'), st = g$('#stage'); if (!fit || !st) return null;
+  const c = fit.cloneNode(true); c.removeAttribute('id');
+  c.querySelectorAll('#nbbar, #caret, #zpill').forEach(e => e.remove());
+  c.querySelectorAll('[id]').forEach(e => { if (e.id === 'page') e.classList.add('pgcopy'); e.removeAttribute('id'); });
+  c.querySelectorAll('.blk.act, .blk.pick').forEach(e => e.classList.remove('act', 'pick'));
+  return { el: c, fit: fit.getBoundingClientRect(), st: st.getBoundingClientRect() };
+}
+const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* the curl is on unless he turned it off in Aa (or the phone asks for less motion) */
+const curlOn = () => DATA.flip !== 'off' && !CALM;
+/* one page picture in a layer as big as the window over the page */
+function sheet(snap) {
+  const w = document.createElement('div'), leaf = document.createElement('div'); leaf.className = 'leaf';
+  Object.assign(leaf.style, { left: snap.fit.left - snap.st.left + 'px', top: snap.fit.top - snap.st.top + 'px', width: snap.fit.width + 'px', height: snap.fit.height + 'px' });
+  leaf.appendChild(snap.el); w.appendChild(leaf); return w;
+}
+function curlBox(st) {
+  g$('#flip')?.remove();
+  const box = document.createElement('div'); box.id = 'flip'; box.setAttribute('aria-hidden', 'true');
+  Object.assign(box.style, { left: st.left + 'px', top: st.top + 'px', width: st.width + 'px', height: st.height + 'px' });
+  (g$('#app') || document.body).appendChild(box);        /* inside #app: the page's fonts and colours apply */
+  return box;
+}
+/* forward: the page he was on is peeled off from its corner, the new one is beneath it.
+   back: the page before comes back over from the left and lies down on the one he was on */
+function setupCurl(old, now, forward, corner) {
+  const box = curlBox(now.st);
+  const c = forward ? makeCurl(box, sheet(old), sheet(now), corner) : makeCurl(box, sheet(now), sheet(old), corner);
+  if (!forward) c.set(-c.w, c.C[1]);
+  return { box, c };
+}
+/* a turn made by a button or the keys: the corner is lifted and carried across */
+function flip(old, forward, n, total) {
+  pageLabel(n, total);
+  if (!curlOn()) return;
+  const now = pageSnap(); if (!old || !now) return;
+  const { box, c } = setupCurl(old, now, forward, 'bottom');
+  c.to(forward ? -c.w : c.w, c.C[1], 520, () => box.remove());
+}
+/* a turn made with the finger: the corner follows it; let go past a fifth of the page and it turns, else it lies back */
+function startCurl(d, gs) {
+  const bk = book(); if (!bk || !curlOn() || S.zoom) return null;
+  const to = S.pg + d, from = S.pg; if (to < 0) return null;
+  let pushed = false;
+  if (to >= bk.pages.length) { if (!hasWriting(bk.pages[S.pg])) return null; bk.pages.push(createDoc()); bk.dates.push(today()); pushed = true; }
+  if (NB.ed) commit();
+  const old = pageSnap(); if (!old) return null;
+  S.pg = to; bk.last = to; NB.pg = -1; render();
+  const now = pageSnap(); if (!now) return null;
+  const corner = gs.y0 - now.st.top < now.st.height / 2 ? 'top' : 'bottom';
+  const { box, c } = setupCurl(old, now, d > 0, corner);
+  const w = c.w, h = c.h, Cy = c.C[1], start = d > 0 ? w : -w, lift = corner === 'top' ? 1 : -1;
+  const cl = {
+    move(x, y) {
+      const px = Math.max(-w, Math.min(w, start + 1.7 * (x - gs.x0))), p = (w - px) / (2 * w);
+      const py = Math.max(-0.3 * h, Math.min(1.3 * h, Cy + 0.6 * (y - gs.y0) + lift * Math.sin(Math.PI * p) * h * 0.12));
+      c.set(px, py);
+    },
+    end(dx, cancelled) {
+      const go = !cancelled && (d > 0 ? dx < -w * 0.18 : dx > w * 0.18);
+      if (go) {
+        c.to(d > 0 ? -w : w, Cy, 260, () => { box.remove(); if (S.kb) { S.kb = false; render(); } save(); });
+        pageLabel(to + 1, bk.pages.length);
+      } else c.to(start, Cy, 220, () => {
+        S.pg = from; bk.last = from; NB.pg = -1;
+        if (pushed && bk.pages.length === to + 1 && !hasWriting(bk.pages[to])) { bk.pages.pop(); bk.dates.pop(); }
+        render(); box.remove();
+      });
+    },
+  };
+  return cl;
+}
+/* "Page 3 of 4" for a moment, so a turn to an empty page is never a surprise */
+function pageLabel(n, total) {
+  let t = g$('#pglabel'); if (!t) { t = document.createElement('div'); t.id = 'pglabel'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.textContent = `Page ${n} of ${total}`; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 1300);
 }
 
 /* ---------- press and hold on a note: Move, Select, Duplicate, Delete ---------- */
@@ -295,6 +430,7 @@ function bindTouches(page) {
   const k = () => NB.R.scale();
   page.addEventListener('pointerdown', ev => {
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    if (S.pinch > Date.now()) return;
     if (ev.target.closest('#nbbar')) return;
     const blk = ev.target.closest('.blk');
     const gs = NB.gesture = { id: blk ? blk.dataset.b : null, x0: ev.clientX, y0: ev.clientY, held: false, drag: false, cancel: false, timer: null, tap: ev.target };
@@ -306,13 +442,21 @@ function bindTouches(page) {
   page.addEventListener('pointermove', ev => {
     const gs = NB.gesture; if (!gs) return;
     const dx = ev.clientX - gs.x0, dy = ev.clientY - gs.y0;
-    if (!gs.held) { if (Math.hypot(dx, dy) > 8) { clearTimeout(gs.timer); gs.cancel = true; } return; }
+    if (!gs.held) {
+      if (gs.curl) return gs.curl.move(ev.clientX, ev.clientY);
+      if (Math.hypot(dx, dy) > 8) { clearTimeout(gs.timer); gs.cancel = true; }
+      /* a sideways drag lifts the page by its corner */
+      if (gs.cancel && !gs.flat && Math.abs(dx) > 14 && Math.abs(dx) > 1.5 * Math.abs(dy)) { gs.curl = startCurl(dx < 0 ? 1 : -1, gs); if (gs.curl) gs.curl.move(ev.clientX, ev.clientY); else gs.flat = true; }
+      return;
+    }
     if (Math.hypot(dx, dy) > 4 || gs.drag) { gs.drag = true; NB.pick = gs.id; g$('#nbbar').hidden = true; NB.R.drag(gs.id, dx / k(), dy / k()); }
   });
-  page.addEventListener('touchmove', ev => { if (NB.gesture && NB.gesture.held) ev.preventDefault(); }, { passive: false });
+  page.addEventListener('touchmove', ev => { if (NB.gesture && (NB.gesture.held || NB.gesture.curl)) ev.preventDefault(); }, { passive: false });
   const finish = (ev, cancelled) => {
     const gs = NB.gesture; if (!gs) return; NB.gesture = null; clearTimeout(gs.timer);
+    if (S.pinch > Date.now()) cancelled = true;          /* a pinch is not a tap, a hold or a swipe */
     const dx = ev.clientX - gs.x0, dy = ev.clientY - gs.y0;
+    if (gs.curl) return gs.curl.end(dx, cancelled);
     if (gs.held) {
       if (gs.drag) {
         NB.R.dragEnd(gs.id);
@@ -331,7 +475,7 @@ function bindTouches(page) {
   page.addEventListener('contextmenu', ev => ev.preventDefault());
 }
 function tap(target, cx, cy) {
-  S.bars = false;
+  S.bars = false; window.phoneReset?.();
   if (NB.pick || NB.armMove) { NB.pick = null; NB.armMove = null; return draw(); }
   let c = NB.R.hit(target, cx);
   if (!c) {
@@ -344,4 +488,4 @@ function tap(target, cx, cy) {
 }
 
 /* the classic scripts reach this module through window.NB2 */
-window.NB2 = { fromOld, mount, style, ink, inkhand: INKH, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };
+window.NB2 = { fromOld, mount, style, ink, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };
