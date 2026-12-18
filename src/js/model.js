@@ -13,9 +13,9 @@ const newNb=()=>({who:'',sub:'Mathematics',name:'',cls:'',leaves:40,c:5,paper:'r
 const NEW_ENGINE='New engine (test)';
 
 /* saved */
-const DATA={books:[],uid:1,engine:'hybrid',hy:1,theme:'ivory',hand:"'Kalam'",fs:18,cf:0,trash:[],lastExport:0,remindAt:0};
+const DATA={books:[],uid:1,engine:'hybrid',hy:1,theme:'forest',hand:"'Kalam'",fs:18,cf:0,trash:[],lastExport:0,remindAt:0};
 /* on screen only */
-const S={screen:'splash',bookId:null,pg:0,ink:'',tab:'Basic',sel:null,menu:null,kb:false,tabX:0,sheet:null,shift:false,bars:false,panel:false,zoom:false,z:1,nb:newNb(),del:null};
+const S={screen:'library',bookId:null,pg:0,ink:'',tab:'Basic',sel:null,menu:null,kb:false,tabX:0,sheet:null,shift:false,bars:false,panel:false,zoom:false,z:1,nb:newNb(),del:null};
 const book=()=>DATA.books.find(b=>b.id===S.bookId);
 for(const [k,field] of [['pages','pages'],['dates','dates'],['paper','paper']])
   Object.defineProperty(S,k,{get:()=>book()[field],set:v=>{book()[field]=v}});

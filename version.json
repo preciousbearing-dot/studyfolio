@@ -1,4 +1,4 @@
 {
-  "version": "0.5.1",
-  "notes": "Save a copy now opens Android's own save screen: choose Google Drive (or Downloads) and the app writes the file itself and tells you it worked. Send a copy still offers WhatsApp and email. New engine: the cursor now walks under a note instead of jumping into it, and Down steps out of a note to the line below. Caveat and Patrick Hand are now the same size as Kalam."
+  "version": "0.6.0",
+  "notes": "A new look. A new splash with the gold book, a short welcome tour, and a new app icon. Appearance (Settings) has four themes, Forest, Midnight, Cocoa and Pure, each in light or dark, or following your phone. In dark mode the page turns dark and your writing turns light."
 }

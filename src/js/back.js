@@ -1,6 +1,6 @@
 'use strict';
 /* Android back button and gesture. It undoes one layer at a time:
-   pop-up, sheet, keyboard, page toolbar, zoom, screen. On the library it asks for a second press. */
+   pop-up, new-shell panel or tour slide, sheet, keyboard, page toolbar, zoom, screen. On the library it asks for a second press. */
 const EXIT_WINDOW=2500;
 let exitUntil=0,exitTimer=null;
 function exitDisarm(){exitUntil=0;clearTimeout(exitTimer);const t=$('#exit');if(t)t.remove()}
@@ -12,6 +12,7 @@ function exitArm(){
 }
 async function goBack(){
   if(UP.open)return hideUpdate();
+  if(window.SHELL&&SHELL.back())return;/* the new shell: Appearance, welcome tour, splash */
   if(S.sheet){S.sheet=null;return render()}
   if(S.screen==='book2'){
     if(S.panel){S.panel=false;return render()}

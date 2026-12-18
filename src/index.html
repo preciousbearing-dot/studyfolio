@@ -4,16 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'">
+<meta name="theme-color" content="#0D241D">
 <title>StudyFolio</title>
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <link rel="stylesheet" href="vendor/mathlive/mathlive-static.css">
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/engine.css">
+<link rel="stylesheet" href="shell/shell.css">
 <style>body{margin:0}</style>
 </head>
 <body>
 <div id="app"></div>
+<!-- the new shell (shell/, TypeScript + React) draws the splash, welcome tour and Appearance here -->
+<div id="shell"></div>
+<!-- a plain cover until the splash is drawn, so nothing flashes first; removed by the shell (or main.js if it is missing) -->
+<div id="boot" style="position:fixed;inset:0;z-index:55;background:#0D241D"></div>
 <script src="vendor/katex/katex.min.js"></script>
 <script src="vendor/mathlive/mathlive.min.js"></script>
 <script src="js/version.js"></script>
@@ -34,6 +40,7 @@
 <script src="js/inkdata.js"></script>
 <script src="js/inkskins.js"></script>
 <script src="js/ink.js"></script>
+<script src="shell/shell.js"></script>
 <script src="js/main.js"></script>
 <script type="module" src="js/nb2.js"></script>
 </body>

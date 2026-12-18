@@ -1,6 +1,7 @@
 """0.3.1: writing style, notes on the blue lines, page tools, text wrapping. Run tools/ci_web.sh first."""
 import functools, http.server, json, os, pathlib, threading
 from playwright.sync_api import sync_playwright
+from sfenter import enter
 from PIL import Image
 
 WWW = pathlib.Path(__file__).resolve().parent.parent / 'build' / 'www'
@@ -40,7 +41,7 @@ with sync_playwright() as p:
     w, ev = pg.wait_for_timeout, pg.evaluate
     pg.add_init_script('window.Capacitor={Plugins:{App:{addListener(n,cb){window.__back=cb},exitApp(){}}}};')
     pg.goto(f'http://127.0.0.1:{srv.server_port}/index.html'); w(300)
-    pg.click('text=Get Started'); pg.click('.fab'); pg.click('text=Create notebook'); w(300)
+    enter(pg); pg.click('.fab'); pg.click('text=Create notebook'); w(300)
 
     check('writing style starts as Kalam', ev('writingNow()') == 'Kalam')
     check('Writing style has the five choices', ev('WRITING.join()') == 'InkHand,Kalam,Patrick Hand,Caveat,Standard')

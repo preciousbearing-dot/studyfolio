@@ -1,6 +1,7 @@
 """The MathLive and Hybrid keyboard settings, in a phone-sized browser. Run tools/ci_web.sh first."""
 import functools, http.server, os, pathlib, threading
 from playwright.sync_api import sync_playwright
+from sfenter import enter
 
 WWW = pathlib.Path(__file__).resolve().parent.parent / 'build' / 'www'
 SHOTS = os.environ.get('SHOTS')
@@ -37,7 +38,7 @@ with sync_playwright() as p:
                            pg.click('#page', position={'x': 120, 'y': y}), w(500))
 
     pg.goto(f'http://127.0.0.1:{srv.server_port}/index.html'); w(300)
-    pg.click('text=Get Started'); pg.click('[data-go="settings"]')
+    enter(pg); pg.click('[data-go="settings"]')
     check('three keyboard settings, Hybrid is the default', ev('[...document.querySelectorAll("[data-set=engine]")].map(b=>b.innerText)') == ['Classic', 'MathLive', 'Hybrid'] and ev('engine()') == 'hybrid')
     pg.click('text=Hybrid'); w(200); shot('settings'); check('Hybrid can be chosen', ev('DATA.engine') == 'hybrid')
     pg.click('[aria-label="Back"]'); pg.click('.fab'); pg.click('text=Create notebook'); w(400)

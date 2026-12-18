@@ -1,6 +1,7 @@
 """InkHand in the notebook, in a phone-sized browser. Run tools/ci_web.sh first."""
 import functools, http.server, os, pathlib, threading
 from playwright.sync_api import sync_playwright
+from sfenter import enter
 
 WWW = pathlib.Path(__file__).resolve().parent.parent / 'build' / 'www'
 SHOTS = os.environ.get('SHOTS')
@@ -36,7 +37,7 @@ with sync_playwright() as p:
                            pg.click('#page', position={'x': 120, 'y': y}), w(500))
 
     pg.goto(f'http://127.0.0.1:{srv.server_port}/index.html'); w(300)
-    pg.click('text=Get Started')
+    enter(pg)
     check('Hybrid is the keyboard from the start', ev('engine()') == 'hybrid')
     pg.click('[data-go="settings"]'); w(100)
     check('Settings has InkHand', ev('!!document.querySelector("[data-go=inkhand]")'))

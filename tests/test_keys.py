@@ -2,6 +2,7 @@
 Phone-sized browser, Classic and Hybrid. Run tools/ci_web.sh first."""
 import functools, http.server, pathlib, threading
 from playwright.sync_api import sync_playwright
+from sfenter import enter
 
 WWW = pathlib.Path(__file__).resolve().parent.parent / 'build' / 'www'
 
@@ -31,7 +32,7 @@ with sync_playwright() as p:
     tex = lambda i: ev('i => toLatex(blocks()[i])', i)
     sel = lambda: ev('blocks().findIndex(b => b.id === S.sel)')
     pg.goto(f'http://127.0.0.1:{srv.server_port}/index.html'); w(300)
-    pg.click('text=Get Started'); pg.click('.fab'); pg.click('text=Create notebook'); w(300)
+    enter(pg); pg.click('.fab'); pg.click('text=Create notebook'); w(300)
 
     def fresh(eng):
         ev("e => { DATA.engine = e; save(); }", eng)

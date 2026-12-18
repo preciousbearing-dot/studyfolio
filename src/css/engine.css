@@ -8,7 +8,7 @@
 .eng .c.t{font-family:Inter,system-ui,sans-serif;font-size:.92em}
 .eng .sp{display:inline-block;width:.3em}
 .eng .op{margin:0 .22em}
-.eng .gap{display:inline-block;color:#1f2b5766;border-radius:3px;min-width:.7em;text-align:center}
+.eng .gap{display:inline-block;color:color-mix(in srgb,var(--ink,#1f2b57) 40%,transparent);border-radius:3px;min-width:.7em;text-align:center}
 .eng .tx{font-family:ui-monospace,monospace;font-size:.85em}
 .eng .on{background:#c5a46d55;border-radius:3px}
 .eng .selected{background:#5b8def44;border-radius:2px}

@@ -1,6 +1,7 @@
 """Phone-sized browser test of the built app. Run: tools/build_www.sh <node_modules> && python3 tests/test_app.py"""
 import functools, http.server, os, pathlib, sys, threading
 from playwright.sync_api import sync_playwright
+from sfenter import enter
 root = pathlib.Path(__file__).resolve().parent.parent / 'build/www'
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -26,7 +27,7 @@ with sync_playwright() as p:
     k = lambda l: pg.click(f'#kb [aria-label="{l}"]')
     def tap_page(x, y):
         pg.click('#page', position={'x': x, 'y': y}); w(400)
-    pg.click('text=Get Started'); ev('DATA.engine="classic"'); shot('lib')
+    enter(pg); ev('DATA.engine="classic"'); shot('lib')
     pg.click('.fab'); pg.fill('#nb-who', 'Precious'); pg.click('text=Create notebook'); w(400)
     check('new notebook opens on an empty page', ev('blocks().length') == 0)
     tap_page(15, 150); k('1'); k('.')
@@ -111,7 +112,7 @@ with sync_playwright() as p:
     close(); n = ev('blocks().length'); ev("document.querySelector('#stage').scrollTop=0"); w(200)
     swipe(190, 150, 190, 420); check('swipe down shows the bar', ev('S.bars'))
     pg.click('[aria-label="Back"]'); w(500); shot('shelf')
-    pg.reload(); w(900); pg.click('text=Get Started')
+    pg.reload(); w(900); enter(pg)
     check('notebook and pages survive a restart', ev('DATA.books.length===1 && DATA.books[0].pages[0].length') == n)
     pg.click('[data-open]'); w(500); check('reopens with its notes', ev('document.querySelectorAll(".blk").length') == n)
     pg.mouse.click(250, 650); w(60); pg.mouse.click(250, 650); w(500); check('double tap zooms without adding a note', ev('S.zoom && blocks().length') == n)
@@ -132,7 +133,7 @@ with sync_playwright() as p:
         async install(){window.__installed=(window.__installed||0)+1},async cleanup(){}}}};''')
     pg.reload(); w(900)
     back = lambda: (ev('window.__back()'), w(250))
-    pg.click('text=Get Started'); pg.click('.fab'); back()
+    enter(pg); pg.click('.fab'); back()
     check('back from new notebook returns to library', ev('S.screen') == 'library')
     pg.click('.fab'); pg.click('text=Create notebook'); w(400); tap_page(120, 150); k('5')
     hold = pg.locator('#page .blk').last.bounding_box(); touch('touchStart', [{'x': hold['x']+4, 'y': hold['y']+10}]); w(600); touch('touchEnd', []); w(400)

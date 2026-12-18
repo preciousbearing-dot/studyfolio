@@ -3,6 +3,7 @@ safe copies, and pixel checks that the writing stands on the blue lines.
 Run: tools/build_www.sh <node_modules> && python3 tests/test_nb2.py"""
 import functools, http.server, io, json, os, pathlib, sys, tempfile, threading
 from playwright.sync_api import sync_playwright
+from sfenter import enter
 from PIL import Image
 root = pathlib.Path(__file__).resolve().parent.parent / 'build/www'
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -34,7 +35,7 @@ with sync_playwright() as p:
       const c=document.createElement('canvas').getContext('2d');c.font=`100px '${f}'`;o[f]=c.measureText('0123456789').actualBoundingBoxAscent}return o}""")
     check('digits are the same height in every writing style (within 4%)', max(hs.values()) / min(hs.values()) < 1.04)
     if max(hs.values()) / min(hs.values()) >= 1.04: print(hs)
-    pg.click('text=Get Started')
+    enter(pg)
     # an old-style notebook first, so we can check it is left alone
     ev("const o=createBook(newNb());o.title='Old';o.pages[0].push(blk(44,128,[ch('7')]));save()")
     pg.click('.fab')
@@ -187,7 +188,7 @@ with sync_playwright() as p:
     # ---- saved: survives a restart
     count = len(ev('DATA.books.find(b=>b.engine===2).pages[0].order'))
     ev('flush()'); w(300); pg.reload(); w(800)
-    pg.click('text=Get Started') if ev("S.screen==='splash'") else None
+    enter(pg)
     pg.locator('[data-open]').first.click(); w(600)
     check('after a restart the new-engine notebook reopens with its notes', ev("S.screen==='book2'") and pg.locator('#page .blk').count() == count)
     check('the old notebook is untouched and opens in the old editor', ev("DATA.books.find(b=>b.title==='Old').pages[0][0].root[0].l")=='7')

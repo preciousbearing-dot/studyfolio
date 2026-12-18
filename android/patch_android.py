@@ -1,9 +1,14 @@
 """Patches the generated Capacitor project: our icons and activity, version numbers, and release signing.
 The signing key is never in this repo. CI decodes it from a GitHub Actions secret.
-Usage: python3 patch_android.py <generated android dir> <version code> <version name>"""
+Usage: python3 patch_android.py <generated android dir> <version code> <version name> [stable|test]
+The test channel builds "StudyFolio Test": its own app id, name and update feed, so it installs beside the
+stable app and never replaces it (and never sees its notebooks)."""
 import pathlib, re, shutil, sys
 here = pathlib.Path(__file__).resolve().parent
 root, vcode, vname = pathlib.Path(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
+channel = sys.argv[4] if len(sys.argv) > 4 else 'stable'
+if channel not in ('stable', 'test'):
+    sys.exit(f'Unknown channel {channel}')
 main = root / 'app/src/main'
 
 def edit(path, pattern, repl):
@@ -51,4 +56,10 @@ edit(manifest, r'</application>', '''    <provider android:name=".StudyFolioUpda
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/update_paths" />
         </provider>
     </application>''')
-print('patched', root)
+if channel == 'test':
+    edit(g, r'applicationId\s+"app\.studyfolio\.notebook"', 'applicationId "app.studyfolio.notebook.test"')
+    strings = main / 'res/values/strings.xml'
+    edit(strings, r'<string name="app_name">[^<]*</string>', '<string name="app_name">StudyFolio Test</string>')
+    edit(strings, r'<string name="title_activity_main">[^<]*</string>', '<string name="title_activity_main">StudyFolio Test</string>')
+    edit(main / 'java/app/studyfolio/notebook/StudyFolioUpdatePlugin.java', r'/releases/download/apk-latest/', '/releases/download/apk-test/')
+print('patched', root, channel)

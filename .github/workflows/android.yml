@@ -33,6 +33,7 @@ jobs:
         run: |
           pip install --quiet playwright==1.66.0 pillow==12.0.0
           python3 -m playwright install --with-deps chromium
+          python3 tests/test_shell.py
           python3 tests/test_app.py
           python3 tests/test_engines.py
           python3 tests/test_inkhand.py
@@ -86,3 +87,46 @@ jobs:
           gh release delete apk-latest --cleanup-tag --yes || true
           gh release create apk-latest StudyFolio.apk release/version.json --title "StudyFolio $V (build $GITHUB_RUN_NUMBER)" \
             --notes "Latest signed Android build." --target "$GITHUB_SHA"
+
+  test-release:
+    # Working branches (claude/...): a signed "StudyFolio Test" app, a separate app beside the stable one,
+    # published as the apk-test pre-release. Stable users on main are not touched.
+    needs: check
+    if: startsWith(github.ref, 'refs/heads/claude/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      KEY_B64: ${{ secrets.STUDYFOLIO_KEYSTORE_B64 }}
+      STUDYFOLIO_STORE_PASSWORD: ${{ secrets.STUDYFOLIO_STORE_PASSWORD }}
+      STUDYFOLIO_KEY_ALIAS: ${{ secrets.STUDYFOLIO_KEY_ALIAS }}
+      STUDYFOLIO_KEY_PASSWORD: ${{ secrets.STUDYFOLIO_KEY_PASSWORD }}
+    steps:
+      - name: Check the four signing secrets exist
+        run: |
+          for v in KEY_B64 STUDYFOLIO_STORE_PASSWORD STUDYFOLIO_KEY_ALIAS STUDYFOLIO_KEY_PASSWORD; do
+            if [ -z "${!v}" ]; then echo "::error::Signing secrets are missing. Add them under Settings > Secrets and variables > Actions, then run this workflow again."; exit 1; fi
+          done
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Build the web app
+        run: tools/ci_web.sh
+      - name: Signed test APK
+        run: |
+          printf '%s' "$KEY_B64" | tr -d '[:space:]"' | base64 -d > "$RUNNER_TEMP/studyfolio.jks"
+          STUDYFOLIO_KEYSTORE="$RUNNER_TEMP/studyfolio.jks" tools/ci_android.sh release test
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/android-project/android/app/build/outputs/apk/release/app-release.apk StudyFolio.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs StudyFolio.apk
+          python3 tools/release_info.py "$GITHUB_RUN_NUMBER" StudyFolio.apk release/version.json
+          V=$(python3 -c "import json;print(json.load(open('version.json'))['version'])")
+          gh release delete apk-test --cleanup-tag --yes || true
+          gh release create apk-test StudyFolio.apk release/version.json --prerelease --latest=false \
+            --title "StudyFolio Test $V (build $GITHUB_RUN_NUMBER)" \
+            --notes "Test app from ${GITHUB_REF_NAME}. Installs beside the stable StudyFolio as a separate app." --target "$GITHUB_SHA"

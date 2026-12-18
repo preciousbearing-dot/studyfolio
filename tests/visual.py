@@ -3,6 +3,7 @@ Run tools/ci_web.sh first. Look at the PNGs; the checks below catch overlaps by 
 from PIL import Image
 import functools, http.server, json, os, pathlib, threading
 from playwright.sync_api import sync_playwright
+from sfenter import enter
 
 WWW = pathlib.Path(__file__).resolve().parent.parent / 'build' / 'www'
 SHOTS = os.environ.get('SHOTS') or '/tmp'
@@ -33,7 +34,7 @@ with sync_playwright() as p:
     w, ev = pg.wait_for_timeout, pg.evaluate
     pg.add_init_script('window.Capacitor={Plugins:{App:{addListener(n,cb){window.__back=cb},exitApp(){}}}};')
     pg.goto(f'http://127.0.0.1:{srv.server_port}/index.html'); w(300)
-    pg.click('text=Get Started'); pg.click('.fab'); pg.click('text=Create notebook'); w(300)
+    enter(pg); pg.click('.fab'); pg.click('text=Create notebook'); w(300)
     for st in STYLES:
         ev(f"()=>{{setWriting('{st}');blocks().length=0;}}")
         for x, y, lat, txt in NOTES:

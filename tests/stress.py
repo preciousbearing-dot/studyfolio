@@ -3,6 +3,7 @@ Fails on any page error, a broken render (katex/MathLive error), a note outside 
 or two notes drawn on top of each other. Run tools/ci_web.sh first.  Usage: python3 tests/stress.py [actions=250]"""
 import functools, http.server, pathlib, random, sys, threading
 from playwright.sync_api import sync_playwright
+from sfenter import enter
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 250
 WWW = pathlib.Path(__file__).resolve().parent.parent / 'build' / 'www'
@@ -42,7 +43,7 @@ with sync_playwright() as p:
         pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
         w, ev = pg.wait_for_timeout, pg.evaluate
         pg.goto(f'http://127.0.0.1:{srv.server_port}/index.html'); w(300)
-        pg.click('text=Get Started'); pg.click('.fab'); pg.click('text=Create notebook'); w(300)
+        enter(pg); pg.click('.fab'); pg.click('text=Create notebook'); w(300)
         ev("e => { DATA.engine = e; save(); }", eng)
         pg.click('#page', position={'x': 100, 'y': 160}); w(400)
         tabs = ev("[...document.querySelectorAll('#kb [data-tab]')].map(b=>b.dataset.tab).filter(t=>t!=='Phone')")

@@ -13,9 +13,13 @@ cp -r "$NM/katex/dist/fonts" "$OUT/vendor/katex/"
 mkdir -p "$OUT/vendor/mathlive"
 cp "$NM/mathlive/mathlive.min.js" "$NM/mathlive/mathlive-static.css" "$NM/mathlive/LICENSE.txt" "$OUT/vendor/mathlive/"
 sed -i 's#url(fonts/#url(../katex/fonts/#g' "$OUT/vendor/mathlive/mathlive-static.css"
-for f in inter-latin-{400,500,600} playfair-display-latin-600 kalam-latin-400 patrick-hand-latin-400 caveat-latin-500; do
-  pkg="${f%-latin-*}"; src="$NM/@fontsource/$pkg/files/$f-normal.woff2"
+for f in inter-latin-{400,500,600}-normal playfair-display-latin-600-normal kalam-latin-400-normal patrick-hand-latin-400-normal caveat-latin-500-normal \
+         fraunces-latin-{400,600}-normal fraunces-latin-400-italic; do
+  pkg="${f%-latin-*}"; src="$NM/@fontsource/$pkg/files/$f.woff2"
   if [ -f "$src" ]; then cp "$src" "$OUT/vendor/fonts/"; elif [ -n "${CI:-}" ]; then echo "missing font $f"; exit 1; fi
 done
+# the new shell, built by shell/ (npm run build) into build/shell
+if [ -f build/shell/shell.js ]; then mkdir -p "$OUT/shell"; cp build/shell/shell.js build/shell/shell.css "$OUT/shell/"
+else echo "build/shell is missing: run (cd shell && npm ci && npm run build) first"; exit 1; fi
 V=$(python3 -c "import json;print(json.load(open('version.json'))['version'])")
 echo "const APP_VERSION='$V';" > "$OUT/js/version.js"

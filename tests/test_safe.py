@@ -2,6 +2,7 @@
 Run: tools/build_www.sh <node_modules> && python3 tests/test_safe.py"""
 import functools, http.server, json, pathlib, sys, tempfile, threading
 from playwright.sync_api import sync_playwright
+from sfenter import enter
 root = pathlib.Path(__file__).resolve().parent.parent / 'build/www'
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -22,7 +23,7 @@ with sync_playwright() as p:
     pg = c.new_page(); w = pg.wait_for_timeout; ev = pg.evaluate
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(URL); w(500)
-    pg.click('text=Get Started'); ev('DATA.engine="classic"')
+    enter(pg); ev('DATA.engine="classic"')
     pg.click('.fab'); pg.fill('#nb-who', 'Ada'); pg.click('text=Create notebook'); w(400)
     pg.click('#page', position={'x': 120, 'y': 150}); w(300)
     for k in ['3', 'x', '+', '1']: pg.click(f'#kb [aria-label="{k}"]')
@@ -39,7 +40,7 @@ with sync_playwright() as p:
     check('only the newest 7 daily copies are kept, today included', len(keys) == 7 and keys[-1] == 'backup:' + ev('dayKey()') and 'backup:2020-01-01' not in keys)
 
     # ---- reminder on the shelf
-    pg.click('text=Get Started') if ev("S.screen==='splash'") else None; w(300)
+    enter(pg); w(300)
     check('the shelf reminds to save a copy when nothing was saved elsewhere', pg.locator('.upd.safe').count() == 1)
     pg.click('.upd.safe >> text=Later'); w(200)
     check('Later hides the reminder', pg.locator('.upd.safe').count() == 0 and ev('DATA.remindAt>0'))
@@ -125,7 +126,7 @@ with sync_playwright() as p:
       Filesystem:{async writeFile(o){window.__calls.push(['write',o.path,o.directory,o.encoding,o.data.length]);return{uri:'file:///cache/'+o.path}}},
       Share:{async share(o){window.__calls.push(['share',o.files,o.title||null]);if(window.__cancel)throw new Error('Share canceled');return{}}}}};''')
     p2 = c2.new_page(); errs2 = []; p2.on('pageerror', lambda e: errs2.append(str(e)))
-    p2.goto(URL); p2.wait_for_timeout(500); p2.click('text=Get Started')
+    p2.goto(URL); p2.wait_for_timeout(500); enter(p2)
     p2.evaluate("const b=createBook(newNb());b.pages[0].push(blk(44,128,[ch('7')]));go('settings')"); p2.wait_for_timeout(200)
     p2.click('text=Save a copy of all'); p2.wait_for_timeout(300)
     calls = p2.evaluate('window.__calls')
