@@ -27,9 +27,10 @@ Merged from the Gemini and ChatGPT drafts, with his decisions D-01..D-17 and sta
 - Every push includes an updated Handoff, in the same commit or the same push. `tools/check_handoff.py` stops a push that changes code (anything outside `docs/`, `CLAUDE.md`, `README.md`) without changing the Handoff section: as a Claude Code hook (`.claude/settings.json`, loaded when the session's folder is the repo) and as the git pre-push hook the Start line switches on (sessions started from Duet work from the folder above the repo, so they rely on it). Never get round it (`--no-verify`, editing the check); update the Handoff instead.
 
 ## Handoff (rewrite at the end of every session)
-- Branch `claude/gifted-ride-4ncsrp`, test app 0.7.6 (his 19 Dec report: B-20 tap inside a note, B-21 Gboard lift, B-22 Aa panel closing; PAGE-11 decided as built, D-19). Check CI, the emulator job included, before building on it.
-- Next: S2 (spec section 9). Waiting on Precious: his phone check of 0.7.6, above all B-21 with Gboard (VIEW-09 stays unticked until then). For S2, seen on the emulator: a box at the writing edge crosses the red line.
-- 19 Dec, after 0.7.6 (tooling only, no release): the Handoff push check (`tools/check_handoff.py`, `.claude/settings.json`, `tools/githooks/pre-push`). Run the Start line once per clone so the git hook is on. Not yet seen in a fresh session: whether the Claude Code hook loads there (the git hook covers it either way).
+- Branch `claude/gifted-ride-4ncsrp`, test app 0.7.6. In progress (19 Dec): S2 part 1, notes without collisions, to be 0.7.7 (NOTE-02..06, NOTE-10, EDGE-04, EDGE-25, EDGE-27, the boxed note crossing the red line). Its tests come first: `tests/test_notes.py` (browser, in CI) and `tests/engine/settle.mjs` (Node); this push holds only the tests, so CI is expected to fail on them.
+- S2 is split in three (agreed in Duet): 0.7.7 notes; 0.7.8 lines and page (LINE-02..06, PAGE-08, PAGE-09, PAGE-12, UNDO-01, EDGE-23, EDGE-24); 0.7.9 wrapping (PAGE-07, TYPE-07, MATH-12, EDGE-08..10, EDGE-13, EDGE-28).
+- Waiting on Precious: his phone check of 0.7.6, above all B-21 with Gboard (VIEW-09 stays unticked until then).
+- This cloud box had no Chromium (`/opt/pw-browsers` empty, downloads blocked): browser tests ran only in CI this session.
 
 ## Plan, in order (agreed 17 Dec: "build according to your order")
 1. Done: protect his notes (0.4.0).
