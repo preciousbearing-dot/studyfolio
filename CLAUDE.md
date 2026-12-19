@@ -6,7 +6,7 @@ Read this first, then `README.md`. History lives in `docs/CHANGELOG.md`; keep th
 An offline Android notebook for solving school maths (Nigerian SS1 to SS3) on a phone, with its own maths keyboard. It should feel like his real exercise book: ink standing on the blue lines, stacked, slanted and mixed fractions, a cursor that moves freely over the page. Later: checking working, hints, voice, diagrams.
 Precious is founder and final decision-maker. Claude is lead engineer. ChatGPT helps with vision and design.
 
-## Current state (19 December 2026): main is 0.5.1, the test app is 0.7.4
+## Current state (19 December 2026): main is 0.5.1, the test app is 0.7.5
 - ONE app (0.7.x, test app only, NOT on main), approved on the design canvas (https://claude.ai/artifact/V4y1b5ra8qRjzjr3CEmA5Y). He gave his word to remove the old editors: Classic, MathLive, Hybrid and the old page are gone; InkHand returned in 0.7.2 as pen strokes over the engine's layout. Every notebook is an engine notebook (`book.engine === 2`, each page `{nextId, order, blocks}`), drawn by `src/js/nb2.js` on screen `book2`. The page is 600 wide: red margin line at 60, writing 68 to 586 (0.7.3 notes are moved 34 right once, `book.geo = 2`). Zoom 100–500%, never remembered (D-17).
 - The React shell (`shell/`) draws every screen except the open page: splash, tour, Home (time-of-day greeting), bottom bar (Home, Library, ＋, School, Classroom), ＋ sheet (New notebook, Quick page into "Rough work", Add a file and Ask the tutor say "later"), Library (cover-out wooden shelves by subject, Recently used), hold menu (Open, Rename, Change cover, Move, Arrange, Save a copy, Delete), Arrange (drag), Library style (walls, woods, plates, spacing), 15 covers (9 drawn, 6 from his photos), the open/close flight, Settings, School (topic ticks per class), Classroom (coming soon). `#app` shows only while a notebook is open.
 - Storage (0.7): IndexedDB `studyfolio2`: `meta['state']` (DATA with page counts), `meta['backup:YYYY-MM-DD']` (daily copies, 7), `pages['<bookId>:<pageId>']` (page IDs in `book.pids`; 0.7.3 pages keep '0', '1', ... as IDs; one record per page, only changed pages written, one transaction). Deleted notebooks keep their pages there until purged.
@@ -16,7 +16,7 @@ Precious is founder and final decision-maker. Claude is lead engineer. ChatGPT h
 - NOT verified on his phone: 0.4.0 to 0.7.0 entirely, and everything listed as unverified in `docs/CHANGELOG.md`.
 
 ## The spec (19 Dec): `docs/spec/notebook.md` is the single source of truth
-Merged from the Gemini and ChatGPT drafts, with his decisions D-01..D-17 and stages S0–S6. S0 and S1 are built (0.7.4); next is S2. Build in stage order; the code changes to match the spec, and the spec changes only with his approval (log it in section 2). Status per item lives in the Notion checklist, kept in step with the file. 0.7.x does not go to `main` until S5 is done and he approves.
+Merged from the Gemini and ChatGPT drafts, with his decisions D-01..D-17 and stages S0–S6. S0 and S1 are built (0.7.4, 0.7.5); next is S2. Build in stage order; the code changes to match the spec, and the spec changes only with his approval (log it in section 2). Status per item lives in the Notion checklist, kept in step with the file. 0.7.x does not go to `main` until S5 is done and he approves.
 
 ## Plan, in order (agreed 17 Dec: "build according to your order")
 1. Done: protect his notes (0.4.0).

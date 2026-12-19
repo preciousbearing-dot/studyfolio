@@ -163,6 +163,12 @@ with sync_playwright() as p:
     check(f'VIEW-12 after a pinch to {ev("S.z"):.1f}x with the keys open, the cursor is above the keys', ev('S.z') > 2 and cr and s['y'] <= cr['y'] and cr['y'] + cr['height'] <= kbtop())
     ev('setZoom(1)')
 
+    # ---- PERF-01 / PERF-08: the test build's key timer counts the keys typed
+    book(); tap(200, 300); n0 = ev('TIMING.stats().n')
+    for _ in range(5): k('7')
+    w(200)
+    check(f"PERF-08 the key timer counted 5 keys ({ev('TIMING.stats()')})", ev('TIMING.stats().n') - n0 == 5)
+
     if errs: check('no page errors ' + '; '.join(errs[:3]), False)
     br.close()
 print('ALL PASSED' if not fails else f'{len(fails)} FAILED')

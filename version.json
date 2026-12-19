@@ -1,4 +1,4 @@
 {
-  "version": "0.7.4",
+  "version": "0.7.5",
   "notes": "A wider page like a real exercise book: a red margin at the left and more room to write (old notes move right to make space). Zoom is only for the moment: every page opens at normal size, Fit goes back smoothly, and while zoomed a swipe moves the page instead of turning it. The page follows your cursor so the line you write on is never behind the keys, the tap that opens the keys no longer types a key, and the page count is in the top bar."
 }

@@ -2,6 +2,11 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.7.5 (19 December 2026): fixes from the first emulator run (test app only)
+- The key-speed meter (Settings > For testing) counted nothing: `TIMING` was not reachable from the engine module. New check in `test_at.py`.
+- The emulator job now reads the WebView with a small DevTools client (`tools/emulator_check.py`); Playwright cannot attach to Android WebView. First run: all 9 checks pass on Android 34 (B-19 and B-11 included), screenshots in the `emulator-screens` artifact.
+- Seen on the emulator, for S2: a boxed note at the writing edge draws its box over the red margin line.
+
 ## 0.7.4 (19 December 2026): spec stages S0 and S1 (test app only)
 Built to `docs/spec/notebook.md` v1.0, stage by stage.
 - S0, page IDs (BOOK-02): each notebook keeps `pids` (one ID per page); pages are stored as `pages['<bookId>:<pageId>']`, so reordering never renames a record. 0.7.3 records keep their keys ('0', '1', ...) as IDs; new pages get `p<n>`. A damaged list is rebuilt from the stored keys (`src/js/store.js`).
