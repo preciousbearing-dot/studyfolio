@@ -2,7 +2,9 @@
 /* On-device storage (IndexedDB 'studyfolio2', from 0.7.0).
    - meta  'state'        settings, shelves and the list of notebooks, without their pages
            'backup:<day>' a daily copy of the whole library (see safe.js)
-   - pages '<book id>:<page number>'  one record per page
+   - pages '<book id>:<page id>'  one record per page (0.7.4: keyed by the page's id, b.pids[i], never by its place,
+           so pages can later be moved or deleted without renaming records. Pages stored before 0.7.4 keep their
+           old key: their ids are '0', '1', ... and new pages get 'p<n>', so no record is rewritten)
    A save writes the list and only the pages that changed since the last save, all in ONE transaction:
    either everything is written or nothing is, so a save cut short never leaves half a notebook.
    The app before 0.7.0 kept everything in one record of IndexedDB 'studyfolio'. That database is never written to.
@@ -12,13 +14,22 @@ let db=null,saveTimer=null,canSave=false;
 const written=new Map();/* page key -> the JSON last written for it */
 const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const store=(name,mode)=>db.transaction(name,mode).objectStore(name);
-const pageKey=(id,i)=>id+':'+i;
+const pageKey=(b,i)=>b.id+':'+b.pids[i];
+/* every notebook has one page id per page, in page order (b.pids). Pages are only ever added or removed at the end
+   today, so ids are kept in step here; moving and deleting pages (later) will change b.pids together with b.pages */
+function newPid(b){let n=b.pids.length;while(b.pids.includes('p'+n))n++;return 'p'+n}
+const pidsOk=a=>Array.isArray(a)&&a.length>0&&a.every(x=>typeof x==='string'&&/^p?\d{1,6}$/.test(x))&&new Set(a).size===a.length;
+function syncPids(b){
+  if(!pidsOk(b.pids))b.pids=b.pages.map((_,i)=>String(i));
+  b.pids.length=Math.min(b.pids.length,b.pages.length);
+  while(b.pids.length<b.pages.length)b.pids.push(newPid(b));
+  return b.pids}
 const valid=v=>!!v&&typeof v==='object'&&Array.isArray(v.books);
 function openDb(name,upgrade){return new Promise((ok,no)=>{const o=indexedDB.open(name,1);o.onupgradeneeded=()=>upgrade(o.result);o.onsuccess=()=>ok(o.result);o.onerror=()=>no(o.error);o.onblocked=()=>no(new Error('blocked'))})}
 function warn(msg){let t=$('.toast');if(!t){t=document.createElement('div');t.className='toast';t.setAttribute('role','alert');document.body.appendChild(t)}t.textContent=msg}
 const allBooks=()=>DATA.books.concat((DATA.trash||[]).map(t=>t.book));
 /* the saved list: every notebook with its page count instead of its pages */
-function metaOf(){const slim=b=>Object.assign({},b,{pages:b.pages.length});
+function metaOf(){const slim=b=>Object.assign({},b,{pages:b.pages.length,pids:syncPids(b).slice()});
   return Object.assign({},DATA,{books:DATA.books.map(slim),trash:(DATA.trash||[]).map(t=>({at:t.at,book:slim(t.book)}))})}
 
 async function load(){
@@ -30,7 +41,13 @@ async function load(){
       const st=db.transaction('pages','readonly').objectStore('pages');
       const [keys,vals]=await Promise.all([req(st.getAllKeys()),req(st.getAll())]);
       const got=new Map();keys.forEach((k,i)=>{got.set(k,vals[i]);written.set(k,JSON.stringify(vals[i]))});
-      const fill=b=>{const n=Math.max(1,+b.pages||0);b.pages=Array.from({length:n},(_,i)=>got.get(pageKey(b.id,i))||emptyDoc());
+      const fill=b=>{let n=Math.max(1,+b.pages||0);
+        /* the list of ids was lost or damaged: rebuild it from the records this notebook has, in their order */
+        if(!pidsOk(b.pids)){const own=[...got.keys()].map(String).filter(k=>k.startsWith(b.id+':')).map(k=>k.slice(String(b.id).length+1)).filter(x=>/^p?\d{1,6}$/.test(x));
+          own.sort((a,c)=>(a[0]==='p')-(c[0]==='p')||parseInt(a.replace('p',''))-parseInt(c.replace('p','')));
+          if(own.length){b.pids=own;n=own.length}}
+        b.pages=Array.from({length:n},()=>null);syncPids(b);
+        b.pages=b.pids.map(pid=>got.get(b.id+':'+pid)||emptyDoc());
         if(!Array.isArray(b.dates))b.dates=[];while(b.dates.length<n)b.dates.push(today())};
       m.books.forEach(fill);(Array.isArray(m.trash)?m.trash:[]).forEach(t=>t&&t.book&&fill(t.book));
       Object.assign(DATA,m);
@@ -52,7 +69,7 @@ function flush(){
     const tx=db.transaction(['meta','pages'],'readwrite'),ms=tx.objectStore('meta'),ps=tx.objectStore('pages');
     ms.put(metaOf(),'state');
     const live=new Set(),changed=[];
-    for(const b of allBooks())b.pages.forEach((p,i)=>{const k=pageKey(b.id,i),s=JSON.stringify(p);live.add(k);if(written.get(k)!==s){ps.put(p,k);changed.push([k,s])}});
+    for(const b of allBooks()){syncPids(b);b.pages.forEach((p,i)=>{const k=pageKey(b,i),s=JSON.stringify(p);live.add(k);if(written.get(k)!==s){ps.put(p,k);changed.push([k,s])}})}
     const gone=[...written.keys()].filter(k=>!live.has(k));gone.forEach(k=>ps.delete(k));
     tx.oncomplete=()=>{changed.forEach(([k,s])=>written.set(k,s));gone.forEach(k=>written.delete(k));done()};
     tx.onerror=tx.onabort=()=>{failed();done()};

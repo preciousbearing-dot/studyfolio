@@ -40,6 +40,7 @@ jobs:
           python3 tests/test_safe.py
           python3 tests/test_lab.py
           python3 tests/test_write.py
+          python3 tests/test_pages.py
       - name: Debug APK
         run: tools/ci_android.sh debug
 
