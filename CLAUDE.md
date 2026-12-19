@@ -18,7 +18,8 @@ Precious is founder and final decision-maker. Claude is lead engineer. ChatGPT h
 ## The spec (19 Dec): `docs/spec/notebook.md` is the single source of truth
 Merged from the Gemini and ChatGPT drafts, with his decisions D-01..D-17 and stages S0–S6. S0 and S1 are built (0.7.4, 0.7.5); next is S2. Build in stage order; the code changes to match the spec, and the spec changes only with his approval (log it in section 2). Status per item lives in the Notion checklist, kept in step with the file. 0.7.x does not go to `main` until S5 is done and he approves.
 
-## Working from two places (Claude Code and Claude in a Slack channel)
+## Working from two places (Claude Code and his Claude Duet channel "StudyFolio")
+- Duet plans and talks with him; repo work (code, tests, pushes) runs in Claude Code sessions, started by him or by Duet.
 - The repo is the shared memory: this file (current state and Handoff below), `docs/CHANGELOG.md`, `docs/spec/notebook.md`. Notion holds only item statuses. If Notion and the repo disagree, the repo wins.
 - One builder at a time, on one shared branch (Handoff names it; with his permission every session works there, not on a branch of its own). Pushing two branches would fight over the test app.
 - Start: `git fetch origin <branch> && git checkout <branch> && git merge --ff-only FETCH_HEAD`, read Handoff, `. tools/pw_env.sh` before browser tests.
