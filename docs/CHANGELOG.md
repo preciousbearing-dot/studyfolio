@@ -2,6 +2,22 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.7.7 (19 December 2026): S2 part 1, notes without collisions (test app only)
+- S2 is split in three releases (agreed in Duet): 0.7.7 notes, 0.7.8 lines and page, 0.7.9 wrapping.
+- Tests first: `tests/test_notes.py` (browser) and `tests/engine/settle.mjs` (Node) were pushed alone (7c6e90a); CI failed 16 of the new checks on 0.7.6, as expected. 0.7.6's B-20 fix already covered taps on a note's characters and its upper and lower touch margin; not taps just left or right of it, or in the gap after it.
+- Rules in a new pure module `engine/settle.js` (tested in Node on given boxes), used by `src/js/nb2.js`:
+  - NOTE-02: a tap within 6 units of a note's drawn box goes into it (nearest place); a tap in the 16 units after a note on its line continues it at its end; a tap too close before a note to write a character goes in at its start.
+  - NOTE-03: a new note starts at least 16 after the note before it on its line.
+  - NOTE-04 / EDGE-25: after each key, wrap or drop, the notes that changed push any note whose drawn box they now share (more than 3 units) down by whole lines, the exact number needed; everything below the pushed note's line moves with it; notes beside it on its line and above it stay. A note growing up into the one above moves down itself. The push is folded into the step that caused it (`editor.amend`, `history.amend`), so one Undo takes back both. A push past the last line is refused with a short notice (the page grows in 0.7.8, PAGE-08). Overlaps that an old page already had are left for EDGE-28 (0.7.9).
+  - Wrapping (TYPE-06) now always continues on the very next line and pushes what is there down (it used to skip to the next free line). It also wraps before writing further along its own line, so rough work on the right is never written over (see the open question in the report).
+  - NOTE-06 / AT-07 / EDGE-27: a dragged note snaps to lines while it moves, to the x of the note on the line above when within 12, and to 68 near the margin; a drop on writing pushes it down; a drop off the paper (over the keys or bars) puts the note back.
+  - NOTE-10: the hold menu lives outside the scaled page (`.work`), so it keeps its own size at every zoom (it was drawn at 0.6 size, and 1.8 times too big at 300%), and is placed 8 px clear of the visible area's edges and the keys, above the note or below it.
+  - The box of a note at the writing edge (and the outline of the note being written) keeps clear of the red line: `--bl` in `engine/render.js`, used by `engine.css`.
+- EDGE-04 already held (the second tap finds no picked note); now tested.
+- B-01 (test_spec) now passes and is off KNOWN.
+- Tests: Node engine suites and `settle.mjs` pass here; the browser suites ran in CI only (this session's cloud box had no Chromium).
+- NOT verified on his phone: all of 0.7.7.
+
 ## Tooling, 19 December 2026 (after 0.7.6, no release): the Handoff push check
 - His request: every push includes an updated Handoff. New rule in `CLAUDE.md` ("Working from two places"), and `tools/check_handoff.py` stops a push that changes code (anything outside `docs/`, `CLAUDE.md`, `README.md`) unless the push also changes the `## Handoff` section. Documentation-only pushes pass. A new branch is judged against the branch it grew from; after merging another session's work, only our own commits count.
 - Why two hooks: a Claude Code `PreToolUse` hook in `.claude/settings.json` runs with no setup, but only when the session's folder is the repo. Sessions started from Duet work from the folder above it (seen in this session), where the repo's `.claude` settings are not read. A plain `.git/hooks` file is not versioned, so `tools/githooks/pre-push` is versioned instead and the `CLAUDE.md` Start line switches it on (`git config core.hooksPath tools/githooks`); every session already runs that line.

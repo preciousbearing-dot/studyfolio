@@ -19,6 +19,15 @@ export function record(h, tx) {
   }
   h.redo.length = 0; h.broken = false;
 }
+/* fold a follow-on change (a push-down) into the last entry, so one Undo takes back the change and what it caused */
+export function amend(h, blocks, cursorAfter) {
+  const last = h.undo[h.undo.length - 1];
+  if (!last) return false;
+  for (const id of Object.keys(blocks)) last.blocks[id] = last.blocks[id] ? [last.blocks[id][0], blocks[id][1]] : blocks[id];
+  if (cursorAfter) last.cursorAfter = cursorAfter;
+  h.redo.length = 0;
+  return true;
+}
 function applyTx(doc, tx, side) { /* side 0 = before (undo), 1 = after (redo) */
   const blocks = { ...doc.blocks };
   for (const [id, pair] of Object.entries(tx.blocks)) { if (pair[side] === null) delete blocks[id]; else blocks[id] = pair[side]; }

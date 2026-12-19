@@ -1,0 +1,95 @@
+/* Keeping writing apart (spec NOTE-02..04, EDGE-25). Pure rules over drawn boxes, so they can be tested without a screen.
+   Boxes come from the renderer in page units: { l, r, t, b } per note id.
+
+   Push-down: when a note grows (typing, a taller structure, wrapping) or is dropped onto writing, any note it now shares ink
+   with is moved down by the exact number of whole lines needed, and everything below that note's line moves with it, so the
+   page below keeps its layout. Notes beside the pushed one on its own line, and notes above it, stay where they are. */
+import { TOP, ROW, PAGE_H } from './blocks.js';
+import { freeCursor } from './doc.js';
+
+export const TOL = 3;          /* boxes may touch or share a hairline (a descender, a highlight's edge) without counting */
+export const GAP = 16;         /* a new note starts at least this far after the note before it on its line (NOTE-03) */
+export const PAD = 6;          /* a tap this close to a note's box is a tap on the note (NOTE-02) */
+export const LAST = PAGE_H - ROW;
+
+const shares = (p, q) => Math.min(p.r, q.r) - Math.max(p.l, q.l) > TOL && Math.min(p.b, q.b) - Math.max(p.t, q.t) > TOL;
+
+/* doc, boxes (id -> box), sources (ids that grew or were placed) -> { dy: { id: pixels down }, blocked, rounds } */
+export function pushPlan(doc, boxes, sources, opts = {}) {
+  const last = opts.last ?? LAST;
+  const dy = {}, live = new Set(sources.filter(id => doc.blocks[id] && boxes[id]));
+  const y = id => doc.blocks[id].y + (dy[id] || 0);
+  const bx = id => { const b = boxes[id], d = dy[id] || 0; return { l: b.l, r: b.r, t: b.t + d, b: b.b + d }; };
+  const ids = doc.order.filter(id => boxes[id]);
+  const src = new Set(live);
+  let rounds = 0;
+  for (; rounds < 200; rounds++) {
+    let pair = null;
+    for (const a of live) {
+      /* writing that already overlapped before (an old page) is left for the page check (EDGE-28), not pushed here */
+      for (const q of ids) if (q !== a && shares(bx(a), bx(q)) && (src.has(a) || src.has(q) || !shares(boxes[a], boxes[q]))) { pair = [a, q]; break; }
+      if (pair) break;
+    }
+    if (!pair) break;
+    const [a, q] = pair;
+    /* the upper note stays, the lower goes down; on the same line, the note that was there before goes down */
+    let up, low;
+    if (y(a) < y(q)) { up = a; low = q; }
+    else if (y(q) < y(a)) { up = q; low = a; }
+    else if (src.has(a) && !src.has(q)) { up = a; low = q; }
+    else if (src.has(q) && !src.has(a)) { up = q; low = a; }
+    else { up = bx(a).l <= bx(q).l ? a : q; low = up === a ? q : a; }
+    const need = bx(up).b - bx(low).t - TOL;
+    const n = Math.max(1, Math.ceil(need / ROW)) * ROW;
+    const ly = y(low);
+    for (const id of ids) if (id === low || (id !== up && y(id) > ly)) { dy[id] = (dy[id] || 0) + n; live.add(id); }
+  }
+  for (const id of Object.keys(dy)) if (y(id) > last) return { dy: {}, blocked: true, rounds };
+  return { dy, blocked: false, rounds };
+}
+/* the push, folded into the step that caused it (one Undo puts the growth and the push back together) */
+export function applyPush(ed, plan) {
+  if (!plan || plan.blocked || !Object.keys(plan.dy).length) return false;
+  return ed.amend(doc => {
+    const blocks = { ...doc.blocks };
+    for (const [id, d] of Object.entries(plan.dy)) if (blocks[id] && d) blocks[id] = { ...blocks[id], y: blocks[id].y + d };
+    return { ...doc, blocks };
+  });
+}
+
+/* ---- a tap on the page (NOTE-02, NOTE-03) ----
+   x, y in page units. Returns { enter: id, end?, start?, x? } to put the cursor in a note (at its end, its start, or
+   nearest x), or { x, y } for a new note on empty paper (x is the note's left edge; its text starts 4 further in). */
+export const MIN_X = 68, WRITE_R = 586;
+export const rowTop = y => y < TOP ? Math.max(4, Math.min(TOP - 32, Math.round((y - 12) / 16) * 16)) : Math.min(LAST, TOP + Math.floor((y - TOP) / ROW) * ROW);
+const freeX = x => Math.max(MIN_X, Math.min(WRITE_R - 24, Math.round(x - 4)));
+export function tapPlace(doc, boxes, x, y) {
+  const ids = doc.order.filter(id => boxes[id]);
+  /* on a note, or within PAD of its box: into it */
+  let best = null, bd = Infinity;
+  for (const id of ids) {
+    const b = boxes[id];
+    if (x >= b.l - PAD && x <= b.r + PAD && y >= b.t - PAD && y <= b.b + PAD) {
+      const d = Math.max(0, b.l - x, x - b.r) + Math.max(0, b.t - y, y - b.b);
+      if (d < bd) { bd = d; best = id; }
+    }
+  }
+  if (best) return { enter: best, x };
+  const top = rowTop(y), band = [top, top + ROW];
+  const onLine = id => { const b = boxes[id]; return Math.min(b.b, band[1]) - Math.max(b.t, band[0]) > ROW / 3; };
+  const line = ids.filter(onLine);
+  /* the gap right after a note on this line: it continues that note */
+  for (const id of line) { const b = boxes[id]; if (x > b.r && x < b.r + GAP) return { enter: id, end: true }; }
+  let nx = freeX(x);
+  /* never on or just after a note: at least GAP after its end */
+  for (const id of line) { const b = boxes[id]; if (nx < b.r + GAP && nx + 4 > b.l - PAD) nx = Math.round(b.r + GAP); }
+  /* too close before a note to write a character: into that note, at its start */
+  for (const id of line) { const b = boxes[id]; if (b.l >= nx && b.l - nx < 24) return { enter: id, start: true }; }
+  if (nx > WRITE_R - 24) {           /* no room left on the line: the nearest note before it continues */
+    const prev = line.filter(id => boxes[id].r <= x).sort((a, b) => boxes[b].r - boxes[a].r)[0];
+    if (prev) return { enter: prev, end: true };
+    nx = WRITE_R - 24;
+  }
+  return { x: nx, y: top };
+}
+export const freeAt = p => freeCursor(p.x, p.y);

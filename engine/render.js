@@ -124,6 +124,8 @@ export function createRenderer(page) {
   function place(b, dom) {
     /* top: baseline on the rule of the row that starts at b.y */
     dom.style.left = b.x + 'px'; dom.style.top = '0px';
+    /* a box (and the outline of the note being written) keeps 2 clear of the red margin line at 60 (59.3 to 61.3) */
+    dom.style.setProperty('--bl', Math.max(1, Math.min(7, b.x - 66)) + 'px');
     const probe = dom.querySelector('.pr'); const pr = page.getBoundingClientRect();
     const base = (probe.getBoundingClientRect().top - pr.top) / k;
     dom.style.top = (b.y + RULE - base).toFixed(2) + 'px';

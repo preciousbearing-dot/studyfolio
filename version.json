@@ -1,4 +1,4 @@
 {
-  "version": "0.7.6",
-  "notes": "Fixes from your 19 December test. A tap inside a written number now puts the cursor in it, so new digits go between the old ones instead of on top of them (with or without InkHand). On the Phone tab, the line you write on stays above the phone keyboard. The Aa panel closes with a tap anywhere outside it, a swipe up, or Back."
+  "version": "0.7.7",
+  "notes": "Writing no longer lands on other writing. A tap just beside a note goes into it, and a new note starts a little after the one before it. When a note grows (a fraction, a long line that wraps), the writing under it moves down a line, with everything below. Drop a moved note on writing and that writing moves down; let go over the keys and the note goes back. The hold menu is bigger and always on screen. A boxed note at the margin no longer crosses the red line."
 }

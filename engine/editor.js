@@ -5,7 +5,7 @@ import { move as navMove } from './nav.js';
 import * as B from './blocks.js';
 import { hopTarget, fakeCtx } from './page.js';
 import { withoutBlock } from './doc.js';
-import { createHistory, record, breakGroup, undo as hUndo, redo as hRedo } from './history.js';
+import { createHistory, record, breakGroup, amend as hAmend, undo as hUndo, redo as hRedo } from './history.js';
 
 import { ownerOf } from './doc.js';
 function depthOf(ed) {
@@ -85,6 +85,16 @@ export function createEditor(opts = {}) {
     styleBlock: (id, patch) => run('block', (d, c) => B.styleBlock(d, c, id, patch)),
     splitBlock: (id, at, x, y, into) => run('wrap', (d, c) => B.splitBlock(d, c, id, at, x, y, into)),
     setPen(look) { ed.pen = B.cleanLook(look); },
+    /* a change that follows from the last step (push-down): no step of its own, one Undo takes back both.
+       fn(doc) returns the new document; only notes' places may change, the cursor stays. */
+    amend(fn) {
+      const nd = fn(ed.doc); if (!nd || nd === ed.doc) return false;
+      const blocks = {};
+      for (const id of Object.keys(nd.blocks)) if (nd.blocks[id] !== ed.doc.blocks[id]) blocks[id] = [ed.doc.blocks[id] || null, nd.blocks[id]];
+      if (!Object.keys(blocks).length) return false;
+      if (!hAmend(ed.history, blocks)) record(ed.history, { blocks, order: null, cursorBefore: ed.cursor, cursorAfter: ed.cursor, kind: 'block', t: now() });
+      ed.doc = nd; return true;
+    },
     /* an arrow key: inside the note first; at its edge (or on free space) the page cursor takes over */
     step(dir, ctx) {
       if (!isFree(ed.cursor) && api.move(dir)) return true;

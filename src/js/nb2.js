@@ -13,6 +13,7 @@ import { convertLegacyBlock } from '../engine/legacy.js';
 import { cleanLook, HIGHLIGHTS, INKS } from '../engine/blocks.js';
 import * as INKH from './inkpen.js';
 import { makeCurl } from './pagecurl.js';
+import { pushPlan, applyPush, tapPlace } from '../engine/settle.js';
 
 const PAGE_H = 1408, LAST_ROW = PAGE_H - PITCH, HOLD_MS = 420;
 const NB = { ed: null, R: null, bookId: null, pg: -1, pick: null, armMove: null, gesture: null };
@@ -198,7 +199,7 @@ export function leave() { INKH.stop(); if (NB.ed) commit(); NB.ed = null; NB.R =
 
 export function act(code, arg) {
   if (!NB.ed) return;
-  const e = NB.ed; NB.pick = null;
+  const e = NB.ed, prev = E().doc; NB.pick = null;
   if (code === 'left' || code === 'right' || code === 'up' || code === 'down') { e.step(code, NB.R.ctx(E().doc)); window.phoneReset?.(); return draw(); }
   if (code === 'ch' || code === 'tx' || code === 's' || code === 'sq') INKH.arm();
   if (code === 'ch') {
@@ -212,6 +213,21 @@ export function act(code, arg) {
   else if (code === 'del') e.backspace();
   commit(); draw();
   if (code !== 'del') wrap();
+  settle(prev);
+}
+
+/* ---------- writing never overlaps writing (spec NOTE-04): what grew pushes what it touches down ---------- */
+
+/* the drawn box of every note, in page units */
+function boxes() { const o = {}; for (const id of E().doc.order) { const b = NB.R.box(id); if (b) o[id] = b; } return o; }
+/* after a change: the notes that changed or are new push any writing they now touch down, in the same undo step */
+function settle(prev, only) {
+  if (!NB.ed || !NB.R) return;
+  const doc = E().doc, src = only || doc.order.filter(id => doc.blocks[id] !== prev.blocks[id]);
+  if (!src.length) return;
+  const plan = pushPlan(doc, boxes(), src);
+  if (plan.blocked) { notice('No room below on this page to make space for that.'); return; }
+  if (applyPush(NB.ed, plan)) { commit(); draw(); }
 }
 
 /* ---------- wrapping: a line that runs past the page edge continues on the next line, a whole word at a time ---------- */
@@ -220,11 +236,11 @@ const EDGE = WRITE_R;                                      /* the writing stops 
 const BREAK_OPS = new Set('+-−=<>≤≥≠×÷±'.split(''));
 /* where the top row of a note should break: after the last space that fits, else before the last sign that fits
    (maths continues with its sign: "= 2x + 3" on the next line), else after the last character that fits */
-function breakAt(id) {
+function breakAt(id, edge = EDGE) {
   const row = NB.R.page.querySelector(`[data-b="${id}"] > .row`); if (!row) return -1;
   const pr = NB.R.page.getBoundingClientRect(), k = NB.R.scale();
   const kids = [...row.children].filter(c => c.dataset.id), right = kids.map(c => (c.getBoundingClientRect().right - pr.left) / k);
-  const b = E().doc.blocks[id], fits = i => i > 0 && right[i - 1] <= EDGE;
+  const b = E().doc.blocks[id], fits = i => i > 0 && right[i - 1] <= edge;
   let space = -1, op = -1, ch = -1;
   b.row.forEach((n, i) => {
     if (!fits(i)) return;
@@ -239,14 +255,21 @@ function wrap() {
   let c = E().cursor, id = isFree(c) ? null : c.block;
   for (let guard = 0; id && guard < 8; guard++) {
     const box = NB.R.box(id), b = E().doc.blocks[id];
-    if (!box || !b || box.r <= EDGE) return;
-    const at = breakAt(id); if (at <= 0) return;
+    if (!box || !b) return;
+    /* the line stops at the paper's writing edge, or just before writing further along its own line (rough work) */
+    const doc0 = E().doc; let edge = EDGE, trig = EDGE;
+    for (const o of doc0.order) {
+      if (o === id) continue;
+      const q = NB.R.box(o); if (!q || q.l <= box.l + 8) continue;
+      if (Math.min(q.b, b.y + PITCH) - Math.max(q.t, b.y) > 10 && q.l - 6 < edge) { edge = q.l - 6; trig = q.l - 2; }
+    }
+    if (box.r <= trig) return;
+    const at = breakAt(id, edge); if (at <= 0) return;
     /* the next line under the note's lowest part; a line that wrapping made there earlier is its continuation */
     const below = box.b - (b.y + PITCH), y0 = b.y + PITCH * (1 + (below > 12 ? Math.ceil((below - 12) / PITCH) : 0));
     const doc = E().doc, into = doc.order.find(o => o !== id && doc.blocks[o].cont === true && doc.blocks[o].y === y0 && doc.blocks[o].x === b.x) || null;
-    let y = y0;
-    const busy = yy => doc.order.some(o => { if (o === id) return false; const r = NB.R.box(o), q = doc.blocks[o]; return r && q.y <= yy && r.b > yy + 4 && r.r > b.x && r.l < EDGE; });
-    if (!into) while (y <= LAST_ROW && busy(y)) y += PITCH;
+    /* always the very next line: writing already there is pushed down (settle, NOTE-04), never skipped over */
+    const y = y0;
     if (!into && y > LAST_ROW) return;                      /* no room left on this page: the line stays as it is */
     if (!NB.ed.splitBlock(id, at, b.x, y, into)) return;
     commit(); draw();
@@ -398,7 +421,8 @@ function makeBar(page) {
     } else if (a === 'move') { NB.armMove = id; notice('Drag the note where you want it.'); return; }
     commit(); draw();
   });
-  page.appendChild(bar);
+  (g$('.work') || page).appendChild(bar);                 /* drawn at its own size, not scaled with the page */
+  g$('#stage')?.addEventListener('scroll', placeBar, { passive: true });
 }
 const BAR_MAIN = '<button data-a="move">Move</button><button data-a="select">Select</button><button data-a="style">Style</button><button data-a="dup">Duplicate</button><button data-a="del" class="danger">Delete</button>';
 const NAMES = { yellow: 'Yellow', green: 'Green', pink: 'Pink', blue: 'Blue', black: 'Black', red: 'Red' };
@@ -422,9 +446,15 @@ function placeBar() {
     bar.querySelectorAll('[data-a="hl"]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === (l.hl || '')));
     bar.querySelectorAll('[data-a="ink"]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === (l.ink || 'blue')));
   }
-  const w = bar.offsetWidth || 250, h = bar.offsetHeight || 40;
-  bar.style.left = Math.max(4, Math.min(PAGE_W - w - 4, b.l)) + 'px';
-  bar.style.top = (b.t > h + 14 ? b.t - h - 10 : b.b + 12) + 'px';
+  /* on the screen (spec NOTE-10): 8 px clear of every edge of what he can see, above the note, or below it if there is no room */
+  const v = seen(), host = (bar.offsetParent || document.body).getBoundingClientRect(), pr = g$('#page').getBoundingClientRect(), k = NB.R.scale();
+  const n = { l: pr.left + b.l * k, r: pr.left + b.r * k, t: pr.top + b.t * k, b: pr.top + b.b * k };
+  const w = bar.offsetWidth, h = bar.offsetHeight, M = 8;
+  const L = v ? v.l : 0, R = v ? v.r : innerWidth, T = v ? v.t : 0, B = v ? v.b : innerHeight;
+  const x = Math.max(L + M, Math.min(R - M - w, n.l));
+  let y = n.t - h - 10;
+  if (y < T + M) y = n.b + 10 <= B - M - h ? n.b + 10 : Math.max(T + M, Math.min(B - M - h, n.t - h - 10));
+  bar.style.left = (x - host.left) + 'px'; bar.style.top = (y - host.top) + 'px';
 }
 
 /* ---------- the tools bar: Box, Underline, Highlight and the pen's ink, for the note being written ---------- */
@@ -460,9 +490,6 @@ export function back() { if (NB.pick || NB.armMove) { const bar = g$('#nbbar'); 
 /* ---------- touches on the page ---------- */
 
 const rowTop = y => y < TOP ? Math.max(4, Math.min(TOP - 32, Math.round((y - 12) / 16) * 16)) : Math.min(LAST_ROW, TOP + Math.floor((y - TOP) / PITCH) * PITCH);
-/* where a tap on empty paper starts a note: its text begins under the finger (a note's text starts 4 in from its edge),
-   never in the margin column (numbers, stage S3) and never past the writing edge */
-const freeX = x => Math.max(MARGIN_X, Math.min(WRITE_R - 24, Math.round(x - 4)));
 const snapY = y => y < TOP ? Math.max(4, Math.round(y / 4) * 4) : Math.min(LAST_ROW, TOP + Math.round((y - TOP) / PITCH) * PITCH);
 function bindTouches(page) {
   const k = () => NB.R.scale();
@@ -487,7 +514,11 @@ function bindTouches(page) {
       if (gs.cancel && !gs.flat && Math.abs(dx) > 14 && Math.abs(dx) > 1.5 * Math.abs(dy)) { gs.curl = startCurl(dx < 0 ? 1 : -1, gs); if (gs.curl) gs.curl.move(ev.clientX, ev.clientY); else gs.flat = true; }
       return;
     }
-    if (Math.hypot(dx, dy) > 4 || gs.drag) { gs.drag = true; NB.pick = gs.id; g$('#nbbar').hidden = true; NB.R.drag(gs.id, dx / k(), dy / k()); }
+    if (Math.hypot(dx, dy) > 4 || gs.drag) {
+      gs.drag = true; NB.pick = gs.id; g$('#nbbar').hidden = true;
+      const b = E().doc.blocks[gs.id], t = b && dropAt(gs.id, dx / k(), dy / k());
+      if (t) NB.R.drag(gs.id, t.x - b.x, t.y - b.y);      /* the note follows the finger, snapped to where it would land */
+    }
   });
   page.addEventListener('touchmove', ev => { if (NB.gesture && (NB.gesture.held || NB.gesture.curl)) ev.preventDefault(); }, { passive: false });
   const finish = (ev, cancelled) => {
@@ -498,8 +529,12 @@ function bindTouches(page) {
     if (gs.held) {
       if (gs.drag) {
         NB.R.dragEnd(gs.id);
-        const b = E().doc.blocks[gs.id];
-        if (!cancelled && b) { NB.ed.moveBlock(gs.id, b.x + dx / k(), snapY(b.y + dy / k())); NB.armMove = null; commit(); }
+        const b = E().doc.blocks[gs.id], t = b && dropAt(gs.id, dx / k(), dy / k());
+        /* let go off the paper (over the keys, the bars, or past its sides): the note goes back where it was */
+        if (!cancelled && t && onPaper(ev.clientX, ev.clientY)) {
+          const prev = E().doc;
+          if (NB.ed.moveBlock(gs.id, t.x, t.y)) { NB.armMove = null; commit(); draw(); settle(prev, [gs.id]); }
+        }
       }
       return draw();
     }
@@ -512,6 +547,28 @@ function bindTouches(page) {
   page.addEventListener('pointercancel', ev => finish(ev, true));
   page.addEventListener('contextmenu', ev => ev.preventDefault());
 }
+/* where a dragged note would land: on a line; at the x of the note on the line above when it is close (steps line up);
+   never in the margin column (spec NOTE-06, EDGE-27) */
+const SNAP = 12;
+function dropAt(id, dx, dy) {
+  const b = E().doc.blocks[id]; if (!b) return null;
+  const y = snapY(b.y + dy); let x = b.x + dx;
+  if (y >= TOP) {
+    let best = null;
+    for (const o of E().doc.order) { const q = E().doc.blocks[o]; if (o !== id && q.y === y - PITCH && Math.abs(q.x - x) <= SNAP && (best === null || Math.abs(q.x - x) < Math.abs(best - x))) best = q.x; }
+    if (best !== null) x = best;
+    else if (x < MARGIN_X + SNAP) x = MARGIN_X;
+  }
+  return { x: Math.round(Math.max(y < TOP ? 8 : MARGIN_X, Math.min(WRITE_R - 26, x))), y };
+}
+/* the part of the paper he can see: inside the page, below the top of the stage, above the keys and the tools */
+function seen() {
+  const st = g$('#stage'), pg_ = g$('#page'); if (!st || !pg_) return null;
+  const s = st.getBoundingClientRect(), p = pg_.getBoundingClientRect();
+  const low = Math.min(s.bottom, ...[g$('#kb'), g$('.tools')].filter(Boolean).map(e => e.getBoundingClientRect().top));
+  return { l: Math.max(s.left, p.left), r: Math.min(s.right, p.right), t: Math.max(s.top, p.top), b: Math.min(low, p.bottom) };
+}
+const onPaper = (x, y) => { const v = seen(); return !!v && x >= v.l && x <= v.r && y >= v.t && y <= v.b; };
 /* a note's touch area (app.css .blk:before) lies over its characters, so a tap on a written number reaches the note,
    not the character: find what is under the finger, inside the note, by position (spec B-20) */
 function under(target, cx, cy) {
@@ -532,8 +589,11 @@ function tap(target, cx, cy) {
   if (NB.pick || NB.armMove) { NB.pick = null; NB.armMove = null; return draw(); }
   let c = NB.R.hit(under(target, cx, cy), cx);
   if (!c) {
+    /* empty paper: near writing it goes into it (NOTE-02), else a new note that keeps clear of it (NOTE-03) */
     const r = g$('#page').getBoundingClientRect(), x = (cx - r.left) / NB.R.scale(), y = (cy - r.top) / NB.R.scale();
-    c = freeCursor(freeX(x), rowTop(y));
+    const p = tapPlace(E().doc, boxes(), x, y), b = p.enter && E().doc.blocks[p.enter];
+    if (b) c = p.end ? cursorAt(b.id, 'root', b.row, b.row.length) : p.start ? cursorAt(b.id, 'root', b.row, 0) : NB.R.ctx(E().doc).enter(b.id, { x });
+    else c = freeCursor(p.x, p.y);
   }
   NB.ed.setCursor(c);
   if (!S.kb) { S.kb = true; window.kbOpened?.(); return render(); }

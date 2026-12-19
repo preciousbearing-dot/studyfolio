@@ -369,19 +369,19 @@ A note is one line of writing (with its wrapped continuation lines), placed at a
 - [ ] **NOTE-01** Stable note identity · MVP · — · Built · auto · C1 NOTE-01, PROD-07 · C2 NOT-01
   - Rule: every note has an ID that survives moving, wrapping, styling and saving.
   - Done when: the engine tests check the IDs.
-- [ ] **NOTE-02** A tap on writing goes into it · MVP · S2 · Change · both · R · G NOT-01 · C1 NOTE-03
+- [x] **NOTE-02** A tap on writing goes into it · MVP · S2 · Built · both · R · G NOT-01 · C1 NOTE-03
   - Rule: a tap inside a note's box (padded by 6 units) puts the cursor in that note; it never starts a new note on top of it. A tap in the gap right after a note, on the same line, continues that note.
   - Done when: 50 taps over and around existing notes in the test notebook create no new note that overlaps.
-- [ ] **NOTE-03** A new note never starts on occupied space · MVP · S2 · Not built · auto · R · G NOT-03 · C1 NOTE-02 · C2 NOT-02
+- [x] **NOTE-03** A new note never starts on occupied space · MVP · S2 · Built · auto · R · G NOT-03 · C1 NOTE-02 · C2 NOT-02
   - Rule: a tap on empty paper to the right of a note on the same line starts a new note at least 16 units after it.
   - Done when: a new note never intersects another note's box (box check on every edit in the fuzz test).
-- [ ] **NOTE-04** Push-down · MVP · S2 · Not built · both · R-02 · G NOT-02 · C1 LINE-03, LINE-10, §22.4 · C2 LIN-05, LIN-06, NOT-08, EDGE-25
+- [x] **NOTE-04** Push-down · MVP · S2 · Built · both · R-02 · G NOT-02 · C1 LINE-03, LINE-10, §22.4 · C2 LIN-05, LIN-06, NOT-08, EDGE-25
   - Rule: when a note grows onto more lines (typing, wrapping, a taller structure, a font change), any note it would touch is pushed down. The push is by the exact number of lines needed, and everything below the pushed note moves with it. Notes beside it on other lines do not move.
   - Done when: typing three lines above an equation pushes it down three lines, with zero overlap in the fuzz test; Undo puts both back.
-- [ ] **NOTE-05** Hold a note for its menu · MVP · S2 · Built · both · G NOT-04 · C1 NOTE-04, EDGE-04 · C2 NOT-06
+- [x] **NOTE-05** Hold a note for its menu · MVP · S2 · Built · both · G NOT-04 · C1 NOTE-04, EDGE-04 · C2 NOT-06
   - Rule: holding a note (420 ms, still) selects it with an outline and shows Move, Select, Style, Duplicate, Delete. Nothing is typed and nothing moves.
   - Done when: a hold opens the menu with the document unchanged.
-- [ ] **NOTE-06** Move a note · MVP · S2 · Partly · both · G NOT-05 · C1 NOTE-05, §22.4 · C2 NOT-04
+- [x] **NOTE-06** Move a note · MVP · S2 · Built · both · G NOT-05 · C1 NOTE-05, §22.4 · C2 NOT-04
   - Rule: while moving, a ghost snaps to lines (and to x of the note above, and the margin). Dropping on writing pushes that writing down (NOTE-04). A drop outside the paper returns the note.
   - Done when: a dropped note never overlaps; Undo puts it back.
 - [ ] **NOTE-07** Duplicate a note · MVP · — · Built · auto · C1 NOTE-06
@@ -393,7 +393,7 @@ A note is one line of writing (with its wrapped continuation lines), placed at a
 - [ ] **NOTE-09** Box, underline, highlight, ink · MVP · — · Built · auto · G NOT-06 · C1 NOTE-08..11 · C2 TYP-11, SET-03, SET-04
   - Rule: they apply to the selected note, or else to the note with the cursor; they toggle off; they never change the content.
   - Done when: the look tests pass (the underline sits inside the box).
-- [ ] **NOTE-10** Menus stay on screen · MVP · S2 · Partly · auto · C1 NOTE-13, GEST-09 · C2 KEY-06, EDGE-10, EDGE-27
+- [x] **NOTE-10** Menus stay on screen · MVP · S2 · Built · auto · C1 NOTE-13, GEST-09 · C2 KEY-06, EDGE-10, EDGE-27
   - Rule: the note menu and the line menu are placed within the screen, 8 px from every edge, above the note or below it if there's no room.
   - Done when: holding notes at all four screen edges shows every action.
 - [ ] **NOTE-11** Second finger cancels a move · MVP · S1 · Built · auto · G EDG-02
@@ -778,7 +778,7 @@ Each of these rules has a test. Cases already covered above are not repeated her
 - [ ] **EDGE-01** Five taps on `1` give `11111` · MVP · — · Built · auto · C1 EDGE-01 · C2 EDGE-09
 - [ ] **EDGE-02** Rapid typing in 3 tabs keeps order · MVP · S4 · Built · auto · C1 EDGE-10 · C2 EDGE-08
 - [ ] **EDGE-03** Rapid Undo taps never corrupt · MVP · — · Built · auto · C1 EDGE-09
-- [ ] **EDGE-04** Double-tapping Delete removes only one note · MVP · S2 · Partly · auto · C1 EDGE-08
+- [x] **EDGE-04** Double-tapping Delete removes only one note · MVP · S2 · Built · auto · C1 EDGE-08
 - [ ] **EDGE-05** A pinch near a corner never turns the page · MVP · — · Built · auto · C1 EDGE-12
 - [ ] **EDGE-06** A pinch with a note selected zooms the page, not the note · MVP · — · Built · auto · C1 EDGE-14
 - [ ] **EDGE-07** A scroll that starts on a note never moves it · MVP · — · Built · auto · C1 EDGE-05 · C2 EDGE-24
@@ -799,9 +799,9 @@ Each of these rules has a test. Cases already covered above are not repeated her
 - [ ] **EDGE-22** The opening tap lands on the margin: it opens the numbering pad and types nothing · MVP · S3 · Not built · auto
 - [ ] **EDGE-23** Holding an empty line right after typing: the line menu opens and the keyboard closes · MVP · S2 · Not built · auto
 - [ ] **EDGE-24** Insert lines when the bottom has writing: the page grows and nothing is lost · MVP · S2 · Not built · auto
-- [ ] **EDGE-25** Push-down chain of 20 notes: each moves once, with no overlap · MVP · S2 · Not built · auto
+- [x] **EDGE-25** Push-down chain of 20 notes: each moves once, with no overlap · MVP · S2 · Built · auto
 - [ ] **EDGE-26** The margin holds 3 characters (`12.`, `(iv)`); longer marks are refused with a small shake · MVP · S3 · Not built · auto
-- [ ] **EDGE-27** A note moved into the margin column snaps right of the red line · MVP · S2 · Not built · auto
+- [x] **EDGE-27** A note moved into the margin column snaps right of the red line · MVP · S2 · Built · auto
 - [ ] **EDGE-28** Old 0.7.3 notebook with notes past 586: re-wrapped on first open, as one step that can be undone · MVP · S2 · Not built · auto
 - [ ] **EDGE-29** Fit while a selection is active keeps the selection · Next · S6 · Partly · auto · C2 EDGE-18
 - [ ] **EDGE-30** Landscape: page and cursor kept (portrait-locked in MVP) · Next · S6 · Not built · phone · R-12 · G LAY-05 · C1 EDGE-16..23 · C2 EDGE-30, PER-18
@@ -819,7 +819,7 @@ Claude checked these frame by frame. Each one is fixed by the item named, and it
 
 | # | Time | What happened | Fixed by |
 |---|---|---|---|
-| B-01 | 0:03 | A `5` note sits over "value"; `( )` sits over "that" ("now(th)at"); "uc" sits over 6⁵⁄₂. | NOTE-02, NOTE-03, NOTE-04 |
+| B-01 | 0:03 | A `5` note sits over "value"; `( )` sits over "that" ("now(th)at"); "uc" sits over 6⁵⁄₂. Fixed in 0.7.7. | NOTE-02, NOTE-03, NOTE-04 |
 | B-02 | 0:03 | Old notes cut off at the right edge, not re-wrapped (worse after the switch to Caveat). | PAGE-07, TYPE-07, EDGE-28 |
 | B-03 | 0:03 | Empty `( )` placeholders visible on a finished page. | MATH-12 |
 | B-04 | 0:05–0:43 | The zoom pill covers writing and then keys. | VIEW-11, KEY-11 |

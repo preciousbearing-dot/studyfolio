@@ -187,7 +187,7 @@ body{--keyboard-zindex:15}
 :is(#page,.pgcopy).eng #caret{display:block;margin:0;vertical-align:baseline}
 :is(#page,.pgcopy).eng:not(.typing) #caret{display:none}
 :is(#page,.pgcopy).eng:not(.typing) .blk.act{outline:0}
-#nbbar{position:absolute;z-index:6;display:flex;gap:2px;padding:3px;background:var(--bar);border-radius:999px;box-shadow:0 4px 12px #0004;font:13px var(--ui)}
+#nbbar{position:absolute;z-index:8;display:flex;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 16px);gap:2px;padding:3px;background:var(--bar);border-radius:999px;box-shadow:0 4px 12px #0004;font:13px var(--ui)}
 #nbbar[hidden]{display:none}
 #nbbar button{color:var(--onbar);padding:7px 11px;border-radius:999px}
 #nbbar button.danger{color:#ffb4a8;border:0;margin:0}

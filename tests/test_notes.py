@@ -90,6 +90,10 @@ with sync_playwright() as p:
         for i in range(1, steps + 1): touch('touchMove', [{'x': x + dx * i / steps, 'y': y + dy * i / steps}]); w(30)
         touch('touchEnd', []); w(400)
     def undo(): ev('NB2.undo()'); w(150)
+    def tall():
+        """a fraction with a fraction in its denominator: about three lines tall, reaching well into the lines below"""
+        for key in ('a⁄b', '1', '▶', 'a⁄b', '2', '▶', '3'): k(key)
+        w(300)
 
     # ================= NOTE-02: a tap on writing goes into it =================
     P = Page(); eq = P.note(200, 5, '2x+4=10'); book([P.doc()])
@@ -133,17 +137,21 @@ with sync_playwright() as p:
     check(f'NOTE-02/03 {taps} taps around the writing make no new note that overlaps {bad[:3]}', taps >= 40 and not bad)
 
     # ================= NOTE-04: push-down =================
-    # a fraction grows into the line below: the note under it moves down by the lines needed, with everything below it;
+    # a plain fraction only reaches into the top of the next line, clear of the writing there: nothing moves
+    P = Page(); A = P.note(100, 5, 'y='); B = P.note(100, 6, '123'); book([P.doc()]); y0 = ys()
+    tap(*at(pbox(A)['r'] - 2, ROW(5) + 20)); k('a⁄b'); k('1'); k('▶'); k('2'); w(300)
+    check(f'NOTE-04 a plain fraction over a note on the next line, not touching it, moves nothing {overlaps()}', ys() == y0 and not overlaps())
+    # a taller structure grows into the line below: the note under it moves down by the lines needed, with everything below it;
     # a note on the same line as the pushed one, beside it, stays; Undo puts both back
     P = Page(); A = P.note(100, 5, 'y='); B = P.note(100, 6, '123'); C = P.note(420, 6, 'side'); D = P.note(420, 9, 'low')
     book([P.doc()]); y0 = ys()
-    tap(*at(pbox(A)['r'] - 2, ROW(5) + 20)); k('a⁄b'); k('1'); k('▶'); k('2'); w(300)
+    tap(*at(pbox(A)['r'] - 2, ROW(5) + 20)); tall()
     y1 = ys(); ov = overlaps()
     check(f'NOTE-04 a fraction growing down pushes the note under it down ({y0[B]} -> {y1[B]})', y1[B] > y0[B] and (y1[B] - y0[B]) % 32 == 0)
     check(f'NOTE-04 ... everything below moves with it ({y0[D]} -> {y1[D]}), the note beside it on its line stays ({y1[C]})', y1[D] - y0[D] == y1[B] - y0[B] and y1[C] == y0[C] and y1[A] == y0[A])
     check(f'NOTE-04 ... and nothing overlaps {ov}', not ov)
     check('NOTE-04 ... by the exact number of lines needed (one more would leave an empty line)', pbox(B)['t'] - pbox(A)['b'] < 32)
-    for _ in range(6):
+    for _ in range(10):
         if text(A) == 'y=': break
         undo()
     check(f'NOTE-04 Undo puts both back ({ys()[B]})', text(A) == 'y=' and ys() == y0)
@@ -162,10 +170,12 @@ with sync_playwright() as p:
     # EDGE-25: a chain of 20 notes under a growing note: each moves once, by the same amount, with no overlap
     P = Page(); A = P.note(100, 5, 'k='); chain = [P.note(100, 6 + i, str(i % 10)) for i in range(20)]
     book([P.doc()]); y0 = ys()
-    tap(*at(pbox(A)['r'] - 2, ROW(5) + 20)); k('a⁄b'); k('3'); w(300)
+    tap(*at(pbox(A)['r'] - 2, ROW(5) + 20)); tall()
     y1 = ys(); moved = {y1[i] - y0[i] for i in chain}; ov = overlaps()
     check(f'EDGE-25 the chain of 20 moves together by one amount ({sorted(moved)}) with no overlap {ov[:3]}', len(moved) == 1 and moved.pop() > 0 and not ov)
-    undo(); undo()
+    for _ in range(10):
+        if text(A) == 'k=': break
+        undo()
     check('EDGE-25 Undo puts the chain back', ys() == y0)
 
     # ================= NOTE-05: holding a note opens its menu and changes nothing =================
@@ -234,15 +244,17 @@ with sync_playwright() as p:
     if Image:
         for state in ('drawn', 'being written'):
             if state == 'being written': ev(f"NB2.state.ed.setCursor({{block:'{bx}',row:'root',after:null,hint:0}});NB2.relayout()"); w(200)
-            ev("setZoom(600/360);$('#stage').scrollLeft=0"); w(250)
+            ev("setZoom(600/360);$('#stage').scrollLeft=0;$('#stage').scrollTop=0"); w(300)
             b = pbox(bx); r = box('#page'); s = kk()
-            y0_, y1_ = r['y'] + (b['t'] - 12) * s, r['y'] + (b['b'] + 12) * s
-            clip = {'x': r['x'] + 54 * s, 'y': y0_, 'width': 14 * s, 'height': y1_ - y0_}
-            im = Image.open(io.BytesIO(pg.screenshot(clip=clip))).convert('RGB'); W, H = im.size; sc = W / clip['width']
+            shot = Image.open(io.BytesIO(pg.screenshot())).convert('RGB'); D = shot.size[0] / 360   # device pixels per px
             ink = lambda q: q[2] > q[0] + 10 and q[1] < 150                      # the note's blue-black ink, not the pale blue rule
             amber = lambda q: q[0] > 140 and q[2] < 100 and 90 < q[1] < 170       # the outline of the note being written
-            hits = [round(54 + x / sc / s, 1) for x in range(W) for y in range(H) if (54 + x / sc / s) <= 62.5 and (ink(im.getpixel((x, y))) or amber(im.getpixel((x, y))))]
-            check(f'red line: a boxed note at the writing edge ({state}) draws nothing on or left of the red line (first at {min(hits) if hits else "-"})', not hits)
+            px = lambda u: (r['x'] + u * s) * D                                   # page units across -> device pixels
+            ya, yb = int((r['y'] + (b['t'] - 12) * s) * D), int((r['y'] + (b['b'] + 12) * s) * D)
+            xa, xb = int(px(54)), int(px(62.5))
+            inside = 0 <= xa < xb <= shot.size[0] and 0 <= ya < yb <= shot.size[1]
+            hits = [round((x / D - r['x']) / s, 1) for x in range(max(0, xa), min(shot.size[0], xb)) for y in range(max(0, ya), min(shot.size[1], yb)) if ink(shot.getpixel((x, y))) or amber(shot.getpixel((x, y)))]
+            check(f'red line: a boxed note at the writing edge ({state}) draws nothing on or left of the red line (on screen {inside}, first at {min(hits) if hits else "-"})', inside and not hits)
             ev('setZoom(1)'); w(150)
     else:
         print('skip red line pixels (no Pillow)')

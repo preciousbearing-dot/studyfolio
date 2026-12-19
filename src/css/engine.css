@@ -49,9 +49,9 @@
 .eng .blk.dragging{opacity:.85;z-index:3;filter:drop-shadow(0 3px 6px #0003)}
 /* a note's look (engine/blocks.js cleanLook). Drawn round the note without moving it: the ink stays on its line.
    Box: a pen rectangle. Underline: a pen line under the lowest ink. Highlight: a marker band behind the note. */
-.eng .blk.lk-box:before{content:"";position:absolute;left:-7px;right:-7px;top:-5px;bottom:var(--bb,-4px);border:1.5px solid currentColor;border-radius:2px;pointer-events:none}
+.eng .blk.lk-box:before{content:"";position:absolute;left:calc(-1*var(--bl,7px));right:-7px;top:-5px;bottom:var(--bb,-4px);border:1.5px solid currentColor;border-radius:2px;pointer-events:none}
 .eng .blk.lk-under:after{content:"";position:absolute;left:-2px;right:-2px;top:calc(var(--ul,100%) - 1px);height:0;border-bottom:2px solid currentColor;pointer-events:none}
-.eng .blk.lk-box.act,.eng .blk.lk-box.pick{outline-offset:9px}
+.eng .blk.lk-box.act,.eng .blk.lk-box.pick{outline-offset:calc(var(--bl,7px) + 1.5px)}
 .eng .blk[class*=" hl-"]{background:var(--hlc);box-shadow:0 0 0 3px var(--hlc);border-radius:2px}
 .eng .blk.hl-yellow{--hlc:#f6dc5a8c}.eng .blk.hl-green{--hlc:#8fdc8a80}.eng .blk.hl-pink{--hlc:#f59ac080}.eng .blk.hl-blue{--hlc:#8cc8f580}
 :root[data-dark] .eng .blk.hl-yellow{--hlc:#c9a8204d}:root[data-dark] .eng .blk.hl-green{--hlc:#3f9a4a4d}:root[data-dark] .eng .blk.hl-pink{--hlc:#b84f7a4d}:root[data-dark] .eng .blk.hl-blue{--hlc:#3d7fb84d}
