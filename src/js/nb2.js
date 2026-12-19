@@ -312,20 +312,23 @@ export function nextLine() {
     if (b.y < TOP) y = TOP;
     else { const below = box ? box.b - (b.y + PITCH) : 0; y = b.y + PITCH * (1 + (below > 12 ? Math.ceil((below - 12) / PITCH) : 0)); }
   }
-  y = clearOf(x, y);
+  y = clearOf(x, y, isFree(c) ? null : c.block);
   /* past the foot the page grows (D-10: writing does not move onto the next page); only a page at its ceiling turns */
   if (y > MAX_ROW) { turn(1, true); NB.ed.setCursor(freeCursor(x, TOP)); return draw(); }
   NB.ed.setCursor(freeCursor(x, y)); draw();
 }
 
-/* LINE-05: the line next line goes to is free at x, or the line below the writing that is in the way there */
-function clearOf(x, y) {
+/* LINE-05: the line next line goes to is free at x, or the line below the writing that is in the way there. The note being
+   left is not in the way (its own depth is already counted); ink only dipping into the line (up to 12 units, as in
+   nextLine and the page cursor) does not count */
+function clearOf(x, y, self) {
   const doc = E().doc;
   for (let guard = 0; guard < 400; guard++) {
     let to = null;
     for (const id of doc.order) {
+      if (id === self) continue;
       const b = NB.R.box(id); if (!b) continue;
-      if (b.l < x + 24 && b.r > x + 2 && Math.min(b.b, y + PITCH) - Math.max(b.t, y) > 6) to = Math.max(to ?? 0, TOP + Math.ceil((b.b - 6 - TOP) / PITCH) * PITCH);
+      if (b.l < x + 24 && b.r > x + 2 && Math.min(b.b, y + PITCH) - Math.max(b.t, y) > 12) to = Math.max(to ?? 0, TOP + Math.ceil((b.b - 12 - TOP) / PITCH) * PITCH);
     }
     if (to === null || to <= y) return y;
     y = to;
