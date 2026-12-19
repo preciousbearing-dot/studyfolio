@@ -160,8 +160,8 @@ export function createRenderer(page) {
     /* the dashed outline: only once a note has something in it, and only on the note being written; a picked note is outlined solid */
     for (const [id, c] of cache) {
       const b = doc.blocks[id]; c.el.classList.toggle('act', !!cursor && cursor.block === id && !!b && b.row.length > 0); c.el.classList.toggle('pick', R.pick === id);
-      c.el.classList.toggle('mk-box', !!R.mark && R.mark.id === id && R.mark.part === 'box');      /* one line picked for its colour */
-      c.el.classList.toggle('mk-under', !!R.mark && R.mark.id === id && R.mark.part === 'under');
+      c.el.classList.toggle('mk-box', !!R.picked && R.picked.id === id && R.picked.part === 'box');      /* one line picked for its colour */
+      c.el.classList.toggle('mk-under', !!R.picked && R.picked.id === id && R.picked.part === 'under');
     }
     if (isFree(cursor)) return R.caretFree(cursor);
     const loc = locate(doc, cursor); if (!loc) return;

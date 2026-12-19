@@ -158,7 +158,7 @@ const E = () => NB.ed.ed;
 function commit() { const bk = book(); if (bk && bk.pages[NB.pg] !== E().doc) { bk.pages[NB.pg] = E().doc; save(); } }
 function draw() {
   if (!NB.R) return;
-  NB.R.pick = NB.pick; NB.R.mark = NB.mark;
+  NB.R.pick = NB.pick; NB.R.picked = NB.mark;
   NB.R.render(E().doc, E().cursor, E().sel);
   sizePage();
   INKH.paint(NB.R.page, NB.R.scale(), NB.bookId + ':' + NB.pg);   /* InkHand, when chosen: pen strokes over the laid-out note */
