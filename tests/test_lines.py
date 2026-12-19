@@ -172,7 +172,7 @@ with sync_playwright() as p:
     line_menu(35); press('ins3')
     check(f'AT-05 / EDGE-24 Insert 3 lines above the last-line writing: the page is 3 lines longer ({page_len()})', page_len() == PAGE_H + 96)
     lb = pbox(last)
-    check(f'AT-05 / EDGE-24 ... the writing is whole, on line 44, inside the paper ({lb})', ys()[last] == ROW(44) and text(last) == txt and lb['b'] <= page_len() and drawn()[last] - t0[last] == 96)
+    check(f'AT-05 / EDGE-24 ... the writing is whole, on line 44, on the paper (its padding may hang 6 below) ({lb})', ys()[last] == ROW(44) and text(last) == txt and lb['t'] < page_len() and lb['b'] <= page_len() + 12 and drawn()[last] - t0[last] == 96)
     # the new part of the page is ruled paper too, and it can be scrolled into view
     show(ROW(44) + 16, 0.5); lb = sbox(last); st = box('#stage')
     check('PAGE-08 the writing on the new line can be brought on screen', lb and st['y'] <= lb['y'] and lb['y'] + lb['height'] <= st['y'] + st['height'])

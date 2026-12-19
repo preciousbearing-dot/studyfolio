@@ -19,8 +19,9 @@ function render(){
 const PW=600,ZMIN=1,ZMAX=5;
 function fit(){const st=$('#stage');if(!st)return;const w=st.clientWidth,k=w/PW*S.z,f=$('#fit');
  $('#page').style.transform=`scale(${k})`;f.style.width=PW*k+'px';f.style.height=(window.NB2?NB2.pageH():H)*k+'px';f.style.marginLeft='';
- /* while typing, two lines of room past the paper's foot, so the last line can sit above the keys (spec VIEW-09) */
- f.style.marginBottom=S.kb?64*k+'px':'';
+ /* while typing, two lines of room past the paper's foot, so the last line can sit above the keys (spec VIEW-09); otherwise
+    12 units, so the ink of the last line (a descender, the padding under it) can still be scrolled into view */
+ f.style.marginBottom=(S.kb?64:12)*k+'px';
  S.zoom=Math.abs(S.z-1)>.001;st.classList.toggle('zoom',S.zoom);zoomPill()}
 /* while zoomed: how far, and Fit to go back (also in the page tools) */
 const st0=()=>$('#stage');
