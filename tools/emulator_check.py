@@ -120,12 +120,14 @@ if True:
     ev("$('#stage').scrollTop=1e5"); time.sleep(0.4)
     ly = ev("(()=>{const p=document.querySelector('#page').getBoundingClientRect(),k=NB2.state.R.scale(),h=p.height/k;return p.top+(96+32*Math.floor((h-96)/32-1)-10)*k})()")
     tap(vw * 0.55, ly)
+    ev("document.querySelector('#kb [data-tab=\"Phone\"]').scrollIntoView({inline:'center',block:'nearest'})"); time.sleep(0.4)   # the tab strip scrolls sideways
     r = ev("(()=>{const b=document.querySelector('#kb [data-tab=\"Phone\"]').getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]})()")
     tap(*r); time.sleep(0.5)
     r = ev("(()=>{const b=document.querySelector('#kb .phint button');return b?[b.getBoundingClientRect().left+10,b.getBoundingClientRect().top+8]:null})()")
     if r: tap(*r)
     time.sleep(2.5)
     shot('06_phone_tab')
+    check('B-21: the Phone tab is open', ev("S.tab==='Phone'"))
     st = ev("(()=>{const c=document.querySelector('#caret'),k=document.querySelector('#kb');return {dbg:window.SF_DBG||null,ih:innerHeight,ime:S.ime||0,caret:c?c.getBoundingClientRect().bottom:null,kbTop:k.getBoundingClientRect().top,kbBottom:k.getBoundingClientRect().bottom}})()")
     lines.append(f'     Phone tab: {st}')
     ime = (st['dbg'] or {}).get('ime', 0); seen_top = (1280 - ime) / 2   # the keyboard's top edge, in css px
