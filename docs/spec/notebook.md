@@ -146,7 +146,7 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
 - [ ] **PAGE-06** Header kept clear · MVP · S1 · Built · auto · G LAY-03
   - Rule: the date (top right) and the header area above line 1 never collide with writing on line 1.
   - Done when: writing a full line 1 leaves the date untouched.
-- [ ] **PAGE-07** Nothing cut off at the right · MVP · S2 · Partly · auto · R · G TYP-02 · C1 PAGE-06, NOTE-12 · C2 PAG-05
+- [x] **PAGE-07** Nothing cut off at the right · MVP · S2 · Built · auto · R · G TYP-02 · C1 PAGE-06, NOTE-12 · C2 PAG-05
   - Rule: no character is drawn past 586. Long writing wraps (TYPE-06); old notes that stick out are re-wrapped when the page opens.
   - Done when: a pixel check on the test notebook and on old notebooks finds no ink right of 586.
 - [x] **PAGE-08** Page grows longer · MVP · S2 · Built · both · P D-10 · G LAY-01, LIN-02 · C1 PAGE-09, EDGE-43, EDGE-48 · C2 Q-03 · Phone ✓ 19 Dec
@@ -288,7 +288,7 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
 - [ ] **TYPE-06** Wrap at the right edge · MVP · S2 · Built · auto · G TYP-02, EDG-03 · C1 EDIT-06, EDIT-07 · C2 TYP-07, EDGE-02
   - Rule: at 586 the word being typed moves to the next line, under the note's start x. A word or number too long for a line breaks at the last character that fits. Lines break after operators (+ − = …) when possible. Writing further along the same line (rough work) counts as the edge: the note wraps before it and the rough work stays put (D-20).
   - Done when: 50 nines in a row wrap before the edge; a sentence never cuts a word.
-- [ ] **TYPE-07** Re-wrap when the look changes · MVP · S2 · Not built · auto · R · G NOT-07 · C1 EDIT-08, LINE-07, LINE-08, LINE-09 · C2 TYP-08, TYP-12
+- [x] **TYPE-07** Re-wrap when the look changes · MVP · S2 · Built · auto · R · G NOT-07 · C1 EDIT-08, LINE-07, LINE-08, LINE-09 · C2 TYP-08, TYP-12
   - Rule: changing the font, the size or the page width re-measures every note on the page. It re-wraps them and pushes lower notes down (NOTE-04). Text is never lost or clipped.
   - Done when: sizes 18→32 and each font, on a full test page: no overlap and no ink past 586 (pixel check), and the text is identical.
 - [ ] **TYPE-08** Space shows at once · MVP · S1 · Built · auto · C1 — · R
@@ -342,7 +342,7 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
 - [ ] **MATH-11** Brackets · MVP · — · Built · auto · G MTH-08 · C1 MATH-09 · C2 MAT-07, EDGE-07
   - Rule: ( ), [ ], { } and | | come in pairs with the cursor inside; they grow to fit what they hold.
   - Done when: the engine tests for brackets pass.
-- [ ] **MATH-12** Empty slots invisible on finished work · MVP · S2 · Change · both · R · G MTH-08 · C1 MATH-03, GEST-14, AT-04 · C2 MAT-08
+- [x] **MATH-12** Empty slots invisible on finished work · MVP · S2 · Built · both · R · G MTH-08 · C1 MATH-03, GEST-14, AT-04 · C2 MAT-08
   - Rule: an empty slot shows a faint dotted box only while the cursor is in that note. Otherwise it draws nothing (a pair of brackets draws just the brackets).
   - Done when: after closing the keyboard, a pixel check finds no dotted outlines anywhere.
 - [ ] **MATH-13** Nesting · MVP · — · Built · auto · C1 MATH-11 · C2 EDGE-04 · G EDG-04
@@ -802,12 +802,12 @@ Each of these rules has a test. Cases already covered above are not repeated her
 - [ ] **EDGE-05** A pinch near a corner never turns the page · MVP · — · Built · auto · C1 EDGE-12
 - [ ] **EDGE-06** A pinch with a note selected zooms the page, not the note · MVP · — · Built · auto · C1 EDGE-14
 - [ ] **EDGE-07** A scroll that starts on a note never moves it · MVP · — · Built · auto · C1 EDGE-05 · C2 EDGE-24
-- [ ] **EDGE-08** 500-digit number: all digits reachable, wrapped · MVP · S2 · Partly · auto · C1 EDGE-33, EDGE-34
-- [ ] **EDGE-09** Long expression wraps over lines and stays editable · MVP · S2 · Partly · auto · C1 EDGE-35 · C2 EDGE-03
-- [ ] **EDGE-10** A structure wider than a line wraps between its parts; a single fraction wider than the line scales down to fit, with a floor of 70% · MVP · S2 · Not built · auto · C2 EDGE-03
+- [x] **EDGE-08** 500-digit number: all digits reachable, wrapped · MVP · S2 · Built · auto · C1 EDGE-33, EDGE-34
+- [x] **EDGE-09** Long expression wraps over lines and stays editable · MVP · S2 · Built · auto · C1 EDGE-35 · C2 EDGE-03
+- [x] **EDGE-10** A structure wider than a line wraps between its parts; a single fraction wider than the line scales down to fit, with a floor of 70% · MVP · S2 · Built · auto · C2 EDGE-03
 - [ ] **EDGE-11** A note taller than the space above the keyboard: the camera shows its cursor line · MVP · S1 · Partly · auto · C1 EDGE-47
 - [ ] **EDGE-12** Unknown Unicode shows as text; emoji count as one character · Next · S6 · Partly · auto · C1 EDGE-38 · C2 EDGE-46
-- [ ] **EDGE-13** Largest and smallest text sizes keep everything readable and re-wrapped · MVP · S2 · Not built · auto · C1 EDGE-39, EDGE-40
+- [x] **EDGE-13** Largest and smallest text sizes keep everything readable and re-wrapped · MVP · S2 · Built · auto · C1 EDGE-39, EDGE-40
 - [ ] **EDGE-14** Big paste is handled in chunks without a freeze · Next · S6 · Not built · auto · C1 EDGE-41
 - [x] **EDGE-15** Toolbars never make the top or bottom lines unreachable · MVP · S1 · Built · auto · C1 EDGE-46
 - [ ] **EDGE-16** Switching Android keyboards in settings keeps the session · Next · S4 · Not built · phone · C1 EDGE-51
@@ -822,7 +822,7 @@ Each of these rules has a test. Cases already covered above are not repeated her
 - [x] **EDGE-25** Push-down chain of 20 notes: each moves once, with no overlap · MVP · S2 · Built · auto
 - [ ] **EDGE-26** The margin holds 3 characters (`12.`, `(iv)`); longer marks are refused with a small shake · MVP · S3 · Not built · auto
 - [x] **EDGE-27** A note moved into the margin column snaps right of the red line · MVP · S2 · Built · auto
-- [ ] **EDGE-28** Old 0.7.3 notebook with notes past 586: re-wrapped on first open, as one step that can be undone · MVP · S2 · Not built · auto
+- [x] **EDGE-28** Old 0.7.3 notebook with notes past 586: re-wrapped on first open, as one step that can be undone · MVP · S2 · Built · auto
 - [ ] **EDGE-29** Fit while a selection is active keeps the selection · Next · S6 · Partly · auto · C2 EDGE-18
 - [ ] **EDGE-30** Landscape: page and cursor kept (portrait-locked in MVP) · Next · S6 · Not built · phone · R-12 · G LAY-05 · C1 EDGE-16..23 · C2 EDGE-30, PER-18
 - [ ] **EDGE-31** Lock to portrait in MVP · MVP · S1 · Partly · phone · R-12
@@ -944,7 +944,7 @@ Each stage ends with: all its items built, its tests passing, a test release, an
 |---|---|---|
 | **S0 Groundwork** | BOOK-02 page IDs, the test notebook (section 7), PERF-01 timing, an Android emulator step in CI with screenshots. | Recordings' bugs B-01..B-19 each have a failing test. |
 | **S1 Page, view and cursor** | PAGE-02..05, PAGE-11, SAVE-16 (600-wide page and migration), VIEW-02..14, CUR-01, CUR-02, CUR-11, BOOK-03, BOOK-06, VIEW-05, KEY-11, EDGE-11, EDGE-15, EDGE-31. | AT-01, AT-08, AT-09, AT-10 pass. |
-| **S2 Writing without collisions** | First: B-20, B-21, B-22 (INK-07, VIEW-09, STYLE-06; D-18), as a release of their own. Then NOTE-02..06, NOTE-10, PAGE-07..09, PAGE-12, TYPE-07, MATH-12, LINE-02..06, UNDO-01, EDGE-04, EDGE-08..10, EDGE-13, EDGE-23..25, EDGE-27, EDGE-28. Added 19 Dec (D-21..23): the colours NOTE-14..18, released with the wrapping as 0.8.0. | AT-04, AT-05, AT-07 pass. |
+| **S2 Writing without collisions** | First: B-20, B-21, B-22 (INK-07, VIEW-09, STYLE-06; D-18), as a release of their own. Then NOTE-02..06, NOTE-10, PAGE-07..09, PAGE-12, TYPE-07, MATH-12, LINE-02..06, UNDO-01, EDGE-04, EDGE-08..10, EDGE-13, EDGE-23..25, EDGE-27, EDGE-28. Added 19 Dec (D-21..23): the colours NOTE-14..18, released with the wrapping as 0.8.0. | AT-04, AT-05, AT-07 pass (all three green in CI, 19 Dec). |
 | **S3 Numbering margin** | NUM-01..11, KEY-10, EDGE-22, EDGE-26. | AT-06 passes. |
 | **S4 Keyboard and Phone** | KEY-02..08, KEY-12, KEY-14, KEY-15, MATH-10, MATH-15, PHONE-02..07, STYLE-01..04, INK-05, GEST-01, GEST-02, GEST-04, GEST-05, TYPE-03, TYPE-09, A11Y-01..03, EDGE-02, EDGE-16, EDGE-18, EDGE-21, EDGE-32, EDGE-33. | AT-02, AT-03, AT-11, AT-19, AT-20 pass. |
 | **S5 Saving and pages** | STYLE-02, BOOK-07, BOOK-08, UNDO-08, UNDO-09, SAVE-03, SAVE-05, SAVE-07, SAVE-09, SAVE-13, PERF-03, PERF-04, PERF-07, A11Y-05, EDGE-19. | AT-13..AT-18 pass. **Then 0.8 can be proposed for main.** |
