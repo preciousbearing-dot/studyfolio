@@ -1,13 +1,56 @@
 """Runs the built app on an Android emulator (CI), the way a phone does: real Android WebView, real touches.
 Spec stage S0: "an Android emulator step in CI with screenshots". The screen is set to 360 x 640 (density 2), the budget
 check of the spec (section 8). Touches go through `adb shell input`, so they reach the app as finger taps, not as
-browser events; the page is read through the WebView's DevTools socket.
+browser events; the page is read through the WebView's DevTools socket with a small client of the DevTools protocol
+(Playwright cannot attach to an Android WebView: it asks for browser contexts the WebView does not have).
 Usage (with an emulator running and the APK built): python3 tools/emulator_check.py <apk> <app id> <out dir>
 Writes screenshots and summary.txt into <out dir>; exits 1 if a check fails or the app shows an error."""
 import json, pathlib, re, subprocess, sys, time, urllib.request
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / 'tests'))
 from sfenter import enter, until
-from playwright.sync_api import sync_playwright
+import websocket  # pip install websocket-client
+
+
+class Page:
+    """The few things the checks need from a page, over the DevTools protocol: evaluate, click, wait, page errors."""
+    def __init__(self, ws_url):
+        self.ws = websocket.create_connection(ws_url, timeout=30, suppress_origin=True)
+        self.n, self.errors = 0, []
+        self.send('Runtime.enable')
+
+    def send(self, method, **params):
+        self.n += 1; me = self.n
+        self.ws.send(json.dumps({'id': me, 'method': method, 'params': params}))
+        while True:
+            m = json.loads(self.ws.recv())
+            if m.get('method') == 'Runtime.exceptionThrown':
+                d = m['params']['exceptionDetails']
+                self.errors.append((d.get('exception') or {}).get('description') or d.get('text'))
+            if m.get('id') == me:
+                if 'error' in m: raise RuntimeError(m['error'])
+                return m.get('result', {})
+
+    def evaluate(self, js):
+        r = self.send('Runtime.evaluate', expression=js, returnByValue=True, awaitPromise=True)
+        if 'exceptionDetails' in r: raise RuntimeError(r['exceptionDetails'].get('text'))
+        return r.get('result', {}).get('value')
+
+    def click(self, sel):
+        self.evaluate(f'document.querySelector({json.dumps(sel)}).click()')
+
+    def wait_for_timeout(self, ms):
+        time.sleep(ms / 1000)
+
+
+def app_page(port, tries=30):
+    """the app's page among the DevTools targets"""
+    for _ in range(tries):
+        try:
+            for t in json.load(urllib.request.urlopen(f'http://127.0.0.1:{port}/json', timeout=3)):
+                if t.get('type') == 'page' and t.get('webSocketDebuggerUrl'): return Page(t['webSocketDebuggerUrl'])
+        except Exception: pass
+        time.sleep(1)
+    raise RuntimeError('no page to attach to')
 
 apk, app, out = sys.argv[1], sys.argv[2], pathlib.Path(sys.argv[3])
 out.mkdir(parents=True, exist_ok=True)
@@ -41,11 +84,9 @@ for _ in range(20):
 def tap(x, y):  # css pixels -> screen pixels (density 2)
     adb('shell', 'input', 'tap', str(int(x * 2)), str(int(y * 2))); time.sleep(0.6)
 
-with sync_playwright() as p:
-    br = p.chromium.connect_over_cdp('http://127.0.0.1:9333')
-    pg = next(pp for c in br.contexts for pp in c.pages if 'index.html' in pp.url or pp.url.startswith('http'))
+if True:
+    pg = app_page(9333)
     ev = pg.evaluate
-    errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     enter(pg, 30000)
     shot('01_home')
     check('Home is showing', ev("S.screen==='home'"))
@@ -76,9 +117,9 @@ with sync_playwright() as p:
     ev('setZoom(1)'); time.sleep(0.5)
     k = ev('TIMING.stats()')
     lines.append(f"     key speed: typical {k['median']} ms, slowest 5% {k['p95']} ms ({k['n']} keys)")
+    errs = pg.errors
     check('no page errors', not errs)
-    if errs: lines.extend('     ' + e for e in errs[:5])
-    br.close()
+    if errs: lines.extend('     ' + str(e) for e in errs[:5])
 crash = adb('logcat', '-d', '-s', 'AndroidRuntime:E', check=False)
 check('no crash in the Android log', 'FATAL EXCEPTION' not in (crash or ''))
 (out / 'summary.txt').write_text('\n'.join(lines) + '\n')
