@@ -359,7 +359,7 @@ function reflow(full) {
     /* after a look change every line may have grown: the page is spread line by line (spreadPlan); on opening, only what
        wrapped pushes what it touches (NOTE-04) */
     if (full) {
-      const plan = spreadPlan(E().doc, boxes());
+      const plan = spreadPlan(E().doc, boxes(), { first: changed });
       if (plan.blocked) notice('This page cannot grow any longer, so some writing may touch.');
       else if (applyPush(NB.ed, plan)) { commit(); draw(); }
     } else {

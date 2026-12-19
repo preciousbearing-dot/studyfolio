@@ -55,23 +55,30 @@ export function pushPlan(doc, boxes, sources, opts = {}) {
    note (a push moves everything below the note it moves, so pushing a full page pair by pair runs away).
    doc, boxes (id -> box) -> { dy: { id: pixels down }, blocked } */
 export function spreadPlan(doc, boxes, opts = {}) {
-  const last = opts.last ?? LAST;
+  const last = opts.last ?? LAST, first = opts.first || new Set();
   const ids = doc.order.filter(id => boxes[id] && doc.blocks[id]);
   const lines = [...new Set(ids.map(id => doc.blocks[id].y))].sort((a, b) => a - b);
   const dy = {}, placed = [];
-  let d = 0;
+  const at = (id, d) => { const a = boxes[id]; return { l: a.l, r: a.r, t: a.t + d, b: a.b + d }; };
+  let base = 0;
   for (const y of lines) {
-    const here = ids.filter(id => doc.blocks[id].y === y);
-    for (let guard = 0; guard < 400; guard++) {
-      let need = 0;
-      for (const id of here) {
-        const a = boxes[id], ab = { l: a.l, r: a.r, t: a.t + d, b: a.b + d };
-        for (const p of placed) { const q = boxes[p], qb = { l: q.l, r: q.r, t: q.t + (dy[p] || 0), b: q.b + (dy[p] || 0) }; if (shares(ab, qb)) need = Math.max(need, qb.b - ab.t - TOL); }
+    /* on a line, what was just written there (a wrapped line, opts.first) keeps its place and the note that was there
+       before goes down, as with a push (NOTE-04); then left to right */
+    const here = ids.filter(id => doc.blocks[id].y === y)
+      .sort((a, b) => (first.has(b) - first.has(a)) || doc.blocks[a].x - doc.blocks[b].x);
+    let low = base;
+    for (const id of here) {
+      let d = base;
+      for (let guard = 0; guard < 400; guard++) {
+        let need = 0; const ab = at(id, d);
+        for (const p of placed) { const qb = at(p, dy[p] || 0); if (shares(ab, qb)) need = Math.max(need, qb.b - ab.t - TOL); }
+        if (!need) break;
+        d += Math.max(1, Math.ceil(need / ROW)) * ROW;
       }
-      if (!need) break;
-      d += Math.max(1, Math.ceil(need / ROW)) * ROW;
+      if (d) dy[id] = d;
+      placed.push(id); low = Math.max(low, d);
     }
-    for (const id of here) { if (d) dy[id] = d; placed.push(id); }
+    base = low;                       /* a line that had to go further takes the lines below with it */
   }
   for (const id of Object.keys(dy)) if (doc.blocks[id].y + dy[id] > last) return { dy: {}, blocked: true };
   return { dy, blocked: false };

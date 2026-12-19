@@ -127,13 +127,14 @@ with sync_playwright() as p:
     def collide():
         # boxes may share a hairline, as NOTE-04 allows (settle.js TOL, 3 units = 1.8 px here): a box is the ink plus 3 of padding
         bl = boxes('#page .blk')
-        return [i for i, a in enumerate(bl) for b_ in bl[i + 1:] if a['x'] + 2 < b_['x'] + b_['width'] and b_['x'] + 2 < a['x'] + a['width'] and a['y'] + 2 < b_['y'] + b_['height'] and b_['y'] + 2 < a['y'] + a['height']]
+        tx = ev("[...document.querySelectorAll('#page .blk')].map(e=>e.textContent.slice(0,8))")
+        return [(tx[i], tx[i + 1 + j], round(a['y']), round(b_['y'])) for i, a in enumerate(bl) for j, b_ in enumerate(bl[i + 1:]) if a['x'] + 2 < b_['x'] + b_['width'] and b_['x'] + 2 < a['x'] + a['width'] and a['y'] + 2 < b_['y'] + b_['height'] and b_['y'] + 2 < a['y'] + a['height']]
     book(testbook[6:7]); t0 = chars()
     for step_, js in (('size 28', 'setSize(28)'), ('Caveat', "setWriting('Caveat');render()"), ('Patrick Hand', "setWriting('Patrick Hand');render()"),
                       ('Standard', "setWriting('Standard');render()"), ('Kalam', "setWriting('Kalam');render()"), ('size 18', 'setSize(18)')):
         ev(js); w(700)
         cl, edge_ = collide(), worst()
-        check(f'AT-04 {step_}: no overlap ({len(cl)}), nothing past 586 ({edge_:.1f}), identical text', not cl and edge_ <= 587 and chars() == t0)
+        check(f'AT-04 {step_}: no overlap ({len(cl)} {cl[:3]}), nothing past 586 ({edge_:.1f}), identical text ({chars() == t0})', not cl and edge_ <= 587 and chars() == t0)
 
     # ---- CUR-11: the cursor is kept through keyboard changes
     book(); tap(200, 300); ev("pickTab('Basic')"); w(100); k('2')

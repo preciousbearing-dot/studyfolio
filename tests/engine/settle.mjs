@@ -119,5 +119,10 @@ const shifted = (boxes, dy) => Object.fromEntries(Object.entries(boxes).map(([id
   check('S4 the first line stays', !plan.dy.s0_0);
   const loose = spreadPlan(doc, Object.fromEntries(order.map(id => [id, { ...bx[id], b: bx[id].t + 26 }])));
   check('S5 lines that do not touch do not move', !Object.keys(loose.dy).length);
+  /* a wrapped line put on a line that already has writing at its x: that writing goes down a line, and so does the rest */
+  const b2 = { ...bx, w1: { l: 68, r: 120, t: 130, b: 169 } }, d2 = { nextId: 1, blocks: { ...blocks, w1: { id: 'w1', x: 68, y: 128, row: [] } }, order: [...order, 'w1'] };
+  const p2 = spreadPlan(d2, Object.fromEntries(Object.entries(b2).map(([k, v]) => [k, { ...v, b: v.t + 26 }])), { first: new Set(['w1']) });
+  check('S6 a wrapped line keeps its place; the note there before goes down a line', !p2.dy.w1 && p2.dy.s0_0 === 32);
+  check('S7 ... the notes beside it on its line stay, the lines below go down with it', !p2.dy.s0_1 && p2.dy.s1_0 === 32 && p2.dy.s1_3 === 32);
 }
 finish();
