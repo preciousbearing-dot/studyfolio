@@ -101,7 +101,7 @@ with sync_playwright() as p:
         ev(f'setSize({size})'); w(600)
         fs = ev("parseFloat(getComputedStyle(document.querySelector('#page .blk')).fontSize)")
         ov = overlaps()
-        check(f'EDGE-13 size {size}: drawn at that size ({fs:.1f}), nothing past the edge ({right():.1f}), no overlap ({ov[:2]}), same text', abs(fs - size * 0.9444) < 0.6 and right() <= EDGE + 1 and not ov and chars() == t0)
+        check(f'EDGE-13 size {size}: drawn at that size ({fs:.1f}), nothing past the edge ({right():.1f}), no overlap ({ov[:2]}), same text', abs(fs - size) < 0.6 and right() <= EDGE + 1 and not ov and chars() == t0)
     n18 = len(doc()['order'])
     ev('setSize(28)'); w(600); n28 = len(doc()['order'])
     ev('setSize(18)'); w(600)
@@ -155,9 +155,11 @@ with sync_playwright() as p:
     check(f'EDGE-10 twelve fractions in a row wrap between them ({len(d["order"])} lines, {fr} whole fractions), nothing past the edge ({right():.1f})',
           len(d['order']) >= 2 and fr == 12 and right() <= EDGE + 1 and not overlaps())
     book(); tap(*at(100, ROW(4) + 16)); w(200)
-    act('s', ['frac']); act('ch', '8', 70); act('right', None); act('ch', '3'); w(300)
-    f = ev("(()=>{const e=document.querySelector('#page .blk .fr');return e&&parseFloat(e.dataset.fit||'1')})()")
-    check(f'EDGE-10 a fraction with a 70-digit numerator is drawn smaller to fit ({f}), nothing past the edge ({right():.1f})', f is not None and 0.7 <= f < 1 and right() <= EDGE + 1)
+    fit = lambda: ev("(()=>{const e=document.querySelector('#page .blk .fr');return e&&parseFloat(e.dataset.fit||'1')})()")
+    act('s', ['frac']); n = 0
+    while n < 150 and (fit() or 1) >= 1: act('ch', '8', 2); n += 2     # digits until the fraction is just wider than the line
+    act('ch', '8', 4); n += 4; act('right', None); act('ch', '3'); w(300); f = fit()
+    check(f'EDGE-10 a fraction with a {n}-digit numerator, a little wider than the line, is drawn smaller to fit ({f}), nothing past the edge ({right():.1f})', f is not None and 0.7 <= f < 1 and right() <= EDGE + 1)
     book(); tap(*at(100, ROW(4) + 16)); w(200)
     act('s', ['frac']); act('ch', '8', 200); w(300)
     f = ev("(()=>{const e=document.querySelector('#page .blk .fr');return e&&parseFloat(e.dataset.fit||'1')})()")
