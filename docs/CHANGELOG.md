@@ -14,6 +14,7 @@ Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` o
   - LINE-05: next line goes to the note's start x on the next line, or below writing that is in the way there.
   - PAGE-12: a space typed on empty paper starts no note (it left an invisible note behind); the cursor moves on 6 units. A page cleared with ⌫ has no notes and draws like a new page (test).
   - The arrows' page cursor (`engine/page.js`) uses the page's current last line (`ctx.last`).
+  - Found in CI: a plain note's drawn box reaches about 6 units into the line below (padding under the text), so ink up to 12 units into a line (the page cursor's DIP) is not writing on it and does not lengthen the page. Next line ignores the note it leaves when looking for writing in its way (it stopped one line short).
 - Tests changed: `pageops.mjs` M4 (a moved note stays on the page, now up to the ceiling); `test_nb2.py` next line at the foot (now stays on the page, D-10); `test_notes.py` no longer reports AT-05.
 - UNDO-01: type, fraction, style, move, insert line and delete each undo and redo one step (test). Numbering comes with S3, so the item stays Partly.
 - NOT verified on his phone: all of 0.7.8.

@@ -7,7 +7,10 @@
 import { TOP, ROW, PAGE_H, PAGE_MAX } from './blocks.js';
 import { withBlock, freeCursor, isFree } from './doc.js';
 
-const TOL = 3;          /* ink that only touches a line (a hairline, a descender's tip) is not writing on it */
+/* a note's drawn box reaches about 6 units below its line (the padding under the text, seen in CI on 0.7.8), and a
+   descender or a slanted fraction dips a little further: up to 12 units into the next line is not writing on it (the
+   page cursor's DIP, engine/page.js) */
+const DIP = 12;
 export const lastLine = len => len - ROW;
 
 /* how long the page is drawn: the writing's lowest ink and a free cursor's line fit on it, in whole lines */
@@ -16,7 +19,7 @@ export function pageLength(doc, boxes = {}, cursor = null) {
   for (const id of doc.order) {
     const b = doc.blocks[id]; if (!b) continue;
     low = Math.max(low, b.y + ROW);
-    const bx = boxes[id]; if (bx) low = Math.max(low, bx.b - TOL);
+    const bx = boxes[id]; if (bx) low = Math.max(low, bx.b - DIP);
   }
   if (cursor && isFree(cursor) && Number.isFinite(cursor.y)) low = Math.max(low, cursor.y + ROW);
   const len = TOP + Math.ceil((low - TOP) / ROW) * ROW;
@@ -30,7 +33,7 @@ export function lineHasWriting(doc, boxes, top) {
     const b = doc.blocks[id]; if (!b) continue;
     if (b.y === top) return true;
     const bx = boxes[id];
-    if (bx && Math.min(bx.b, top + ROW) - Math.max(bx.t, top) > TOL) return true;
+    if (bx && Math.min(bx.b, top + ROW) - Math.max(bx.t, top) > DIP) return true;
   }
   return false;
 }

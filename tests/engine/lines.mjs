@@ -36,6 +36,7 @@ check('G0 the page starts at 1408, whole lines from line 1, and has a ceiling', 
   eq('G4 a fraction on the last line hanging into the next makes the page one line longer', pageLength(e.ed.doc, boxesOf(e.ed.doc, { [id]: { h: 58 } })), PAGE_H + ROW);
   eq('G5 a free cursor one line below the foot (next line) makes room for its line', pageLength(e.ed.doc, boxesOf(e.ed.doc), freeCursor(100, L(42))), PAGE_H + ROW);
   eq('G6 a hairline (3 units) past the foot does not add a line', pageLength(e.ed.doc, { [id]: { l: 100, r: 130, t: L(41) + 2, b: PAGE_H + 3 } }), PAGE_H);
+  eq('G7 a plain note\'s drawn box, 6.3 below its line (as drawn in CI), does not add a line', pageLength(e.ed.doc, { [id]: { l: 100, r: 130, t: L(41) + 15.8, b: PAGE_H + 6.3 } }), PAGE_H);
 }
 
 /* ---- which lines have writing (LINE-02: Remove line is greyed on them) ---- */
@@ -46,6 +47,7 @@ check('G0 the page starts at 1408, whole lines from line 1, and has a ceiling', 
   check('W2 a line a tall note reaches into has writing', lineHasWriting(e.ed.doc, bx, L(6)));
   check('W3 rough work far along a line counts as writing on that line', lineHasWriting(e.ed.doc, bx, L(8)));
   check('W4 an empty line has none, nor does a line a note only touches', !lineHasWriting(e.ed.doc, bx, L(7)) && !lineHasWriting(e.ed.doc, boxesOf(e.ed.doc), L(6)));
+  check('W5 the padding under a plain note (6.3 into the next line) is not writing on that line', !lineHasWriting(e.ed.doc, { [A]: { l: 100, r: 130, t: L(5) + 15.8, b: L(6) + 6.3 } }, L(6)));
 }
 
 /* ---- insert lines (LINE-03, LINE-06) ---- */
