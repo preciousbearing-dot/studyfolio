@@ -67,6 +67,7 @@ with sync_playwright() as p:
     typed = lambda s: [ev(f"NB2.act('ch',{json.dumps(ch)})") for ch in s] and w(250)
     pressed = lambda: [b.get_attribute('data-ink') for b in pg.locator('.tools [data-ink][aria-pressed="true"]').all()]
     def hold_dot(c, ms=650):
+        pg.locator(f'.tools [data-ink="{c}"]').first.scroll_into_view_if_needed(); w(150)   # the tools bar scrolls sideways at 360 (B-05)
         b = box(f'.tools [data-ink="{c}"]'); x, y = b['x'] + b['width'] / 2, b['y'] + b['height'] / 2
         touch('touchStart', [{'x': x, 'y': y}]); w(ms); touch('touchEnd', []); w(250)
     def tap_dot(c): pg.locator(f'.tools [data-ink="{c}"]').first.tap(); w(200)
