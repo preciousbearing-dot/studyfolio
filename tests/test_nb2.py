@@ -209,6 +209,8 @@ with sync_playwright() as p:
     ob = [old['blocks'][i].get('look') for i in old['order']]
     check(f'old notes keep their box, underline, highlight and ink {ob}', ob == [{'box': True, 'hl': 'yellow', 'ink': 'red'}, {'under': True}])
 
+    # the note is red (a dot tap no longer recolours it, Q-07): its writing goes back to blue for the ink-on-the-line check below
+    ev(f"NB2.state.ed.recolour('{sid}','writing','blue');NB2.relayout()"); w(200)
     # ---- InkHand: pen strokes over the laid-out note, and the hand writing a new character
     boxes = lambda: ev("[...document.querySelectorAll('#page .blk')].map(b=>{const r=b.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(v=>Math.round(v*10)/10)})")
     before_boxes = boxes()
