@@ -130,8 +130,15 @@ if True:
     check('B-21: the Phone tab is open', ev("S.tab==='Phone'"))
     st = ev("(()=>{const c=document.querySelector('#caret'),k=document.querySelector('#kb');return {dbg:window.SF_DBG||null,ih:innerHeight,ime:S.ime||0,caret:c?c.getBoundingClientRect().bottom:null,kbTop:k.getBoundingClientRect().top,kbBottom:k.getBoundingClientRect().bottom}})()")
     lines.append(f'     Phone tab: {st}')
-    ime = (st['dbg'] or {}).get('ime', 0); seen_top = (1280 - ime) / 2   # the keyboard's top edge, in css px
-    check('B-21: the Android keyboard opened for the Phone tab', ime > 0)
+    # where Android itself has the keyboard (not the app's own number): its window frame, in screen pixels
+    dw = adb('shell', 'dumpsys', 'window', 'InputMethod', check=False) or ''
+    tops = sorted({int(m.group(1)) for m in re.finditer(r'\[0,(\d+)\]\[720,1280\]', dw) if 200 < int(m.group(1)) < 1240})
+    shown = 'mInputShown=true' in (adb('shell', 'dumpsys', 'input_method', check=False) or '')
+    lines.append(f'     Android keyboard: shown {shown}, frame tops {tops}')
+    ime = (st['dbg'] or {}).get('ime', 0)
+    seen_top = min([(1280 - ime) / 2] + [t / 2 for t in tops])   # the keyboard's top edge, in css px
+    check('B-21: the Android keyboard opened for the Phone tab', shown or bool(tops))
+    check(f'B-21: the app was told the keyboard height ({ime} px)', ime > 0)
     check('B-21: the Phone bar sits above the Android keyboard', st['kbBottom'] <= seen_top + 1)
     check('B-21: the cursor is above the Phone bar and the keyboard', st['caret'] is not None and st['caret'] <= min(st['kbTop'], seen_top))
     adb('shell', 'input', 'keyevent', '4'); time.sleep(1)    # Back: the keyboard closes

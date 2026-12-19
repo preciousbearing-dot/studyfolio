@@ -30,8 +30,9 @@ public class MainActivity extends BridgeActivity {
     /** Draw under the camera cut-out and behind the bars (no black band); keep the page clear of the on-screen keyboard. */
     private void edgeToEdge() {
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-        // We make room for the keyboard ourselves below, so the system must not resize the window as well.
-        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
+        // adjustResize: Android then hands us the keyboard's height as insets (with adjustNothing it sends none, and Gboard
+        // covered the page, B-21). Drawn edge to edge, the window itself is not resized; the listener below makes the room.
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         if (Build.VERSION.SDK_INT >= 28) {
             WindowManager.LayoutParams lp = getWindow().getAttributes();
             lp.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= 30

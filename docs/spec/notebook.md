@@ -849,7 +849,7 @@ Claude checked these frame by frame. Each one is fixed by the item named, and it
 | # | What | Fixed by |
 |---|---|---|
 | B-20 | InkHand on: tap into a written number and type. The new pen strokes are drawn over the old ones; the old strokes stay where they were while the hidden characters make room underneath, so the cursor looks as if it sits on a character. Cause (found 19 Dec): the tap never reached the number. A note's larger touch area lay over its characters, so a tap inside a note found no character and started a new note on top of it; with InkHand off the digits overlap the same way. Fixed in 0.7.6 (`nb2.js` finds the character under the finger). | INK-07, CUR-01 |
-| B-21 | Phone tab on the last line of the page: Gboard covers the cursor and what is typed. (Our own keyboard lifts the line correctly.) 0.7.6: if the window does not shrink for Gboard, the app lifts itself by the part Gboard covers; the emulator checks it with Android's own keyboard. Only his phone can confirm it. | VIEW-09 |
+| B-21 | Phone tab on the last line of the page: Gboard covers the cursor and what is typed. (Our own keyboard lifts the line correctly.) Cause (seen on the emulator with Gboard): the window was set so Android never told the app the keyboard's height. 0.7.6 fixes that, and if the window still does not shrink, the app lifts itself by the part Gboard covers. Only his phone can confirm it. | VIEW-09 |
 | B-22 | The Aa Style panel only closes by tapping Aa again. Fixed in 0.7.6. | STYLE-06 |
 
 Worked on his phone (19 Dec): the opening tap types nothing; pinch zoom and Fit; a swipe while zoomed pans and never turns.
