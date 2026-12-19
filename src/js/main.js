@@ -14,10 +14,11 @@ function render(){
   if(window.SHELL)SHELL.refresh();
 }
 /* scales the 600-unit page to the phone's width, times the zoom S.z (1 = the page fills the width: the normal view).
+   The page is 1408 long or longer: it grows with its writing (spec PAGE-08), so its length comes from nb2.js.
    Zoom only enlarges (spec D-02, R-03): 100% to 500% */
 const PW=600,ZMIN=1,ZMAX=5;
 function fit(){const st=$('#stage');if(!st)return;const w=st.clientWidth,k=w/PW*S.z,f=$('#fit');
- $('#page').style.transform=`scale(${k})`;f.style.width=PW*k+'px';f.style.height=H*k+'px';f.style.marginLeft='';
+ $('#page').style.transform=`scale(${k})`;f.style.width=PW*k+'px';f.style.height=(window.NB2?NB2.pageH():H)*k+'px';f.style.marginLeft='';
  /* while typing, two lines of room past the paper's foot, so the last line can sit above the keys (spec VIEW-09) */
  f.style.marginBottom=S.kb?64*k+'px':'';
  S.zoom=Math.abs(S.z-1)>.001;st.classList.toggle('zoom',S.zoom);zoomPill()}

@@ -257,10 +257,11 @@ with sync_playwright() as p:
     pg.mouse.move(300, 400); pg.mouse.down(); pg.mouse.move(200, 405, steps=6); pg.mouse.move(150, 405, steps=4); pg.mouse.up(); w(300)
     check('a swipe to the left turns to the next page', ev('S.pg') == 1)
     ev('NB2.turn(-1)'); w(200)
-    # next line at the foot of the page continues on the next page
+    # next line at the foot of the page: the page grows by a line, writing stays on this page (spec D-10, PAGE-08, 0.7.8)
     pg.click('#page', position={'x': 120, 'y': 600}); w(200)
     ev("NB2.state.ed.setCursor({free:true,x:78,y:1376})"); keys('1'); k('↵ next line'); keys('2')
-    check('next line at the bottom continues on the next page', ev('S.pg===1 && NB2.state.ed.ed.doc.order.length===1 && S.kb'))
+    check('next line at the bottom writes on a new line of the same page', ev("S.pg===0 && S.kb && Object.values(NB2.state.ed.ed.doc.blocks).some(b=>b.y===1408)"))
+    ev('NB2.turn(1,true)'); w(300)                 # the next checks work on the empty second page, with the keys open
 
     # ---- the free cursor walks under notes (his 18 Dec recording: it jumped into the note above, and could not step down)
     cur = lambda: ev('NB2.state.ed.ed.cursor')

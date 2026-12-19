@@ -3,6 +3,7 @@ import { createDoc, freeCursor, isFree, locate, sameCursor } from './doc.js';
 import * as C from './commands.js';
 import { move as navMove } from './nav.js';
 import * as B from './blocks.js';
+import * as LN from './lines.js';
 import { hopTarget, fakeCtx } from './page.js';
 import { withoutBlock } from './doc.js';
 import { createHistory, record, breakGroup, amend as hAmend, undo as hUndo, redo as hRedo } from './history.js';
@@ -83,6 +84,9 @@ export function createEditor(opts = {}) {
     deleteBlock: id => run('block', (d, c) => B.deleteBlock(d, c, id)),
     duplicateBlock: id => run('block', (d, c) => B.duplicateBlock(d, c, id)),
     styleBlock: (id, patch) => run('block', (d, c) => B.styleBlock(d, c, id, patch)),
+    /* lines (spec LINE-03, LINE-04): one undo step each; false when nothing moves (or the line has writing) */
+    insertLines: (top, n) => run('line', (d, c) => LN.insertLines(d, c, top, n)) && true,
+    removeLine: (top, boxes) => run('line', (d, c) => LN.removeLine(d, c, top, boxes)) && true,
     splitBlock: (id, at, x, y, into) => run('wrap', (d, c) => B.splitBlock(d, c, id, at, x, y, into)),
     setPen(look) { ed.pen = B.cleanLook(look); },
     /* a change that follows from the last step (push-down): no step of its own, one Undo takes back both.

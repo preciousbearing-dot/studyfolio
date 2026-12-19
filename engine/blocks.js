@@ -3,11 +3,15 @@ import { idMaker, withBlock, withoutBlock, freeCursor, cursorAt } from './doc.js
 import { slotNames } from './registry.js';
 
 export const TOP = 96, ROW = 32, MIN_X = 68, MAX_X = 560, PAGE_H = 1408;   /* the 600-wide page (render.js) */
+/* a page starts 1408 long and grows by whole lines when writing reaches its foot (spec PAGE-08, D-10), up to this ceiling
+   (about four pages): a runaway push or insert stops here instead of growing without end */
+export const PAGE_MAX = PAGE_H * 4;
+const LAST_Y = PAGE_MAX - ROW;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export function moveBlock(doc, cursor, id, x, y) {
   const b = doc.blocks[id]; if (!b) return null;
-  const ny = clamp(Math.round(y), 4, PAGE_H - ROW), nx = clamp(Math.round(x), ny < TOP ? 8 : MIN_X, MAX_X);
+  const ny = clamp(Math.round(y), 4, LAST_Y), nx = clamp(Math.round(x), ny < TOP ? 8 : MIN_X, MAX_X);
   if (nx === b.x && ny === b.y) return null;
   return { doc: withBlock(doc, { ...b, x: nx, y: ny }), cursor };
 }
@@ -20,7 +24,7 @@ export function duplicateBlock(doc, cursor, id) {
   const b = doc.blocks[id]; if (!b) return null;
   const ids = idMaker(doc);
   const cl = n => { const o = { ...n, id: ids.n() }; for (const s of slotNames(n)) o[s] = n[s].map(cl); return o; };
-  const row = b.row.map(cl), nb = { ...b, id: ids.b(), row, y: clamp(b.y + 2 * ROW, 4, PAGE_H - ROW) };
+  const row = b.row.map(cl), nb = { ...b, id: ids.b(), row, y: clamp(b.y + 2 * ROW, 4, LAST_Y) };
   delete nb.legacy;
   const order = []; for (const x of doc.order) { order.push(x); if (x === id) order.push(nb.id); }
   const d = { nextId: ids.next(), blocks: { ...doc.blocks, [nb.id]: nb }, order };
@@ -71,7 +75,7 @@ export function splitBlock(doc, cursor, id, at, x, y, into) {
     d = withBlock(d, { ...t, row: [...tail, ...gap, ...t.row] }, ids.next());
   } else {
     nid = ids.b();
-    const nb = { id: nid, x: clamp(Math.round(x), MIN_X, MAX_X), y: clamp(Math.round(y), TOP, PAGE_H - ROW), row: tail };
+    const nb = { id: nid, x: clamp(Math.round(x), MIN_X, MAX_X), y: clamp(Math.round(y), TOP, LAST_Y), row: tail };
     if (b.look) nb.look = { ...b.look };
     nb.cont = true;                                  /* made by wrapping: a later wrap may join it */
     const order = []; for (const o of d.order) { order.push(o); if (o === id) order.push(nid); }

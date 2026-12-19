@@ -10,13 +10,17 @@ import { freeCursor, isFree, cursorAt, createDoc } from '../engine/doc.js';
 import { validateDoc } from '../engine/check.js';
 import { repairRecord } from '../engine/persist.js';
 import { convertLegacyBlock } from '../engine/legacy.js';
-import { cleanLook, HIGHLIGHTS, INKS } from '../engine/blocks.js';
+import { cleanLook, HIGHLIGHTS, INKS, PAGE_MAX } from '../engine/blocks.js';
 import * as INKH from './inkpen.js';
 import { makeCurl } from './pagecurl.js';
 import { pushPlan, applyPush, tapPlace } from '../engine/settle.js';
+import { pageLength, lineHasWriting } from '../engine/lines.js';
 
-const PAGE_H = 1408, LAST_ROW = PAGE_H - PITCH, HOLD_MS = 420;
-const NB = { ed: null, R: null, bookId: null, pg: -1, pick: null, armMove: null, gesture: null };
+/* the page starts 1408 long and grows by whole lines as writing reaches its foot (spec PAGE-08, D-10): NB.h is its length
+   as drawn now; MAX_ROW is the lowest line any page can have */
+const PAGE_H = 1408, MAX_ROW = PAGE_MAX - PITCH, HOLD_MS = 420;
+const NB = { ed: null, R: null, bookId: null, pg: -1, pick: null, armMove: null, gesture: null, line: null, h: PAGE_H };
+const lastRow = () => (NB.h || PAGE_H) - PITCH;
 const g$ = s => document.querySelector(s);
 
 /* ---------- reading a stored page safely ---------- */
@@ -31,7 +35,7 @@ export function cleanDoc(raw) {
   /* a block's place must be a number on the page, and its look only the known names */
   let blocks = null;
   for (const id of doc.order) {
-    const b = doc.blocks[id], x = clampNum(b.x, 0, PAGE_W - 4, MARGIN_X), y = clampNum(b.y, 0, LAST_ROW, TOP);
+    const b = doc.blocks[id], x = clampNum(b.x, 0, PAGE_W - 4, MARGIN_X), y = clampNum(b.y, 0, MAX_ROW, TOP);
     const look = b.look === undefined ? undefined : cleanLook(b.look);
     const lookBad = b.look !== undefined && JSON.stringify(look) !== JSON.stringify(b.look);
     const contBad = b.cont !== undefined && b.cont !== true;
@@ -136,7 +140,7 @@ function openPage() {
     notice('This page was damaged and was repaired as far as possible. The original is kept.');
   }
   NB.ed = createEditor({ doc: r.doc, x: MARGIN_X, y: TOP, pen: pen() });
-  NB.bookId = bk.id; NB.pg = S.pg; NB.pick = null; NB.armMove = null;
+  NB.bookId = bk.id; NB.pg = S.pg; NB.pick = null; NB.armMove = null; NB.line = null; NB.h = PAGE_H;
   INKH.forget(bk.id + ':' + S.pg);
 }
 function notice(text) {
@@ -153,11 +157,25 @@ function draw() {
   if (!NB.R) return;
   NB.R.pick = NB.pick;
   NB.R.render(E().doc, E().cursor, E().sel);
+  sizePage();
   INKH.paint(NB.R.page, NB.R.scale(), NB.bookId + ':' + NB.pg);   /* InkHand, when chosen: pen strokes over the laid-out note */
   placeBar();
   syncTools();
   if (S.kb) keepCaretInView();
   window.TIMING?.drawn();
+}
+/* the page's length follows the writing (PAGE-08, PAGE-09): longer by whole lines when ink, a push, inserted lines or the
+   cursor's next line reach past the foot, back to 1408 when they move up again. Only notes near the foot are measured. */
+function sizePage() {
+  const doc = E().doc; let low = PAGE_H;
+  for (const id of doc.order) low = Math.max(low, doc.blocks[id].y + PITCH);
+  const bx = {};
+  for (const id of doc.order) if (doc.blocks[id].y + 8 * PITCH >= low) { const b = NB.R.box(id); if (b) bx[id] = b; }
+  const len = pageLength(doc, bx, E().cursor);
+  if (len === NB.h) return;
+  NB.h = len;
+  const p = g$('#page'); if (p) p.style.height = len + 'px';
+  if (typeof fit === 'function') fit();                 /* the app's own: the scaled frame takes the new length */
 }
 /* the camera (spec VIEW-08): the cursor stays inside a comfort zone, one ruled line clear of the keyboard and the bar and
    24 px clear of the sides; when it leaves, the page moves the least that brings it back, never in jumps */
@@ -182,6 +200,7 @@ export function mount() {
   if (NB.bookId !== bk.id || NB.pg !== S.pg || !NB.ed) openPage();
   if (S.tab === 'Phone') S.tab = 'Basic';
   const page = g$('#page'); if (!page) return;
+  page.style.height = NB.h + 'px';
   fit();                                  /* the app's own: scales the 600-unit page to the phone */
   NB.R = createRenderer(page);
   makeBar(page);
@@ -193,14 +212,18 @@ export function mount() {
 export function cancelGesture() { const gs = NB.gesture; if (!gs) return; clearTimeout(gs.timer); if (gs.curl) gs.curl.end(0, true); if (gs.drag) { NB.R.dragEnd(gs.id); draw(); } NB.gesture = null; }
 export function relayout() { if (S.screen === 'book2' && NB.R) { NB.R.invalidate(); draw(); } }
 /* leaving the screen */
-export function leave() { INKH.stop(); if (NB.ed) commit(); NB.ed = null; NB.R = null; NB.pg = -1; NB.pick = null; NB.armMove = null; }   /* the page is read again on the next visit */
+export function leave() { INKH.stop(); if (NB.ed) commit(); NB.ed = null; NB.R = null; NB.pg = -1; NB.pick = null; NB.armMove = null; NB.line = null; NB.h = PAGE_H; }   /* the page is read again on the next visit */
 
 /* ---------- keys ---------- */
 
 export function act(code, arg) {
   if (!NB.ed) return;
   const e = NB.ed, prev = E().doc; NB.pick = null;
-  if (code === 'left' || code === 'right' || code === 'up' || code === 'down') { e.step(code, NB.R.ctx(E().doc)); window.phoneReset?.(); return draw(); }
+  if (code === 'left' || code === 'right' || code === 'up' || code === 'down') { e.step(code, { ...NB.R.ctx(E().doc), last: lastRow }); window.phoneReset?.(); return draw(); }
+  /* a space on empty paper starts no note (an invisible note would be left behind, spec PAGE-12): the cursor moves on a little */
+  if ((code === 'tx' || code === 'ch') && isFree(E().cursor) && (code === 'tx' ? arg === ' ' : charsFor(arg) === ' ')) {
+    const c = E().cursor; NB.ed.setCursor(freeCursor(Math.min(WRITE_R - 24, c.x + 6), c.y)); return draw();
+  }
   if (code === 'ch' || code === 'tx' || code === 's' || code === 'sq') INKH.arm();
   if (code === 'ch') {
     if (MACROS[arg]) MACROS[arg](e);
@@ -226,7 +249,7 @@ function settle(prev, only) {
   const doc = E().doc, src = only || doc.order.filter(id => doc.blocks[id] !== prev.blocks[id]);
   if (!src.length) return;
   const plan = pushPlan(doc, boxes(), src);
-  if (plan.blocked) { notice('No room below on this page to make space for that.'); return; }
+  if (plan.blocked) { notice('This page cannot grow any longer, so there is no room below for that.'); return; }
   if (applyPush(NB.ed, plan)) { commit(); draw(); }
 }
 
@@ -270,7 +293,7 @@ function wrap() {
     const doc = E().doc, into = doc.order.find(o => o !== id && doc.blocks[o].cont === true && doc.blocks[o].y === y0 && doc.blocks[o].x === b.x) || null;
     /* always the very next line: writing already there is pushed down (settle, NOTE-04), never skipped over */
     const y = y0;
-    if (!into && y > LAST_ROW) return;                      /* no room left on this page: the line stays as it is */
+    if (!into && y > MAX_ROW) return;                       /* the page cannot grow any longer: the line stays as it is */
     if (!NB.ed.splitBlock(id, at, b.x, y, into)) return;
     commit(); draw();
     id = into;                                              /* the line it joined may now be too long in its turn */
@@ -289,8 +312,25 @@ export function nextLine() {
     if (b.y < TOP) y = TOP;
     else { const below = box ? box.b - (b.y + PITCH) : 0; y = b.y + PITCH * (1 + (below > 12 ? Math.ceil((below - 12) / PITCH) : 0)); }
   }
-  if (y > LAST_ROW) { turn(1, true); NB.ed.setCursor(freeCursor(x, TOP)); return draw(); }
+  y = clearOf(x, y);
+  /* past the foot the page grows (D-10: writing does not move onto the next page); only a page at its ceiling turns */
+  if (y > MAX_ROW) { turn(1, true); NB.ed.setCursor(freeCursor(x, TOP)); return draw(); }
   NB.ed.setCursor(freeCursor(x, y)); draw();
+}
+
+/* LINE-05: the line next line goes to is free at x, or the line below the writing that is in the way there */
+function clearOf(x, y) {
+  const doc = E().doc;
+  for (let guard = 0; guard < 400; guard++) {
+    let to = null;
+    for (const id of doc.order) {
+      const b = NB.R.box(id); if (!b) continue;
+      if (b.l < x + 24 && b.r > x + 2 && Math.min(b.b, y + PITCH) - Math.max(b.t, y) > 6) to = Math.max(to ?? 0, TOP + Math.ceil((b.b - 6 - TOP) / PITCH) * PITCH);
+    }
+    if (to === null || to <= y) return y;
+    y = to;
+  }
+  return y;
 }
 
 /* ---------- pages ---------- */
@@ -319,7 +359,7 @@ export function turn(d, keepKeys) {
 function pageSnap() {
   const fit = g$('#fit'), st = g$('#stage'); if (!fit || !st) return null;
   const c = fit.cloneNode(true); c.removeAttribute('id');
-  c.querySelectorAll('#nbbar, #caret, #zpill').forEach(e => e.remove());
+  c.querySelectorAll('#nbbar, #caret, #zpill, .lnhl').forEach(e => e.remove());
   c.querySelectorAll('[id]').forEach(e => { if (e.id === 'page') e.classList.add('pgcopy'); e.removeAttribute('id'); });
   c.querySelectorAll('.blk.act, .blk.pick').forEach(e => e.classList.remove('act', 'pick'));
   return { el: c, fit: fit.getBoundingClientRect(), st: st.getBoundingClientRect() };
@@ -406,7 +446,9 @@ function makeBar(page) {
   for (const t of ['pointerdown', 'pointerup']) bar.addEventListener(t, ev => ev.stopPropagation());
   bar.addEventListener('click', ev => {
     ev.stopPropagation();
-    const btn = ev.target.closest('button'), a = btn?.dataset.a, id = NB.pick; if (!a || !id) return;
+    const btn = ev.target.closest('button'), a = btn?.dataset.a, id = NB.pick;
+    if (NB.line && a) { if (!btn.disabled) lineAct(a); return; }
+    if (!a || !id) return;
     if (a === 'style') { barStyle(bar); return placeBar(); }
     if (a === 'done') { barMain(bar); NB.pick = null; return draw(); }
     if (a === 'box' || a === 'under') { const l = E().doc.blocks[id].look || {}; NB.ed.styleBlock(id, { [a]: !l[a] }); commit(); return draw(); }
@@ -437,6 +479,13 @@ function barStyle(bar) {
 }
 function placeBar() {
   const bar = g$('#nbbar'); if (!bar) return;
+  lineMark();
+  if (NB.line) {
+    if (bar.className !== 'line') barLine(bar);
+    bar.querySelector('[data-a="rm"]').disabled = lineHasWriting(E().doc, boxes(), NB.line.top);
+    bar.hidden = false;
+    return put(bar, { l: 0, r: PAGE_W, t: NB.line.top, b: NB.line.top + PITCH }, true);
+  }
   if (!NB.pick || !E().doc.blocks[NB.pick]) { NB.pick = null; bar.hidden = true; if (bar.className) barMain(bar); return; }
   const b = NB.R.box(NB.pick); bar.hidden = false;
   if (bar.className === 'style') {
@@ -446,15 +495,51 @@ function placeBar() {
     bar.querySelectorAll('[data-a="hl"]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === (l.hl || '')));
     bar.querySelectorAll('[data-a="ink"]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === (l.ink || 'blue')));
   }
-  /* on the screen (spec NOTE-10): 8 px clear of every edge of what he can see, above the note, or below it if there is no room */
+  put(bar, b, false);
+}
+/* on the screen (spec NOTE-10): 8 px clear of every edge of what he can see, above the note (or line), or below it if there
+   is no room. b is in page units; centre: the menu sits in the middle of what he can see (the line menu) */
+function put(bar, b, centre) {
   const v = seen(), host = (bar.offsetParent || document.body).getBoundingClientRect(), pr = g$('#page').getBoundingClientRect(), k = NB.R.scale();
   const n = { l: pr.left + b.l * k, r: pr.left + b.r * k, t: pr.top + b.t * k, b: pr.top + b.b * k };
   const w = bar.offsetWidth, h = bar.offsetHeight, M = 8;
   const L = v ? v.l : 0, R = v ? v.r : innerWidth, T = v ? v.t : 0, B = v ? v.b : innerHeight;
-  const x = Math.max(L + M, Math.min(R - M - w, n.l));
+  const x = Math.max(L + M, Math.min(R - M - w, centre ? (L + R - w) / 2 : n.l));
   let y = n.t - h - 10;
   if (y < T + M) y = n.b + 10 <= B - M - h ? n.b + 10 : Math.max(T + M, Math.min(B - M - h, n.t - h - 10));
   bar.style.left = (x - host.left) + 'px'; bar.style.top = (y - host.top) + 'px';
+}
+
+/* ---------- press and hold an empty spot of a line: Insert 1 line, Insert 3 lines, Remove line (spec LINE-02..04, D-09) ---------- */
+
+function barLine(bar) {
+  bar.className = 'line';
+  bar.innerHTML = '<button data-a="ins1">Insert 1 line</button><button data-a="ins3">Insert 3 lines</button><button data-a="rm">Remove line</button>';
+}
+/* the held line, highlighted across the page while its menu is open */
+function lineMark() {
+  const page = g$('#page'); if (!page) return;
+  let h = page.querySelector('.lnhl');
+  if (!NB.line) { if (h) h.remove(); return; }
+  if (!h) { h = document.createElement('div'); h.className = 'lnhl'; h.setAttribute('aria-hidden', 'true'); page.appendChild(h); }
+  h.style.top = NB.line.top + 'px';
+}
+function closeLine() { NB.line = null; const bar = g$('#nbbar'); if (bar && bar.className) barMain(bar); }
+/* the hold has lasted: the menu for that line. The keyboard closes (EDGE-23), so the menu and the page are what he sees */
+function openLine(top) {
+  navigator.vibrate && navigator.vibrate(12);
+  NB.pick = null; NB.armMove = null; NB.line = { top };
+  if (S.kb) { S.kb = false; render(); save(); } else draw();
+}
+function lineAct(a) {
+  const top = NB.line.top, prev = E().doc; closeLine();
+  if (a === 'ins1' || a === 'ins3') {
+    const n = a === 'ins1' ? 1 : 3;
+    if (!NB.ed.insertLines(top, n) && prev.order.some(id => prev.blocks[id].y >= top)) notice('This page cannot grow any longer, so no lines can be inserted here.');
+    commit(); return draw();
+  }
+  if (a === 'rm' && NB.ed.removeLine(top, boxes())) { commit(); draw(); settle(prev); return; }
+  draw();
 }
 
 /* ---------- the tools bar: Box, Underline, Highlight and the pen's ink, for the note being written ---------- */
@@ -485,12 +570,14 @@ function syncTools() {
   t.querySelectorAll('[data-ink]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ink === now));
 }
 /* back button: the hold menu closes first */
-export function back() { if (NB.pick || NB.armMove) { const bar = g$('#nbbar'); if (bar && bar.className) barMain(bar); NB.pick = null; NB.armMove = null; draw(); return true; } return false; }
+export function back() {
+  if (NB.line) { closeLine(); draw(); return true; }
+  if (NB.pick || NB.armMove) { const bar = g$('#nbbar'); if (bar && bar.className) barMain(bar); NB.pick = null; NB.armMove = null; draw(); return true; } return false; }
 
 /* ---------- touches on the page ---------- */
 
-const rowTop = y => y < TOP ? Math.max(4, Math.min(TOP - 32, Math.round((y - 12) / 16) * 16)) : Math.min(LAST_ROW, TOP + Math.floor((y - TOP) / PITCH) * PITCH);
-const snapY = y => y < TOP ? Math.max(4, Math.round(y / 4) * 4) : Math.min(LAST_ROW, TOP + Math.round((y - TOP) / PITCH) * PITCH);
+const rowTop = y => y < TOP ? Math.max(4, Math.min(TOP - 32, Math.round((y - 12) / 16) * 16)) : Math.min(lastRow(), TOP + Math.floor((y - TOP) / PITCH) * PITCH);
+const snapY = y => y < TOP ? Math.max(4, Math.round(y / 4) * 4) : Math.min(lastRow(), TOP + Math.round((y - TOP) / PITCH) * PITCH);
 function bindTouches(page) {
   const k = () => NB.R.scale();
   page.addEventListener('pointerdown', ev => {
@@ -503,10 +590,18 @@ function bindTouches(page) {
     else if (gs.id) gs.timer = setTimeout(() => {
       if (NB.gesture === gs && !gs.cancel) { gs.held = true; navigator.vibrate && navigator.vibrate(12); NB.pick = gs.id; draw(); }
     }, HOLD_MS);
+    else {
+      /* an empty spot of a line (no note under the finger): held still, it opens that line's menu (LINE-02) */
+      const y = (ev.clientY - page.getBoundingClientRect().top) / k();
+      if (y >= TOP && y < NB.h) gs.timer = setTimeout(() => {
+        if (NB.gesture === gs && !gs.cancel) { gs.held = true; gs.line = true; openLine(rowTop(y)); }
+      }, HOLD_MS);
+    }
   });
   page.addEventListener('pointermove', ev => {
     const gs = NB.gesture; if (!gs) return;
     const dx = ev.clientX - gs.x0, dy = ev.clientY - gs.y0;
+    if (gs.line) return;                                   /* a held line: the finger lifting is all that is left */
     if (!gs.held) {
       if (gs.curl) return gs.curl.move(ev.clientX, ev.clientY);
       if (Math.hypot(dx, dy) > 8) { clearTimeout(gs.timer); gs.cancel = true; }
@@ -586,7 +681,7 @@ function under(target, cx, cy) {
 }
 function tap(target, cx, cy) {
   S.bars = false; window.phoneReset?.();
-  if (NB.pick || NB.armMove) { NB.pick = null; NB.armMove = null; return draw(); }
+  if (NB.pick || NB.armMove || NB.line) { NB.pick = null; NB.armMove = null; closeLine(); return draw(); }
   let c = NB.R.hit(under(target, cx, cy), cx);
   if (!c) {
     /* empty paper: near writing it goes into it (NOTE-02), else a new note that keeps clear of it (NOTE-03) */
@@ -601,4 +696,4 @@ function tap(target, cx, cy) {
 }
 
 /* the classic scripts reach this module through window.NB2 */
-window.NB2 = { fromOld, widen, mount, follow, hint, style, ink, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };
+window.NB2 = { pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };

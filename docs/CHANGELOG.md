@@ -2,6 +2,22 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.7.8 (19 December 2026): S2 part 2, lines and the page (test app only)
+- His decision (D-20, "Keep it"): a note growing sideways into rough work on its line wraps before it, and the rough work stays put, as built in 0.7.7. Logged in spec section 2 and at TYPE-06.
+- Tests first: `tests/engine/lines.mjs` (Node) and `tests/test_lines.py` (browser) were pushed alone (69848e8). The Node suite failed on 0.7.7 as expected (no `engine/lines.js`; `settle.mjs` P12 now asks for the push at the foot to be made); CI stops at the first failing step, so the browser suite only ran with the fixes.
+- New pure module `engine/lines.js`, used by `editor.js` and `src/js/nb2.js`:
+  - PAGE-08 / PAGE-09 / EDGE-24: the page's length is not stored; it follows the writing. It is 1408 until a note's ink, a push, inserted lines or the cursor's next line reach past the foot, then longer by whole lines; it goes back to 1408 when they move up. Ceiling `PAGE_MAX` (5632, four pages) in `engine/blocks.js`; positions are clamped to it (moves, duplicates, wraps, `cleanDoc` on load), no longer to 1376. `main.js` `fit()` takes the length from `NB2.pageH()`; the ruling continues on the new part (it is a repeating background).
+  - A push-down past the last line is now made (0.7.7 refused it); only past the ceiling is it refused, with a notice. Wrapping on the last line makes a new line. Next line on the last line stays on the page (D-10); only a page at the ceiling turns.
+  - LINE-02: holding an empty spot of a line (420 ms, still) highlights the line and opens Insert 1 line, Insert 3 lines, Remove line, centred and on screen (the note menu's placement, `put()`); Remove line is greyed when any ink is on the line (a note on it, rough work far along it, or a taller note reaching into it by more than 3 units). A tap elsewhere or Back closes it and does nothing else; a finger that moves is a scroll.
+  - EDGE-23: the hold closes the keyboard.
+  - LINE-03 / LINE-04 / LINE-06: insert moves every note on or below the line down 1 or 3 lines (and a free cursor there); remove takes out an empty line and moves every note below it up one. Each is one undo step (`run('line')`). After a remove, the moved notes are checked by push-down in the same step.
+  - LINE-05: next line goes to the note's start x on the next line, or below writing that is in the way there.
+  - PAGE-12: a space typed on empty paper starts no note (it left an invisible note behind); the cursor moves on 6 units. A page cleared with ⌫ has no notes and draws like a new page (test).
+  - The arrows' page cursor (`engine/page.js`) uses the page's current last line (`ctx.last`).
+- Tests changed: `pageops.mjs` M4 (a moved note stays on the page, now up to the ceiling); `test_nb2.py` next line at the foot (now stays on the page, D-10); `test_notes.py` no longer reports AT-05.
+- UNDO-01: type, fraction, style, move, insert line and delete each undo and redo one step (test). Numbering comes with S3, so the item stays Partly.
+- NOT verified on his phone: all of 0.7.8.
+
 ## 0.7.7 (19 December 2026): S2 part 1, notes without collisions (test app only)
 - S2 is split in three releases (agreed in Duet): 0.7.7 notes, 0.7.8 lines and page, 0.7.9 wrapping.
 - Tests first: `tests/test_notes.py` (browser) and `tests/engine/settle.mjs` (Node) were pushed alone (7c6e90a); CI failed 16 of the new checks on 0.7.6, as expected. 0.7.6's B-20 fix already covered taps on a note's characters and its upper and lower touch margin; not taps just left or right of it, or in the gap after it.

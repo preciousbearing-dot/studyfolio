@@ -17,7 +17,7 @@ const two = () => { const e = fresh(); at(e, 40, 128); keys(e, '1 2 3'); at(e, 2
   check('M1 move changes position', e.moveBlock(a, 80, 192) && e.ed.doc.blocks[a].x === 80 && e.ed.doc.blocks[a].y === 192);
   e.undo(); eq('M2 undo puts it back exactly', J(e.ed.doc), before);
   e.redo(); check('M3 redo moves it again', e.ed.doc.blocks[a].x === 80);
-  e.moveBlock(a, -50, 99999); check('M4 position is kept on the page', e.ed.doc.blocks[a].x === 68 && e.ed.doc.blocks[a].y <= 1376, JSON.stringify([e.ed.doc.blocks[a].x, e.ed.doc.blocks[a].y]));
+  e.moveBlock(a, -50, 99999); check('M4 position is kept on the page (it can grow to 5632, PAGE-08)', e.ed.doc.blocks[a].x === 68 && e.ed.doc.blocks[a].y <= 5600, JSON.stringify([e.ed.doc.blocks[a].x, e.ed.doc.blocks[a].y]));
   check('M5 moving to the same place is not a step', !e.moveBlock(a, e.ed.doc.blocks[a].x, e.ed.doc.blocks[a].y));
   ok('M6 after moves', e);
 }

@@ -77,6 +77,7 @@ These twelve rules sit above everything else. A change that breaks one is a bug,
 | D-17 | **Zoom is only for the moment.** It is never remembered: every notebook and every page opens at the normal view. Leaving the notebook resets it. A page turn happens only at the normal view: when zoomed, a swipe pans, and the student goes back to normal (pinch out or Fit) before turning. This replaces the drafts' "remember zoom per notebook" (G ZOM-04, C1 ZOOM-04, SET-06, C2 ZOM-05, SET-06). | P | 19 Dec |
 | D-18 | **Fix his 19 Dec phone report before S2** (B-20, B-21, B-22): InkHand strokes follow every change in a note (INK-07); the cursor line stays above Gboard (VIEW-09); the Aa panel closes with a tap outside or a swipe up (STYLE-06). | P | 19 Dec |
 | D-19 | **Old notes on the wider page**: all of them shift 34 units right, once, as built in 0.7.4 (not only those in the margin), so a page keeps its layout and nothing lands on its neighbour. | P | 19 Dec |
+| D-20 | **A note growing sideways into rough work on its line** wraps before it: the note carries on on the next line before it reaches the rough work, and the rough work stays where it is (as built in 0.7.7). See TYPE-06. | P | 19 Dec |
 
 ## 3. Conflicts between the drafts, and the rulings
 
@@ -281,7 +282,7 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
   - Rule: a note emptied by ⌫ is removed in the same step.
   - Done when: tapping its old spot afterwards behaves like a new line.
 - [ ] **TYPE-06** Wrap at the right edge · MVP · S2 · Built · auto · G TYP-02, EDG-03 · C1 EDIT-06, EDIT-07 · C2 TYP-07, EDGE-02
-  - Rule: at 586 the word being typed moves to the next line, under the note's start x. A word or number too long for a line breaks at the last character that fits. Lines break after operators (+ − = …) when possible.
+  - Rule: at 586 the word being typed moves to the next line, under the note's start x. A word or number too long for a line breaks at the last character that fits. Lines break after operators (+ − = …) when possible. Writing further along the same line (rough work) counts as the edge: the note wraps before it and the rough work stays put (D-20).
   - Done when: 50 nines in a row wrap before the edge; a sentence never cuts a word.
 - [ ] **TYPE-07** Re-wrap when the look changes · MVP · S2 · Not built · auto · R · G NOT-07 · C1 EDIT-08, LINE-07, LINE-08, LINE-09 · C2 TYP-08, TYP-12
   - Rule: changing the font, the size or the page width re-measures every note on the page. It re-wraps them and pushes lower notes down (NOTE-04). Text is never lost or clipped.

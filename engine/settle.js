@@ -3,14 +3,16 @@
 
    Push-down: when a note grows (typing, a taller structure, wrapping) or is dropped onto writing, any note it now shares ink
    with is moved down by the exact number of whole lines needed, and everything below that note's line moves with it, so the
-   page below keeps its layout. Notes beside the pushed one on its own line, and notes above it, stay where they are. */
-import { TOP, ROW, PAGE_H } from './blocks.js';
+   page below keeps its layout. Notes beside the pushed one on its own line, and notes above it, stay where they are.
+   A push past the page's foot is made: the page grows by the lines it needs (0.7.8). Only past PAGE_MAX is it refused. */
+import { TOP, ROW, PAGE_MAX } from './blocks.js';
 import { freeCursor } from './doc.js';
 
 export const TOL = 3;          /* boxes may touch or share a hairline (a descender, a highlight's edge) without counting */
 export const GAP = 16;         /* a new note starts at least this far after the note before it on its line (NOTE-03) */
 export const PAD = 6;          /* a tap this close to a note's box is a tap on the note (NOTE-02) */
-export const LAST = PAGE_H - ROW;
+/* the lowest line a note can be pushed to: the page grows to make room (PAGE-08, D-10), up to its ceiling */
+export const LAST = PAGE_MAX - ROW;
 
 const shares = (p, q) => Math.min(p.r, q.r) - Math.max(p.l, q.l) > TOL && Math.min(p.b, q.b) - Math.max(p.t, q.t) > TOL;
 

@@ -191,6 +191,9 @@ body{--keyboard-zindex:15}
 #nbbar[hidden]{display:none}
 #nbbar button{color:var(--onbar);padding:7px 11px;border-radius:999px}
 #nbbar button.danger{color:#ffb4a8;border:0;margin:0}
+/* the line menu (spec LINE-02): its line is highlighted across the page; Remove line is greyed on a line with writing */
+#nbbar button:disabled{opacity:.4;cursor:default}
+:is(#page,.pgcopy) .lnhl{position:absolute;left:0;width:600px;height:32px;background:color-mix(in srgb,var(--brass) 22%,transparent);pointer-events:none;z-index:1}
 /* the Style panel of a held note */
 #nbbar.style{flex-direction:column;gap:4px;border-radius:16px;padding:6px 8px}
 #nbbar .nbs-row{display:flex;align-items:center;gap:6px}
