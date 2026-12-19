@@ -27,7 +27,7 @@ Merged from the Gemini and ChatGPT drafts, with his decisions D-01..D-17 and sta
 
 ## Handoff (rewrite at the end of every session)
 - Branch `claude/gifted-ride-4ncsrp`, test app 0.7.5, CI green (emulator included). Last: spec S0 and S1 built.
-- Next: S2. Waiting on Precious: PAGE-11 (old notes all shifted 34 right, as built, or only those in the margin). Seen on the emulator, for S2: a box at the writing edge crosses the red line.
+- Next: his 19 Dec phone report first (spec D-18, B-20..B-22: InkHand strokes not redrawn after an edit, Gboard covering the last line, Aa panel closing), as 0.7.6; then S2. Waiting on Precious: PAGE-11 (old notes all shifted 34 right, as built, or only those in the margin). Seen on the emulator, for S2: a box at the writing edge crosses the red line.
 
 ## Plan, in order (agreed 17 Dec: "build according to your order")
 1. Done: protect his notes (0.4.0).

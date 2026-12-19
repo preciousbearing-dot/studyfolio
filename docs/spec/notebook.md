@@ -75,6 +75,7 @@ These twelve rules sit above everything else. A change that breaks one is a bug,
 | D-15 | Keyboard tabs: Basic, Algebra, Geometry & trig, Sets & stats, Calculus, ABC, Phone. Phone hands over to the Android keyboard. | P | Dec |
 | D-16 | Basic notebook features work offline, with no API keys in the app. | P | Dec |
 | D-17 | **Zoom is only for the moment.** It is never remembered: every notebook and every page opens at the normal view. Leaving the notebook resets it. A page turn happens only at the normal view: when zoomed, a swipe pans, and the student goes back to normal (pinch out or Fit) before turning. This replaces the drafts' "remember zoom per notebook" (G ZOM-04, C1 ZOOM-04, SET-06, C2 ZOM-05, SET-06). | P | 19 Dec |
+| D-18 | **Fix his 19 Dec phone report before S2** (B-20, B-21, B-22): InkHand strokes follow every change in a note (INK-07); the cursor line stays above Gboard (VIEW-09); the Aa panel closes with a tap outside or a swipe up (STYLE-06). | P | 19 Dec |
 
 ## 3. Conflicts between the drafts, and the rulings
 
@@ -193,9 +194,9 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
 - [x] **VIEW-08** Cursor camera (comfort zone) · MVP · S1 · Built · both · P D-04 · R-04 · G CUR-04 · C1 §22.2 · C2 SCR-05
   - Rule: the comfort zone is the visible page area above the keyboard, minus one line at the bottom and 24 px at each side. While the cursor is inside it, the page does not move. When typing, wrapping, next line or ◀ ▶ would take the cursor out, the page moves the least amount that brings it back, sideways included when zoomed.
   - Done when: typing three wrapped lines near the keyboard keeps every new character visible; typing in the middle of the screen moves nothing.
-- [x] **VIEW-09** Keyboard opening lifts the line only if needed · MVP · S1 · Built · both · P · R · G CUR-03 · C1 CUR-11, PHONE-04 · C2 SCR-03, CUR-03
+- [ ] **VIEW-09** Keyboard opening lifts the line only if needed · MVP · S1 · Change · both · P · R · G CUR-03 · C1 CUR-11, PHONE-04 · C2 SCR-03, CUR-03
   - Rule: when either keyboard opens, if the cursor's line and one line below it would be covered, the page scrolls just enough to show them; otherwise it does not move. This uses the keyboard's real height, measured after it has appeared.
-  - Done when: tapping line 2 opens the keyboard with zero movement; tapping the last visible line lifts it to sit one line above the keyboard; both pass with our keyboard and with Gboard.
+  - Done when: tapping line 2 opens the keyboard with zero movement; tapping the last visible line lifts it to sit one line above the keyboard; both pass with our keyboard and with Gboard. (19 Dec: fails with Gboard on his phone, B-21.)
 - [x] **VIEW-10** Keyboard closing never moves the page · MVP · S1 · Built · both · P · R · G CUR-05 · C1 PHONE-05, GEST-05 · C2 SCR-04
   - Rule: closing a keyboard (▾, Back, Hide) leaves every line where it was on screen. If the page had been lifted past its real bottom to make room, it settles to the bottom smoothly.
   - Done when: open and close five times at different scroll positions; the drift is 0 px.
@@ -629,6 +630,9 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [ ] **STYLE-01** Aa Style panel · MVP · S4 · Partly · both · G SET-01 · C1 SET-01..04, SET-07, SET-08
   - Rule: Aa opens a panel over the keyboard with: Writing style (InkHand, Kalam, Patrick Hand, Caveat, Standard), InkHand speed (Off/Normal/Fast), Text size (A− / A+, 18–32, with Reset), Zoom (−, %, +, Fit), Page turn (Curl/Off) and Paper. Changes show live behind it; a tap outside closes it.
   - Done when: every control is reachable on 360 px, with live preview.
+- [ ] **STYLE-06** The Aa panel closes easily · MVP · S2 · Change · both · P
+  - Rule: a tap anywhere outside the panel, a swipe up on it, or Back closes it; the tap that closes it does nothing else (no cursor, no key).
+  - Done when: each of the three closes it, and the page and cursor are unchanged.
 - [ ] **STYLE-02** Settings remembered, with clear scope · MVP · S5 · Partly · auto · G SET-02 · C1 SET-09, SET-11 · C2 PGE-08, SET-01..02
   - Rule: style, size, InkHand speed and page turn are app-wide; scroll and cursor are per page; zoom is not stored (D-17).
   - Done when: after a restart, each comes back at its scope.
@@ -659,6 +663,9 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [ ] **INK-05** Off switch and speed · MVP · S4 · Partly · auto · G SET-01 · C1 INK-06, INK-10, ACC-13 · C2 INK-06
   - Rule: Standard turns it off; the speed is Off/Normal/Fast; Reduce motion turns it off.
   - Done when: each setting works.
+- [ ] **INK-07** Ink always matches the note · MVP · S2 · Change · both · P · R
+  - Rule: after any change to a note (typing in the middle, deleting, a style, a wrap, a move), its pen strokes are redrawn from the note's current layout, so every stroke stands on its own character and nothing is drawn twice.
+  - Done when: with InkHand on, typing into the middle of a written number leaves no stroke over another (pixel check), and the cursor stands between two characters.
 - [ ] **INK-06** Structures · Next · S6 · Partly · phone · C1 INK-09, Q-25
   - Rule: inserting a fraction, root or power appears at once; the hand only writes the characters typed into it.
   - Done when: checked.
@@ -836,6 +843,16 @@ Claude checked these frame by frame. Each one is fixed by the item named, and it
 | B-18 | Keyboard hidden, scroll down, tap the last line: the keyboard covers the cursor. | VIEW-09 |
 | B-19 | A tap where the keyboard will appear makes the cursor *and* types that key. | CUR-02 |
 
+**Precious's phone report (19 Dec, test app 0.7.5)**
+
+| # | What | Fixed by |
+|---|---|---|
+| B-20 | InkHand on: tap into a written number and type. The new pen strokes are drawn over the old ones; the old strokes stay where they were while the hidden characters make room underneath, so the cursor looks as if it sits on a character. Cause: `inkpen.js` keeps a note's ink layer when the note's element is reused, so it is not redrawn after an edit. | INK-07 |
+| B-21 | Phone tab on the last line of the page: Gboard covers the cursor and what is typed. (Our own keyboard lifts the line correctly.) | VIEW-09 |
+| B-22 | The Aa Style panel only closes by tapping Aa again. | STYLE-06 |
+
+Worked on his phone (19 Dec): the opening tap types nothing; pinch zoom and Fit; a swipe while zoomed pans and never turns.
+
 **What worked in the recordings**: the curl forward and back, wrapping with Gboard, pinch to 300%, the underline in the box, highlight.
 
 ---
@@ -906,7 +923,7 @@ Each stage ends with: all its items built, its tests passing, a test release, an
 |---|---|---|
 | **S0 Groundwork** | BOOK-02 page IDs, the test notebook (section 7), PERF-01 timing, an Android emulator step in CI with screenshots. | Recordings' bugs B-01..B-19 each have a failing test. |
 | **S1 Page, view and cursor** | PAGE-02..05, PAGE-11, SAVE-16 (600-wide page and migration), VIEW-02..14, CUR-01, CUR-02, CUR-11, BOOK-03, BOOK-06, VIEW-05, KEY-11, EDGE-11, EDGE-15, EDGE-31. | AT-01, AT-08, AT-09, AT-10 pass. |
-| **S2 Writing without collisions** | NOTE-02..06, NOTE-10, PAGE-07..09, PAGE-12, TYPE-07, MATH-12, LINE-02..06, UNDO-01, EDGE-04, EDGE-08..10, EDGE-13, EDGE-23..25, EDGE-27, EDGE-28. | AT-04, AT-05, AT-07 pass. |
+| **S2 Writing without collisions** | First: B-20, B-21, B-22 (INK-07, VIEW-09, STYLE-06; D-18), as a release of their own. Then NOTE-02..06, NOTE-10, PAGE-07..09, PAGE-12, TYPE-07, MATH-12, LINE-02..06, UNDO-01, EDGE-04, EDGE-08..10, EDGE-13, EDGE-23..25, EDGE-27, EDGE-28. | AT-04, AT-05, AT-07 pass. |
 | **S3 Numbering margin** | NUM-01..11, KEY-10, EDGE-22, EDGE-26. | AT-06 passes. |
 | **S4 Keyboard and Phone** | KEY-02..08, KEY-12, KEY-14, KEY-15, MATH-10, MATH-15, PHONE-02..07, STYLE-01..04, INK-05, GEST-01, GEST-02, GEST-04, GEST-05, TYPE-03, TYPE-09, A11Y-01..03, EDGE-02, EDGE-16, EDGE-18, EDGE-21, EDGE-32, EDGE-33. | AT-02, AT-03, AT-11, AT-19, AT-20 pass. |
 | **S5 Saving and pages** | STYLE-02, BOOK-07, BOOK-08, UNDO-08, UNDO-09, SAVE-03, SAVE-05, SAVE-07, SAVE-09, SAVE-13, PERF-03, PERF-04, PERF-07, A11Y-05, EDGE-19. | AT-13..AT-18 pass. **Then 0.8 can be proposed for main.** |
