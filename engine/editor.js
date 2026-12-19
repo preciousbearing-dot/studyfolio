@@ -6,7 +6,7 @@ import * as B from './blocks.js';
 import * as LN from './lines.js';
 import { hopTarget, fakeCtx } from './page.js';
 import { withoutBlock } from './doc.js';
-import { createHistory, record, breakGroup, amend as hAmend, undo as hUndo, redo as hRedo } from './history.js';
+import { createHistory, record, breakGroup, amend as hAmend, squash, undo as hUndo, redo as hRedo } from './history.js';
 
 import { ownerOf } from './doc.js';
 import { allNodes } from './rows.js';
@@ -25,6 +25,7 @@ export function createEditor(opts = {}) {
     pen: B.cleanLook(opts.pen),   /* the look a new note starts with (its ink colour) */
     ink: null,                    /* an ink chosen for what is written next (the borrowed colour, spec NOTE-14, NOTE-18); null: follow what is there */
   };
+  let batchFrom = null;           /* inside batch(): where its steps start (a push-down then never folds into an older step) */
   /* a note that has become empty is removed in the same step (the cursor then stands free where it was) */
   function dropEmpty(prevDoc, res) {
     let { doc, cursor } = res;
@@ -120,6 +121,13 @@ export function createEditor(opts = {}) {
     insertLines: (top, n) => run('line', (d, c) => LN.insertLines(d, c, top, n)) && true,
     removeLine: (top, boxes) => run('line', (d, c) => LN.removeLine(d, c, top, boxes)) && true,
     splitBlock: (id, at, x, y, into) => run('wrap', (d, c) => B.splitBlock(d, c, id, at, x, y, into)),
+    /* a wrapped line taken back into the line before it (re-wrapping, spec TYPE-07) */
+    joinBlock: (id, from) => run('wrap', (d, c) => B.joinBlock(d, c, id, from)),
+    /* everything fn does is one undo step (the history keeps every part until then, however many) */
+    batch(kind, fn) {
+      const h = ed.history, max = h.max, from = h.undo.length, outer = batchFrom; h.max = Infinity; batchFrom = from;
+      try { fn(); } finally { batchFrom = outer; h.max = max; squash(h, from, kind); while (h.undo.length > max) h.undo.shift(); }
+    },
     setPen(look) { ed.pen = B.cleanLook(look); },
     setInk(c) { ed.ink = B.INKS.includes(c) ? c : null; },
     /* a change that follows from the last step (push-down): no step of its own, one Undo takes back both.
@@ -129,7 +137,7 @@ export function createEditor(opts = {}) {
       const blocks = {};
       for (const id of Object.keys(nd.blocks)) if (nd.blocks[id] !== ed.doc.blocks[id]) blocks[id] = [ed.doc.blocks[id] || null, nd.blocks[id]];
       if (!Object.keys(blocks).length) return false;
-      if (!hAmend(ed.history, blocks)) record(ed.history, { blocks, order: null, cursorBefore: ed.cursor, cursorAfter: ed.cursor, kind: 'block', t: now() });
+      if (batchFrom !== null && ed.history.undo.length <= batchFrom || !hAmend(ed.history, blocks)) record(ed.history, { blocks, order: null, cursorBefore: ed.cursor, cursorAfter: ed.cursor, kind: 'block', t: now() });
       ed.doc = nd; return true;
     },
     /* an arrow key: inside the note first; at its edge (or on free space) the page cursor takes over */

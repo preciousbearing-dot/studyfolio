@@ -259,12 +259,7 @@ with sync_playwright() as p:
     else:
         print('skip red line pixels (no Pillow)')
 
-    # ================= AT-04: the part of S2 still to come (0.7.9), reported only (AT-05 is in test_lines.py) =================
-    book(testbook[6:7], geo=False); ov0 = overlaps()
-    ev('setSize(28)'); w(500); ov1 = overlaps()
-    edge = max(pbox(i)['r'] for i in doc()['order'])
-    info(f'AT-04 size 28 on the crowded page: no overlap ({len(ov1)} pairs, {len(ov0)} before) and nothing past 586 ({edge:.0f})', not ov1 and edge <= 586)
-    ev('setSize(18)'); w(300)
+    # AT-04 (re-wrapping when the size or font changes) is checked in test_at.py, the rest of the wrapping in test_wrap.py
 
     if errs: check('no page errors ' + '; '.join(errs[:3]), False)
     br.close()

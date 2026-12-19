@@ -4,7 +4,11 @@
 .eng .blk{position:absolute;z-index:1;white-space:nowrap}
 .eng .row{display:inline}
 .eng .pr{display:inline-block;width:0;height:0}
-.eng .row.empty{display:inline-block;min-width:.55em;height:.95em;vertical-align:-.12em;border:1px dashed #1f2b5755;border-radius:3px}
+.eng .row.empty{display:inline-block;min-width:.55em;height:.95em;vertical-align:-.12em;border:0;padding:1px;border-radius:3px}
+/* an empty slot is a faint dotted box only in the note being written, and on the notebook page only while the keys are
+   open (spec MATH-12): finished work shows just the brackets. Border and padding swap, so nothing moves */
+.eng .blk.cur .row.empty{border:1px dashed #1f2b5755;padding:0}
+#page.eng:not(.typing) .blk .row.empty{border:0;padding:1px}
 .eng .c.t{font-family:Inter,system-ui,sans-serif;font-size:.92em}
 .eng .sp{display:inline-block;width:.3em}
 .eng .op{margin:0 .22em}

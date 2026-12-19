@@ -110,6 +110,30 @@ with sync_playwright() as p:
     pg.set_viewport_size({'width': 360, 'height': 800}); w(300)
     check('AT-10 the phone keyboard closing moves nothing', max([abs(a - b['y']) for a, b in zip(ys, boxes('#page .blk')[:4])] or [0]) < 1)
 
+    # ---- AT-04 (TYPE-07, NOTE-04): size 18 -> 28 (the largest) and each font on page 7: no overlap, nothing past the edge,
+    #      identical text (spaces aside: a break drops the one it falls on)
+    def chars():
+        out = {}
+        def walk(row):
+            for n in row:
+                if n['type'] == 'char' and n['v'] != ' ': out[n['v']] = out.get(n['v'], 0) + 1
+                for s_ in ('num', 'den', 'whole', 'rad', 'index', 'body', 'sup', 'sub'):
+                    if isinstance(n.get(s_), list): walk(n[s_])
+        for b_ in doc()['blocks'].values(): walk(b_['row'])
+        return out
+    def worst():
+        r = box('#page'); kk = ev('NB2.state.R.scale()')
+        return max([(b_['x'] + b_['width'] - r['x']) / kk for b_ in boxes('#page .blk')] or [0])
+    def collide():
+        bl = boxes('#page .blk')
+        return [i for i, a in enumerate(bl) for b_ in bl[i + 1:] if a['x'] + 1 < b_['x'] + b_['width'] and b_['x'] + 1 < a['x'] + a['width'] and a['y'] + 1 < b_['y'] + b_['height'] and b_['y'] + 1 < a['y'] + a['height']]
+    book(testbook[6:7]); t0 = chars()
+    for step_, js in (('size 28', 'setSize(28)'), ('Caveat', "setWriting('Caveat');render()"), ('Patrick Hand', "setWriting('Patrick Hand');render()"),
+                      ('Standard', "setWriting('Standard');render()"), ('Kalam', "setWriting('Kalam');render()"), ('size 18', 'setSize(18)')):
+        ev(js); w(700)
+        cl, edge_ = collide(), worst()
+        check(f'AT-04 {step_}: no overlap ({len(cl)}), nothing past 586 ({edge_:.1f}), identical text', not cl and edge_ <= 587 and chars() == t0)
+
     # ---- CUR-11: the cursor is kept through keyboard changes
     book(); tap(200, 300); ev("pickTab('Basic')"); w(100); k('2')
     ev("NB2.act('tx','x')"); ev("document.querySelector('#kb [data-tab=Phone]').click()"); w(400)

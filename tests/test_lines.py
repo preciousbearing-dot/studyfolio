@@ -273,13 +273,7 @@ with sync_playwright() as p:
         if page_now() != snaps[i]: fwd_ok = False
     check('UNDO-01 ... and Redo puts each back exactly', fwd_ok)
 
-    # ================= AT-04: the part of S2 still to come (0.7.9), reported only =================
-    testbook = json.loads((pathlib.Path(__file__).parent / 'fixtures/testbook.json').read_text())['books'][0]['pages']
-    book(testbook[6:7]); ov0 = overlaps()
-    ev('setSize(28)'); w(500); ov1 = overlaps()
-    edge = max(pbox(i)['r'] for i in doc()['order'])
-    info(f'AT-04 size 28 on the crowded page: no overlap ({len(ov1)} pairs, {len(ov0)} before) and nothing past 586 ({edge:.0f}): re-wrapping is 0.7.9', not ov1 and edge <= 586)
-    ev('setSize(18)'); w(300)
+    # AT-04 (re-wrapping when the size or font changes) is checked in test_at.py, the rest of the wrapping in test_wrap.py
 
     if errs: check('no page errors ' + '; '.join(errs[:3]), False)
     br.close()

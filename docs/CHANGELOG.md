@@ -2,7 +2,23 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
-## Unreleased (0.8.0), part 1 of 2: colours (test app only; version.json stays 0.7.8 until part 2)
+## 0.8.0 (19 December 2026): colours and wrapping (test app only)
+One release in two sessions (D-23): part 1 colours, part 2 wrapping (the 0.7.9 that was planned). version.json set to 0.8.0 in part 2.
+
+### Part 2: wrapping (PAGE-07, TYPE-07, MATH-12, EDGE-08..10, EDGE-13, EDGE-28)
+- His decision, 19 Dec (D-24, closes Q-07, "Keep it"): tapping an ink dot chooses the ink for what is written next and does not recolour the note being written; recolouring is hold, Style, Colour.
+- Engine: `blocks.joinBlock` (a wrapped line taken back onto the line before it; words get their space back, maths joins as it was, the cursor follows its nodes), `editor.joinBlock`, `editor.batch(kind, fn)` with `history.squash` (any number of splits, joins and pushes become one undo step; a push inside a batch with no other step is a step of its own, never folded into the typing before it; the history limit is kept). `moveBlock` drops `cont` (a wrapped line moved by hand is a note of its own).
+- Page (`src/js/nb2.js`): wrapping is one chain function (`wrapChain`) used for typing and for the whole page; the break keeps the note's drawn box, padding included, inside the edge (it used to stop the characters at 586 and let the padding pass it), and a chain carries on down every line it fills (a 500-digit number, three digits typed into a middle line).
+  - PAGE-07 / EDGE-28: when a page opens, every note past 586 is wrapped, as one step Undo takes back; the result is what is stored, and it is not wrapped again on the next opening.
+  - TYPE-07 / EDGE-13: when the size or the writing font changes, every wrapped line is joined back into the line above it (bottom up; the cont line must sit in the same column within a line of the one under its head's lowest ink), then the whole page is wrapped at the new look, including into the writing further along a line (D-20), and every note pushes what it touches down (NOTE-04). One undo step. Text is never lost: splits and joins only move nodes.
+  - The layout waits for the fonts: measuring with a fallback font would break lines in the wrong places (`document.fonts.ready`, then `relayout`).
+  - Settled by Claude: at size 28 a note's box (line height and padding) is taller than a ruled line, so lines that touch are pushed apart and large writing is spaced every other line; going back to a smaller size does not pull lines up again (nothing ever moves up by itself).
+- EDGE-10 (`engine/render.js` `fitWide`): a fraction, mixed number, root or bracket wider than the whole writing line is drawn smaller until it fits, never below 70% (`data-fit`); an expression of several parts wraps between them.
+- MATH-12 (`engine.css`, renderer class `cur`): an empty slot is a faint dotted box only in the note the cursor is in, and on the notebook page only while the keys are open; border and padding swap, so nothing moves when it comes and goes.
+- Tests: `tests/engine/wrap.mjs` (Node: join, undo of a whole re-wrap, history limit, pushes in a batch), `tests/test_wrap.py` (browser: EDGE-28, PAGE-07, TYPE-07 sizes and fonts, EDGE-13, EDGE-08, EDGE-09, EDGE-10, MATH-12), AT-04 in `tests/test_at.py` (crowded page: size 28 and every font, no overlap, nothing past 586, the same characters). `test_spec.py`: B-02 and B-03 taken off KNOWN (they failed before this release). The info-only AT-04 lines in `test_notes.py` and `test_lines.py` are gone. No Chromium in this cloud session, so the browser suites ran in CI only; the Node suite ran here first.
+- NOT verified on his phone: all of 0.8.0.
+
+### Part 1: colours (NOTE-14..18)
 - His decisions, 19 Dec (spec D-21..D-23): the borrowed colour; a box and an underline in their own colour; recolour one part after the fact; one release 0.8.0 with the wrapping (no 0.7.9). He confirmed on his phone that all 12 checks for 0.7.6 to 0.7.8 passed: VIEW-09 (B-21 with Gboard) is ticked, and INK-07, CUR-01, NOTE-02, NOTE-04, NOTE-06, NOTE-10, STYLE-06, LINE-02..05, PAGE-08, PAGE-09, EDGE-23 are marked `Phone ✓ 19 Dec` in the spec and Phone-verified in Notion.
 - Engine (`engine/registry.js` INK_NAMES, `blocks.js`, `editor.js`, `check.js`, `persist.js`, `render.js`):
   - NOTE-18: a node may carry `ink` (one of the four names) when written in another ink than it would show; `editor.setInk(c)` tags only what a key adds, where its inherited ink differs (type and structure steps, in the same undo step). New notes take the chosen ink as their look. `validateDoc` refuses any other name; `repairRecord` keeps known inks and drops the rest. The renderer draws `ink-<name>` on the node; InkHand's stroke group takes the same class (`inkpen.js`).

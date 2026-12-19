@@ -28,6 +28,22 @@ export function amend(h, blocks, cursorAfter) {
   h.redo.length = 0;
   return true;
 }
+/* several steps taken as one (the page's re-wrap when it opens or its look changes, spec EDGE-28, TYPE-07): every entry
+   from index `from` on becomes one entry, so one Undo takes all of it back. A note changed and changed back drops out. */
+export function squash(h, from, kind) {
+  if (from < 0 || h.undo.length <= from) return false;
+  const parts = h.undo.splice(from), first = parts[0], last = parts[parts.length - 1];
+  const tx = { blocks: {}, order: null, cursorBefore: first.cursorBefore, cursorAfter: last.cursorAfter, kind: kind || first.kind, t: last.t };
+  for (const p of parts) {
+    for (const id of Object.keys(p.blocks)) tx.blocks[id] = tx.blocks[id] ? [tx.blocks[id][0], p.blocks[id][1]] : p.blocks[id];
+    if (p.order) tx.order = tx.order ? [tx.order[0], p.order[1]] : p.order;
+  }
+  for (const id of Object.keys(tx.blocks)) if (tx.blocks[id][0] === tx.blocks[id][1]) delete tx.blocks[id];
+  if (tx.order && JSON.stringify(tx.order[0]) === JSON.stringify(tx.order[1])) tx.order = null;
+  if (Object.keys(tx.blocks).length || tx.order) h.undo.push(tx);
+  h.redo.length = 0; h.broken = true;
+  return true;
+}
 function applyTx(doc, tx, side) { /* side 0 = before (undo), 1 = after (redo) */
   const blocks = { ...doc.blocks };
   for (const [id, pair] of Object.entries(tx.blocks)) { if (pair[side] === null) delete blocks[id]; else blocks[id] = pair[side]; }

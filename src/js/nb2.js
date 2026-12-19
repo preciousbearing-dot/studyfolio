@@ -22,7 +22,7 @@ const PAGE_H = 1408, MAX_ROW = PAGE_MAX - PITCH, HOLD_MS = 420;
 /* borrow: the borrowed colour (spec NOTE-14) { ink, chosen } with the choice it came from; chosen: an ink tapped for what is
    written next (null: writing follows the ink already where the cursor is); part: the part the Colour row paints; mark: a box
    or underline picked by a tap on its line (NOTE-17) */
-const NB = { ed: null, R: null, bookId: null, pg: -1, pick: null, armMove: null, gesture: null, line: null, h: PAGE_H, borrow: null, chosen: null, part: 'writing', mark: null };
+const NB = { ed: null, R: null, bookId: null, pg: -1, pick: null, armMove: null, gesture: null, line: null, h: PAGE_H, borrow: null, chosen: null, part: 'writing', mark: null, laid: null };
 const lastRow = () => (NB.h || PAGE_H) - PITCH;
 const g$ = s => document.querySelector(s);
 
@@ -210,12 +210,13 @@ export function mount() {
   bindTouches(page);
   if (S.kb) keys();
   draw();
+  layoutCheck();
 }
 /* a second finger came down: whatever the first one started (hold, drag, tap) is called off */
 export function cancelGesture() { const gs = NB.gesture; if (!gs) return; clearTimeout(gs.timer); if (gs.curl) gs.curl.end(0, true); if (gs.drag) { NB.R.dragEnd(gs.id); draw(); } NB.gesture = null; }
-export function relayout() { if (S.screen === 'book2' && NB.R) { NB.R.invalidate(); draw(); } }
+export function relayout() { if (S.screen === 'book2' && NB.R) { NB.R.invalidate(); draw(); layoutCheck(); } }
 /* leaving the screen */
-export function leave() { INKH.stop(); if (NB.ed) commit(); NB.ed = null; NB.R = null; NB.pg = -1; NB.pick = null; NB.armMove = null; NB.line = null; NB.mark = null; NB.borrow = null; NB.chosen = null; NB.h = PAGE_H; }   /* the page is read again on the next visit */
+export function leave() { INKH.stop(); if (NB.ed) commit(); NB.ed = null; NB.R = null; NB.pg = -1; NB.pick = null; NB.armMove = null; NB.line = null; NB.mark = null; NB.borrow = null; NB.chosen = null; NB.laid = null; NB.h = PAGE_H; }   /* the page is read again on the next visit */
 
 /* ---------- keys ---------- */
 
@@ -260,13 +261,15 @@ function settle(prev, only) {
 
 const EDGE = WRITE_R;                                      /* the writing stops 14 before the paper's edge, like a real margin */
 const BREAK_OPS = new Set('+-−=<>≤≥≠×÷±'.split(''));
-/* where the top row of a note should break: after the last space that fits, else before the last sign that fits
-   (maths continues with its sign: "= 2x + 3" on the next line), else after the last character that fits */
+/* where the top row of a note should break so that its drawn box (padding included) ends by `edge`: after the last space
+   that fits, else before the last sign that fits (maths continues with its sign: "= 2x + 3" on the next line), else after
+   the last character that fits */
 function breakAt(id, edge = EDGE) {
-  const row = NB.R.page.querySelector(`[data-b="${id}"] > .row`); if (!row) return -1;
+  const blk = NB.R.page.querySelector(`[data-b="${id}"]`), row = blk && blk.querySelector(':scope > .row'); if (!row) return -1;
   const pr = NB.R.page.getBoundingClientRect(), k = NB.R.scale();
   const kids = [...row.children].filter(c => c.dataset.id), right = kids.map(c => (c.getBoundingClientRect().right - pr.left) / k);
-  const b = E().doc.blocks[id], fits = i => i > 0 && right[i - 1] <= edge;
+  const pad = Math.max(0, (blk.getBoundingClientRect().right - row.getBoundingClientRect().right) / k);
+  const b = E().doc.blocks[id], fits = i => i > 0 && right[i - 1] + pad <= edge;
   let space = -1, op = -1, ch = -1;
   b.row.forEach((n, i) => {
     if (!fits(i)) return;
@@ -276,31 +279,102 @@ function breakAt(id, edge = EDGE) {
   });
   return space > 0 && space < b.row.length ? space : op > 0 ? op : ch;
 }
-function wrap() {
-  if (!NB.ed || !NB.R) return;
-  let c = E().cursor, id = isFree(c) ? null : c.block;
-  for (let guard = 0; id && guard < 8; guard++) {
+/* how far a note's line may run: to the paper's writing edge, or to just before writing further along its own line (rough
+   work, D-20). edge: where the break goes; trig: the right side of the box past which it wraps */
+function edgeOf(id, box, b, bx) {
+  let edge = EDGE, trig = EDGE;
+  for (const o of E().doc.order) {
+    if (o === id) continue;
+    const q = bx ? bx[o] : NB.R.box(o); if (!q || q.l <= box.l + 8) continue;
+    if (Math.min(q.b, b.y + PITCH) - Math.max(q.t, b.y) > 10 && q.l - 6 < edge) { edge = q.l - 6; trig = q.l - 2; }
+  }
+  return { edge, trig };
+}
+/* the next line under a note's lowest part (ink only dipping into a line, up to 12 units, does not count) */
+function lineBelow(b, box) { const below = box.b - (b.y + PITCH); return b.y + PITCH * (1 + (below > 12 ? Math.ceil((below - 12) / PITCH) : 0)); }
+/* wraps note id if it runs past its edge, then the line it wrapped onto, and so on down the chain. changed collects the
+   notes it changed */
+function wrapChain(id, changed) {
+  for (let guard = 0; id && guard < 80; guard++) {
     const box = NB.R.box(id), b = E().doc.blocks[id];
     if (!box || !b) return;
-    /* the line stops at the paper's writing edge, or just before writing further along its own line (rough work) */
-    const doc0 = E().doc; let edge = EDGE, trig = EDGE;
-    for (const o of doc0.order) {
-      if (o === id) continue;
-      const q = NB.R.box(o); if (!q || q.l <= box.l + 8) continue;
-      if (Math.min(q.b, b.y + PITCH) - Math.max(q.t, b.y) > 10 && q.l - 6 < edge) { edge = q.l - 6; trig = q.l - 2; }
-    }
+    const { edge, trig } = edgeOf(id, box, b);
     if (box.r <= trig) return;
     const at = breakAt(id, edge); if (at <= 0) return;
-    /* the next line under the note's lowest part; a line that wrapping made there earlier is its continuation */
-    const below = box.b - (b.y + PITCH), y0 = b.y + PITCH * (1 + (below > 12 ? Math.ceil((below - 12) / PITCH) : 0));
-    const doc = E().doc, into = doc.order.find(o => o !== id && doc.blocks[o].cont === true && doc.blocks[o].y === y0 && doc.blocks[o].x === b.x) || null;
-    /* always the very next line: writing already there is pushed down (settle, NOTE-04), never skipped over */
-    const y = y0;
+    /* the next line under the note's lowest part; a line that wrapping made there earlier is its continuation. Always the
+       very next line: writing already there is pushed down (settle, NOTE-04), never skipped over */
+    const y = lineBelow(b, box);
+    const doc = E().doc, into = doc.order.find(o => o !== id && doc.blocks[o].cont === true && doc.blocks[o].y === y && doc.blocks[o].x === b.x) || null;
     if (!into && y > MAX_ROW) return;                       /* the page cannot grow any longer: the line stays as it is */
     if (!NB.ed.splitBlock(id, at, b.x, y, into)) return;
+    const order = E().doc.order, next = into || order[order.indexOf(id) + 1];
+    if (changed) { changed.add(id); if (next) changed.add(next); }
     commit(); draw();
-    id = into;                                              /* the line it joined may now be too long in its turn */
+    id = next;                                              /* the line below may now be too long in its turn */
   }
+}
+function wrap() {
+  if (!NB.ed || !NB.R) return;
+  const c = E().cursor;
+  if (!isFree(c)) wrapChain(c.block);
+}
+
+/* ---------- re-wrapping a whole page (spec PAGE-07, TYPE-07, EDGE-13, EDGE-28) ----------
+   When a page opens, any note that runs past the writing edge (an old 0.7.3 page) or into the writing beside it is wrapped.
+   When the look changes (size or font) the page is wrapped again from scratch: every wrapped line is first taken back into
+   the line before it, then everything is wrapped at the new size, and writing that now touches is pushed down (NOTE-04).
+   Either way it is one step that Undo takes back. Text is never lost: a split or a join only moves nodes between lines. */
+const lookOf = () => `${DATA.fs}|${S.hand}`;
+/* the wrapped lines, joined back bottom up (a chain of three becomes one note), each into the note right above it in its
+   column: same x, on the line under its lowest part or the one after (a smaller size leaves the old line a little lower) */
+function rejoin(changed) {
+  for (let guard = 0; guard < 2000; guard++) {
+    const doc = E().doc;
+    const conts = doc.order.filter(id => doc.blocks[id].cont === true).sort((a, b) => doc.blocks[b].y - doc.blocks[a].y);
+    let pair = null;
+    for (const id of conts) {
+      const c = doc.blocks[id]; let p = null;
+      for (const o of doc.order) { const q = doc.blocks[o]; if (o !== id && q.x === c.x && q.y < c.y && (!p || q.y > p.y)) p = q; }
+      if (!p) continue;
+      const box = NB.R.box(p.id);
+      if (box && c.y <= lineBelow(p, box) + PITCH) { pair = [p.id, id]; break; }
+    }
+    if (!pair || !NB.ed.joinBlock(pair[0], pair[1])) break;
+    changed.add(pair[0]); commit(); draw();
+  }
+}
+function reflow(full) {
+  if (!NB.ed || !NB.R) return;
+  const prev = E().doc, changed = new Set();
+  NB.ed.batch('wrap', () => {
+    if (full) rejoin(changed);
+    /* only notes that stick out (measured once, top to bottom): past the edge; after a look change, also into the writing
+       further along their line (a page that opens keeps what it had, spec EDGE-28) */
+    const bx = boxes(), doc = E().doc;
+    const ids = doc.order.filter(id => {
+      const box = bx[id], b = doc.blocks[id];
+      return box && box.r > (full ? edgeOf(id, box, b, bx).trig : EDGE);
+    }).sort((a, c) => doc.blocks[a].y - doc.blocks[c].y || doc.blocks[a].x - doc.blocks[c].x);
+    for (const id of ids) if (E().doc.blocks[id]) wrapChain(id, changed);
+    /* after a look change every note may have grown: all of them push what they touch; on opening, only what wrapped */
+    const now = E().doc, src = full ? now.order.slice() : now.order.filter(id => changed.has(id) && now.blocks[id]);
+    if (src.length) settle(prev, src);
+  });
+  commit(); draw();
+}
+/* after the page is drawn: lay it out if it was just opened or its look changed. Measuring before the fonts are in would
+   break lines in the wrong places, so it waits for them */
+let fontWait = false;
+function layoutCheck() {
+  if (!NB.ed || !NB.R) return;
+  if (document.fonts && document.fonts.status === 'loading') {
+    if (!fontWait) { fontWait = true; document.fonts.ready.then(() => { fontWait = false; if (S.screen === 'book2' && NB.R) relayout(); }); }
+    return;
+  }
+  const key = NB.bookId + ':' + NB.pg, look = lookOf(), was = NB.laid;
+  if (was && was.key === key && was.look === look) return;
+  NB.laid = { key, look };
+  reflow(!!was && was.key === key);
 }
 export function undo() { if (NB.ed) { NB.pick = null; NB.armMove = null; if (NB.ed.undo()) commit(); draw(); } }
 export function redo() { if (NB.ed) { NB.pick = null; NB.armMove = null; if (NB.ed.redo()) commit(); draw(); } }

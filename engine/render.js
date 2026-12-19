@@ -91,6 +91,23 @@ function settle(root, k) {
   }
 }
 
+/* A structure wider than the whole writing line (a fraction with a 70-digit numerator) cannot wrap inside itself, so it is
+   drawn smaller until it fits, but never below 70% (spec EDGE-10). A long expression of several parts wraps between them
+   instead (nb2.js). Measured before the fraction bars are placed, set as a font size so everything inside scales with it. */
+const FIT_MIN = 0.7, WIDE = new Set(['frac', 'mixed', 'root', 'paren']);
+function fitWide(dom, b, k) {
+  const root = dom.querySelector(':scope > .row'); if (!root) return;
+  const cs = getComputedStyle(dom), avail = WRITE_R - b.x - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+  for (const kid of root.children) {
+    if (!kid.dataset.id || !WIDE.has(kid.dataset.t)) continue;
+    let w = kid.getBoundingClientRect().width / k; if (!(w > avail)) continue;
+    let s = Math.max(FIT_MIN, avail / w);
+    kid.style.fontSize = s.toFixed(3) + 'em';
+    w = kid.getBoundingClientRect().width / k;                /* borders and gaps do not shrink: one correction */
+    if (w > avail && s > FIT_MIN) { s = Math.max(FIT_MIN, s * avail / w); kid.style.fontSize = s.toFixed(3) + 'em'; }
+    kid.dataset.fit = s.toFixed(3);
+  }
+}
 /* Where a note's underline goes: just under the blue line of its lowest baseline (a denominator or subscript counts),
    so it sits under the writing, not under the font's empty descent. The box is kept below it, so the line is inside. */
 function marks(dom, k) {
@@ -147,7 +164,7 @@ export function createRenderer(page) {
         dom.appendChild(rowEl(b.row, 'root', 0));
         if (c) c.el.replaceWith(dom); else page.appendChild(dom);
         R.stats.blocksBuilt++;
-        settle(dom, k); place(b, dom); marks(dom, k);
+        fitWide(dom, b, k); settle(dom, k); place(b, dom); marks(dom, k);
         c = { block: b, el: dom }; cache.set(id, c);
       }
     }
@@ -160,6 +177,7 @@ export function createRenderer(page) {
     /* the dashed outline: only once a note has something in it, and only on the note being written; a picked note is outlined solid */
     for (const [id, c] of cache) {
       const b = doc.blocks[id]; c.el.classList.toggle('act', !!cursor && cursor.block === id && !!b && b.row.length > 0); c.el.classList.toggle('pick', R.pick === id);
+      c.el.classList.toggle('cur', !!cursor && !isFree(cursor) && cursor.block === id);   /* empty slots show only here (MATH-12) */
       c.el.classList.toggle('mk-box', !!R.picked && R.picked.id === id && R.picked.part === 'box');      /* one line picked for its colour */
       c.el.classList.toggle('mk-under', !!R.picked && R.picked.id === id && R.picked.part === 'under');
     }

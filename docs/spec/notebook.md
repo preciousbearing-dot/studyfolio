@@ -81,6 +81,7 @@ These twelve rules sit above everything else. A change that breaks one is a bug,
 | D-21 | **Borrowed colour.** Holding an ink dot borrows that ink for the moment: its dot pulses slowly (a dashed ring, not a fast blink), and everything written, boxed or underlined while it pulses uses it. Tapping the same dot ends the borrow and goes back to the ink in use before; tapping another dot ends it and that ink is used from then on. The borrow stays on until one of those taps. Undo works as usual. See NOTE-14, NOTE-18. | P | 19 Dec |
 | D-22 | **A box and an underline have their own colour**, separate from the writing (a blue note can be boxed in red, and one box can hold writing in two inks). **Recolour after the fact**: the hold menu's Colour row offers Writing, Box and Underline (only the parts the note has), then the colour; with the note held, a tap right on its box edge or underline picks just that line, with its colours (a plain tap there still goes into the writing, NOTE-02). Changing one part never changes another. See NOTE-15..17. | P | 19 Dec |
 | D-23 | **One release, 0.8.0**, holds the colours (D-21, D-22) and the wrapping planned as 0.7.9 (PAGE-07, TYPE-07, MATH-12, EDGE-08..10, EDGE-13, EDGE-28). There is no 0.7.9. | P | 19 Dec |
+| D-24 | **Tapping an ink dot** chooses the ink for what is written next; it does not recolour the note being written (with the borrowed colour it would also recolour what was borrowed). The pressed dot always shows that ink. To recolour a note: hold it, Style, Colour (NOTE-16). Closes Q-07 ("Keep it"). | P | 19 Dec |
 
 ## 3. Conflicts between the drafts, and the rulings
 
@@ -959,7 +960,7 @@ Each stage ends with: all its items built, its tests passing, a test release, an
 | Q-04 | Graph pages (PAGE-14) before or after numbering? | After S5. |
 | Q-05 | Does a list on the next page continue numbering? | No (NUM-11). |
 | Q-06 | Long-press on a structure: its own menu (e.g. Convert to mixed)? | Later. |
-| Q-07 | Does tapping an ink dot recolour the note being written? (0.7.1 did; with the borrowed colour it would also recolour what was borrowed.) | No: a tap chooses the ink for what is written next, and the pressed dot always shows that ink. Recolouring is the hold menu's Colour row (NOTE-16). |
+| Q-07 | Does tapping an ink dot recolour the note being written? (0.7.1 did; with the borrowed colour it would also recolour what was borrowed.) | No: a tap chooses the ink for what is written next, and the pressed dot always shows that ink. Recolouring is the hold menu's Colour row (NOTE-16). Settled by him: D-24. |
 
 ## 12. Where each draft section went
 

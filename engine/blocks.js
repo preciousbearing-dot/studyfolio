@@ -14,7 +14,8 @@ export function moveBlock(doc, cursor, id, x, y) {
   const b = doc.blocks[id]; if (!b) return null;
   const ny = clamp(Math.round(y), 4, LAST_Y), nx = clamp(Math.round(x), ny < TOP ? 8 : MIN_X, MAX_X);
   if (nx === b.x && ny === b.y) return null;
-  return { doc: withBlock(doc, { ...b, x: nx, y: ny }), cursor };
+  const nb = { ...b, x: nx, y: ny }; delete nb.cont;   /* a wrapped line moved by hand is a note of its own now */
+  return { doc: withBlock(doc, nb), cursor };
 }
 export function deleteBlock(doc, cursor, id) {
   const b = doc.blocks[id]; if (!b) return null;
@@ -149,6 +150,28 @@ export function splitBlock(doc, cursor, id, at, x, y, into) {
     } else if (cursor.row === 'root' && cursor.after !== null && !head.some(n => n.id === cursor.after)) {
       c = cursorAt(id, 'root', head, head.length);          /* it stood after a space that was dropped */
     }
+  }
+  return { doc: d, cursor: c };
+}
+
+/* The opposite of a split: the note `from` (a wrapped line) is taken back onto the end of note `id`. Words get their space
+   back (the break dropped it); maths joins as it was. The nodes keep their ids, so a cursor among them follows them. */
+export function joinBlock(doc, cursor, id, from) {
+  const b = doc.blocks[id], f = doc.blocks[from];
+  if (!b || !f || id === from) return null;
+  const last = b.row[b.row.length - 1], first = f.row[0];
+  const word = n => n && n.type === 'char' && n.mode === 'text' && !isSpace(n);
+  const ids = idMaker(doc);
+  const gap = word(last) && word(first) ? [{ id: ids.n(), type: 'char', v: ' ', mode: 'text' }] : [];
+  const row = [...b.row, ...gap, ...f.row];
+  let d = withBlock(doc, { ...b, row }, ids.next());
+  d = withoutBlock(d, from);
+  let c = cursor;
+  if (cursor && cursor.block === from) {
+    if (cursor.row === 'root') {
+      const i = cursor.after === null ? b.row.length + gap.length : row.findIndex(n => n.id === cursor.after) + 1;
+      c = cursorAt(id, 'root', row, i);
+    } else c = { ...cursor, block: id };
   }
   return { doc: d, cursor: c };
 }

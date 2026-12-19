@@ -15,7 +15,7 @@ URL = f'http://127.0.0.1:{srv.server_port}/index.html'
 shots = os.environ.get('SHOTS')
 
 KNOWN = {  # bug -> the stage that fixes it
-    'B-02': 'S2', 'B-03': 'S2', 'B-05': 'S4', 'B-06': 'S4',
+    'B-05': 'S4', 'B-06': 'S4',
     'B-12': 'S4',
 }
 # B-07, B-08, B-16 were seen on the phone but do not happen in desktop Chromium (keyboard and page-label timing on the
