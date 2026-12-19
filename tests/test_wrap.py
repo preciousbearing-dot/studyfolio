@@ -17,7 +17,8 @@ fails = []
 def check(name, ok):
     print(('ok   ' if ok else 'FAIL ') + name)
     if not ok: fails.append(name)
-def overlap(a, b, pad=1):
+def overlap(a, b, pad=2):
+    # boxes may share a hairline, as NOTE-04 allows (settle.js TOL, 3 units = 1.8 px at 360 wide); a box is the ink plus padding
     return a and b and a['x'] + pad < b['x'] + b['width'] and b['x'] + pad < a['x'] + a['width'] and a['y'] + pad < b['y'] + b['height'] and b['y'] + pad < a['y'] + a['height']
 ROW = lambda n: 96 + 32 * (n - 1)
 EDGE = 586

@@ -49,6 +49,33 @@ export function pushPlan(doc, boxes, sources, opts = {}) {
   for (const id of Object.keys(dy)) if (y(id) > last) return { dy: {}, blocked: true, rounds };
   return { dy, blocked: false, rounds };
 }
+/* A whole page laid out again (its size or font changed, spec TYPE-07): notes keep their lines and their order down the page,
+   and each line moves down, by whole lines, just as far as it must to clear the lines above it (as moved). Lines never move
+   up, and no line moves past one that was below it. Line by line, so a page of 40 notes is spread once, not pushed note by
+   note (a push moves everything below the note it moves, so pushing a full page pair by pair runs away).
+   doc, boxes (id -> box) -> { dy: { id: pixels down }, blocked } */
+export function spreadPlan(doc, boxes, opts = {}) {
+  const last = opts.last ?? LAST;
+  const ids = doc.order.filter(id => boxes[id] && doc.blocks[id]);
+  const lines = [...new Set(ids.map(id => doc.blocks[id].y))].sort((a, b) => a - b);
+  const dy = {}, placed = [];
+  let d = 0;
+  for (const y of lines) {
+    const here = ids.filter(id => doc.blocks[id].y === y);
+    for (let guard = 0; guard < 400; guard++) {
+      let need = 0;
+      for (const id of here) {
+        const a = boxes[id], ab = { l: a.l, r: a.r, t: a.t + d, b: a.b + d };
+        for (const p of placed) { const q = boxes[p], qb = { l: q.l, r: q.r, t: q.t + (dy[p] || 0), b: q.b + (dy[p] || 0) }; if (shares(ab, qb)) need = Math.max(need, qb.b - ab.t - TOL); }
+      }
+      if (!need) break;
+      d += Math.max(1, Math.ceil(need / ROW)) * ROW;
+    }
+    for (const id of here) { if (d) dy[id] = d; placed.push(id); }
+  }
+  for (const id of Object.keys(dy)) if (doc.blocks[id].y + dy[id] > last) return { dy: {}, blocked: true };
+  return { dy, blocked: false };
+}
 /* the push, folded into the step that caused it (one Undo puts the growth and the push back together) */
 export function applyPush(ed, plan) {
   if (!plan || plan.blocked || !Object.keys(plan.dy).length) return false;

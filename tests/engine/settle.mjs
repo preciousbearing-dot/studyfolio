@@ -101,4 +101,23 @@ const shifted = (boxes, dy) => Object.fromEntries(Object.entries(boxes).map(([id
   const l = tapPlace(e.ed.doc, bx, b.l - 14, mid);
   check('T7 just left of a note (no room for a character) enters it at its start', l.enter === A && l.start === true, JSON.stringify(l));
 }
+/* ---- spreadPlan: a whole page laid out again after its size changed (TYPE-07) ---- */
+{
+  const { spreadPlan } = await import('../../engine/settle.js');
+  /* 10 lines of 4 notes, each box 39 tall (size 28): every line overlaps the one below by 7 */
+  const blocks = {}, order = [], bx = {};
+  for (let line = 0; line < 10; line++) for (let col = 0; col < 4; col++) {
+    const id = `s${line}_${col}`, y = 128 + 32 * line, x = 68 + 74 * col;
+    blocks[id] = { id, x, y, row: [] }; order.push(id); bx[id] = { l: x, r: x + 70, t: y + 2, b: y + 41 };
+  }
+  const doc = { nextId: 1, blocks, order }, plan = spreadPlan(doc, bx);
+  const mv = id => ({ ...bx[id], t: bx[id].t + (plan.dy[id] || 0), b: bx[id].b + (plan.dy[id] || 0) });
+  const clash = order.some((a, i) => order.slice(i + 1).some(b => Math.min(mv(a).r, mv(b).r) - Math.max(mv(a).l, mv(b).l) > 3 && Math.min(mv(a).b, mv(b).b) - Math.max(mv(a).t, mv(b).t) > 3));
+  check('S1 a page whose every line overlaps the next is spread with no overlap', !plan.blocked && !clash);
+  check('S2 each line keeps its notes together and moves by whole lines', [...Array(10).keys()].every(l => new Set([0, 1, 2, 3].map(c => plan.dy[`s${l}_${c}`] || 0)).size === 1 && (plan.dy[`s${l}_0`] || 0) % 32 === 0));
+  eq('S3 one line apart becomes two: the last line moves down 9 lines', plan.dy.s9_0, 9 * 32);
+  check('S4 the first line stays', !plan.dy.s0_0);
+  const loose = spreadPlan(doc, Object.fromEntries(order.map(id => [id, { ...bx[id], b: bx[id].t + 26 }])));
+  check('S5 lines that do not touch do not move', !Object.keys(loose.dy).length);
+}
 finish();

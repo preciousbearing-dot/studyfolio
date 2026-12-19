@@ -125,8 +125,9 @@ with sync_playwright() as p:
         r = box('#page'); kk = ev('NB2.state.R.scale()')
         return max([(b_['x'] + b_['width'] - r['x']) / kk for b_ in boxes('#page .blk')] or [0])
     def collide():
+        # boxes may share a hairline, as NOTE-04 allows (settle.js TOL, 3 units = 1.8 px here): a box is the ink plus 3 of padding
         bl = boxes('#page .blk')
-        return [i for i, a in enumerate(bl) for b_ in bl[i + 1:] if a['x'] + 1 < b_['x'] + b_['width'] and b_['x'] + 1 < a['x'] + a['width'] and a['y'] + 1 < b_['y'] + b_['height'] and b_['y'] + 1 < a['y'] + a['height']]
+        return [i for i, a in enumerate(bl) for b_ in bl[i + 1:] if a['x'] + 2 < b_['x'] + b_['width'] and b_['x'] + 2 < a['x'] + a['width'] and a['y'] + 2 < b_['y'] + b_['height'] and b_['y'] + 2 < a['y'] + a['height']]
     book(testbook[6:7]); t0 = chars()
     for step_, js in (('size 28', 'setSize(28)'), ('Caveat', "setWriting('Caveat');render()"), ('Patrick Hand', "setWriting('Patrick Hand');render()"),
                       ('Standard', "setWriting('Standard');render()"), ('Kalam', "setWriting('Kalam');render()"), ('size 18', 'setSize(18)')):

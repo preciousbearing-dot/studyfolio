@@ -13,7 +13,7 @@ import { convertLegacyBlock } from '../engine/legacy.js';
 import { cleanLook, HIGHLIGHTS, INKS, PAGE_MAX, inkAt, markInk } from '../engine/blocks.js';
 import * as INKH from './inkpen.js';
 import { makeCurl } from './pagecurl.js';
-import { pushPlan, applyPush, tapPlace } from '../engine/settle.js';
+import { pushPlan, applyPush, tapPlace, spreadPlan } from '../engine/settle.js';
 import { pageLength, lineHasWriting } from '../engine/lines.js';
 
 /* the page starts 1408 long and grows by whole lines as writing reaches its foot (spec PAGE-08, D-10): NB.h is its length
@@ -356,9 +356,16 @@ function reflow(full) {
       return box && box.r > (full ? edgeOf(id, box, b, bx).trig : EDGE);
     }).sort((a, c) => doc.blocks[a].y - doc.blocks[c].y || doc.blocks[a].x - doc.blocks[c].x);
     for (const id of ids) if (E().doc.blocks[id]) wrapChain(id, changed);
-    /* after a look change every note may have grown: all of them push what they touch; on opening, only what wrapped */
-    const now = E().doc, src = full ? now.order.slice() : now.order.filter(id => changed.has(id) && now.blocks[id]);
-    if (src.length) settle(prev, src);
+    /* after a look change every line may have grown: the page is spread line by line (spreadPlan); on opening, only what
+       wrapped pushes what it touches (NOTE-04) */
+    if (full) {
+      const plan = spreadPlan(E().doc, boxes());
+      if (plan.blocked) notice('This page cannot grow any longer, so some writing may touch.');
+      else if (applyPush(NB.ed, plan)) { commit(); draw(); }
+    } else {
+      const now = E().doc, src = now.order.filter(id => changed.has(id) && now.blocks[id]);
+      if (src.length) settle(prev, src);
+    }
   });
   commit(); draw();
 }
