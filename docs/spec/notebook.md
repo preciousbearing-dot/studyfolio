@@ -409,19 +409,19 @@ A note is one line of writing (with its wrapped continuation lines), placed at a
 - [ ] **NOTE-13** Touch area · Next · S2 · Partly · phone · C2 NOT-09
   - Rule: a note's touch area is at least 44 px tall on screen.
   - Done when: on the Redmi, picking one of two notes on neighbouring lines is reliable.
-- [ ] **NOTE-14** Borrowed colour · MVP · S2 · Built · both · P D-21
+- [x] **NOTE-14** Borrowed colour · MVP · S2 · Built · both · P D-21
   - Rule: holding an ink dot (420 ms, still) borrows that ink; the hold types nothing and changes nothing on the page. While borrowed, the dot is the pressed one and has a dashed brass ring that pulses slowly (2.4 s; still with reduced motion), and a short notice says how to end it. What is written, and a Box or Underline put on, uses the borrowed ink. A tap on the same dot ends the borrow and goes back to the ink in use before it; a tap on another dot ends it and that ink is used from then on (and is the pen for new notes). Holding another dot while borrowing borrows that one instead. The borrow ends when the notebook is closed. It is not a step: Undo takes back what was written, as usual.
   - Done when: hold green in a red note, type, Box, tap green, type: the new characters and the box are green, the note stays red, the last character is red; each Undo takes back one step (`tests/test_colours.py`).
-- [ ] **NOTE-15** A box and an underline in their own colour · MVP · S2 · Built · both · P D-22
+- [x] **NOTE-15** A box and an underline in their own colour · MVP · S2 · Built · both · P D-22
   - Rule: a box and an underline may have a colour of their own (stored as `boxInk`, `underInk`, by name only); without one they show the writing's ink. Box or Underline from the tools bar uses the ink of the moment (borrowed, tapped, or at the cursor); from the hold menu, the note's own ink unless one is borrowed. A colour is stored only when it differs from the writing's.
   - Done when: a red note boxed while green is borrowed draws a green box (pixels); dark mode draws each ink lighter.
-- [ ] **NOTE-16** Recolour one part from the hold menu · MVP · S2 · Built · both · P D-22
+- [x] **NOTE-16** Recolour one part from the hold menu · MVP · S2 · Built · both · P D-22
   - Rule: hold a note, Style: the Colour row offers Writing, Box and Underline (only the parts the note has), then the four inks; the chosen part and its colour are marked. Writing makes all of the note's writing one ink. Changing one part never changes another: a box or underline that followed the writing keeps the colour it showed. Each recolour is one undo step; choosing the colour a part already has is no step.
   - Done when: Box red, then Writing green, on a blue note with a box and an underline: red box, blue underline, green writing (pixels); one Undo takes back one recolour.
-- [ ] **NOTE-17** Tap a box edge or an underline to recolour just it · MVP · S2 · Built · both · P D-22
+- [x] **NOTE-17** Tap a box edge or an underline to recolour just it · MVP · S2 · Built · both · P D-22
   - Rule: with a note held (its menu open), a tap within 8 units of its box's drawn line (never on the writing), or from 6 above its underline to 8 below it, picks just that line: it glows, and a small menu (Box colour or Underline colour, four inks, Done) opens on screen (NOTE-10). The keys do not open and nothing is written. A tap elsewhere, Done or Back closes it. Without a hold, a tap there goes into the note as before (NOTE-02): a box line and an underline lie inside a note's 6-unit tap margin, so a plain tap cannot mean both (found in CI, 19 Dec).
   - Done when: tests in `tests/test_colours.py` pass, and NOTE-02's 50 taps still all go into the writing; on the Redmi, the box edge and the underline are easy to pick at the normal view (phone).
-- [ ] **NOTE-18** Two inks in one note · MVP · S2 · Built · both · P D-21
+- [x] **NOTE-18** Two inks in one note · MVP · S2 · Built · both · P D-21
   - Rule: a character or structure written in another ink than the one it would show carries that ink (`ink`, by name only); what was written before keeps its colour. Carrying on after red writing writes red. InkHand draws each character in its own ink. Wrapping, duplicating, saving and copies keep every ink; a file can bring in only the four names (an unknown one is dropped by the repair).
   - Done when: `tests/engine/colours.mjs` passes, and the drawn characters show their own inks (pixels, InkHand too).
 
