@@ -2,6 +2,12 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## Tooling, 19 December 2026 (after 0.7.6, no release): the Handoff push check
+- His request: every push includes an updated Handoff. New rule in `CLAUDE.md` ("Working from two places"), and `tools/check_handoff.py` stops a push that changes code (anything outside `docs/`, `CLAUDE.md`, `README.md`) unless the push also changes the `## Handoff` section. Documentation-only pushes pass. A new branch is judged against the branch it grew from; after merging another session's work, only our own commits count.
+- Why two hooks: a Claude Code `PreToolUse` hook in `.claude/settings.json` runs with no setup, but only when the session's folder is the repo. Sessions started from Duet work from the folder above it (seen in this session), where the repo's `.claude` settings are not read. A plain `.git/hooks` file is not versioned, so `tools/githooks/pre-push` is versioned instead and the `CLAUDE.md` Start line switches it on (`git config core.hooksPath tools/githooks`); every session already runs that line.
+- Tests: `tests/test_handoff.py` (17 checks in throwaway repos with a local bare remote: blocked and allowed pushes, refspecs, `git -C`, new branch, merge, deleting a branch, real pushes through the git hook). On this repo: a push of these tools without a Handoff change to a local scratch remote was refused by the git hook and by the Claude hook; the same push with the Handoff went through. Nothing junk reached GitHub.
+- Not tested: the Claude Code hook inside a fresh cloud session (a CLI run here ignored it because the test folder was not trusted, and Claude Code is not signed in in this container). `tests/test_handoff.py` is not in CI yet.
+
 ## 0.7.6 (19 December 2026): his 19 Dec phone report, B-20..B-22 (test app only)
 - PAGE-11 decided (D-19): every old note moves 34 right once, as built in 0.7.4. Spec and Notion updated.
 - B-20 / INK-07 (and CUR-01): typing into the middle of a written number drew the new digit over the old ones. The cause was not InkHand (the Handoff's guess): a note's taller touch area (`app.css` `.blk:before`, from 0.1) lies over its characters, so a tap inside a note never found a character and started a new note on top of it. `nb2.js` `under()` now finds the character under the finger (or the nearest on the note's line). Test: `test_at.py` B-20, InkHand off and on, 100% and 300%, the note's text, glyph boxes, pen-stroke boxes and the drawn ink's extent.
