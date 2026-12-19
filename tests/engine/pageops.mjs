@@ -17,7 +17,7 @@ const two = () => { const e = fresh(); at(e, 40, 128); keys(e, '1 2 3'); at(e, 2
   check('M1 move changes position', e.moveBlock(a, 80, 192) && e.ed.doc.blocks[a].x === 80 && e.ed.doc.blocks[a].y === 192);
   e.undo(); eq('M2 undo puts it back exactly', J(e.ed.doc), before);
   e.redo(); check('M3 redo moves it again', e.ed.doc.blocks[a].x === 80);
-  e.moveBlock(a, -50, 99999); check('M4 position is kept on the page', e.ed.doc.blocks[a].x === 34 && e.ed.doc.blocks[a].y <= 1376, JSON.stringify([e.ed.doc.blocks[a].x, e.ed.doc.blocks[a].y]));
+  e.moveBlock(a, -50, 99999); check('M4 position is kept on the page', e.ed.doc.blocks[a].x === 68 && e.ed.doc.blocks[a].y <= 1376, JSON.stringify([e.ed.doc.blocks[a].x, e.ed.doc.blocks[a].y]));
   check('M5 moving to the same place is not a step', !e.moveBlock(a, e.ed.doc.blocks[a].x, e.ed.doc.blocks[a].y));
   ok('M6 after moves', e);
 }
@@ -53,12 +53,12 @@ const two = () => { const e = fresh(); at(e, 40, 128); keys(e, '1 2 3'); at(e, 2
 }
 /* ---- the page cursor ---- */
 {
-  let e = fresh(); at(e, 40, 128); keys(e, '1 2');
-  check('H1 right at the end of a note steps out into free space', step(e, 'right') && e.ed.cursor.free && e.ed.cursor.x === 40 + 20 + STEP && e.ed.cursor.y === 128, JSON.stringify(e.ed.cursor));
-  step(e, 'right', 3); eq('H2 free space is walked in 6 px steps', e.ed.cursor.x, 40 + 20 + 4 * STEP);
-  keys(e, '9'); check('H3 typing there starts a new note at that spot', e.ed.doc.order.length === 2 && e.ed.doc.blocks[e.ed.doc.order[1]].x === 40 + 20 + 4 * STEP);
-  e = fresh(); at(e, 40, 128); keys(e, '1 2');
-  check('H4 left at the start of a note steps out the other way', (keys(e, '◀ ◀'), step(e, 'left')) && e.ed.cursor.free && e.ed.cursor.x === 34 && true, JSON.stringify(e.ed.cursor));
+  let e = fresh(); at(e, 70, 128); keys(e, '1 2');
+  check('H1 right at the end of a note steps out into free space', step(e, 'right') && e.ed.cursor.free && e.ed.cursor.x === 70 + 20 + STEP && e.ed.cursor.y === 128, JSON.stringify(e.ed.cursor));
+  step(e, 'right', 3); eq('H2 free space is walked in 6 px steps', e.ed.cursor.x, 70 + 20 + 4 * STEP);
+  keys(e, '9'); check('H3 typing there starts a new note at that spot', e.ed.doc.order.length === 2 && e.ed.doc.blocks[e.ed.doc.order[1]].x === 70 + 20 + 4 * STEP);
+  e = fresh(); at(e, 70, 128); keys(e, '1 2');
+  check('H4 left at the start of a note steps out the other way', (keys(e, '◀ ◀'), step(e, 'left')) && e.ed.cursor.free && e.ed.cursor.x === 68 && true, JSON.stringify(e.ed.cursor));
   check('H5 and stops at the red line', step(e, 'left') === false);
 }
 {
@@ -77,7 +77,7 @@ const two = () => { const e = fresh(); at(e, 40, 128); keys(e, '1 2 3'); at(e, 2
   step(e, 'down'); eq('V4 and back down to the first line', e.ed.cursor.y, 96);
   at(e, 100, 4); check('V5 the top of the page is an edge', step(e, 'up') === false);
   at(e, 100, 1376); check('V6 the bottom of the page is an edge', step(e, 'down') === false);
-  at(e, 330, 200); check('V7 the right side of the page is an edge', step(e, 'right') === false);
+  at(e, 558, 200); check('V7 the right side of the page is an edge', step(e, 'right') === false);
   const f = two(); at(f, 40, 160); step(f, 'up'); check('V8 up into a note enters it', !f.ed.cursor.free && f.ed.cursor.block === f.ed.doc.order[0], JSON.stringify(f.ed.cursor));
   // from inside a note: up/down at the edge of the note step into free space
   const g = fresh(); at(g, 40, 128); keys(g, '1 2'); step(g, 'down'); check('V9 down from a one-row note goes to the row below, free', g.ed.cursor.free && g.ed.cursor.y === 160, JSON.stringify(g.ed.cursor));

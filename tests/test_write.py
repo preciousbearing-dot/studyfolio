@@ -42,11 +42,12 @@ with sync_playwright() as p:
     idb = doc()['order'][1]
     ev("S.kb=false;render()"); w(200)
     ev(f"NB2.state.ed.styleBlock('{ida}',{{under:true,ink:'red'}});NB2.state.ed.styleBlock('{idb}',{{under:true,box:true,ink:'red'}});render()"); w(300)
-    ev("document.querySelector('#stage').scrollTop=0"); w(150)
+    # the fine pixel checks are made at the letter size of 0.7.3 (the normal view of the 600-wide page draws it 0.6 as big)
+    ev("setZoom(600/360);document.querySelector('#stage').scrollTop=0;document.querySelector('#stage').scrollLeft=0"); w(150)
     im = snap(); shot('write_underline')
-    kx = ev("document.querySelector('#page').getBoundingClientRect().width/360"); top = ev("document.querySelector('#page').getBoundingClientRect().top")
+    kx = ev("document.querySelector('#page').getBoundingClientRect().width/600"); top = ev("document.querySelector('#page').getBoundingClientRect().top")
     rule = lambda y: top + (y + 30.8) * kx
-    red = lambda q: q[0] > 140 and q[1] < 90 and q[2] < 100
+    red = lambda q: q[0] > 140 and q[0] - q[1] > 60 and q[0] - q[2] > 50   # red ink, also where a thin line is antialiased
     def red_rows(bid):
         r = pg.locator(f'#page [data-b="{bid}"]').bounding_box(); x = int(r['x'] + r['width'] / 2)
         return [y for y in range(int(r['y']), int(r['y'] + r['height'] + 30)) if red(im.getpixel((x, y)))], r
@@ -62,6 +63,7 @@ with sync_playwright() as p:
     left = int(rb['x']) - 7
     inside = any(red(im.getpixel((xx, runs[-2][0]))) for xx in range(left - 2, left + 3)) if len(runs) >= 2 else False
     check('the underline is inside the box (the box\'s side reaches below it)', inside)
+    ev("setZoom(1)"); w(150)
 
     # ---- the space bar: the space shows at once
     pg.click('#page', position={'x': 60, 'y': 520}); w(200)
@@ -104,12 +106,12 @@ with sync_playwright() as p:
     check('the Fit button shows how far it is zoomed', pg.locator('#zpill').is_visible() and f'{round(z * 100)}%' in pg.locator('#zpill').inner_text())
     shot('write_zoom')
     ev("document.querySelector('#stage').scrollLeft=0"); w(100)
-    pg.click('#page', position={'x': 30, 'y': 330}); w(200)
+    pg.click('#page', position={'x': 150, 'y': 330}); w(200)
     ccx = ev("NB2.state.ed.ed.cursor")
-    check('a tap while zoomed still places the cursor where the finger is', ccx.get('free') and abs(ccx['x'] - 30 / (393 / 360 * z)) < 20)
+    check('a tap while zoomed still places the cursor where the finger is', ccx.get('free') and abs(ccx['x'] + 4 - 150 / (393 / 600 * z)) < 3)
     ev("S.kb=false;render()"); w(150)
     check('zoom is kept when the page is drawn again', abs(ev('S.z') - z) < 0.01)
-    pg.click('#zpill'); w(200)
+    pg.click('#zpill'); w(450)                        # Fit animates back (about 0.2 s)
     check('Fit puts the page back to the width of the screen', ev('S.z') == 1 and pg.locator('#zpill').count() == 0 and ev("document.querySelector('#stage').scrollWidth<=document.querySelector('#stage').clientWidth+1"))
     ev("S.bars=true;S.panel=true;render()"); w(150)
     pg.click('.pgtools [data-do="zin"]'); w(100)
@@ -132,7 +134,7 @@ with sync_playwright() as p:
     check('let go early, the page lies back down (same page, no extra page)', ev('S.pg') == 0 and ev('DATA.books.find(b=>b.id===S.bookId).pages.length') == n0 and pg.locator('#flip').count() == 0)
     pg.mouse.move(340, 640); pg.mouse.down(); pg.mouse.move(250, 620, steps=5); pg.mouse.move(120, 600, steps=5); pg.mouse.up(); w(80)
     check('dragged far, the page turns over', ev('S.pg') == 1 and pg.locator('#flip .cl-flap').count() == 1)
-    check('the new page number shows', pg.locator('#pglabel.show').count() == 1 and pg.locator('#pglabel').inner_text() == 'Page 2 of 2')
+    check('the new page number shows', pg.locator('#pglabel.show').count() == 1 and pg.locator('#pglabel').inner_text() == '2 / 2')
     w(500)
     check('the turn ends cleanly (nothing left over the page)', pg.locator('#flip').count() == 0)
     check('the old page is not left drawn twice', ev("document.querySelectorAll('.pgcopy').length") == 0)

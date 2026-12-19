@@ -111,12 +111,30 @@ export function Settings() {
         </>
       )}
 
+      {api?.channel() === 'test' && <ForTesting />}
+
       <h3 className="sh-h">App</h3>
       <div className="sh-group">
         <Row icon="refresh" title="Updates" sub={up.checking ? 'Checking…' : up.msg || `StudyFolio ${version() || 'test'}${up.info ? ` · ${up.info.version} is ready` : ''}`} onClick={checkForUpdate} />
       </div>
       <p className="sh-note center">StudyFolio {version()} · made in Nigeria for SS1 to SS3 maths</p>
     </Panel>
+  );
+}
+
+/* the test app only: the test notebook of the spec, and how fast keys reach the screen (PERF-01) */
+function ForTesting() {
+  useData();
+  const api = safeApi();
+  const k = api?.keySpeed() ?? { n: 0, median: 0, p95: 0 };
+  return (
+    <>
+      <h3 className="sh-h">For testing</h3>
+      <div className="sh-group">
+        <Row icon="book" title="Load test notebook" sub="Eight pages that try every kind of writing" onClick={() => api?.loadTestBook()} />
+        <Row icon="clock" title="Key speed" sub={k.n ? `Typical ${k.median} ms · slowest 5%: ${k.p95} ms · last ${k.n} keys` : 'Type in a notebook first'} onClick={() => changed()} />
+      </div>
+    </>
   );
 }
 

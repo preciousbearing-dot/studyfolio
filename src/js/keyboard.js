@@ -71,14 +71,18 @@ function showPop(b,opts){closePop();const p=document.createElement('div');p.id='
  document.body.appendChild(p);const r=b.getBoundingClientRect(),w=p.offsetWidth;p.style.left=Math.max(6,Math.min(innerWidth-w-6,r.left+r.width/2-w/2))+'px';p.style.top=(r.top-p.offsetHeight-8)+'px';
  /* a touch outside only closes the pop-up; it is not passed on to whatever is underneath */
  setTimeout(()=>{if(!document.getElementById('fpop'))return;POPOFF=e=>{if(e.target.closest&&e.target.closest('#fpop'))return;e.preventDefault();e.stopPropagation();closePop();swallow()};document.addEventListener('pointerdown',POPOFF,true)},0)}
-function hold(b,k){let t,iv,pt,popped=false,sx=null,slid=false,rpt=false;const repeat=['◀','▶','▲','▼','⌫'].includes(k.label),space=k.label==='space';
+/* a key acts only when the finger came down on it (spec CUR-02): the tap that opens the keyboard must never type the key
+   that appears under it (B-19). A click with no pointer (detail 0: a hardware key or the screen reader) still acts.
+   A finger that lands within 80 ms of the keys appearing belongs to the opening tap (a bounce), not to a key. */
+let KBOPEN=0;
+function hold(b,k){let t,iv,pt,popped=false,sx=null,slid=false,rpt=false,down=false;const repeat=['◀','▶','▲','▼','⌫'].includes(k.label),space=k.label==='space';
  const stop=()=>{clearTimeout(t);clearInterval(iv)};
- b.onpointerdown=e=>{slid=rpt=false;popped=false;sx=e.clientX;if(k.pop)pt=setTimeout(()=>{popped=true;showPop(b,k.pop)},420);if(space)b.setPointerCapture(e.pointerId);if(repeat)t=setTimeout(()=>{rpt=true;iv=setInterval(()=>{if(!b.isConnected||!B2())return stop();k.run()},85)},380)};
+ b.onpointerdown=e=>{down=Date.now()-KBOPEN>80;slid=rpt=false;popped=false;sx=e.clientX;if(k.pop)pt=setTimeout(()=>{popped=true;showPop(b,k.pop)},420);if(space)b.setPointerCapture(e.pointerId);if(repeat)t=setTimeout(()=>{rpt=true;iv=setInterval(()=>{if(!b.isConnected||!B2())return stop();k.run()},85)},380)};
  b.onpointermove=e=>{if(!space||sx===null)return;const d=e.clientX-sx;if(Math.abs(d)>14){slid=true;sx=e.clientX;act(d<0?'left':'right')}};
  b.onpointerup=e=>{stop();clearTimeout(pt);sx=null;if(popped){const o=document.elementFromPoint(e.clientX,e.clientY),x=o&&o.closest&&o.closest('#fpop .k');if(x&&x._o){e.preventDefault();pick(x._o)}}};
  b.onpointercancel=b.onpointerleave=()=>{stop();clearTimeout(pt);sx=null};
  b.oncontextmenu=e=>e.preventDefault();
- b.onclick=()=>{if(!slid&&!rpt&&!popped&&Date.now()-SWIPED>450)k.run();slid=rpt=popped=false}}
+ b.onclick=e=>{if((down||e.detail===0)&&!slid&&!rpt&&!popped&&Date.now()-SWIPED>450){TIMING.mark(e);k.run()}slid=rpt=popped=down=false}}
 
 /* ---------- the Phone tab: his own Android keyboard (with its autocorrect and word suggestions) writes into the note ----------
    A hidden text box holds what the phone keyboard writes. Each change is compared with the last one: letters removed become
@@ -102,3 +106,4 @@ function phoneInput(){const ta=PH.ta;if(!ta)return;const cur=ta.value,prev=PH.pr
  PH.prev=cur}
 /* the cursor moved on the page: what the box holds no longer matches what is around the cursor */
 function phoneReset(){if(PH.ta&&PH.ta.isConnected){PH.ta.value=' ';PH.prev=' ';PH.ta.setSelectionRange(1,1)}}
+function kbOpened(){KBOPEN=Date.now()}   /* nb2.js: the keyboard is about to appear under the finger */

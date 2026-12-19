@@ -2,6 +2,20 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.7.4 (19 December 2026): spec stages S0 and S1 (test app only)
+Built to `docs/spec/notebook.md` v1.0, stage by stage.
+- S0, page IDs (BOOK-02): each notebook keeps `pids` (one ID per page); pages are stored as `pages['<bookId>:<pageId>']`, so reordering never renames a record. 0.7.3 records keep their keys ('0', '1', ...) as IDs; new pages get `p<n>`. A damaged list is rebuilt from the stored keys (`src/js/store.js`).
+- S0, the test notebook (spec section 7): `tools/make_testbook.mjs` writes `tests/fixtures/testbook.json` (8 pages, 82 notes, page 8 an old notebook). The test app has Settings > For testing: Load test notebook, and Key speed (median and slowest 5% from tap to drawn, `src/js/timing.js`, PERF-01). `APP_CHANNEL` is written into `version.js` by `tools/build_www.sh`.
+- S0, emulator: CI job `emulator` (Android 34, 720x1280) installs the debug APK, drives the WebView over DevTools (`tools/emulator_check.py`), loads the test notebook, taps with real `adb` input, and uploads screenshots and a summary as the `emulator-screens` artifact.
+- S0, the recorded bugs: `tests/test_spec.py` has one pixel check per bug B-01..B-19; open ones are listed with their stage and the run fails if the list is out of date.
+- S1, the page (PAGE-02..05, SAVE-16): 600 wide, red margin line at 60, writing from 68 to 586. On first open, a 0.7.3 notebook's notes move 34 to the right (anything left of 68 goes to 68) once, marked `book.geo = 2` (`NB2.widen`).
+- S1, zoom (VIEW-02..14, D-17): 100% to 500%; a pinch below 100% springs back; Fit animates back in about 0.2 s keeping the cursor's line; zoom resets on open, close and every turn; the turn arrows while zoomed go back to 100% first; a swipe while zoomed only pans, and pressed against the side it shows "Pinch out or tap Fit to turn the page" once. The pill sits top-left under the bar and dims to a badge after 1.5 s. Fixed: a tap while zoomed placed the cursor with the scale from before the zoom (B-17).
+- S1, the camera (VIEW-08, VIEW-09, EDGE-11, EDGE-15): the cursor is kept one line clear of the keys and 24 px from the sides with the least movement, also after a redraw, a pinch and the phone keyboard resizing the app. While typing, the paper has two lines of room past its foot so the last line can sit above the keys.
+- S1, the opening tap (CUR-02): a key acts only if the finger came down on it, and not within 250 ms of the keys opening (B-19).
+- S1, page count (BOOK-03): `2 / 5` in the bar (pages written, not the cover's leaves); with the bar hidden, a small label under the date. Notices sit above the keys (KEY-11). Portrait only (EDGE-31, `android/patch_android.py`).
+- Tests: new `tests/test_pages.py`, `tests/test_spec.py` (13 bugs fixed, 6 open for S2 and S4), `tests/test_at.py` (AT-01, AT-08, AT-09, AT-10, VIEW-05, CUR-11, KEY-11, EDGE-15). `test_nb2.py` and `test_write.py` follow the 600 page. All pass in desktop Chromium at 360 x 800.
+- NOT verified on his phone: all of 0.7.4. Never run here: the emulator job (it runs in CI only). B-07, B-08, B-09, B-10, B-15 and B-16 do not happen in desktop Chromium, so only the phone can show them fixed.
+
 ## 0.7.3 (18 December 2026): writing comfort, from his recording (test app only)
 - Underline: `engine/render.js` `marks()` measures the note's lowest baseline (`.pr` probes) and sets `--ul` (underline just under it, so on or just below the blue line) and `--bb` (the box's bottom clears it). The underline is now inside a box.
 - Space: a space shows at once (drawn as a no-break space).

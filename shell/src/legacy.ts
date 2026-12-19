@@ -88,6 +88,10 @@ export interface SafeApi {
   niceDate(t: number): string;
   hasWriting(books: Book[]): boolean;
   clear(): void;
+  /** 'test' in the test app. */
+  channel(): string;
+  keySpeed(): { n: number; median: number; p95: number };
+  loadTestBook(): Promise<void>;
 }
 
 export interface UpdateState {

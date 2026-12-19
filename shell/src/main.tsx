@@ -11,7 +11,7 @@ import { BOOK, DESK, HAND, SHELF, preload } from './art';
 import { BookMenu, CoverSheet, DeleteSheet, MoveSheet, RenameSheet } from './BookMenu';
 import { setTextures } from './covers';
 import { placeAll } from './data';
-import { FlyingBook, bookClosed } from './Fly';
+import { FlyingBook, bookClosed, openBook } from './Fly';
 import { Home, Nav, PlusSheet, Soon } from './Home';
 import { saveSettings, settings } from './legacy';
 import { LibStyle } from './LibStyle';
@@ -120,6 +120,8 @@ export interface Shell {
   refresh(): void;
   /** A notebook page closed: the book flies back to its place. */
   closed(id: number): void;
+  /** Opens a notebook as if its cover were tapped (tests, and Load test notebook). */
+  openBook(id: number, pg?: number): void;
   /** Recolours the app for the saved theme (cheap when nothing changed). */
   applyTheme(): void;
   /** 'splash', 'tour' or 'app' (tests read it too). */
@@ -160,6 +162,7 @@ const shell: Shell = {
     bump();
   },
   closed: bookClosed,
+  openBook: (id, pg) => openBook(id, null, pg),
   applyTheme: apply,
   phase: () => get().phase,
   loaded() {

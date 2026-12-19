@@ -39,11 +39,11 @@ h3{font:600 15px var(--disp);margin:20px 0 10px}
 #stage.zoom{overflow:auto;touch-action:pan-x pan-y}
 .work #stage{position:relative;flex:1;inset:auto;min-height:0}
 #fit{position:relative;overflow:hidden}
-:is(#page,.pgcopy){width:360px;height:1408px;position:absolute;transform-origin:0 0;background-color:var(--paper);color:var(--ink)}
+:is(#page,.pgcopy){width:600px;height:1408px;position:absolute;transform-origin:0 0;background-color:var(--paper);color:var(--ink)}
 /* dark mode: the dark ink colours (navy, black) would vanish on the night page, so they are written in light ink */
 :root[data-dark] :is(#page,.pgcopy) .blk[style*="rgb(31, 43, 87)"],:root[data-dark] :is(#page,.pgcopy) .blk[style*="rgb(29, 29, 29)"]{color:var(--ink)!important}
 :is(#page,.pgcopy):before{content:"";position:absolute;inset:0;pointer-events:none}
-:is(#page,.pgcopy).ruled:before{background:linear-gradient(90deg,transparent 35px,var(--margin) 35px,var(--margin) 36.4px,transparent 36.4px)}
+:is(#page,.pgcopy).ruled:before{background:linear-gradient(90deg,transparent 59.3px,var(--margin) 59.3px,var(--margin) 61.3px,transparent 61.3px)}
 :is(#page,.pgcopy).grid:before{top:96px;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:16px 16px;opacity:.7}
 :is(#page,.pgcopy).dotted:before{top:96px;background-image:radial-gradient(var(--line) 1.4px,transparent 1.7px);background-size:16px 16px;background-position:-8px -8px}
 /* the first 3 lines (96 px) are the free topic area: no ruling there, the blue lines start below it */
@@ -210,8 +210,9 @@ body{--keyboard-zindex:15}
 #nbnote{position:fixed;left:16px;right:16px;bottom:16px;background:var(--bar);color:var(--onbar);border-radius:12px;padding:12px;z-index:40;font-size:13px}
 
 /* zoom (main.js fit/setZoom): the pill shows how far, and puts the page back */
-#zpill{position:absolute;right:12px;z-index:7;padding:8px 14px;border-radius:999px;background:var(--bar);color:var(--onbar);font:600 13px var(--ui);box-shadow:0 4px 14px #0004}
+#zpill{position:absolute;left:12px;z-index:7;padding:8px 14px;transition:opacity .3s,transform .3s,padding .3s;transform-origin:left top;border-radius:999px;background:var(--bar);color:var(--onbar);font:600 13px var(--ui);box-shadow:0 4px 14px #0004}
 #zpill b{margin-left:6px;padding-left:8px;border-left:1px solid color-mix(in srgb,var(--onbar) 35%,transparent)}
+#zpill.dim{opacity:.72;transform:scale(.82)}
 .pgtools .hint{margin:4px 0 0;font-size:12px;opacity:.7}
 /* turning the page (nb2.js flip): the old leaf turns on its spine over the new page */
 #flip{position:fixed;z-index:8;overflow:hidden;pointer-events:none}
@@ -227,8 +228,9 @@ body{--keyboard-zindex:15}
 #flip .cl-fshade,#flip .cl-ushade{position:absolute;left:0;top:0;width:90px;transform-origin:0 0;pointer-events:none}
 #flip .cl-fshade{background:linear-gradient(90deg,#0003 0,#fff7 18%,#0000 45%,#0001 100%);width:140px}
 #flip .cl-ushade{background:linear-gradient(90deg,#0005 0,#0002 18%,#0000 60%);width:70px}
-#pglabel{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 18px);transform:translate(-50%,-8px);z-index:9;padding:6px 14px;border-radius:999px;background:var(--bar);color:var(--onbar);font:600 13px var(--ui);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
-#pglabel.show{opacity:.94;transform:translate(-50%,0)}
+#pglabel{position:fixed;right:12px;top:22px;transform:translate(0,-8px);z-index:9;padding:3px 10px;border-radius:999px;background:var(--bar);color:var(--onbar);font:600 12px var(--ui);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
+#pglabel.show{opacity:.94;transform:translate(0,0)}
+.top .pgn{flex:none;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--onbar) 14%,transparent);font:600 12px var(--ui);color:var(--onbar);white-space:nowrap}
 /* a key that holds related keys: a small mark in its corner; held, they open above it (keyboard.js GROUPS) */
 .k.more{position:relative}
 .k.more:after{content:"";position:absolute;right:5px;top:5px;width:4px;height:4px;border-top:1.5px solid currentColor;border-right:1.5px solid currentColor;opacity:.45;border-radius:0 1px 0 0}

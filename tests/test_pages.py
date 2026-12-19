@@ -16,7 +16,7 @@ def check(name, ok):
     if not ok: fails.append(name)
 
 KEYS = """new Promise(ok=>{const o=indexedDB.open('studyfolio2');o.onsuccess=()=>{const r=o.result.transaction('pages').objectStore('pages').getAllKeys();
-  r.onsuccess=()=>{o.result.close();ok(r.result.map(String).sort())}}})"""
+  r.onsuccess=()=>{o.result.close();ok(r.result.map(String).filter(k=>k.startsWith('7:')).sort())}}})"""
 note = lambda t: {'nextId': 3, 'order': ['b1'], 'blocks': {'b1': {'id': 'b1', 'x': 34, 'y': 96, 'row': [{'id': 'n2', 'type': 'char', 'v': t, 'mode': 'text'}]}}}
 
 with sync_playwright() as p:
@@ -42,8 +42,17 @@ with sync_playwright() as p:
     check('the saved list now holds the page ids', ev("""new Promise(ok=>{const o=indexedDB.open('studyfolio2');o.onsuccess=()=>{const r=o.result.transaction('meta').objectStore('meta').get('state');
       r.onsuccess=()=>{o.result.close();ok(r.result.books[0].pids)}}})""") == ['0', '1', '2'])
 
-    # ---- a new page gets a new id; the old pages keep theirs
+    # ---- the wider page (PAGE-11, SAVE-16): opening a 0.7.3 notebook moves every note 34 to the right, once
+    check('before it is opened the notebook is not marked as widened', bk().get('geo') is None and ev("DATA.books.find(b=>b.id===7).pages[1].blocks.b1.x") == 34)
     ev("openBook(7,2)"); w(400)
+    check('opening it moves its notes to the 600-wide page (34 -> 68), on every page', [ev(f"DATA.books.find(b=>b.id===7).pages[{i}].blocks.b1.x") for i in range(3)] == [68, 68, 68] and bk().get('geo') == 2)
+    ev("closeBook()"); w(600); ev("openBook(7,2)"); w(400)
+    check('opening it again moves nothing', ev("DATA.books.find(b=>b.id===7).pages[0].blocks.b1.x") == 68)
+    check('a saved copy keeps the mark, so a copy brought back is not moved twice',
+          ev("(()=>{const r=importText(JSON.stringify({format:'studyfolio-library',version:1,books:[DATA.books.find(b=>b.id===7)]}));const n=r.added[0];return [n.geo,NB2.widen(n),n.pages[0].blocks.b1.x]})()") == [2, False, 68])
+    check('a note in the old margin comes to the writing edge (68)', ev("(()=>{const b={pages:[{nextId:3,order:['b1'],blocks:{b1:{id:'b1',x:6,y:96,row:[]}}}]};NB2.widen(b);return b.pages[0].blocks.b1.x})()") == 68)
+
+    # ---- a new page gets a new id; the old pages keep theirs
     ev("book().pages[2]=JSON.parse(JSON.stringify(book().pages[2]));NB2.turn(1)"); w(700)
     ev('flush()'); w(300)
     check('turning past the last page adds a page with a new id', ev(KEYS) == ['7:0', '7:1', '7:2', '7:p3'] and bk()['pids'] == ['0', '1', '2', 'p3'])
@@ -58,7 +67,7 @@ with sync_playwright() as p:
     # ---- a damaged id list is rebuilt from the places, never loses a page
     ev("canSave=false")
     ev("""()=>new Promise(ok=>{const o=indexedDB.open('studyfolio2');o.onsuccess=()=>{const tx=o.result.transaction('meta','readwrite'),s=tx.objectStore('meta'),r=s.get('state');
-      r.onsuccess=()=>{const m=r.result;m.books[0].pids=['x','x',5];s.put(m,'state')};tx.oncomplete=()=>{o.result.close();ok()}}})""")
+      r.onsuccess=()=>{const m=r.result;m.books.find(b=>b.id===7).pids=['x','x',5];s.put(m,'state')};tx.oncomplete=()=>{o.result.close();ok()}}})""")
     pg.reload(); enter(pg)
     check('a damaged id list is rebuilt from the stored pages, none lost', bk()['pids'] == ['0', '1', '2', 'p3'] and text(0) == 'one')
     check('no page errors', not errs)

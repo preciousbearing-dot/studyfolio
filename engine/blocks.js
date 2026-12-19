@@ -2,7 +2,7 @@
 import { idMaker, withBlock, withoutBlock, freeCursor, cursorAt } from './doc.js';
 import { slotNames } from './registry.js';
 
-export const TOP = 96, ROW = 32, MIN_X = 34, MAX_X = 330, PAGE_H = 1408;
+export const TOP = 96, ROW = 32, MIN_X = 68, MAX_X = 560, PAGE_H = 1408;   /* the 600-wide page (render.js) */
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export function moveBlock(doc, cursor, id, x, y) {

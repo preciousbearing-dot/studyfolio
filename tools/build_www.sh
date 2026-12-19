@@ -18,4 +18,7 @@ done
 if [ -f build/shell/shell.js ]; then mkdir -p "$OUT/shell"; cp build/shell/shell.js build/shell/shell.css "$OUT/shell/"
 else echo "build/shell is missing: run (cd shell && npm ci && npm run build) first"; exit 1; fi
 V=$(python3 -c "import json;print(json.load(open('version.json'))['version'])")
-echo "const APP_VERSION='$V';" > "$OUT/js/version.js"
+CH=${STUDYFOLIO_CHANNEL:-stable}; [ "$CH" = test ] || CH=stable
+printf "const APP_VERSION='%s';\nconst APP_CHANNEL='%s';\n" "$V" "$CH" > "$OUT/js/version.js"
+# the test notebook of the spec (section 7), offered in Settings by the test app
+cp tests/fixtures/testbook.json "$OUT/testbook.json"

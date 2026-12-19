@@ -113,7 +113,8 @@ with sync_playwright() as p:
     check('moving is one undo step', doc()['blocks'][ids_before[2]]['y'] == y0)
 
     # ---- the writing stands on the blue lines (pixels)
-    ev("S.kb=false;S.bars=false;render();document.querySelector('#stage').scrollTop=0"); w(300)
+    # the fine pixel checks are made at the letter size of 0.7.3 (the normal view of the 600-wide page draws it 0.6 as big)
+    ev("S.kb=false;S.bars=false;render();setZoom(600/360);document.querySelector('#stage').scrollTop=0;document.querySelector('#stage').scrollLeft=0"); w(300)
     shot('nb2_page')
     png = Image.open(io.BytesIO(pg.screenshot())).convert('RGB')
     def lowest_ink(el_index):
@@ -124,7 +125,7 @@ with sync_playwright() as p:
             ink = [xx for xx in xs if (lambda q: q[2] > 60 and q[0] < 90 and q[1] < 90)(png.getpixel((xx, yy)))]
             if ink and len(ink) < 0.6 * len(xs): lo = yy          # a row inked nearly edge to edge is the underline, not writing
         return lo
-    rule = lambda y: ev(f"(()=>{{const p=document.querySelector('#page').getBoundingClientRect();const k=p.width/360;return p.top+({y}+30.8)*k}})()")
+    rule = lambda y: ev(f"(()=>{{const p=document.querySelector('#page').getBoundingClientRect();const k=p.width/600;return p.top+({y}+30.8)*k}})()")
     lo = lowest_ink(1)  # the line x² − 5x + 6 = 0 (no descenders)
     ry = rule(doc()['blocks'][doc()['order'][1]]['y'])
     check(f'ink stands on the blue line (lowest ink {lo}, line {ry:.1f})', lo is not None and abs(lo - ry) <= 3)
@@ -156,6 +157,7 @@ with sync_playwright() as p:
     check('underline, yellow highlight and red ink together', look() == {'under': True, 'hl': 'yellow', 'ink': 'red'})
     pg.click('#nbbar [data-a="done"]'); w(200)
     check('Done closes the panel', pg.locator('#nbbar').is_hidden())
+    ev("document.querySelector('#stage').scrollLeft=0"); w(100)
     shot('nb2_looks')
     im = snap(); r = pg.locator('#page .blk').nth(1).bounding_box()
     ux = int(r['x'] + r['width'] / 2); yb = int(r['y'] + r['height'])
@@ -174,7 +176,7 @@ with sync_playwright() as p:
     ev("document.documentElement.setAttribute('data-dark','');render()"); w(200)
     col = ev("getComputedStyle(document.querySelectorAll('#page .blk')[1]).color")
     check(f'red ink is lighter in dark mode ({col})', col == 'rgb(255, 138, 138)')
-    ev("document.documentElement.removeAttribute('data-dark');render()"); w(150)
+    ev("document.documentElement.removeAttribute('data-dark');setZoom(1)"); w(150)
     # the tools bar acts on the note the cursor is in; its ink becomes the pen's
     ev("S.bars=false;S.kb=true;render()"); w(200)
     ev("NB2.state.ed.setCursor({block:'%s',row:'root',after:null,hint:0});render()" % sid); w(150)
@@ -185,7 +187,7 @@ with sync_playwright() as p:
     pg.click('.tools [data-ink="green"]'); w(150)
     check('an ink dot recolours the note and becomes the pen', look().get('ink') == 'green' and ev('DATA.pen') == 'green')
     nb_n = len(doc()['order'])
-    ev("NB2.state.ed.setCursor({free:true,x:44,y:1000})"); w(100); keys('8')
+    ev("NB2.state.ed.setCursor({free:true,x:78,y:1000})"); w(100); keys('8')
     d = doc(); nw = d['blocks'][d['order'][-1]]
     check("a new note is written in the pen's ink", len(d['order']) == nb_n + 1 and nw.get('look') == {'ink': 'green'})
     pg.click('.tools [data-do="undo"]'); w(120)
@@ -194,7 +196,7 @@ with sync_playwright() as p:
     pg.click('.tools [data-ink="blue"]'); w(120)
     check('blue (the page ink) is stored as no colour', ev('DATA.pen') == '' and 'ink' not in look())
     pg.click('.tools [data-arg="box"]'); w(100)
-    ev("NB2.state.ed.setCursor({free:true,x:44,y:1000});render()"); w(100)
+    ev("NB2.state.ed.setCursor({free:true,x:78,y:1000});render()"); w(100)
     pg.click('.tools [data-arg="box"]'); w(200)
     check('Box with no note chosen says what to do', pg.locator('#nbnote').count() == 1 and look() == {'under': True})
     ev("S.kb=false;render()"); w(200)
@@ -257,13 +259,13 @@ with sync_playwright() as p:
     ev('NB2.turn(-1)'); w(200)
     # next line at the foot of the page continues on the next page
     pg.click('#page', position={'x': 120, 'y': 600}); w(200)
-    ev("NB2.state.ed.setCursor({free:true,x:44,y:1376})"); keys('1'); k('↵ next line'); keys('2')
+    ev("NB2.state.ed.setCursor({free:true,x:78,y:1376})"); keys('1'); k('↵ next line'); keys('2')
     check('next line at the bottom continues on the next page', ev('S.pg===1 && NB2.state.ed.ed.doc.order.length===1 && S.kb'))
 
     # ---- the free cursor walks under notes (his 18 Dec recording: it jumped into the note above, and could not step down)
     cur = lambda: ev('NB2.state.ed.ed.cursor')
     def walk_under(label, fmt, rows):
-        ev("NB2.state.ed.setCursor({free:true,x:44,y:%d})" % (416 if fmt == 'Slanted' else 608))
+        ev("NB2.state.ed.setCursor({free:true,x:78,y:%d})" % (416 if fmt == 'Slanted' else 608))
         keys('3', '×')
         fk = pg.locator('#kb [aria-label="a⁄b"]').bounding_box()
         pg.mouse.move(fk['x'] + 10, fk['y'] + 10); pg.mouse.down(); w(600)
@@ -275,7 +277,7 @@ with sync_playwright() as p:
         ev("NB2.state.ed.setCursor({free:true,x:200,y:%d})" % below)
         for _ in range(40): k('◀')
         c = cur()
-        check(f'{label}: walking left under the note stays under it', c.get('free') and c['y'] == below and c['x'] <= 40)
+        check(f'{label}: walking left under the note stays under it', c.get('free') and c['y'] == below and c['x'] <= 74)
         ev("NB2.state.ed.setCursor({free:true,x:200,y:%d})" % note['y'])
         inside = False
         for _ in range(40):

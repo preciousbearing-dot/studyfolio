@@ -5,7 +5,9 @@ import { slotNames } from './registry.js';
 import { isFree, locate, cursorAt } from './doc.js';
 import { refKey } from './rows.js';
 
-export const PITCH = 32, RULE = 30.8, TOP = 96, MARGIN_X = 34;
+/* the page (spec section 4): 600 wide; the margin column 0–60 (numbers, stage S3), the red line at 60,
+   writing from 68 to 586 (WRITE_R), 14 before the paper's edge */
+export const PITCH = 32, RULE = 30.8, TOP = 96, MARGIN_X = 68, PAGE_W = 600, WRITE_R = 586;
 const SHOW = { '-': '−', '*': '×' };
 /* signs that sit between two things get a little air on both sides (not when they only sign a number, as in −3) */
 const SPACED = new Set('+-−*×÷=<>≤≥≠±'.split(''));
@@ -117,7 +119,7 @@ export function createRenderer(page) {
      positions are set in page pixels. k converts: page px = screen px / k. */
   let k = 1;
   const scale = () => { const w = page.offsetWidth; k = w ? (page.getBoundingClientRect().width / w) || 1 : 1; return k; };
-  R.scale = () => k;
+  R.scale = () => scale();   /* measured now: a zoom since the last drawing changes it (B-17: a zoomed tap landed elsewhere) */
 
   function place(b, dom) {
     /* top: baseline on the rule of the row that starts at b.y */
@@ -169,7 +171,7 @@ export function createRenderer(page) {
   };
   R.caretFree = function (c) {
     R.lastX = c.x;
-    const fs = 18; showCaret(c.x, c.y + RULE - fs * 0.82, fs * 1.1, true);
+    const fs = 18; showCaret(c.x + 4, c.y + RULE - fs * 0.82, fs * 1.1, true);   /* where the first character will stand (a note's padding) */
   };
   R.caretAt = function (rowDom, loc) {
     const pr = page.getBoundingClientRect();

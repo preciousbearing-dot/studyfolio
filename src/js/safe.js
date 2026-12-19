@@ -89,6 +89,7 @@ function cleanBook(b) {
     meta: { who: str(meta.who, 80), sub: str(meta.sub, 80), cls: str(meta.cls, 80), date: str(meta.date, 20) || today() },
     pages, dates, last: num(b.last, 0, pages.length - 1, 0) | 0, engine: 2, made: num(b.made, 0, now, now), used: num(b.used, 0, now, 0),
     ...(b.rough === true ? { rough: true } : {}),
+    ...(b.geo === 2 ? { geo: 2 } : {}),   /* already on the 600-wide page (nb2.js widen): never moved twice */
   };
 }
 
@@ -267,4 +268,15 @@ const SAFE_API = {
   trash: id => { trashBook(id); refresh(); save(); },
   exportOld, bringOld, oldUntil, remindBackup, niceDate, hasWriting,
   clear: () => { SAFE.msg = ''; refresh(); },
+  /* test app only (Settings > For testing) */
+  channel: () => (typeof APP_CHANNEL === 'string' ? APP_CHANNEL : 'stable'),
+  keySpeed: () => TIMING.stats(),
+  loadTestBook: async () => {
+    try {
+      const r = importText(await (await fetch('testbook.json')).text());
+      SAFE.msg = r.error || (r.added.length ? 'The test notebook is on your shelf.' : 'The test notebook could not be read.');
+      if (r.added && r.added.length && window.SHELL) { refresh(); save(); return SHELL.openBook(r.added[0].id, 0); }
+    } catch (e) { SAFE.msg = 'The test notebook is not in this app.'; }
+    refresh(); save();
+  },
 };

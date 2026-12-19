@@ -5,7 +5,7 @@
    The shell around the page (top bar, tools bar, keyboard keys, Back) is the app's own; this module drives the page.
    It never touches notebooks that use the current editors. */
 import { createEditor } from '../engine/editor.js';
-import { createRenderer, PITCH, TOP, MARGIN_X } from '../engine/render.js';
+import { createRenderer, PITCH, TOP, MARGIN_X, PAGE_W, WRITE_R } from '../engine/render.js';
 import { freeCursor, isFree, cursorAt, createDoc } from '../engine/doc.js';
 import { validateDoc } from '../engine/check.js';
 import { repairRecord } from '../engine/persist.js';
@@ -14,7 +14,7 @@ import { cleanLook, HIGHLIGHTS, INKS } from '../engine/blocks.js';
 import * as INKH from './inkpen.js';
 import { makeCurl } from './pagecurl.js';
 
-const PAGE_W = 360, PAGE_H = 1408, LAST_ROW = PAGE_H - PITCH, HOLD_MS = 420;
+const PAGE_H = 1408, LAST_ROW = PAGE_H - PITCH, HOLD_MS = 420;
 const NB = { ed: null, R: null, bookId: null, pg: -1, pick: null, armMove: null, gesture: null };
 const g$ = s => document.querySelector(s);
 
@@ -65,6 +65,24 @@ const OLD_INKS = { '#1d1d1d': 'black', '#a8262c': 'red', '#17663f': 'green' };
 function oldLook(b) {
   const cls = typeof b.cls === 'string' ? b.cls.split(/\s+/) : [];
   return cleanLook({ box: cls.includes('boxed'), under: cls.includes('und'), hl: cls.includes('hl') ? 'yellow' : undefined, ink: OLD_INKS[b.ink] });
+}
+/* ---------- the wider page (0.7.4, spec PAGE-02, PAGE-11, SAVE-16) ----------
+   Pages written before 0.7.4 were 360 wide with writing from 34. On the 600-wide page writing starts at 68, so every note
+   moves 34 to the right (a note that sat in the old margin comes to 68): the notes keep their places relative to each
+   other, so nothing that was apart comes together, and nothing reaches the new right edge (346 + 34 < 586).
+   A whole notebook is changed at once, the first time it is opened, and marked geo: 2. The daily copy of the library is
+   made when the app opens, before any notebook can be opened, so it still holds the notebook as it was. */
+export const OLD_SHIFT = 34;
+export function widen(bk) {
+  if (!bk || bk.geo === 2 || !Array.isArray(bk.pages)) return false;
+  bk.pages = bk.pages.map(p => {
+    if (!p || typeof p !== 'object' || !p.blocks || typeof p.blocks !== 'object') return p;
+    const blocks = {};
+    for (const [id, b] of Object.entries(p.blocks)) blocks[id] = b && Number.isFinite(b.x) ? { ...b, x: Math.max(MARGIN_X, b.x + OLD_SHIFT) } : b;
+    return { ...p, blocks };
+  });
+  bk.geo = 2;
+  return true;
 }
 const hasWriting = doc => !!(doc && Array.isArray(doc.order) && doc.order.length);
 
@@ -122,6 +140,9 @@ function openPage() {
 }
 function notice(text) {
   let t = g$('#nbnote'); if (!t) { t = document.createElement('div'); t.id = 'nbnote'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  /* above the keys and tools, never over them (spec KEY-11) */
+  const low = [g$('#kb'), g$('.tools')].filter(Boolean).map(e => e.getBoundingClientRect().top);
+  t.style.bottom = (low.length ? innerHeight - Math.min(...low) + 12 : 16) + 'px';
   t.textContent = text; clearTimeout(t._h); t._h = setTimeout(() => t.remove(), 6000);
 }
 const E = () => NB.ed.ed;
@@ -135,22 +156,32 @@ function draw() {
   placeBar();
   syncTools();
   if (S.kb) keepCaretInView();
+  window.TIMING?.drawn();
 }
+/* the camera (spec VIEW-08): the cursor stays inside a comfort zone, one ruled line clear of the keyboard and the bar and
+   24 px clear of the sides; when it leaves, the page moves the least that brings it back, never in jumps */
 function keepCaretInView() {
-  const st = g$('#stage'), c = NB.R && NB.R.caret; if (!st || !c) return;
-  const r = c.getBoundingClientRect(), s = st.getBoundingClientRect();
-  if (r.bottom > s.bottom - 24) st.scrollTop += r.bottom - s.bottom + s.height / 3;
-  else if (r.top < s.top + 8) st.scrollTop -= s.top - r.top + 40;
-  if (r.right > s.right - 16) st.scrollLeft += r.right - s.right + s.width / 3;          /* zoomed in: follow the writing sideways */
-  else if (r.left < s.left + 8) st.scrollLeft -= s.left - r.left + s.width / 3;
+  const st = g$('#stage'), c = NB.R && NB.R.caret; if (!st || !c || !c.isConnected) return;
+  const r = c.getBoundingClientRect(), s = st.getBoundingClientRect(); if (!r.height) return;
+  const line = 32 * (NB.R.scale ? NB.R.scale() : 1), side = 24;
+  const lo = s.bottom - line, hi = s.top + line * 0.5;
+  if (r.bottom > lo) st.scrollTop += r.bottom - lo;
+  else if (r.top < hi) st.scrollTop -= hi - r.top;
+  if (r.right > s.right - side) st.scrollLeft += r.right - (s.right - side);
+  else if (r.left < s.left + side) st.scrollLeft -= (s.left + side) - r.left;
 }
+/* the app asks for this after it has drawn the screen again, restored the scroll, or the keyboard changed size */
+export function follow() { if (S.screen === 'book2' && S.kb && NB.R) keepCaretInView(); }
+/* a short note at the top of the page, for things he did that did nothing */
+export function hint(text) { notice(text); }
 /* called by the app's render() each time the book2 screen is drawn */
 export function mount() {
   const bk = book(); if (!bk || !Array.isArray(bk.pages)) return;
+  if (widen(bk)) { NB.ed = null; save(); }
   if (NB.bookId !== bk.id || NB.pg !== S.pg || !NB.ed) openPage();
   if (S.tab === 'Phone') S.tab = 'Basic';
   const page = g$('#page'); if (!page) return;
-  fit();                                  /* the app's own: scales the 360 px page to the phone */
+  fit();                                  /* the app's own: scales the 600-unit page to the phone */
   NB.R = createRenderer(page);
   makeBar(page);
   bindTouches(page);
@@ -185,7 +216,7 @@ export function act(code, arg) {
 
 /* ---------- wrapping: a line that runs past the page edge continues on the next line, a whole word at a time ---------- */
 
-const EDGE = PAGE_W - 14;                                  /* the writing stops 14 px before the paper's edge, like a real margin */
+const EDGE = WRITE_R;                                      /* the writing stops 14 before the paper's edge, like a real margin */
 const BREAK_OPS = new Set('+-−=<>≤≥≠×÷±'.split(''));
 /* where the top row of a note should break: after the last space that fits, else before the last sign that fits
    (maths continues with its sign: "= 2x + 3" on the next line), else after the last character that fits */
@@ -243,6 +274,8 @@ export function nextLine() {
 
 export function turn(d, keepKeys) {
   const bk = book(); if (!bk) return;
+  /* a turn happens only at 100% (spec D-17): zoomed in, the page first goes back to the normal view, then turns */
+  if (S.z > 1.001 && typeof fitPage === 'function') { fitPage(() => turn(d, keepKeys)); return; }
   if (NB.ed) commit();
   const to = S.pg + d;
   if (to < 0) return;
@@ -333,10 +366,12 @@ function startCurl(d, gs) {
   };
   return cl;
 }
-/* "Page 3 of 4" for a moment, so a turn to an empty page is never a surprise */
+/* "3 / 4" for a moment, top right where the bar's count sits (never over the writing, spec BOOK-03), so a turn to an empty page is never a surprise */
 function pageLabel(n, total) {
+  if (S.bars) return;                                   /* the bar already shows "2 / 5" */
   let t = g$('#pglabel'); if (!t) { t = document.createElement('div'); t.id = 'pglabel'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
-  t.textContent = `Page ${n} of ${total}`; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
+  const st = g$('#stage'); t.style.top = (st ? st.getBoundingClientRect().top : 0) + 22 + 'px';   /* under the date, above the first line */
+  t.textContent = `${n} / ${total}`; t.setAttribute('aria-label', `Page ${n} of ${total}`); t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
   clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 1300);
 }
 
@@ -359,7 +394,7 @@ function makeBar(page) {
     else if (a === 'select') {
       const b = E().doc.blocks[id], c0 = cursorAt(id, 'root', b.row, 0), c1 = cursorAt(id, 'root', b.row, b.row.length);
       NB.ed.setCursor(c1); NB.ed.select(c0, c1); NB.pick = null;
-      if (!S.kb) { S.kb = true; commit(); return render(); }
+      if (!S.kb) { S.kb = true; window.kbOpened?.(); commit(); return render(); }
     } else if (a === 'move') { NB.armMove = id; notice('Drag the note where you want it.'); return; }
     commit(); draw();
   });
@@ -425,6 +460,9 @@ export function back() { if (NB.pick || NB.armMove) { const bar = g$('#nbbar'); 
 /* ---------- touches on the page ---------- */
 
 const rowTop = y => y < TOP ? Math.max(4, Math.min(TOP - 32, Math.round((y - 12) / 16) * 16)) : Math.min(LAST_ROW, TOP + Math.floor((y - TOP) / PITCH) * PITCH);
+/* where a tap on empty paper starts a note: its text begins under the finger (a note's text starts 4 in from its edge),
+   never in the margin column (numbers, stage S3) and never past the writing edge */
+const freeX = x => Math.max(MARGIN_X, Math.min(WRITE_R - 24, Math.round(x - 4)));
 const snapY = y => y < TOP ? Math.max(4, Math.round(y / 4) * 4) : Math.min(LAST_ROW, TOP + Math.round((y - TOP) / PITCH) * PITCH);
 function bindTouches(page) {
   const k = () => NB.R.scale();
@@ -480,12 +518,12 @@ function tap(target, cx, cy) {
   let c = NB.R.hit(target, cx);
   if (!c) {
     const r = g$('#page').getBoundingClientRect(), x = (cx - r.left) / NB.R.scale(), y = (cy - r.top) / NB.R.scale();
-    c = freeCursor(Math.max(4, Math.min(PAGE_W - 30, Math.round(x - 4))), rowTop(y));
+    c = freeCursor(freeX(x), rowTop(y));
   }
   NB.ed.setCursor(c);
-  if (!S.kb) { S.kb = true; return render(); }
+  if (!S.kb) { S.kb = true; window.kbOpened?.(); return render(); }
   draw();
 }
 
 /* the classic scripts reach this module through window.NB2 */
-window.NB2 = { fromOld, mount, style, ink, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };
+window.NB2 = { fromOld, widen, mount, follow, hint, style, ink, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };
