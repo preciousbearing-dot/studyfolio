@@ -77,7 +77,7 @@ function showPop(b,opts){closePop();const p=document.createElement('div');p.id='
 let KBOPEN=0;
 function hold(b,k){let t,iv,pt,popped=false,sx=null,slid=false,rpt=false,down=false;const repeat=['◀','▶','▲','▼','⌫'].includes(k.label),space=k.label==='space';
  const stop=()=>{clearTimeout(t);clearInterval(iv)};
- b.onpointerdown=e=>{down=Date.now()-KBOPEN>80;slid=rpt=false;popped=false;sx=e.clientX;if(k.pop)pt=setTimeout(()=>{popped=true;showPop(b,k.pop)},420);if(space)b.setPointerCapture(e.pointerId);if(repeat)t=setTimeout(()=>{rpt=true;iv=setInterval(()=>{if(!b.isConnected||!B2())return stop();k.run()},85)},380)};
+ b.onpointerdown=e=>{down=Date.now()-KBOPEN>250;slid=rpt=false;popped=false;sx=e.clientX;if(k.pop)pt=setTimeout(()=>{popped=true;showPop(b,k.pop)},420);if(space)b.setPointerCapture(e.pointerId);if(repeat)t=setTimeout(()=>{rpt=true;iv=setInterval(()=>{if(!b.isConnected||!B2())return stop();k.run()},85)},380)};
  b.onpointermove=e=>{if(!space||sx===null)return;const d=e.clientX-sx;if(Math.abs(d)>14){slid=true;sx=e.clientX;act(d<0?'left':'right')}};
  b.onpointerup=e=>{stop();clearTimeout(pt);sx=null;if(popped){const o=document.elementFromPoint(e.clientX,e.clientY),x=o&&o.closest&&o.closest('#fpop .k');if(x&&x._o){e.preventDefault();pick(x._o)}}};
  b.onpointercancel=b.onpointerleave=()=>{stop();clearTimeout(pt);sx=null};

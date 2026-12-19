@@ -76,6 +76,7 @@ These twelve rules sit above everything else. A change that breaks one is a bug,
 | D-16 | Basic notebook features work offline, with no API keys in the app. | P | Dec |
 | D-17 | **Zoom is only for the moment.** It is never remembered: every notebook and every page opens at the normal view. Leaving the notebook resets it. A page turn happens only at the normal view: when zoomed, a swipe pans, and the student goes back to normal (pinch out or Fit) before turning. This replaces the drafts' "remember zoom per notebook" (G ZOM-04, C1 ZOOM-04, SET-06, C2 ZOM-05, SET-06). | P | 19 Dec |
 | D-18 | **Fix his 19 Dec phone report before S2** (B-20, B-21, B-22): InkHand strokes follow every change in a note (INK-07); the cursor line stays above Gboard (VIEW-09); the Aa panel closes with a tap outside or a swipe up (STYLE-06). | P | 19 Dec |
+| D-19 | **Old notes on the wider page**: all of them shift 34 units right, once, as built in 0.7.4 (not only those in the margin), so a page keeps its layout and nothing lands on its neighbour. | P | 19 Dec |
 
 ## 3. Conflicts between the drafts, and the rulings
 
@@ -114,7 +115,7 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
 | Writing starts | 34 | **68** | |
 | Writing stops (right) | 346 | **586** | 14 units before the paper edge. |
 | Page length | 1408 fixed | **1408 at the start, grows by whole lines** | D-10. Shrinks back to 1408 when empty lines at the end are removed. |
-| Old notebooks | — | Positions are kept. The page simply gets wider on the right. | Nothing moves. Margin numbers start empty. |
+| Old notebooks | — | Every note moves 34 right once (D-19); the page gets wider on the right. | Nothing overlaps. Margin numbers start empty. |
 
 ---
 
@@ -152,8 +153,8 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
 - [ ] **PAGE-10** Geometry is stored in page units · MVP · S1 · Built · auto · C1 PAGE-05 · C2 PAG-07
   - Rule: positions are stored in page units, never in screen pixels.
   - Done when: zooming, a narrower phone or a different density does not change any stored position.
-- [ ] **PAGE-11** Old notebooks keep their writing in place · MVP · S1 · Partly · auto
-  - Rule: on the wider page, old notes keep their x and y. Notes that start left of 68 are moved right just enough, and below as needed (NOTE-04).
+- [x] **PAGE-11** Old notebooks keep their writing in place · MVP · S1 · Built · auto
+  - Rule: on the wider page, every old note moves 34 units right, once (D-19), so the writing keeps its layout and no note lands on another; anything that would still start left of 68 starts at 68. y is kept.
   - Done when: converting the test fixtures of 0.7.3 notebooks gives no overlap, no clipping and no lost text.
 - [ ] **PAGE-12** Clean empty page · MVP · S2 · Partly · auto · C2 PAG-10, EDGE-01, EDGE-38 · C1 LINE-12
   - Rule: an empty page shows paper only: no empty boxes, brackets or invisible notes.
@@ -194,9 +195,9 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
 - [x] **VIEW-08** Cursor camera (comfort zone) · MVP · S1 · Built · both · P D-04 · R-04 · G CUR-04 · C1 §22.2 · C2 SCR-05
   - Rule: the comfort zone is the visible page area above the keyboard, minus one line at the bottom and 24 px at each side. While the cursor is inside it, the page does not move. When typing, wrapping, next line or ◀ ▶ would take the cursor out, the page moves the least amount that brings it back, sideways included when zoomed.
   - Done when: typing three wrapped lines near the keyboard keeps every new character visible; typing in the middle of the screen moves nothing.
-- [ ] **VIEW-09** Keyboard opening lifts the line only if needed · MVP · S1 · Change · both · P · R · G CUR-03 · C1 CUR-11, PHONE-04 · C2 SCR-03, CUR-03
+- [ ] **VIEW-09** Keyboard opening lifts the line only if needed · MVP · S1 · Built · both · P · R · G CUR-03 · C1 CUR-11, PHONE-04 · C2 SCR-03, CUR-03
   - Rule: when either keyboard opens, if the cursor's line and one line below it would be covered, the page scrolls just enough to show them; otherwise it does not move. This uses the keyboard's real height, measured after it has appeared.
-  - Done when: tapping line 2 opens the keyboard with zero movement; tapping the last visible line lifts it to sit one line above the keyboard; both pass with our keyboard and with Gboard. (19 Dec: fails with Gboard on his phone, B-21.)
+  - Done when: tapping line 2 opens the keyboard with zero movement; tapping the last visible line lifts it to sit one line above the keyboard; both pass with our keyboard and with Gboard. (19 Dec: fails with Gboard on his phone, B-21. 0.7.6: passes in the browser and on the emulator; waits for his phone.)
 - [x] **VIEW-10** Keyboard closing never moves the page · MVP · S1 · Built · both · P · R · G CUR-05 · C1 PHONE-05, GEST-05 · C2 SCR-04
   - Rule: closing a keyboard (▾, Back, Hide) leaves every line where it was on screen. If the page had been lifted past its real bottom to make room, it settles to the bottom smoothly.
   - Done when: open and close five times at different scroll positions; the drift is 0 px.
@@ -220,7 +221,7 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
 ### 5.3 CUR: cursor and selection
 
 - [x] **CUR-01** Tap places the cursor exactly · MVP · S1 · Built · both · P · R · G CUR-01 · C1 CUR-01, CUR-03, AT-11 · C2 CUR-01
-  - Rule: a tap maps through the zoom and scroll to page units, using the same numbers the page is drawn with. Inside a note, the cursor goes to the nearest character or slot boundary. On empty paper, it goes to the tapped x on the tapped line.
+  - Rule: a tap maps through the zoom and scroll to page units, using the same numbers the page is drawn with. Inside a note, the cursor goes to the nearest character or slot boundary (until 0.7.6 a tap inside a note started a new note instead, B-20). On empty paper, it goes to the tapped x on the tapped line.
   - Done when: at 100%, 180%, 300% and 500%, with and without the keyboard open, a tap on an empty line puts the cursor within 4 px of the fingertip on that line (checked on drawn pixels).
 - [x] **CUR-02** The opening tap never types · MVP · S1 · Built · both · P D-05 · R · G KEY-01 · C1 GEST-02, EDGE-02, AT-01 · C2 CUR-04, KEY-09
   - Rule: the touch that opens a keyboard is used up completely. Keys ignore any pointer that started before the keyboard appeared, and the keyboard takes no key presses for its first 250 ms.
@@ -630,7 +631,7 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [ ] **STYLE-01** Aa Style panel · MVP · S4 · Partly · both · G SET-01 · C1 SET-01..04, SET-07, SET-08
   - Rule: Aa opens a panel over the keyboard with: Writing style (InkHand, Kalam, Patrick Hand, Caveat, Standard), InkHand speed (Off/Normal/Fast), Text size (A− / A+, 18–32, with Reset), Zoom (−, %, +, Fit), Page turn (Curl/Off) and Paper. Changes show live behind it; a tap outside closes it.
   - Done when: every control is reachable on 360 px, with live preview.
-- [ ] **STYLE-06** The Aa panel closes easily · MVP · S2 · Change · both · P
+- [x] **STYLE-06** The Aa panel closes easily · MVP · S2 · Built · both · P
   - Rule: a tap anywhere outside the panel, a swipe up on it, or Back closes it; the tap that closes it does nothing else (no cursor, no key).
   - Done when: each of the three closes it, and the page and cursor are unchanged.
 - [ ] **STYLE-02** Settings remembered, with clear scope · MVP · S5 · Partly · auto · G SET-02 · C1 SET-09, SET-11 · C2 PGE-08, SET-01..02
@@ -663,7 +664,7 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [ ] **INK-05** Off switch and speed · MVP · S4 · Partly · auto · G SET-01 · C1 INK-06, INK-10, ACC-13 · C2 INK-06
   - Rule: Standard turns it off; the speed is Off/Normal/Fast; Reduce motion turns it off.
   - Done when: each setting works.
-- [ ] **INK-07** Ink always matches the note · MVP · S2 · Change · both · P · R
+- [x] **INK-07** Ink always matches the note · MVP · S2 · Built · both · P · R
   - Rule: after any change to a note (typing in the middle, deleting, a style, a wrap, a move), its pen strokes are redrawn from the note's current layout, so every stroke stands on its own character and nothing is drawn twice.
   - Done when: with InkHand on, typing into the middle of a written number leaves no stroke over another (pixel check), and the cursor stands between two characters.
 - [ ] **INK-06** Structures · Next · S6 · Partly · phone · C1 INK-09, Q-25
@@ -847,9 +848,9 @@ Claude checked these frame by frame. Each one is fixed by the item named, and it
 
 | # | What | Fixed by |
 |---|---|---|
-| B-20 | InkHand on: tap into a written number and type. The new pen strokes are drawn over the old ones; the old strokes stay where they were while the hidden characters make room underneath, so the cursor looks as if it sits on a character. Cause: `inkpen.js` keeps a note's ink layer when the note's element is reused, so it is not redrawn after an edit. | INK-07 |
-| B-21 | Phone tab on the last line of the page: Gboard covers the cursor and what is typed. (Our own keyboard lifts the line correctly.) | VIEW-09 |
-| B-22 | The Aa Style panel only closes by tapping Aa again. | STYLE-06 |
+| B-20 | InkHand on: tap into a written number and type. The new pen strokes are drawn over the old ones; the old strokes stay where they were while the hidden characters make room underneath, so the cursor looks as if it sits on a character. Cause (found 19 Dec): the tap never reached the number. A note's larger touch area lay over its characters, so a tap inside a note found no character and started a new note on top of it; with InkHand off the digits overlap the same way. Fixed in 0.7.6 (`nb2.js` finds the character under the finger). | INK-07, CUR-01 |
+| B-21 | Phone tab on the last line of the page: Gboard covers the cursor and what is typed. (Our own keyboard lifts the line correctly.) 0.7.6: if the window does not shrink for Gboard, the app lifts itself by the part Gboard covers; the emulator checks it with Android's own keyboard. Only his phone can confirm it. | VIEW-09 |
+| B-22 | The Aa Style panel only closes by tapping Aa again. Fixed in 0.7.6. | STYLE-06 |
 
 Worked on his phone (19 Dec): the opening tap types nothing; pinch zoom and Fit; a swipe while zoomed pans and never turns.
 

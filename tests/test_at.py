@@ -169,6 +169,102 @@ with sync_playwright() as p:
     w(200)
     check(f"PERF-08 the key timer counted 5 keys ({ev('TIMING.stats()')})", ev('TIMING.stats().n') - n0 == 5)
 
+    # ---- B-20 / INK-07 (CUR-05): a tap inside a written number puts the cursor in it; typing there makes room, and with
+    # InkHand on the pen strokes follow (no character drawn over another). At 100% and 300%, with InkHand off and on.
+    def glyphs(): return ev("[...document.querySelectorAll('#page .blk .row[data-ref=root] > .c')].map(e=>{const r=e.getBoundingClientRect();return {n:(e.closest('[data-id]')||e).dataset.id,t:e.textContent,x:r.x,y:r.y,w:r.width,h:r.height}})")
+    for ink in (0, 1):
+        for z in (1, 3):
+            book(); ev(f"DATA.ink={{...(DATA.ink||{{}}),on:{ink},hand:1}};render()"); w(200)
+            tap(*at(160, 96 + 32 * 4))
+            for ch in '589655': k(ch); w(120)
+            w(900)
+            if z > 1:
+                ev(f'setZoom({z})'); w(200)
+                ev("(()=>{const s=$('#stage'),b=document.querySelector('#page .blk').getBoundingClientRect(),r=s.getBoundingClientRect();s.scrollLeft+=b.left-r.left-40;s.scrollTop+=b.top-r.top-200})()"); w(300)
+            g = glyphs(); nine = g[2]
+            tap(nine['x'] + nine['w'] * 0.25, nine['y'] + nine['h'] * 0.5); k('7'); w(1500)
+            d = doc(); notes = [''.join(n.get('v', '') for n in b['row']) for b in d['blocks'].values()]
+            check(f'B-20 ink {ink} at {z}x: the tapped number takes the new digit ({notes})', notes == ['5879655'])
+            g = glyphs(); bad = [(a['t'], b['t']) for a, b in zip(g, g[1:]) if a['x'] + a['w'] > b['x'] + 0.5]
+            check(f'B-20 ink {ink} at {z}x: no printed character over another {bad}', not bad)
+            if ink:
+                ib = ev("[...document.querySelectorAll('#page svg.ih g')].map(e=>{const r=e.getBoundingClientRect();return {n:e.dataset.n,x:r.x,w:r.width}})")
+                byn = {i['n']: i for i in ib}
+                off = [c['t'] for c in g if c['n'] not in byn or abs(byn[c['n']]['x'] + byn[c['n']]['w'] / 2 - (c['x'] + c['w'] / 2)) > c['w'] * 0.4]
+                check(f'B-20 at {z}x: one pen character per digit, each over its own place ({len(ib)} drawn, off {off})', len(ib) == 7 and not off)
+                ss = sorted(ib, key=lambda i: i['x']); ov = [(a['n'], b['n']) for a, b in zip(ss, ss[1:]) if a['x'] + a['w'] > b['x'] + b['w'] * 0.35]
+                check(f'B-20 at {z}x: no pen strokes drawn over other pen strokes {ov}', not ov)
+                # drawn pixels: the ink spans the printed number, not more (an old stroke left behind would widen it)
+                try:
+                    from PIL import Image
+                    y0 = min(c['y'] for c in g) - 4; y1 = max(c['y'] + c['h'] for c in g) + 4; x0 = g[0]['x'] - 30; x1 = g[-1]['x'] + g[-1]['w'] + 30
+                    im = Image.open(io.BytesIO(pg.screenshot(clip={'x': x0, 'y': y0, 'width': x1 - x0, 'height': y1 - y0}))).convert('L'); W, H = im.size; sc = W / (x1 - x0)
+                    cols = [x for x in range(W) if any(im.getpixel((x, y)) < 110 for y in range(H))]
+                    left, right = x0 + cols[0] / sc, x0 + cols[-1] / sc
+                    tol = g[0]['w'] * 0.6
+                    check(f'B-20 at {z}x: the drawn ink spans the number ({left:.0f}-{right:.0f} vs {g[0]["x"]:.0f}-{g[-1]["x"] + g[-1]["w"]:.0f})', abs(left - g[0]['x']) < tol and abs(right - g[-1]['x'] - g[-1]['w']) < tol)
+                except ImportError:
+                    print('skip B-20 pixels (no Pillow)')
+            ev('setZoom(1)')
+    ev("DATA.ink={...(DATA.ink||{}),on:0};render()")
+
+    # ---- B-22 / STYLE-06: the Aa panel closes with a tap outside it, a swipe up on it, or Back; the closing tap does nothing else
+    def aa():
+        ev('S.bars=true;S.panel=true;render()'); w(250)
+        return pg.locator('.pgtools').count() == 1 and pg.locator('.pgtools').is_visible()
+    shut = lambda: pg.locator('.pgtools').count() == 0
+    book(); ok = aa(); pb = box('.pgtools')
+    tap(180, pb['y'] + pb['height'] + 40 if pb['y'] + pb['height'] + 40 < 760 else 770)
+    check(f'B-22 a tap on the page below the panel closes it and places no cursor (opened {ok})', ok and shut() and not ev('S.kb') and not ev('NB2.state.ed.cursor'))
+    check('B-22 the toolbar stays after the panel closes', pg.locator('.top.over').count() == 1)
+    # with the keys open: a tap on a key outside the panel closes it and types nothing
+    tap(200, 300); n0 = typed(); ok = aa(); kb7 = box('#kb [aria-label="7"]')
+    tap(kb7['x'] + kb7['width'] / 2, kb7['y'] + kb7['height'] / 2)
+    check(f'B-22 a tap on a key closes the panel and types nothing (opened {ok})', ok and shut() and typed() == n0 and ev('S.kb'))
+    pg.click('#kb [aria-label="7"]'); w(120)
+    check('B-22 the next tap on a key types again', typed() == n0 + 1)
+    # a swipe up on the panel
+    ok = aa(); pb = box('.pgtools'); cx = pb['x'] + pb['width'] / 2; y0 = pb['y'] + pb['height'] * 0.6
+    swipe(cx, y0, cx, y0 - 140, 8)
+    check(f'B-22 a swipe up on the panel closes it (opened {ok})', ok and shut() and ev("S.screen==='book2'"))
+    # its own controls still work, and a tap inside does not close it
+    ok = aa(); pg.click('.pgtools [data-do="zin"]'); w(200)
+    check('B-22 a tap inside the panel uses the control and keeps the panel open', ok and not shut() and ev('S.z') > 1.1)
+    ev('setZoom(1)'); w(100)
+    ok = aa(); ev('goBack()'); w(200)
+    check(f'B-22 Back closes the panel and the notebook stays open (opened {ok})', ok and shut() and ev("S.screen==='book2'"))
+    ok = aa(); pg.click('.top [data-do="tools"]'); w(200)
+    check('B-22 the Aa button still closes its own panel', ok and shut())
+    ev('S.bars=false;render()'); w(100)
+
+    # ---- B-21 / VIEW-09: Phone tab on the last line. Gboard covers the bottom of the screen; whether the window shrinks for it
+    # (the browser model) or not (the native side then reports how much it covers), the cursor's line and our bar stay above it
+    def lastline():
+        book(); ev("$('#stage').scrollTop=1e5"); w(200)
+        ph = ev("document.querySelector('#page').getBoundingClientRect().height/NB2.state.R.scale()")
+        tap(*at(200, 96 + 32 * int((ph - 96) / 32 - 1) - 10)); pg.click('#kb [data-tab="Phone"]'); w(300)
+        for ch in 'x = 5': pg.keyboard.type(ch); w(60)
+        w(200)
+    for gb in (260, 340):
+        lastline(); ok = ev("S.tab==='Phone'")
+        pg.set_viewport_size({'width': 360, 'height': 800 - gb}); w(500)
+        cr, kb_ = caret(), box('#kb')
+        check(f'B-21 window shrinks by {gb}: the cursor is a line above the Phone bar ({cr and cr["y"] + cr["height"]:.0f} vs {kb_["y"]:.0f})', ok and cr and cr['y'] + cr['height'] + 15 <= kb_['y'] and cr['y'] >= 0)
+        lastline(); ok = ev("S.tab==='Phone'")
+        ev(f"window.sfKeyboard&&sfKeyboard({gb})"); w(500)
+        cr, kb_ = caret(), box('#kb'); top = 800 - gb
+        check(f'B-21 Gboard covers {gb} without the window shrinking: the Phone bar sits above it ({kb_["y"] + kb_["height"]:.0f} <= {top})', ok and kb_['y'] + kb_['height'] <= top + 1)
+        check(f'B-21 ... and the cursor is a line above the bar and Gboard ({cr and cr["y"] + cr["height"]:.0f} vs {min(kb_["y"], top):.0f})', cr and cr['y'] + cr['height'] + 15 <= min(kb_['y'], top) and cr['y'] >= 0)
+        try:
+            from PIL import Image
+            im = Image.open(io.BytesIO(pg.screenshot(clip={'x': 0, 'y': cr['y'] - 4, 'width': 360, 'height': cr['height'] + 8}))).convert('L')
+            check('B-21 ... the typed text is drawn there, on screen', sum(1 for x in range(im.size[0]) for y in range(im.size[1]) if im.getpixel((x, y)) < 100) > 20)
+        except ImportError: print('skip B-21 pixels (no Pillow)')
+        ev("window.sfKeyboard&&sfKeyboard(0)"); w(300)
+        kb_ = box('#kb')
+        check('B-21 when Gboard closes the bar returns to the bottom', abs(kb_['y'] + kb_['height'] - 800) <= 1)
+    pg.set_viewport_size({'width': 360, 'height': 800}); ev("S.tab='Basic'")
+
     if errs: check('no page errors ' + '; '.join(errs[:3]), False)
     br.close()
 print('ALL PASSED' if not fails else f'{len(fails)} FAILED')

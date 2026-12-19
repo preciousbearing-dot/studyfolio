@@ -225,7 +225,7 @@ with sync_playwright() as p:
     shot('nb2_inkhand')
     cnt = lambda: ev("document.querySelectorAll('#page svg.ih g').length")
     n0 = cnt()
-    pg.click('#page', position={'x': 60, 'y': 760}); w(200); k('7'); w(40)
+    pg.click('#page', position={'x': 60, 'y': 760}); w(320); k('7'); w(40)
     hs = ev("(()=>{const h=document.querySelector('#inkhand');return h?[h.style.opacity,h.style.visibility]:null})()")
     check(f'a new character is written by the hand ({hs})', hs == ['1', 'visible'] and cnt() == n0 + 1)
     w(1800)

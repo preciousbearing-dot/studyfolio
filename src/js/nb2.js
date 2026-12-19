@@ -512,10 +512,25 @@ function bindTouches(page) {
   page.addEventListener('pointercancel', ev => finish(ev, true));
   page.addEventListener('contextmenu', ev => ev.preventDefault());
 }
+/* a note's touch area (app.css .blk:before) lies over its characters, so a tap on a written number reaches the note,
+   not the character: find what is under the finger, inside the note, by position (spec B-20) */
+function under(target, cx, cy) {
+  let blk = target && target.closest && target.closest('.blk');
+  if (blk && !blk.isConnected) blk = g$(`#page .blk[data-b="${blk.dataset.b}"]`);   /* the note was drawn again under the finger */
+  if (!blk || (target.isConnected && target.closest('.row[data-ref]'))) return target;
+  const pick = (x, y) => document.elementsFromPoint(x, y).find(e => blk.contains(e) && e.closest('.row[data-ref]'));
+  let e = pick(cx, cy);
+  if (!e) {   /* in the touch margin above or below the writing: take the root row's height */
+    const row = blk.querySelector('.row[data-ref="root"]'); if (!row) return target;
+    const r = row.getBoundingClientRect();
+    e = pick(Math.max(r.left + 0.5, Math.min(r.right - 0.5, cx)), Math.max(r.top + 1, Math.min(r.bottom - 1, cy))) || row;
+  }
+  return e;
+}
 function tap(target, cx, cy) {
   S.bars = false; window.phoneReset?.();
   if (NB.pick || NB.armMove) { NB.pick = null; NB.armMove = null; return draw(); }
-  let c = NB.R.hit(target, cx);
+  let c = NB.R.hit(under(target, cx, cy), cx);
   if (!c) {
     const r = g$('#page').getBoundingClientRect(), x = (cx - r.left) / NB.R.scale(), y = (cy - r.top) / NB.R.scale();
     c = freeCursor(freeX(x), rowTop(y));

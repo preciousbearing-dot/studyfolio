@@ -81,9 +81,32 @@ app.addEventListener('click',e=>{
   if(d.do)return DO[d.do](d.arg);
   if(d.set==='writing')setWriting(d.v);else if(d.set==='paper'&&PAPERS.includes(d.v))S.paper=d.v;else if(d.set==='flip')DATA.flip=d.v==='off'?'off':'curl';
   render();save()});
+/* the Aa panel (spec STYLE-06): a tap anywhere outside it closes it and does nothing else; a swipe up on it closes it too
+   (unless the panel is still scrolling its own content); Back is in back.js */
+let PANEL_SHUT=0,PANEL_SW=null;
+const panelOut=t=>{const p=S.panel&&B2()&&$('.pgtools');return p&&!p.contains(t)&&!t.closest('[data-do="tools"]')};
+const panelShut=()=>{PANEL_SHUT=Date.now();S.panel=false;render()};
+addEventListener('pointerdown',e=>{if(panelOut(e.target)){e.stopPropagation();e.preventDefault();panelShut()}},true);
+addEventListener('touchstart',e=>{
+  if(panelOut(e.target)){e.stopPropagation();return}
+  const p=S.panel&&$('.pgtools'),t=e.touches[0];PANEL_SW=p&&p.contains(e.target)&&e.touches.length===1?{x:t.clientX,y:t.clientY,end:p.scrollTop+p.clientHeight>=p.scrollHeight-2}:null},true);
+addEventListener('touchend',e=>{
+  const s=PANEL_SW,t=e.changedTouches[0];PANEL_SW=null;if(!s||!S.panel||!t)return;
+  const dx=t.clientX-s.x,dy=t.clientY-s.y;if(s.end&&dy<-40&&-dy>1.5*Math.abs(dx)){e.preventDefault();panelShut()}},true);
+/* the click that follows the closing tap is swallowed, so no key, button or cursor acts on it */
+addEventListener('click',e=>{if(Date.now()-PANEL_SHUT<700){PANEL_SHUT=0;e.stopPropagation();e.preventDefault()}},true);
 /* the phone keyboard opening or closing resizes the app: the page is fitted again, and the camera follows the cursor
    once the keyboard has its real height (spec VIEW-09) */
 addEventListener('resize',()=>{fit();if(B2())NB2.follow()});
+/* Gboard over the page (spec VIEW-09, B-21): when the window does not shrink for the phone keyboard, the app is lifted by the
+   part it covers, so the Phone bar and the cursor's line sit above it as they do above our keys. Two reports: the Android side
+   (sfKeyboard, in css px, measured after the keyboard has settled) and the browser's visual viewport. */
+let IME_NATIVE=0;
+function liftForKeyboard(){
+  const v=window.visualViewport,vv=v?Math.max(0,innerHeight-(v.height+v.offsetTop)):0,lift=Math.round(Math.max(IME_NATIVE,vv));
+  if(lift===(S.ime||0))return;S.ime=lift;document.documentElement.style.setProperty('--ime',lift+'px');fit();if(B2())NB2.follow()}
+function sfKeyboard(css){IME_NATIVE=Math.max(0,+css||0);liftForKeyboard()}
+if(window.visualViewport)visualViewport.addEventListener('resize',liftForKeyboard);
 load().then(()=>{
   /* finally: even if the first drawing fails, the splash must end so the app can be used */
   try{render()}finally{

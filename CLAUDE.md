@@ -6,7 +6,7 @@ Read this first, then `README.md`. History lives in `docs/CHANGELOG.md`; keep th
 An offline Android notebook for solving school maths (Nigerian SS1 to SS3) on a phone, with its own maths keyboard. It should feel like his real exercise book: ink standing on the blue lines, stacked, slanted and mixed fractions, a cursor that moves freely over the page. Later: checking working, hints, voice, diagrams.
 Precious is founder and final decision-maker. Claude is lead engineer. ChatGPT helps with vision and design.
 
-## Current state (19 December 2026): main is 0.5.1, the test app is 0.7.5
+## Current state (19 December 2026): main is 0.5.1, the test app is 0.7.6
 - ONE app (0.7.x, test app only, NOT on main), approved on the design canvas (https://claude.ai/artifact/V4y1b5ra8qRjzjr3CEmA5Y). He gave his word to remove the old editors: Classic, MathLive, Hybrid and the old page are gone; InkHand returned in 0.7.2 as pen strokes over the engine's layout. Every notebook is an engine notebook (`book.engine === 2`, each page `{nextId, order, blocks}`), drawn by `src/js/nb2.js` on screen `book2`. The page is 600 wide: red margin line at 60, writing 68 to 586 (0.7.3 notes are moved 34 right once, `book.geo = 2`). Zoom 100–500%, never remembered (D-17).
 - The React shell (`shell/`) draws every screen except the open page: splash, tour, Home (time-of-day greeting), bottom bar (Home, Library, ＋, School, Classroom), ＋ sheet (New notebook, Quick page into "Rough work", Add a file and Ask the tutor say "later"), Library (cover-out wooden shelves by subject, Recently used), hold menu (Open, Rename, Change cover, Move, Arrange, Save a copy, Delete), Arrange (drag), Library style (walls, woods, plates, spacing), 15 covers (9 drawn, 6 from his photos), the open/close flight, Settings, School (topic ticks per class), Classroom (coming soon). `#app` shows only while a notebook is open.
 - Storage (0.7): IndexedDB `studyfolio2`: `meta['state']` (DATA with page counts), `meta['backup:YYYY-MM-DD']` (daily copies, 7), `pages['<bookId>:<pageId>']` (page IDs in `book.pids`; 0.7.3 pages keep '0', '1', ... as IDs; one record per page, only changed pages written, one transaction). Deleted notebooks keep their pages there until purged.
@@ -26,8 +26,8 @@ Merged from the Gemini and ChatGPT drafts, with his decisions D-01..D-17 and sta
 - End: tests pass; `version.json` set if it is a release; CHANGELOG entry; Handoff updated; Notion statuses in step with the spec; commit and push (if refused, merge the remote branch, never force).
 
 ## Handoff (rewrite at the end of every session)
-- Branch `claude/gifted-ride-4ncsrp`, test app 0.7.5, CI green (emulator included). Last: spec S0 and S1 built.
-- Next: his 19 Dec phone report first (spec D-18, B-20..B-22: InkHand strokes not redrawn after an edit, Gboard covering the last line, Aa panel closing), as 0.7.6; then S2. Waiting on Precious: PAGE-11 (old notes all shifted 34 right, as built, or only those in the margin). Seen on the emulator, for S2: a box at the writing edge crosses the red line.
+- Branch `claude/gifted-ride-4ncsrp`, test app 0.7.6 (his 19 Dec report: B-20 tap inside a note, B-21 Gboard lift, B-22 Aa panel closing; PAGE-11 decided as built, D-19). Check CI, the emulator job included, before building on it.
+- Next: S2 (spec section 9). Waiting on Precious: his phone check of 0.7.6, above all B-21 with Gboard (VIEW-09 stays unticked until then). For S2, seen on the emulator: a box at the writing edge crosses the red line.
 
 ## Plan, in order (agreed 17 Dec: "build according to your order")
 1. Done: protect his notes (0.4.0).

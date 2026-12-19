@@ -64,6 +64,7 @@ def shot(name):
 
 adb('wait-for-device')
 adb('shell', 'wm', 'size', '720x1280'); adb('shell', 'wm', 'density', '320')
+adb('shell', 'settings', 'put', 'secure', 'show_ime_with_hard_keyboard', '1', check=False)   # the on-screen keyboard shows, as on a phone
 adb('install', '-r', apk)
 adb('shell', 'monkey', '-p', app, '-c', 'android.intent.category.LAUNCHER', '1')
 time.sleep(6)
@@ -115,6 +116,24 @@ if True:
     # zoom and Fit (pinch cannot be done by adb input; the zoom buttons of Aa Style are used)
     ev('setZoom(2)'); time.sleep(0.5); shot('05_zoom200')
     ev('setZoom(1)'); time.sleep(0.5)
+    # B-21 / VIEW-09: the Phone tab on the last line; the Android keyboard must not cover the cursor or the Phone bar
+    ev("$('#stage').scrollTop=1e5"); time.sleep(0.4)
+    ly = ev("(()=>{const p=document.querySelector('#page').getBoundingClientRect(),k=NB2.state.R.scale(),h=p.height/k;return p.top+(96+32*Math.floor((h-96)/32-1)-10)*k})()")
+    tap(vw * 0.55, ly)
+    r = ev("(()=>{const b=document.querySelector('#kb [data-tab=\"Phone\"]').getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]})()")
+    tap(*r); time.sleep(0.5)
+    r = ev("(()=>{const b=document.querySelector('#kb .phint button');return b?[b.getBoundingClientRect().left+10,b.getBoundingClientRect().top+8]:null})()")
+    if r: tap(*r)
+    time.sleep(2.5)
+    shot('06_phone_tab')
+    st = ev("(()=>{const c=document.querySelector('#caret'),k=document.querySelector('#kb');return {dbg:window.SF_DBG||null,ih:innerHeight,ime:S.ime||0,caret:c?c.getBoundingClientRect().bottom:null,kbTop:k.getBoundingClientRect().top,kbBottom:k.getBoundingClientRect().bottom}})()")
+    lines.append(f'     Phone tab: {st}')
+    ime = (st['dbg'] or {}).get('ime', 0); seen_top = (1280 - ime) / 2   # the keyboard's top edge, in css px
+    check('B-21: the Android keyboard opened for the Phone tab', ime > 0)
+    check('B-21: the Phone bar sits above the Android keyboard', st['kbBottom'] <= seen_top + 1)
+    check('B-21: the cursor is above the Phone bar and the keyboard', st['caret'] is not None and st['caret'] <= min(st['kbTop'], seen_top))
+    adb('shell', 'input', 'keyevent', '4'); time.sleep(1)    # Back: the keyboard closes
+    ev("S.tab='Basic';render()")
     k = ev('TIMING.stats()')
     lines.append(f"     key speed: typical {k['median']} ms, slowest 5% {k['p95']} ms ({k['n']} keys)")
     errs = pg.errors

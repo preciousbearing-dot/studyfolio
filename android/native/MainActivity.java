@@ -4,6 +4,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.WebView;
 
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -15,6 +16,8 @@ import com.getcapacitor.BridgeActivity;
 
 /** Full screen like a real page. A swipe from the screen edge shows the system bars for a moment. */
 public class MainActivity extends BridgeActivity {
+    private int imeBottom = 0;
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(StudyFolioUpdatePlugin.class);
@@ -39,15 +42,30 @@ public class MainActivity extends BridgeActivity {
         View content = findViewById(android.R.id.content);
         ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
             Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
-            v.setPadding(0, 0, 0, insets.isVisible(WindowInsetsCompat.Type.ime()) ? ime.bottom : 0);
-            try {
-                int wh = getBridge().getWebView().getHeight();
-                getBridge().getWebView().evaluateJavascript("window.SF_DBG={ime:" + ime.bottom + ",web:" + wh + ",content:" + v.getHeight() + "}", null);
-            } catch (Exception ignored) { }
+            imeBottom = insets.isVisible(WindowInsetsCompat.Type.ime()) ? ime.bottom : 0;
+            v.setPadding(0, 0, 0, imeBottom);
+            // Once the page has its new size, say how much of it the keyboard still covers (0 when the padding worked).
+            // Some phones keep the WebView full height; the page then lifts itself by that much (main.js sfKeyboard).
+            v.postDelayed(this::reportKeyboard, 120);
+            v.postDelayed(this::reportKeyboard, 450);
             // The keyboard's height is now used up here. Hand the WebView an IME inset of zero, or it makes room
             // for the keyboard a second time and a dark gap opens over the page.
             return new WindowInsetsCompat.Builder(insets).setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE).build();
         });
+    }
+
+    private void reportKeyboard() {
+        try {
+            WebView wv = getBridge().getWebView();
+            View root = getWindow().getDecorView();
+            int[] w = new int[2], r = new int[2];
+            wv.getLocationOnScreen(w); root.getLocationOnScreen(r);
+            int imeTop = r[1] + root.getHeight() - imeBottom;
+            int cover = imeBottom > 0 ? Math.max(0, w[1] + wv.getHeight() - imeTop) : 0;
+            float d = getResources().getDisplayMetrics().density;
+            wv.evaluateJavascript("window.SF_DBG={ime:" + imeBottom + ",web:" + wv.getHeight() + ",cover:" + cover + "};"
+                + "window.sfKeyboard&&sfKeyboard(" + (cover / d) + ")", null);
+        } catch (Exception ignored) { }
     }
 
     @Override
