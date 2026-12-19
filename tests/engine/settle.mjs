@@ -77,11 +77,11 @@ const shifted = (boxes, dy) => Object.fromEntries(Object.entries(boxes).map(([id
   check('EDGE-25 ... each note moves once (one round)', plan.rounds === 1, plan.rounds);
   check('EDGE-25 ... and nothing overlaps', overlapping(e.ed.doc, shifted(bx, plan.dy)).length === 0);
 }
-/* the foot of the page: a push that would go past the last line is refused (the page grows in 0.7.8, PAGE-08) */
+/* the foot of the page: a push that goes past the last line makes room, the page grows (PAGE-08, 0.7.8) */
 {
   const e = page([[100, 40], [100, 41]]); const [A, B] = e.ed.doc.order;
   const plan = pushPlan(e.ed.doc, boxesOf(e.ed.doc, { [A]: { h: 58 } }), [A]);
-  check('P12 a push past the last line is refused, nothing moves', plan.blocked && Object.keys(plan.dy).length === 0);
+  check('P12 a push past the last line is done: the page grows by a line', !plan.blocked && plan.dy[B] === 32);
 }
 
 /* ---- where a tap goes (NOTE-02, NOTE-03) ---- */
