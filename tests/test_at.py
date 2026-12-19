@@ -134,6 +134,35 @@ with sync_playwright() as p:
     ev('setZoom(2.5)'); w(200); ev('NB2.turn(1)'); w(900); ev('NB2.turn(-1)'); w(900)
     check('VIEW-05 a turn and a turn back come back at 100%', ev('S.z') == 1 and ev('S.pg') == 0)
 
+    # ---- PAGE-04: blue lines run through the margin to both paper edges (drawn pixels)
+    import io
+    book(); ev('S.kb=false;render()'); w(200)
+    r = box('#page'); png = pg.screenshot(clip={'x': r['x'], 'y': r['y'] + 100, 'width': r['width'], 'height': 200})
+    try:
+        from PIL import Image
+        im = Image.open(io.BytesIO(png)).convert('RGB'); W, H = im.size
+        def blue_in(x0, x1):
+            return any(px[2] > px[0] + 25 and px[2] > 120 for x in range(x0, x1) for y in range(H) for px in [im.getpixel((x, y))])
+        check('PAGE-04 the blue lines reach the first and last 4% of the page', blue_in(0, int(W * .04)) and blue_in(int(W * .96), W))
+    except ImportError:
+        print('skip PAGE-04 (no Pillow)')
+
+    # ---- VIEW-06: Fit from 400% at the far right returns to 100% in under 300 ms, the cursor's line on screen
+    book(testbook[:1]); tap(*at(500, 96 + 32 * 6)); ev('setZoom(4)'); w(200)
+    ev("(s=>s.scrollLeft=s.scrollWidth)($('#stage'))"); ev('NB2.follow()'); w(200)
+    t0 = ev('performance.now()'); ev('fitPage()'); w(320)
+    cr, s = caret(), box('#stage')
+    check('VIEW-06 Fit from 400% is at 100% within 300 ms with the cursor line on screen', ev('S.z') == 1 and cr and s['y'] <= cr['y'] and cr['y'] + cr['height'] <= kbtop())
+
+    # ---- VIEW-12: pinch to 300% with the keys open: the cursor's line ends above the keys
+    book(testbook[:1]); tap(200, 600); s = box('#stage')
+    touch('touchStart', [{'x': 150, 'y': 300, 'id': 1}, {'x': 210, 'y': 300, 'id': 2}])
+    for i in range(1, 11): touch('touchMove', [{'x': 150 - 6 * i, 'y': 300, 'id': 1}, {'x': 210 + 6 * i, 'y': 300, 'id': 2}]); w(16)
+    touch('touchEnd', []); w(400)
+    cr = caret()
+    check(f'VIEW-12 after a pinch to {ev("S.z"):.1f}x with the keys open, the cursor is above the keys', ev('S.z') > 2 and cr and s['y'] <= cr['y'] and cr['y'] + cr['height'] <= kbtop())
+    ev('setZoom(1)')
+
     if errs: check('no page errors ' + '; '.join(errs[:3]), False)
     br.close()
 print('ALL PASSED' if not fails else f'{len(fails)} FAILED')

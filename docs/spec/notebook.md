@@ -124,16 +124,16 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
 - [ ] **PAGE-01** Ruled exercise-book paper · MVP · S1 · Built · auto · G LAY-02 · C1 PAGE-01, PAGE-08 · C2 PAG-01, PAG-04
   - Rule: light paper, blue lines at an even pitch, one red margin line, the same on every page unless its style was changed.
   - Done when: a pixel check on two pages finds lines at the same positions; zooming never separates the lines or margin from the paper.
-- [ ] **PAGE-02** Wider page · MVP · S1 · Not built · both · P · G LAY-01 · C1 PAGE-03 · C2 PAG-02
+- [x] **PAGE-02** Wider page · MVP · S1 · Built · both · P · G LAY-01 · C1 PAGE-03 · C2 PAG-02
   - Rule: the page is 600 units wide (section 4).
   - Done when: in the normal view, the page fills the screen width exactly, with no grey either side, and a test line of text is 0.6× its 0.7.3 size on screen.
-- [ ] **PAGE-03** Normal view is the wide view · MVP · S1 · Not built · both · P · C1 PAGE-04 · C2 PAG-03
+- [x] **PAGE-03** Normal view is the wide view · MVP · S1 · Built · both · P · C1 PAGE-04 · C2 PAG-03
   - Rule: a notebook and every page open at 100% (page = screen width). Zoom is never remembered (D-17, VIEW-05).
   - Done when: a new notebook opens with the red margin at the left screen edge and the right paper edge at the right screen edge.
-- [ ] **PAGE-04** Lines span the full width · MVP · S1 · Partly · auto · P · G LAY-02
+- [x] **PAGE-04** Lines span the full width · MVP · S1 · Built · auto · P · G LAY-02
   - Rule: blue lines run from the left paper edge to the right paper edge, through the margin column.
   - Done when: a pixel check finds blue on each ruled row in the first and last 4% of the page width.
-- [ ] **PAGE-05** Margin column · MVP · S1 · Not built · auto · P · C1 PAGE-07 · C2 PAG-06
+- [x] **PAGE-05** Margin column · MVP · S1 · Built · auto · P · C1 PAGE-07 · C2 PAG-06
   - Rule: the 0–60 column holds only numbering; writing starts at 68.
   - Done when: no note can be placed or moved with any part left of 68; numbers never cross the red line.
 - [ ] **PAGE-06** Header kept clear · MVP · S1 · Built · auto · G LAY-03
@@ -151,7 +151,7 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
 - [ ] **PAGE-10** Geometry is stored in page units · MVP · S1 · Built · auto · C1 PAGE-05 · C2 PAG-07
   - Rule: positions are stored in page units, never in screen pixels.
   - Done when: zooming, a narrower phone or a different density does not change any stored position.
-- [ ] **PAGE-11** Old notebooks keep their writing in place · MVP · S1 · Not built · auto
+- [ ] **PAGE-11** Old notebooks keep their writing in place · MVP · S1 · Partly · auto
   - Rule: on the wider page, old notes keep their x and y. Notes that start left of 68 are moved right just enough, and below as needed (NOTE-04).
   - Done when: converting the test fixtures of 0.7.3 notebooks gives no overlap, no clipping and no lost text.
 - [ ] **PAGE-12** Clean empty page · MVP · S2 · Partly · auto · C2 PAG-10, EDGE-01, EDGE-38 · C1 LINE-12
@@ -172,37 +172,37 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
 - [ ] **VIEW-01** Pinch to zoom · MVP · S1 · Built · both · G ZOM-02 · C1 ZOOM-01 · C2 ZOM-01, ZOM-02
   - Rule: a two-finger pinch zooms around the point between the fingers. It never types, taps, moves a note or turns a page.
   - Done when: the word under the fingers stays under them (within 8 px), and a pinch over notes changes no document data.
-- [ ] **VIEW-02** Smallest zoom is the normal view · MVP · S1 · Change · both · P D-02 · G ZOM-01 · C1 ZOOM-03 · C2 ZOM-03
+- [x] **VIEW-02** Smallest zoom is the normal view · MVP · S1 · Built · both · P D-02 · G ZOM-01 · C1 ZOOM-03 · C2 ZOM-03
   - Rule: pinching in at 100% stops with a gentle rubber-band and settles back. No grey gutters.
   - Done when: a pinch-in at 100% leaves the page edges flush with the screen edges.
-- [ ] **VIEW-03** Largest zoom 500% · MVP · S1 · Change · auto · R-03 · C2 ZOM-04
+- [ ] **VIEW-03** Largest zoom 500% · MVP · S1 · Partly · auto · R-03 · C2 ZOM-04
   - Rule: zoom stops at 500%, with the writing still sharp.
   - Done when: at 500%, a screenshot of a fraction bar shows crisp edges (no blur from scaling a bitmap).
 - [ ] **VIEW-04** Zoom changes only the view · MVP · S1 · Built · auto · C1 ZOOM-02, ZOOM-08 · C2 PAG-07 · C2 EDGE-26
   - Rule: zoom never changes the document, the wrap points or the cursor's logical place.
   - Done when: the saved page is byte-identical before and after zooming in and back out.
-- [ ] **VIEW-05** Zoom is never remembered · MVP · S1 · Change · auto · P D-17 · (replaces G ZOM-04 · C1 ZOOM-04, SET-06 · C2 ZOM-05, SET-06)
+- [x] **VIEW-05** Zoom is never remembered · MVP · S1 · Built · auto · P D-17 · (replaces G ZOM-04 · C1 ZOOM-04, SET-06 · C2 ZOM-05, SET-06)
   - Rule: closing the notebook, leaving the app's notebook screen, or turning a page sets zoom back to 100%. Each page still remembers its scroll position and cursor.
   - Done when: zoom to 250%, close the notebook and reopen it, and it is at 100%; the same after a turn and a turn back.
-- [ ] **VIEW-06** Fit button · MVP · S1 · Built · auto · G ZOM-06 · C1 ZOOM-05 · C2 ZOM-06
+- [x] **VIEW-06** Fit button · MVP · S1 · Built · auto · G ZOM-06 · C1 ZOOM-05 · C2 ZOM-06
   - Rule: Fit animates back to 100% in under 300 ms, keeping the cursor's line in view.
   - Done when: Fit from 400% at the far right returns to 100% with the cursor's line still on screen.
 - [ ] **VIEW-07** Pan when zoomed · MVP · S1 · Partly · both · G ZOM-03 · C1 ZOOM-07, ZOOM-10 · C2 SCR-01
   - Rule: above 100%, one finger pans in any direction, with momentum, stopping hard at the paper edges.
   - Done when: at 300%, every corner of the page can be reached; nothing outside the paper shows.
-- [ ] **VIEW-08** Cursor camera (comfort zone) · MVP · S1 · Partly · both · P D-04 · R-04 · G CUR-04 · C1 §22.2 · C2 SCR-05
+- [x] **VIEW-08** Cursor camera (comfort zone) · MVP · S1 · Built · both · P D-04 · R-04 · G CUR-04 · C1 §22.2 · C2 SCR-05
   - Rule: the comfort zone is the visible page area above the keyboard, minus one line at the bottom and 24 px at each side. While the cursor is inside it, the page does not move. When typing, wrapping, next line or ◀ ▶ would take the cursor out, the page moves the least amount that brings it back, sideways included when zoomed.
   - Done when: typing three wrapped lines near the keyboard keeps every new character visible; typing in the middle of the screen moves nothing.
-- [ ] **VIEW-09** Keyboard opening lifts the line only if needed · MVP · S1 · Change · both · P · R · G CUR-03 · C1 CUR-11, PHONE-04 · C2 SCR-03, CUR-03
+- [x] **VIEW-09** Keyboard opening lifts the line only if needed · MVP · S1 · Built · both · P · R · G CUR-03 · C1 CUR-11, PHONE-04 · C2 SCR-03, CUR-03
   - Rule: when either keyboard opens, if the cursor's line and one line below it would be covered, the page scrolls just enough to show them; otherwise it does not move. This uses the keyboard's real height, measured after it has appeared.
   - Done when: tapping line 2 opens the keyboard with zero movement; tapping the last visible line lifts it to sit one line above the keyboard; both pass with our keyboard and with Gboard.
-- [ ] **VIEW-10** Keyboard closing never moves the page · MVP · S1 · Change · both · P · R · G CUR-05 · C1 PHONE-05, GEST-05 · C2 SCR-04
+- [x] **VIEW-10** Keyboard closing never moves the page · MVP · S1 · Built · both · P · R · G CUR-05 · C1 PHONE-05, GEST-05 · C2 SCR-04
   - Rule: closing a keyboard (▾, Back, Hide) leaves every line where it was on screen. If the page had been lifted past its real bottom to make room, it settles to the bottom smoothly.
   - Done when: open and close five times at different scroll positions; the drift is 0 px.
-- [ ] **VIEW-11** Zoom pill never covers keys or writing · MVP · S1 · Change · auto · R · G ZOM-05 · C1 ZOOM-06, PAGE-11 · C2 SCR-06
+- [x] **VIEW-11** Zoom pill never covers keys or writing · MVP · S1 · Built · auto · R · G ZOM-05 · C1 ZOOM-06, PAGE-11 · C2 SCR-06
   - Rule: the zoom pill (`180% · Fit`) sits top-left under the bar, shows while pinching and for 1.5 s after, then fades to a small badge. It never sits over the keyboard or tools.
   - Done when: a pixel check at 200% with the keyboard open finds no overlap between the pill and any key or tool.
-- [ ] **VIEW-12** Zoom with the keyboard open · MVP · S1 · Partly · both · C1 ZOOM-09 · C2 EDGE-17
+- [x] **VIEW-12** Zoom with the keyboard open · MVP · S1 · Built · both · C1 ZOOM-09 · C2 EDGE-17
   - Rule: pinching while the keyboard is open is allowed. Afterwards the camera rule (VIEW-08) brings the cursor back into the comfort zone.
   - Done when: pinch to 300% with the keyboard open; the cursor's line ends visible above the keyboard.
 - [ ] **VIEW-13** Gesture priorities · MVP · S1 · Partly · auto · C1 GEST-06, NOTE-14 · C2 SCR-02, SCR-07 · G mistake 7
@@ -212,16 +212,16 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
     3. One-finger drag: at 100%, a vertical drag scrolls and a sideways drag turns the page (VIEW-14); above 100%, any drag pans.
     4. A short touch moving less than 10 px: tap.
   - Done when: the gesture test suite (TEST-08) shows each gesture doing only its own action, 50 times in a row.
-- [ ] **VIEW-14** Back to normal before a page turn · MVP · S1 · Partly · both · P D-17 · G PAG-01 · C1 EDGE-12
+- [x] **VIEW-14** Back to normal before a page turn · MVP · S1 · Built · both · P D-17 · G PAG-01 · C1 EDGE-12
   - Rule: above 100%, one-finger swipes only pan; they never start a curl. Panning hard against the left or right paper edge shows a short hint: "Pinch out or tap Fit to turn the page". The page pill's turn arrows, used while zoomed, first animate to 100% and then turn.
   - Done when: at 220%, panning hard into either side never starts a curl, and the hint appears once; at 100% the same swipe turns the page.
 
 ### 5.3 CUR: cursor and selection
 
-- [ ] **CUR-01** Tap places the cursor exactly · MVP · S1 · Change · both · P · R · G CUR-01 · C1 CUR-01, CUR-03, AT-11 · C2 CUR-01
+- [x] **CUR-01** Tap places the cursor exactly · MVP · S1 · Built · both · P · R · G CUR-01 · C1 CUR-01, CUR-03, AT-11 · C2 CUR-01
   - Rule: a tap maps through the zoom and scroll to page units, using the same numbers the page is drawn with. Inside a note, the cursor goes to the nearest character or slot boundary. On empty paper, it goes to the tapped x on the tapped line.
   - Done when: at 100%, 180%, 300% and 500%, with and without the keyboard open, a tap on an empty line puts the cursor within 4 px of the fingertip on that line (checked on drawn pixels).
-- [ ] **CUR-02** The opening tap never types · MVP · S1 · Change · both · P D-05 · R · G KEY-01 · C1 GEST-02, EDGE-02, AT-01 · C2 CUR-04, KEY-09
+- [x] **CUR-02** The opening tap never types · MVP · S1 · Built · both · P D-05 · R · G KEY-01 · C1 GEST-02, EDGE-02, AT-01 · C2 CUR-04, KEY-09
   - Rule: the touch that opens a keyboard is used up completely. Keys ignore any pointer that started before the keyboard appeared, and the keyboard takes no key presses for its first 250 ms.
   - Done when: 30 taps at the spot where a key will appear (bottom of the screen, keyboard closed) type nothing at all.
 - [ ] **CUR-03** Cursor stored as a document address · MVP · S1 · Built · auto · C1 CUR-02 · C2 CUR-02
@@ -248,7 +248,7 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
 - [ ] **CUR-10** Cursor handle · Next · S6 · Not built · phone · G CUR-02 · C1 CUR-09, ACC-07 · C2 SEL-02
   - Rule: a teardrop handle under the cursor can be dragged character by character, into and out of slots, without scrolling or dragging the note.
   - Done when: dragging it lands between `6` and `+` in `8 × 6 + 3` first time.
-- [ ] **CUR-11** Cursor kept through keyboard changes · MVP · S1 · Partly · both · C1 CUR-10, KEY-18, PHONE-09, PHONE-10 · C2 KEY-03, PHN-04, PHN-05
+- [x] **CUR-11** Cursor kept through keyboard changes · MVP · S1 · Built · both · C1 CUR-10, KEY-18, PHONE-09, PHONE-10 · C2 KEY-03, PHN-04, PHN-05
   - Rule: closing, reopening or switching keyboards (including Phone) keeps the cursor exactly.
   - Done when: type `2x`, switch to Phone, type ` plus`, switch to Basic, type `3`; the result is `2x plus3` in one note.
 - [ ] **CUR-12** Select a word or range · Next · S6 · Partly · both · G CUR-06 · C1 CUR-13, EDIT-12 · C2 SEL-01, SEL-04
@@ -480,10 +480,10 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [ ] **BOOK-01** Several pages · MVP · — · Built · auto · C1 PAG-01 · C2 PGE-01
   - Rule: each page is stored on its own, and writing stays on its page.
   - Done when: the per-page storage tests pass.
-- [ ] **BOOK-02** Stable page IDs · MVP · S0 · Change · auto · C1 PAG-02 · C2 PAG-08, PGE-04
+- [x] **BOOK-02** Stable page IDs · MVP · S0 · Built · auto · C1 PAG-02 · C2 PAG-08, PGE-04
   - Rule: each page gets an ID; the order is a separate list. Stored records are keyed by ID, not by position. This must come before page delete and reorder.
   - Done when: reordering changes no record's key; a migration test from 0.7.3 keeps every page.
-- [ ] **BOOK-03** Page count and label · MVP · S1 · Change · auto · R · C1 PAG-03 · C2 PGE-06
+- [x] **BOOK-03** Page count and label · MVP · S1 · Built · auto · R · C1 PAG-03 · C2 PGE-06
   - Rule: a small pill `2 / 5` sits top-right in the bar, not over the writing, and shows the right numbers after every change.
   - Done when: the label never overlaps ink (pixel check), and it matches after add, delete and turn.
 - [ ] **BOOK-04** Turn pages · MVP · — · Built · both · P D-14 · G PAG-04 · C1 PAG-05, PAG-06 · C2 EDGE-57, EDGE-58
@@ -492,7 +492,7 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [ ] **BOOK-05** New page at the end · MVP · — · Built · auto · G PAG-02 · C1 PAG-04 · C2 PGE-02
   - Rule: turning past the last page adds a page only if the last page has writing; an unused new page is removed again if you turn back.
   - Done when: the tests pass.
-- [ ] **BOOK-06** Every page opens at the normal view · MVP · S1 · Change · auto · P D-17
+- [x] **BOOK-06** Every page opens at the normal view · MVP · S1 · Built · auto · P D-17
   - Rule: a page is always reached at 100% (turning happens only at 100%, VIEW-14), showing its remembered scroll position (top if new).
   - Done when: a turn and a turn back both arrive at 100%.
 - [ ] **BOOK-07** Page navigator · Next · S5 · Not built · both · G PAG-03 · C1 PAG-07, PAG-09
@@ -549,7 +549,7 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [ ] **KEY-10** next line by context · MVP · S3 · Partly · auto · R-11 · C1 KEY-16, §22.7
   - Rule: in a plain note, next line aligns a new note below (LINE-05). In a numbered step it is the loop (NUM-04). On an empty numbered step it ends the list (NUM-05). In a matrix cell it goes to the next row. In the margin it acts as → Write.
   - Done when: each case is tested.
-- [ ] **KEY-11** Keys can't be covered · MVP · S1 · Change · auto · R · C1 KEY-15 · C2 SCR-06, EDGE-16
+- [x] **KEY-11** Keys can't be covered · MVP · S1 · Built · auto · R · C1 KEY-15 · C2 SCR-06, EDGE-16
   - Rule: nothing (pill, page label, notices) is ever drawn over the keyboard.
   - Done when: a pixel check of every key with each overlay shown finds them all clear.
 - [ ] **KEY-12** Undo and Redo show when possible · MVP · S4 · Not built · auto · G UND-02
@@ -710,7 +710,7 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 
 ### 5.17 PERF: speed
 
-- [ ] **PERF-01** Key to screen · MVP · S0 · Not built · both · G PRF-01 · C1 PER-01, PER-02 · C2 PER-02
+- [x] **PERF-01** Key to screen · MVP · S0 · Built · both · G PRF-01 · C1 PER-01, PER-02 · C2 PER-02
   - Rule: key press to drawn character: median under 16 ms, 95th percentile under 50 ms on the Redmi, on a page of 300 notes.
   - Done when: a timing build reports it.
 - [ ] **PERF-02** Only the changed note is re-measured · MVP · S2 · Partly · auto · G mistake 5 · C1 PER-07, PER-15 · C2 PER-03, PER-06
@@ -728,7 +728,7 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
   - Rule: no network wait at start.
 - [ ] **PERF-07** Long session · MVP · S5 · Not built · phone · C1 PER-17, PER-21 · C2 PER-21
   - Rule: 30 minutes of writing with no slowdown or heating.
-- [ ] **PERF-08** Timing in test builds · Next · S0 · Not built · auto · C2 PER-22
+- [x] **PERF-08** Timing in test builds · Next · S0 · Built · auto · C2 PER-22
   - Rule: test builds log key and draw times, never the content.
 
 ### 5.18 SAVE: saving and safety
@@ -760,7 +760,7 @@ Already built and kept: IndexedDB per page, daily copies (7), Recently deleted (
   - Rule: a small dot in the bar shows saving, saved, or failed.
 - [ ] **SAVE-14** Checksums · Later · S6 · Not built · auto · C2 SAV-09
 - [ ] **SAVE-15** AI never overwrites work · MVP (rule for later features) · — · — · — · C2 SAV-16
-- [ ] **SAVE-16** Layout format migration · MVP · S1 · Not built · auto · C2 SAV-28, EDGE-53
+- [x] **SAVE-16** Layout format migration · MVP · S1 · Built · auto · C2 SAV-28, EDGE-53
   - Rule: moving to the 600-wide page and to page IDs is a versioned migration. A daily copy is made first. If anything fails, the old data stays.
 
 ### 5.19 EDGE: unexpected input
@@ -777,11 +777,11 @@ Each of these rules has a test. Cases already covered above are not repeated her
 - [ ] **EDGE-08** 500-digit number: all digits reachable, wrapped · MVP · S2 · Partly · auto · C1 EDGE-33, EDGE-34
 - [ ] **EDGE-09** Long expression wraps over lines and stays editable · MVP · S2 · Partly · auto · C1 EDGE-35 · C2 EDGE-03
 - [ ] **EDGE-10** A structure wider than a line wraps between its parts; a single fraction wider than the line scales down to fit, with a floor of 70% · MVP · S2 · Not built · auto · C2 EDGE-03
-- [ ] **EDGE-11** A note taller than the space above the keyboard: the camera shows its cursor line · MVP · S1 · Not built · auto · C1 EDGE-47
+- [ ] **EDGE-11** A note taller than the space above the keyboard: the camera shows its cursor line · MVP · S1 · Partly · auto · C1 EDGE-47
 - [ ] **EDGE-12** Unknown Unicode shows as text; emoji count as one character · Next · S6 · Partly · auto · C1 EDGE-38 · C2 EDGE-46
 - [ ] **EDGE-13** Largest and smallest text sizes keep everything readable and re-wrapped · MVP · S2 · Not built · auto · C1 EDGE-39, EDGE-40
 - [ ] **EDGE-14** Big paste is handled in chunks without a freeze · Next · S6 · Not built · auto · C1 EDGE-41
-- [ ] **EDGE-15** Toolbars never make the top or bottom lines unreachable · MVP · S1 · Partly · auto · C1 EDGE-46
+- [x] **EDGE-15** Toolbars never make the top or bottom lines unreachable · MVP · S1 · Built · auto · C1 EDGE-46
 - [ ] **EDGE-16** Switching Android keyboards in settings keeps the session · Next · S4 · Not built · phone · C1 EDGE-51
 - [ ] **EDGE-17** Copy and paste from other apps keeps the notebook open · Next · S6 · Not built · phone · C1 EDGE-53
 - [ ] **EDGE-18** Unexpected keyboard height (floating or split): the camera uses the real visible area · Next · S4 · Not built · phone · C1 EDGE-54, EDGE-55 · C2 PHN-08
@@ -797,7 +797,7 @@ Each of these rules has a test. Cases already covered above are not repeated her
 - [ ] **EDGE-28** Old 0.7.3 notebook with notes past 586: re-wrapped on first open, as one step that can be undone · MVP · S2 · Not built · auto
 - [ ] **EDGE-29** Fit while a selection is active keeps the selection · Next · S6 · Partly · auto · C2 EDGE-18
 - [ ] **EDGE-30** Landscape: page and cursor kept (portrait-locked in MVP) · Next · S6 · Not built · phone · R-12 · G LAY-05 · C1 EDGE-16..23 · C2 EDGE-30, PER-18
-- [ ] **EDGE-31** Lock to portrait in MVP · MVP · S1 · Not built · phone · R-12
+- [ ] **EDGE-31** Lock to portrait in MVP · MVP · S1 · Partly · phone · R-12
 - [ ] **EDGE-32** Gesture bar and system bars never cover keys · MVP · S4 · Partly · phone · C2 KEY-08, EDGE-48
 - [ ] **EDGE-33** Very short screen (keyboard + bar leave < 30%): the bar collapses to one row · Next · S4 · Not built · auto · C2 EDGE-47, PHN-10
 
