@@ -12,7 +12,7 @@ const L = n => TOP + ROW * (n - 1);                  /* the top of line n */
 const at = (e, x, y) => e.setCursor(freeCursor(x, y));
 function page(spec) {
   const e = fresh();
-  for (const [x, line, t] of spec) { at(e, x, L(line)); keys(e, t || '1'); }
+  for (const [x, line, t] of spec) { at(e, x, L(line)); keys(e, [...(t || '1')].map(ch => ch === ' ' ? 'space' : ch).join(' ')); }
   return e;
 }
 /* drawn boxes: 30 wide, from 2 below the line's top to 30 (inside its band) unless given */

@@ -216,7 +216,7 @@ with sync_playwright() as p:
     P = Page(); A = P.note(120, 6, '2x+4=10'); book([P.doc()])
     tap(*at(pbox(A)['r'] - 2, ROW(6) + 20)); ev('NB2.nextLine()'); w(200); c0 = cur()
     check(f'LINE-05 next line after a step at x 120 puts the cursor at x 120 on the next line ({c0})', c0.get('free') and c0['x'] == 120 and c0['y'] == ROW(7))
-    k('2'); k('x'); w(200)
+    k('2'); k('3'); w(200)
     new = [i for i in doc()['order'] if i != A]
     nb_, ab_ = pbox(new[0]) if new else None, pbox(A)
     check(f'LINE-05 ... and the new step is drawn under the first one, lined up ({nb_ and round(nb_["l"] - ab_["l"], 1)})', nb_ and abs(nb_['l'] - ab_['l']) < 1)

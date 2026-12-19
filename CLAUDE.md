@@ -28,7 +28,7 @@ Merged from the Gemini and ChatGPT drafts, with his decisions D-01..D-17 and sta
 
 ## Handoff (rewrite at the end of every session)
 - Branch `claude/gifted-ride-4ncsrp`, test app 0.7.7: S2 part 1, notes without collisions (NOTE-02..06, NOTE-10, EDGE-04, EDGE-25, EDGE-27, the boxed note on the red line). Rules in `engine/settle.js` (push-down plan, where a tap goes), wired in `nb2.js` (`settle`, `tapPlace`, `dropAt`, `placeBar`). Tests: `tests/test_notes.py`, `tests/engine/settle.mjs`. Check CI before building on it.
-- In progress (19 Dec evening): S2 part 2 = 0.7.8. Its tests were pushed first, alone (`tests/engine/lines.mjs`, `tests/test_lines.py`), expected to fail on 0.7.7.
+- In progress (19 Dec evening): S2 part 2 = 0.7.8. Its tests were pushed first, alone (`tests/engine/lines.mjs`, `tests/test_lines.py`, now in CI), expected to fail on 0.7.7.
 - Next: S2 part 2 = 0.7.8 lines and page (LINE-02..06, PAGE-08, PAGE-09, PAGE-12, UNDO-01, EDGE-23, EDGE-24). PAGE-08 will lift `pushPlan`'s refusal at the foot of the page (`blocked`). Then part 3 = 0.7.9 wrapping (PAGE-07, TYPE-07, MATH-12, EDGE-08..10, EDGE-13, EDGE-28).
 - Waiting on Precious: his phone check of 0.7.6 and 0.7.7, above all B-21 with Gboard (VIEW-09 unticked until then). Open question for him: a note growing sideways into rough work on its line now wraps before it (the spec only says what happens when a note grows onto more lines).
 - Cloud sessions may have no Chromium (`/opt/pw-browsers` was empty on 19 Dec): then the browser suites can only run in CI.
