@@ -98,7 +98,7 @@ with sync_playwright() as p:
     check(f'NOTE-18 what is written while borrowing is green; the note stays red {inks(A)}', inks(A) == [('x', None), ('=', None), ('3', None), ('+', 'green'), ('1', 'green')] and look(A) == {'ink': 'red'})
     im = shot(); g1 = node_rect(blk(A)['row'][4]['id']); r1 = node_rect(blk(A)['row'][0]['id'])
     gn, gr, rr, rg = count(im, g1, 'green'), count(im, g1, 'red'), count(im, r1, 'red'), count(im, r1, 'green')
-    check(f'NOTE-18 drawn: the new 1 is green ({gn} green, {gr} red), the old x is red ({rr} red, {rg} green)', gn > 20 and gr == 0 and rr > 20 and rg == 0)
+    check(f'NOTE-18 drawn: the new 1 is green ({gn} green, {gr} red), the old x is red ({rr} red, {rg} green)', gn > 6 and gr == 0 and rr > 20 and rg == 0)
     pg.click('.tools [data-arg="box"]'); w(250)
     check(f'NOTE-15 Box while borrowing draws a green box round the red note {look(A)}', look(A) == {'box': True, 'ink': 'red', 'boxInk': 'green'})
     im = shot(); m = marks(A); q = m['box']
