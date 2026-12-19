@@ -18,6 +18,16 @@ Precious is founder and final decision-maker. Claude is lead engineer. ChatGPT h
 ## The spec (19 Dec): `docs/spec/notebook.md` is the single source of truth
 Merged from the Gemini and ChatGPT drafts, with his decisions D-01..D-17 and stages S0–S6. S0 and S1 are built (0.7.4, 0.7.5); next is S2. Build in stage order; the code changes to match the spec, and the spec changes only with his approval (log it in section 2). Status per item lives in the Notion checklist, kept in step with the file. 0.7.x does not go to `main` until S5 is done and he approves.
 
+## Working from two places (Claude Code and Claude in a Slack channel)
+- The repo is the shared memory: this file (current state and Handoff below), `docs/CHANGELOG.md`, `docs/spec/notebook.md`. Notion holds only item statuses. If Notion and the repo disagree, the repo wins.
+- One builder at a time, on one shared branch (Handoff names it; with his permission every session works there, not on a branch of its own). Pushing two branches would fight over the test app.
+- Start: `git fetch origin <branch> && git checkout <branch> && git merge --ff-only FETCH_HEAD`, read Handoff, `. tools/pw_env.sh` before browser tests.
+- End: tests pass; `version.json` set if it is a release; CHANGELOG entry; Handoff updated; Notion statuses in step with the spec; commit and push (if refused, merge the remote branch, never force).
+
+## Handoff (rewrite at the end of every session)
+- Branch `claude/gifted-ride-4ncsrp`, test app 0.7.5, CI green (emulator included). Last: spec S0 and S1 built.
+- Next: S2. Waiting on Precious: PAGE-11 (old notes all shifted 34 right, as built, or only those in the margin). Seen on the emulator, for S2: a box at the writing edge crosses the red line.
+
 ## Plan, in order (agreed 17 Dec: "build according to your order")
 1. Done: protect his notes (0.4.0).
 2. Done, waiting for his trial: new engine in the notebook (0.5.0). Done in the test app: box/underline/highlight and ink colours (0.7.1), InkHand back in the notebook (0.7.2, `src/js/inkpen.js`); wrapping, pinch zoom, page curl (`src/js/pagecurl.js`), held Basic keys, Phone tab (0.7.3). Next: a word-suggestion strip for the ABC tab (offline list), matrices, logs, integrals.
@@ -49,7 +59,7 @@ Merged from the Gemini and ChatGPT drafts, with his decisions D-01..D-17 and sta
 - CSS: `src/css/app.css` (app), `src/css/engine.css` (engine drawing, scoped to `.eng`), `src/lab.css`.
 - `android/`: Capacitor config, native Java (full screen, updater), `patch_android.py`. Plugins: app, filesystem, share (`tools/ci_android.sh`).
 - Build: `tools/ci_web.sh` (fetches pinned libraries, builds `build/www`). Tests: `node tests/engine/{acceptance,persist,pageops}.mjs`, `node tests/engine/fuzz.mjs 10 1000`, `node --experimental-strip-types tests/shell/greet.mjs`, `python3 tests/test_{shell,app,nb2,safe,lab,write,pages,spec,at}.py` (they enter the app through `tests/sfenter.py`; `test_spec` checks the recorded bugs B-01..B-19 and lists the open ones in `KNOWN`; `test_at` runs the spec's acceptance tests). Test notebook: `tests/fixtures/testbook.json` (from `tools/make_testbook.mjs`; the test app loads it in Settings > For testing). CI: `.github/workflows/android.yml` (Playwright 1.66.0 pinned; job `emulator` runs `tools/emulator_check.py` on Android 34 and uploads screenshots).
-- Running the browser tests in a cloud session: the pre-installed Chromium may have another build number than Playwright expects; point `PLAYWRIGHT_BROWSERS_PATH` at a folder of symlinks named for the expected build.
+- Running the browser tests in a cloud session: `. tools/pw_env.sh` first (links the pre-installed Chromium under the build number the pinned Playwright expects).
 
 ## Known weaknesses
 - Tests run in desktop Chromium with touch emulation, never on Android WebView. The open/close flight, blur and textures are untested on a real phone.
