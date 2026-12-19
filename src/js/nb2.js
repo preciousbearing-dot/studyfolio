@@ -763,10 +763,13 @@ function under(target, cx, cy) {
 }
 function tap(target, cx, cy) {
   S.bars = false; window.phoneReset?.();
+  /* with a note held, a tap right on its box edge or underline picks just that line, for its colour (NOTE-17). Only then:
+     on any other note, a tap there goes into the writing (NOTE-02) */
+  if (NB.pick && !NB.armMove) {
+    const pr = g$('#page').getBoundingClientRect(), m = markAt(NB.pick, (cx - pr.left) / NB.R.scale(), (cy - pr.top) / NB.R.scale());
+    if (m) { NB.pick = null; NB.mark = m; const bar = g$('#nbbar'); if (bar) barMain(bar); navigator.vibrate && navigator.vibrate(8); return draw(); }
+  }
   if (NB.pick || NB.armMove || NB.line || NB.mark) { NB.pick = null; NB.armMove = null; NB.mark = null; closeLine(); return draw(); }
-  /* a tap right on a box's edge or an underline picks just that line, for its colour (NOTE-17) */
-  const pr = g$('#page').getBoundingClientRect(), m = markAt((cx - pr.left) / NB.R.scale(), (cy - pr.top) / NB.R.scale());
-  if (m) { NB.mark = m; navigator.vibrate && navigator.vibrate(8); return draw(); }
   let c = NB.R.hit(under(target, cx, cy), cx);
   if (!c) {
     /* empty paper: near writing it goes into it (NOTE-02), else a new note that keeps clear of it (NOTE-03) */
@@ -780,16 +783,16 @@ function tap(target, cx, cy) {
   draw();
 }
 
-/* The box edge or underline under a tap at page point (x, y), or null (NOTE-17). A box is hit within 4 units of its drawn
-   line (inside or out), never over the writing; an underline from 3 above its line to 6 below it. The nearest line wins. */
-const MARK_BAND = 4;   /* 12 after a boxed note is still the gap that continues it (NOTE-02) */
-function markAt(x, y) {
+/* The held note's box edge or underline under a tap at page point (x, y), or null (NOTE-17). A box is hit within 8 units of
+   its drawn line (inside or out), never over the writing; an underline from 6 above its line to 8 below it. The nearer wins. */
+const MARK_BAND = 8;
+function markAt(held, x, y) {
   let best = null;
-  for (const id of E().doc.order) {
-    const l = E().doc.blocks[id].look; if (!l || !(l.box || l.under)) continue;
+  for (const id of [held]) {
+    const l = E().doc.blocks[id] && E().doc.blocks[id].look; if (!l || !(l.box || l.under)) continue;
     const m = NB.R.marks(id); if (!m) continue;
     const consider = (part, d) => { if (best === null || d < best.d) best = { id, part, d }; };
-    if (l.under && m.under && x >= m.under.l - 2 && x <= m.under.r + 2 && y >= m.under.y - 3 && y <= m.under.y + 6) consider('under', Math.abs(y - m.under.y));
+    if (l.under && m.under && x >= m.under.l - 2 && x <= m.under.r + 2 && y >= m.under.y - 6 && y <= m.under.y + 8) consider('under', Math.abs(y - m.under.y));
     if (l.box && m.box) {
       const q = m.box, t = m.text;
       const inside = x > t.l && x < t.r && y > t.t && y < t.b;
