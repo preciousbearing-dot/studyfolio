@@ -15,6 +15,9 @@ Precious is founder and final decision-maker. Claude is lead engineer. ChatGPT h
 - Test channel: pushes to `claude/...` branches publish "StudyFolio Test" (separate app id, data and updates) to the `apk-test` pre-release. Merge 0.7.x to `main` only when he approves the test app.
 - NOT verified on his phone: 0.4.0 to 0.7.0 entirely, and everything listed as unverified in `docs/CHANGELOG.md`.
 
+## The spec (19 Dec): `docs/spec/notebook.md` is the single source of truth
+Merged from the Gemini and ChatGPT drafts, with his decisions D-01..D-17 and stages S0–S6. Build in stage order; the code changes to match the spec, and the spec changes only with his approval (log it in section 2). Status per item lives in the Notion checklist, kept in step with the file. 0.7.x does not go to `main` until S5 is done and he approves.
+
 ## Plan, in order (agreed 17 Dec: "build according to your order")
 1. Done: protect his notes (0.4.0).
 2. Done, waiting for his trial: new engine in the notebook (0.5.0). Done in the test app: box/underline/highlight and ink colours (0.7.1), InkHand back in the notebook (0.7.2, `src/js/inkpen.js`); wrapping, pinch zoom, page curl (`src/js/pagecurl.js`), held Basic keys, Phone tab (0.7.3). Next: a word-suggestion strip for the ABC tab (offline list), matrices, logs, integrals.
