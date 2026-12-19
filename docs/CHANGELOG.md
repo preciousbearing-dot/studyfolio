@@ -17,6 +17,7 @@ Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` o
   - Found in CI: a plain note's drawn box reaches about 6 units into the line below (padding under the text), so ink up to 12 units into a line (the page cursor's DIP) is not writing on it and does not lengthen the page. Next line ignores the note it leaves when looking for writing in its way (it stopped one line short). With the keys closed, `fit()` now leaves 12 units below the paper, so the last line's ink and padding can be scrolled into view.
 - Tests changed: `pageops.mjs` M4 (a moved note stays on the page, now up to the ceiling); `test_nb2.py` next line at the foot (now stays on the page, D-10); `test_notes.py` no longer reports AT-05.
 - UNDO-01: type, fraction, style, move, insert line and delete each undo and redo one step (test). Numbering comes with S3, so the item stays Partly.
+- Tested: Node suites here and in CI; every browser suite in CI (desktop Chromium, 360 x 800, touch emulation); `test_lines.py` all checks pass, AT-04 is still open (wrapping, 0.7.9). This cloud session had no browser. Spec items LINE-02..06, PAGE-08, PAGE-09, PAGE-12, EDGE-23, EDGE-24 ticked here and in Notion; UNDO-01 stays Partly (numbering, S3).
 - NOT verified on his phone: all of 0.7.8.
 
 ## 0.7.7 (19 December 2026): S2 part 1, notes without collisions (test app only)

@@ -145,10 +145,10 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
 - [ ] **PAGE-07** Nothing cut off at the right · MVP · S2 · Partly · auto · R · G TYP-02 · C1 PAGE-06, NOTE-12 · C2 PAG-05
   - Rule: no character is drawn past 586. Long writing wraps (TYPE-06); old notes that stick out are re-wrapped when the page opens.
   - Done when: a pixel check on the test notebook and on old notebooks finds no ink right of 586.
-- [ ] **PAGE-08** Page grows longer · MVP · S2 · Not built · both · P D-10 · G LAY-01, LIN-02 · C1 PAGE-09, EDGE-43, EDGE-48 · C2 Q-03
+- [x] **PAGE-08** Page grows longer · MVP · S2 · Built · both · P D-10 · G LAY-01, LIN-02 · C1 PAGE-09, EDGE-43, EDGE-48 · C2 Q-03
   - Rule: when writing, inserted lines or a move would pass the bottom line, the page grows by whole lines. Ruling continues on the new part.
   - Done when: inserting 5 lines above writing on the last line makes the page 5 lines longer, with that writing still whole and reachable.
-- [ ] **PAGE-09** Page shrinks back · Next · S2 · Not built · auto
+- [x] **PAGE-09** Page shrinks back · Next · S2 · Built · auto
   - Rule: when empty lines at the end are removed, the page shrinks, never below 1408.
   - Done when: grow by 10, remove 10 empty lines, and the length is 1408 again.
 - [ ] **PAGE-10** Geometry is stored in page units · MVP · S1 · Built · auto · C1 PAGE-05 · C2 PAG-07
@@ -157,7 +157,7 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
 - [x] **PAGE-11** Old notebooks keep their writing in place · MVP · S1 · Built · auto
   - Rule: on the wider page, every old note moves 34 units right, once (D-19), so the writing keeps its layout and no note lands on another; anything that would still start left of 68 starts at 68. y is kept.
   - Done when: converting the test fixtures of 0.7.3 notebooks gives no overlap, no clipping and no lost text.
-- [ ] **PAGE-12** Clean empty page · MVP · S2 · Partly · auto · C2 PAG-10, EDGE-01, EDGE-38 · C1 LINE-12
+- [x] **PAGE-12** Clean empty page · MVP · S2 · Built · auto · C2 PAG-10, EDGE-01, EDGE-38 · C1 LINE-12
   - Rule: an empty page shows paper only: no empty boxes, brackets or invisible notes.
   - Done when: a page cleared with ⌫ has an empty `order` and draws the same as a new page.
 - [ ] **PAGE-13** Page title kept apart · Next · S6 · Not built · auto · C2 PAG-09
@@ -412,19 +412,19 @@ A note is one line of writing (with its wrapped continuation lines), placed at a
 - [ ] **LINE-01** Writing sits on the lines · MVP · — · Built · auto · G LAY-04 · C1 LINE-01, LINE-02, LINE-11 · C2 LIN-07
   - Rule: text sits on a blue line. A tall structure spreads over neighbouring lines, with a fraction bar near a line, and never shrinks to fit one line.
   - Done when: ⁸⁄₉ spans two lines with its bar near the middle rule (pixel check).
-- [ ] **LINE-02** Hold an empty line for the line menu · MVP · S2 · Not built · both · P D-09 · G LIN-01
+- [x] **LINE-02** Hold an empty line for the line menu · MVP · S2 · Built · both · P D-09 · G LIN-01
   - Rule: holding an empty spot on a line (no note under the finger) highlights the line and shows: Insert 1 line · Insert 3 lines · Remove line. Remove line is greyed if the line has writing anywhere on it.
   - Done when: a hold on an empty line opens the menu without opening the keyboard.
-- [ ] **LINE-03** Insert lines · MVP · S2 · Not built · auto · P · G LIN-02 · C1 LINE-04 · C2 LIN-02
+- [x] **LINE-03** Insert lines · MVP · S2 · Built · auto · P · G LIN-02 · C1 LINE-04 · C2 LIN-02
   - Rule: insert moves every note on or below that line down by 1 or 3 lines (the page grows if needed, PAGE-08), as one undo step. Margin numbers move with their notes.
   - Done when: inserting 3 lines above line 10 moves its equation to line 13.
-- [ ] **LINE-04** Remove a line · MVP · S2 · Not built · auto · P · G LIN-03 · C1 LINE-05 · C2 LIN-03, EDGE-40
+- [x] **LINE-04** Remove a line · MVP · S2 · Built · auto · P · G LIN-03 · C1 LINE-05 · C2 LIN-03, EDGE-40
   - Rule: removing an empty line moves every note below it up by one line, as one undo step.
   - Done when: removing the gap between two steps pulls the lower one up by one line.
-- [ ] **LINE-05** Next line aligns the step · MVP · S1 · Built · auto · G TYP-05 · C1 EDIT-04
+- [x] **LINE-05** Next line aligns the step · MVP · S1 · Built · auto · G TYP-05 · C1 EDIT-04
   - Rule: next line moves the cursor to the next line at the current note's start x. That line is free, or the line below the writing that is in the way.
   - Done when: after `2x + 4 = 10` started at x 120, next line puts the cursor at x 120 on the next line.
-- [ ] **LINE-06** Line actions undo · MVP · S2 · Not built · auto · C1 LINE-06, HIST-06
+- [x] **LINE-06** Line actions undo · MVP · S2 · Built · auto · C1 LINE-06, HIST-06
   - Rule: insert and remove are one undo step each.
   - Done when: Undo and Redo restore the exact layout.
 - [ ] **LINE-07** No phantom spacing objects · MVP · S2 · Built · auto · C1 LINE-12
@@ -798,8 +798,8 @@ Each of these rules has a test. Cases already covered above are not repeated her
 - [ ] **EDGE-20** Unknown command rejected with nothing changed · MVP · — · Built · auto · C2 EDGE-61
 - [ ] **EDGE-21** Back during a move or curl ends it whole (put back, or finished) · MVP · S4 · Partly · auto · C1 EDGE-29, EDGE-30
 - [ ] **EDGE-22** The opening tap lands on the margin: it opens the numbering pad and types nothing · MVP · S3 · Not built · auto
-- [ ] **EDGE-23** Holding an empty line right after typing: the line menu opens and the keyboard closes · MVP · S2 · Not built · auto
-- [ ] **EDGE-24** Insert lines when the bottom has writing: the page grows and nothing is lost · MVP · S2 · Not built · auto
+- [x] **EDGE-23** Holding an empty line right after typing: the line menu opens and the keyboard closes · MVP · S2 · Built · auto
+- [x] **EDGE-24** Insert lines when the bottom has writing: the page grows and nothing is lost · MVP · S2 · Built · auto
 - [x] **EDGE-25** Push-down chain of 20 notes: each moves once, with no overlap · MVP · S2 · Built · auto
 - [ ] **EDGE-26** The margin holds 3 characters (`12.`, `(iv)`); longer marks are refused with a small shake · MVP · S3 · Not built · auto
 - [x] **EDGE-27** A note moved into the margin column snaps right of the red line · MVP · S2 · Built · auto
