@@ -6,7 +6,7 @@ import { SCHEMA } from './serialize.js';
 import { validateDoc } from './check.js';
 import { createDoc } from './doc.js';
 import { migrate } from './migrate.js';
-import { CONSTRUCTS, SCRIPTS } from './registry.js';
+import { CONSTRUCTS, SCRIPTS, INK_NAMES } from './registry.js';
 
 export const pkey = (bookId, pageId) => bookId + '/' + pageId;
 function fnv(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); }
@@ -52,6 +52,7 @@ export function repairRecord(raw) {
       rows(c.slots.filter(s => !(n.type === 'root' && s === 'index') || n.index !== undefined));
     } else { repairs++; out = { id, type: 'tex', src: String(JSON.stringify(n)).slice(0, 60) }; }
     for (const s of SCRIPTS) if (n[s] !== undefined && out.type !== 'space') out[s] = Array.isArray(n[s]) ? fixRow(n[s]) : (repairs++, []);
+    if (INK_NAMES.includes(n.ink)) out.ink = n.ink; else if (n.ink !== undefined) repairs++;
     return out;
   };
   const fixRow = r => r.map(fix).filter(Boolean);

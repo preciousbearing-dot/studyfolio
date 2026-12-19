@@ -55,8 +55,16 @@
 .eng .blk[class*=" hl-"]{background:var(--hlc);box-shadow:0 0 0 3px var(--hlc);border-radius:2px}
 .eng .blk.hl-yellow{--hlc:#f6dc5a8c}.eng .blk.hl-green{--hlc:#8fdc8a80}.eng .blk.hl-pink{--hlc:#f59ac080}.eng .blk.hl-blue{--hlc:#8cc8f580}
 :root[data-dark] .eng .blk.hl-yellow{--hlc:#c9a8204d}:root[data-dark] .eng .blk.hl-green{--hlc:#3f9a4a4d}:root[data-dark] .eng .blk.hl-pink{--hlc:#b84f7a4d}:root[data-dark] .eng .blk.hl-blue{--hlc:#3d7fb84d}
-.eng .blk.ink-black{color:#1d1d1d}.eng .blk.ink-red{color:#b3262e}.eng .blk.ink-green{color:#17663f}
-:root[data-dark] .eng .blk.ink-black{color:#e9e7e2}:root[data-dark] .eng .blk.ink-red{color:#ff8a8a}:root[data-dark] .eng .blk.ink-green{color:#7fd6a0}
+/* the four inks (engine/registry.js INK_NAMES). On a note, on a character or structure written in another ink (NOTE-18),
+   on InkHand's strokes (inkpen.js), and on a box or underline with a colour of its own (bx-, ul-; NOTE-15) */
+.eng{--c-blue:var(--ink,#1f2b57);--c-black:#1d1d1d;--c-red:#b3262e;--c-green:#17663f}
+:root[data-dark] .eng{--c-black:#e9e7e2;--c-red:#ff8a8a;--c-green:#7fd6a0}
+.eng .ink-blue{color:var(--c-blue)}.eng .ink-black{color:var(--c-black)}.eng .ink-red{color:var(--c-red)}.eng .ink-green{color:var(--c-green)}
+.eng .blk.bx-blue:before{border-color:var(--c-blue)}.eng .blk.bx-black:before{border-color:var(--c-black)}.eng .blk.bx-red:before{border-color:var(--c-red)}.eng .blk.bx-green:before{border-color:var(--c-green)}
+.eng .blk.ul-blue:after{border-bottom-color:var(--c-blue)}.eng .blk.ul-black:after{border-bottom-color:var(--c-black)}.eng .blk.ul-red:after{border-bottom-color:var(--c-red)}.eng .blk.ul-green:after{border-bottom-color:var(--c-green)}
+/* the one part chosen for recolouring (a tap on a box edge or an underline): a soft brass glow round just that line */
+.eng .blk.mk-box:before{box-shadow:0 0 0 2.5px #c5a46d80}
+.eng .blk.mk-under:after{box-shadow:0 1px 0 2.5px #c5a46d80}
 /* InkHand (src/js/inkpen.js): the printed glyph is hidden only where pen strokes are drawn in its place */
 .eng.inked .ih-g{color:transparent!important}
 .eng .blk>svg.ih{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}

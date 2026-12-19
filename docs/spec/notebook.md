@@ -17,7 +17,7 @@ The three files are not kept as references. Everything in them that is useful is
 1. If this document and the code disagree, the document is right and the code changes. Code changes the document only when Precious approves the change; it is then logged in section 2.
 2. Each behaviour has a single ID that never changes. Deleted items keep their ID and are marked *Withdrawn*.
 3. The repo copy (`docs/spec/notebook.md`) holds the text. The Notion checklist holds the status of each item. Claude updates both in the same step.
-4. An item is ticked only when it is built and its test passes. *Phone-verified* is a separate mark that only Precious can give.
+4. An item is ticked only when it is built and its test passes. *Phone-verified* is a separate mark that only Precious can give, written `Phone ✓ <date>` at the end of the item's line.
 
 **Item format**
 
@@ -78,6 +78,9 @@ These twelve rules sit above everything else. A change that breaks one is a bug,
 | D-18 | **Fix his 19 Dec phone report before S2** (B-20, B-21, B-22): InkHand strokes follow every change in a note (INK-07); the cursor line stays above Gboard (VIEW-09); the Aa panel closes with a tap outside or a swipe up (STYLE-06). | P | 19 Dec |
 | D-19 | **Old notes on the wider page**: all of them shift 34 units right, once, as built in 0.7.4 (not only those in the margin), so a page keeps its layout and nothing lands on its neighbour. | P | 19 Dec |
 | D-20 | **A note growing sideways into rough work on its line** wraps before it: the note carries on on the next line before it reaches the rough work, and the rough work stays where it is (as built in 0.7.7). See TYPE-06. | P | 19 Dec |
+| D-21 | **Borrowed colour.** Holding an ink dot borrows that ink for the moment: its dot pulses slowly (a dashed ring, not a fast blink), and everything written, boxed or underlined while it pulses uses it. Tapping the same dot ends the borrow and goes back to the ink in use before; tapping another dot ends it and that ink is used from then on. The borrow stays on until one of those taps. Undo works as usual. See NOTE-14, NOTE-18. | P | 19 Dec |
+| D-22 | **A box and an underline have their own colour**, separate from the writing (a blue note can be boxed in red, and one box can hold writing in two inks). **Recolour after the fact**: the hold menu's Colour row offers Writing, Box and Underline (only the parts the note has), then the colour; a tap right on a box edge or an underline picks just that line, with its colours. Changing one part never changes another. See NOTE-15..17. | P | 19 Dec |
+| D-23 | **One release, 0.8.0**, holds the colours (D-21, D-22) and the wrapping planned as 0.7.9 (PAGE-07, TYPE-07, MATH-12, EDGE-08..10, EDGE-13, EDGE-28). There is no 0.7.9. | P | 19 Dec |
 
 ## 3. Conflicts between the drafts, and the rulings
 
@@ -145,10 +148,10 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
 - [ ] **PAGE-07** Nothing cut off at the right · MVP · S2 · Partly · auto · R · G TYP-02 · C1 PAGE-06, NOTE-12 · C2 PAG-05
   - Rule: no character is drawn past 586. Long writing wraps (TYPE-06); old notes that stick out are re-wrapped when the page opens.
   - Done when: a pixel check on the test notebook and on old notebooks finds no ink right of 586.
-- [x] **PAGE-08** Page grows longer · MVP · S2 · Built · both · P D-10 · G LAY-01, LIN-02 · C1 PAGE-09, EDGE-43, EDGE-48 · C2 Q-03
+- [x] **PAGE-08** Page grows longer · MVP · S2 · Built · both · P D-10 · G LAY-01, LIN-02 · C1 PAGE-09, EDGE-43, EDGE-48 · C2 Q-03 · Phone ✓ 19 Dec
   - Rule: when writing, inserted lines or a move would pass the bottom line, the page grows by whole lines. Ruling continues on the new part.
   - Done when: inserting 5 lines above writing on the last line makes the page 5 lines longer, with that writing still whole and reachable.
-- [x] **PAGE-09** Page shrinks back · Next · S2 · Built · auto
+- [x] **PAGE-09** Page shrinks back · Next · S2 · Built · auto · Phone ✓ 19 Dec
   - Rule: when empty lines at the end are removed, the page shrinks, never below 1408.
   - Done when: grow by 10, remove 10 empty lines, and the length is 1408 again.
 - [ ] **PAGE-10** Geometry is stored in page units · MVP · S1 · Built · auto · C1 PAGE-05 · C2 PAG-07
@@ -196,9 +199,9 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
 - [x] **VIEW-08** Cursor camera (comfort zone) · MVP · S1 · Built · both · P D-04 · R-04 · G CUR-04 · C1 §22.2 · C2 SCR-05
   - Rule: the comfort zone is the visible page area above the keyboard, minus one line at the bottom and 24 px at each side. While the cursor is inside it, the page does not move. When typing, wrapping, next line or ◀ ▶ would take the cursor out, the page moves the least amount that brings it back, sideways included when zoomed.
   - Done when: typing three wrapped lines near the keyboard keeps every new character visible; typing in the middle of the screen moves nothing.
-- [ ] **VIEW-09** Keyboard opening lifts the line only if needed · MVP · S1 · Built · both · P · R · G CUR-03 · C1 CUR-11, PHONE-04 · C2 SCR-03, CUR-03
+- [x] **VIEW-09** Keyboard opening lifts the line only if needed · MVP · S1 · Built · both · P · R · G CUR-03 · C1 CUR-11, PHONE-04 · C2 SCR-03, CUR-03 · Phone ✓ 19 Dec
   - Rule: when either keyboard opens, if the cursor's line and one line below it would be covered, the page scrolls just enough to show them; otherwise it does not move. This uses the keyboard's real height, measured after it has appeared.
-  - Done when: tapping line 2 opens the keyboard with zero movement; tapping the last visible line lifts it to sit one line above the keyboard; both pass with our keyboard and with Gboard. (19 Dec: fails with Gboard on his phone, B-21. 0.7.6: passes in the browser and on the emulator; waits for his phone.)
+  - Done when: tapping line 2 opens the keyboard with zero movement; tapping the last visible line lifts it to sit one line above the keyboard; both pass with our keyboard and with Gboard. (19 Dec: fails with Gboard on his phone, B-21. 0.7.6: passes in the browser and on the emulator. 19 Dec, 0.7.8: passes on his phone.)
 - [x] **VIEW-10** Keyboard closing never moves the page · MVP · S1 · Built · both · P · R · G CUR-05 · C1 PHONE-05, GEST-05 · C2 SCR-04
   - Rule: closing a keyboard (▾, Back, Hide) leaves every line where it was on screen. If the page had been lifted past its real bottom to make room, it settles to the bottom smoothly.
   - Done when: open and close five times at different scroll positions; the drift is 0 px.
@@ -221,7 +224,7 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
 
 ### 5.3 CUR: cursor and selection
 
-- [x] **CUR-01** Tap places the cursor exactly · MVP · S1 · Built · both · P · R · G CUR-01 · C1 CUR-01, CUR-03, AT-11 · C2 CUR-01
+- [x] **CUR-01** Tap places the cursor exactly · MVP · S1 · Built · both · P · R · G CUR-01 · C1 CUR-01, CUR-03, AT-11 · C2 CUR-01 · Phone ✓ 19 Dec
   - Rule: a tap maps through the zoom and scroll to page units, using the same numbers the page is drawn with. Inside a note, the cursor goes to the nearest character or slot boundary (until 0.7.6 a tap inside a note started a new note instead, B-20). On empty paper, it goes to the tapped x on the tapped line.
   - Done when: at 100%, 180%, 300% and 500%, with and without the keyboard open, a tap on an empty line puts the cursor within 4 px of the fingertip on that line (checked on drawn pixels).
 - [x] **CUR-02** The opening tap never types · MVP · S1 · Built · both · P D-05 · R · G KEY-01 · C1 GEST-02, EDGE-02, AT-01 · C2 CUR-04, KEY-09
@@ -370,19 +373,19 @@ A note is one line of writing (with its wrapped continuation lines), placed at a
 - [ ] **NOTE-01** Stable note identity · MVP · — · Built · auto · C1 NOTE-01, PROD-07 · C2 NOT-01
   - Rule: every note has an ID that survives moving, wrapping, styling and saving.
   - Done when: the engine tests check the IDs.
-- [x] **NOTE-02** A tap on writing goes into it · MVP · S2 · Built · both · R · G NOT-01 · C1 NOTE-03
+- [x] **NOTE-02** A tap on writing goes into it · MVP · S2 · Built · both · R · G NOT-01 · C1 NOTE-03 · Phone ✓ 19 Dec
   - Rule: a tap inside a note's box (padded by 6 units) puts the cursor in that note; it never starts a new note on top of it. A tap in the gap right after a note, on the same line, continues that note.
   - Done when: 50 taps over and around existing notes in the test notebook create no new note that overlaps.
 - [x] **NOTE-03** A new note never starts on occupied space · MVP · S2 · Built · auto · R · G NOT-03 · C1 NOTE-02 · C2 NOT-02
   - Rule: a tap on empty paper to the right of a note on the same line starts a new note at least 16 units after it.
   - Done when: a new note never intersects another note's box (box check on every edit in the fuzz test).
-- [x] **NOTE-04** Push-down · MVP · S2 · Built · both · R-02 · G NOT-02 · C1 LINE-03, LINE-10, §22.4 · C2 LIN-05, LIN-06, NOT-08, EDGE-25
+- [x] **NOTE-04** Push-down · MVP · S2 · Built · both · R-02 · G NOT-02 · C1 LINE-03, LINE-10, §22.4 · C2 LIN-05, LIN-06, NOT-08, EDGE-25 · Phone ✓ 19 Dec
   - Rule: when a note grows onto more lines (typing, wrapping, a taller structure, a font change), any note it would touch is pushed down. The push is by the exact number of lines needed, and everything below the pushed note moves with it. Notes beside it on other lines do not move.
   - Done when: typing three lines above an equation pushes it down three lines, with zero overlap in the fuzz test; Undo puts both back.
 - [x] **NOTE-05** Hold a note for its menu · MVP · S2 · Built · both · G NOT-04 · C1 NOTE-04, EDGE-04 · C2 NOT-06
   - Rule: holding a note (420 ms, still) selects it with an outline and shows Move, Select, Style, Duplicate, Delete. Nothing is typed and nothing moves.
   - Done when: a hold opens the menu with the document unchanged.
-- [x] **NOTE-06** Move a note · MVP · S2 · Built · both · G NOT-05 · C1 NOTE-05, §22.4 · C2 NOT-04
+- [x] **NOTE-06** Move a note · MVP · S2 · Built · both · G NOT-05 · C1 NOTE-05, §22.4 · C2 NOT-04 · Phone ✓ 19 Dec
   - Rule: while moving, a ghost snaps to lines (and to x of the note above, and the margin). Dropping on writing pushes that writing down (NOTE-04). A drop outside the paper returns the note.
   - Done when: a dropped note never overlaps; Undo puts it back.
 - [ ] **NOTE-07** Duplicate a note · MVP · — · Built · auto · C1 NOTE-06
@@ -392,9 +395,9 @@ A note is one line of writing (with its wrapped continuation lines), placed at a
   - Rule: delete removes it in one undo step; numbering updates (NUM-07).
   - Done when: Delete then Undo restores it exactly.
 - [ ] **NOTE-09** Box, underline, highlight, ink · MVP · — · Built · auto · G NOT-06 · C1 NOTE-08..11 · C2 TYP-11, SET-03, SET-04
-  - Rule: they apply to the selected note, or else to the note with the cursor; they toggle off; they never change the content.
+  - Rule: they apply to the selected note, or else to the note with the cursor; they toggle off; they never change the content. Their colours: NOTE-14..18.
   - Done when: the look tests pass (the underline sits inside the box).
-- [x] **NOTE-10** Menus stay on screen · MVP · S2 · Built · auto · C1 NOTE-13, GEST-09 · C2 KEY-06, EDGE-10, EDGE-27
+- [x] **NOTE-10** Menus stay on screen · MVP · S2 · Built · auto · C1 NOTE-13, GEST-09 · C2 KEY-06, EDGE-10, EDGE-27 · Phone ✓ 19 Dec
   - Rule: the note menu and the line menu are placed within the screen, 8 px from every edge, above the note or below it if there's no room.
   - Done when: holding notes at all four screen edges shows every action.
 - [ ] **NOTE-11** Second finger cancels a move · MVP · S1 · Built · auto · G EDG-02
@@ -406,22 +409,37 @@ A note is one line of writing (with its wrapped continuation lines), placed at a
 - [ ] **NOTE-13** Touch area · Next · S2 · Partly · phone · C2 NOT-09
   - Rule: a note's touch area is at least 44 px tall on screen.
   - Done when: on the Redmi, picking one of two notes on neighbouring lines is reliable.
+- [ ] **NOTE-14** Borrowed colour · MVP · S2 · Built · both · P D-21
+  - Rule: holding an ink dot (420 ms, still) borrows that ink; the hold types nothing and changes nothing on the page. While borrowed, the dot is the pressed one and has a dashed brass ring that pulses slowly (2.4 s; still with reduced motion), and a short notice says how to end it. What is written, and a Box or Underline put on, uses the borrowed ink. A tap on the same dot ends the borrow and goes back to the ink in use before it; a tap on another dot ends it and that ink is used from then on (and is the pen for new notes). Holding another dot while borrowing borrows that one instead. The borrow ends when the notebook is closed. It is not a step: Undo takes back what was written, as usual.
+  - Done when: hold green in a red note, type, Box, tap green, type: the new characters and the box are green, the note stays red, the last character is red; each Undo takes back one step (`tests/test_colours.py`).
+- [ ] **NOTE-15** A box and an underline in their own colour · MVP · S2 · Built · both · P D-22
+  - Rule: a box and an underline may have a colour of their own (stored as `boxInk`, `underInk`, by name only); without one they show the writing's ink. Box or Underline from the tools bar uses the ink of the moment (borrowed, tapped, or at the cursor); from the hold menu, the note's own ink unless one is borrowed. A colour is stored only when it differs from the writing's.
+  - Done when: a red note boxed while green is borrowed draws a green box (pixels); dark mode draws each ink lighter.
+- [ ] **NOTE-16** Recolour one part from the hold menu · MVP · S2 · Built · both · P D-22
+  - Rule: hold a note, Style: the Colour row offers Writing, Box and Underline (only the parts the note has), then the four inks; the chosen part and its colour are marked. Writing makes all of the note's writing one ink. Changing one part never changes another: a box or underline that followed the writing keeps the colour it showed. Each recolour is one undo step; choosing the colour a part already has is no step.
+  - Done when: Box red, then Writing green, on a blue note with a box and an underline: red box, blue underline, green writing (pixels); one Undo takes back one recolour.
+- [ ] **NOTE-17** Tap a box edge or an underline to recolour just it · MVP · S2 · Built · both · P D-22
+  - Rule: a tap within 4 units of a box's drawn line (never over the writing), or from 3 above an underline to 6 below it, picks just that line: it glows, and a small menu (Box colour or Underline colour, four inks, Done) opens on screen (NOTE-10). The keys do not open and nothing is written. A tap elsewhere, Done or Back closes it. A tap on the writing still goes into the note; a tap 12 after a boxed note still continues it (NOTE-02).
+  - Done when: tests in `tests/test_colours.py` pass; on the Redmi, the box edge and the underline are easy to pick at the normal view (phone).
+- [ ] **NOTE-18** Two inks in one note · MVP · S2 · Built · both · P D-21
+  - Rule: a character or structure written in another ink than the one it would show carries that ink (`ink`, by name only); what was written before keeps its colour. Carrying on after red writing writes red. InkHand draws each character in its own ink. Wrapping, duplicating, saving and copies keep every ink; a file can bring in only the four names (an unknown one is dropped by the repair).
+  - Done when: `tests/engine/colours.mjs` passes, and the drawn characters show their own inks (pixels, InkHand too).
 
 ### 5.7 LINE: lines and spacing
 
 - [ ] **LINE-01** Writing sits on the lines · MVP · — · Built · auto · G LAY-04 · C1 LINE-01, LINE-02, LINE-11 · C2 LIN-07
   - Rule: text sits on a blue line. A tall structure spreads over neighbouring lines, with a fraction bar near a line, and never shrinks to fit one line.
   - Done when: ⁸⁄₉ spans two lines with its bar near the middle rule (pixel check).
-- [x] **LINE-02** Hold an empty line for the line menu · MVP · S2 · Built · both · P D-09 · G LIN-01
+- [x] **LINE-02** Hold an empty line for the line menu · MVP · S2 · Built · both · P D-09 · G LIN-01 · Phone ✓ 19 Dec
   - Rule: holding an empty spot on a line (no note under the finger) highlights the line and shows: Insert 1 line · Insert 3 lines · Remove line. Remove line is greyed if the line has writing anywhere on it.
   - Done when: a hold on an empty line opens the menu without opening the keyboard.
-- [x] **LINE-03** Insert lines · MVP · S2 · Built · auto · P · G LIN-02 · C1 LINE-04 · C2 LIN-02
+- [x] **LINE-03** Insert lines · MVP · S2 · Built · auto · P · G LIN-02 · C1 LINE-04 · C2 LIN-02 · Phone ✓ 19 Dec
   - Rule: insert moves every note on or below that line down by 1 or 3 lines (the page grows if needed, PAGE-08), as one undo step. Margin numbers move with their notes.
   - Done when: inserting 3 lines above line 10 moves its equation to line 13.
-- [x] **LINE-04** Remove a line · MVP · S2 · Built · auto · P · G LIN-03 · C1 LINE-05 · C2 LIN-03, EDGE-40
+- [x] **LINE-04** Remove a line · MVP · S2 · Built · auto · P · G LIN-03 · C1 LINE-05 · C2 LIN-03, EDGE-40 · Phone ✓ 19 Dec
   - Rule: removing an empty line moves every note below it up by one line, as one undo step.
   - Done when: removing the gap between two steps pulls the lower one up by one line.
-- [x] **LINE-05** Next line aligns the step · MVP · S1 · Built · auto · G TYP-05 · C1 EDIT-04
+- [x] **LINE-05** Next line aligns the step · MVP · S1 · Built · auto · G TYP-05 · C1 EDIT-04 · Phone ✓ 19 Dec
   - Rule: next line moves the cursor to the next line at the current note's start x. That line is free, or the line below the writing that is in the way.
   - Done when: after `2x + 4 = 10` started at x 120, next line puts the cursor at x 120 on the next line.
 - [x] **LINE-06** Line actions undo · MVP · S2 · Built · auto · C1 LINE-06, HIST-06
@@ -632,7 +650,7 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [ ] **STYLE-01** Aa Style panel · MVP · S4 · Partly · both · G SET-01 · C1 SET-01..04, SET-07, SET-08
   - Rule: Aa opens a panel over the keyboard with: Writing style (InkHand, Kalam, Patrick Hand, Caveat, Standard), InkHand speed (Off/Normal/Fast), Text size (A− / A+, 18–32, with Reset), Zoom (−, %, +, Fit), Page turn (Curl/Off) and Paper. Changes show live behind it; a tap outside closes it.
   - Done when: every control is reachable on 360 px, with live preview.
-- [x] **STYLE-06** The Aa panel closes easily · MVP · S2 · Built · both · P
+- [x] **STYLE-06** The Aa panel closes easily · MVP · S2 · Built · both · P · Phone ✓ 19 Dec
   - Rule: a tap anywhere outside the panel, a swipe up on it, or Back closes it; the tap that closes it does nothing else (no cursor, no key).
   - Done when: each of the three closes it, and the page and cursor are unchanged.
 - [ ] **STYLE-02** Settings remembered, with clear scope · MVP · S5 · Partly · auto · G SET-02 · C1 SET-09, SET-11 · C2 PGE-08, SET-01..02
@@ -665,7 +683,7 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [ ] **INK-05** Off switch and speed · MVP · S4 · Partly · auto · G SET-01 · C1 INK-06, INK-10, ACC-13 · C2 INK-06
   - Rule: Standard turns it off; the speed is Off/Normal/Fast; Reduce motion turns it off.
   - Done when: each setting works.
-- [x] **INK-07** Ink always matches the note · MVP · S2 · Built · both · P · R
+- [x] **INK-07** Ink always matches the note · MVP · S2 · Built · both · P · R · Phone ✓ 19 Dec
   - Rule: after any change to a note (typing in the middle, deleting, a style, a wrap, a move), its pen strokes are redrawn from the note's current layout, so every stroke stands on its own character and nothing is drawn twice.
   - Done when: with InkHand on, typing into the middle of a written number leaves no stroke over another (pixel check), and the cursor stands between two characters.
 - [ ] **INK-06** Structures · Next · S6 · Partly · phone · C1 INK-09, Q-25
@@ -798,7 +816,7 @@ Each of these rules has a test. Cases already covered above are not repeated her
 - [ ] **EDGE-20** Unknown command rejected with nothing changed · MVP · — · Built · auto · C2 EDGE-61
 - [ ] **EDGE-21** Back during a move or curl ends it whole (put back, or finished) · MVP · S4 · Partly · auto · C1 EDGE-29, EDGE-30
 - [ ] **EDGE-22** The opening tap lands on the margin: it opens the numbering pad and types nothing · MVP · S3 · Not built · auto
-- [x] **EDGE-23** Holding an empty line right after typing: the line menu opens and the keyboard closes · MVP · S2 · Built · auto
+- [x] **EDGE-23** Holding an empty line right after typing: the line menu opens and the keyboard closes · MVP · S2 · Built · auto · Phone ✓ 19 Dec
 - [x] **EDGE-24** Insert lines when the bottom has writing: the page grows and nothing is lost · MVP · S2 · Built · auto
 - [x] **EDGE-25** Push-down chain of 20 notes: each moves once, with no overlap · MVP · S2 · Built · auto
 - [ ] **EDGE-26** The margin holds 3 characters (`12.`, `(iv)`); longer marks are refused with a small shake · MVP · S3 · Not built · auto
@@ -925,7 +943,7 @@ Each stage ends with: all its items built, its tests passing, a test release, an
 |---|---|---|
 | **S0 Groundwork** | BOOK-02 page IDs, the test notebook (section 7), PERF-01 timing, an Android emulator step in CI with screenshots. | Recordings' bugs B-01..B-19 each have a failing test. |
 | **S1 Page, view and cursor** | PAGE-02..05, PAGE-11, SAVE-16 (600-wide page and migration), VIEW-02..14, CUR-01, CUR-02, CUR-11, BOOK-03, BOOK-06, VIEW-05, KEY-11, EDGE-11, EDGE-15, EDGE-31. | AT-01, AT-08, AT-09, AT-10 pass. |
-| **S2 Writing without collisions** | First: B-20, B-21, B-22 (INK-07, VIEW-09, STYLE-06; D-18), as a release of their own. Then NOTE-02..06, NOTE-10, PAGE-07..09, PAGE-12, TYPE-07, MATH-12, LINE-02..06, UNDO-01, EDGE-04, EDGE-08..10, EDGE-13, EDGE-23..25, EDGE-27, EDGE-28. | AT-04, AT-05, AT-07 pass. |
+| **S2 Writing without collisions** | First: B-20, B-21, B-22 (INK-07, VIEW-09, STYLE-06; D-18), as a release of their own. Then NOTE-02..06, NOTE-10, PAGE-07..09, PAGE-12, TYPE-07, MATH-12, LINE-02..06, UNDO-01, EDGE-04, EDGE-08..10, EDGE-13, EDGE-23..25, EDGE-27, EDGE-28. Added 19 Dec (D-21..23): the colours NOTE-14..18, released with the wrapping as 0.8.0. | AT-04, AT-05, AT-07 pass. |
 | **S3 Numbering margin** | NUM-01..11, KEY-10, EDGE-22, EDGE-26. | AT-06 passes. |
 | **S4 Keyboard and Phone** | KEY-02..08, KEY-12, KEY-14, KEY-15, MATH-10, MATH-15, PHONE-02..07, STYLE-01..04, INK-05, GEST-01, GEST-02, GEST-04, GEST-05, TYPE-03, TYPE-09, A11Y-01..03, EDGE-02, EDGE-16, EDGE-18, EDGE-21, EDGE-32, EDGE-33. | AT-02, AT-03, AT-11, AT-19, AT-20 pass. |
 | **S5 Saving and pages** | STYLE-02, BOOK-07, BOOK-08, UNDO-08, UNDO-09, SAVE-03, SAVE-05, SAVE-07, SAVE-09, SAVE-13, PERF-03, PERF-04, PERF-07, A11Y-05, EDGE-19. | AT-13..AT-18 pass. **Then 0.8 can be proposed for main.** |
@@ -941,6 +959,7 @@ Each stage ends with: all its items built, its tests passing, a test release, an
 | Q-04 | Graph pages (PAGE-14) before or after numbering? | After S5. |
 | Q-05 | Does a list on the next page continue numbering? | No (NUM-11). |
 | Q-06 | Long-press on a structure: its own menu (e.g. Convert to mixed)? | Later. |
+| Q-07 | Does tapping an ink dot recolour the note being written? (0.7.1 did; with the borrowed colour it would also recolour what was borrowed.) | No: a tap chooses the ink for what is written next, and the pressed dot always shows that ink. Recolouring is the hold menu's Colour row (NOTE-16). |
 
 ## 12. Where each draft section went
 

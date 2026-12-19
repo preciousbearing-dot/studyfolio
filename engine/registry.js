@@ -8,6 +8,9 @@ export const CONSTRUCTS = {
 export const SCRIPTS = ['sup', 'sub'];
 export const LEAVES = ['char', 'gap', 'space', 'tex'];
 export const FORMS = { frac: ['stacked', 'slanted'] };
+/* the four inks, by name (never a raw colour). Blue is the page's own ink. A node may carry one (`ink`) when it is written in
+   another ink than the one it would show by itself (spec NOTE-18). */
+export const INK_NAMES = ['blue', 'black', 'red', 'green'];
 export const isStructure = t => !!CONSTRUCTS[t];
 /* the slots a node really has, in cursor order: its own, then its scripts */
 export function slotNames(node) {

@@ -9,6 +9,8 @@ import { withoutBlock } from './doc.js';
 import { createHistory, record, breakGroup, amend as hAmend, undo as hUndo, redo as hRedo } from './history.js';
 
 import { ownerOf } from './doc.js';
+import { allNodes } from './rows.js';
+import { slotNames } from './registry.js';
 function depthOf(ed) {
   const loc = locate(ed.doc, ed.cursor); if (!loc) return 0;
   let d = 0, ref = loc.ref;
@@ -21,6 +23,7 @@ export function createEditor(opts = {}) {
     doc: opts.doc || createDoc(), cursor: freeCursor(opts.x ?? 34, opts.y ?? 96), sel: null,
     history: createHistory(opts.history), stats: { safetyNet: 0, edges: 0 }, notice: null,
     pen: B.cleanLook(opts.pen),   /* the look a new note starts with (its ink colour) */
+    ink: null,                    /* an ink chosen for what is written next (the borrowed colour, spec NOTE-14, NOTE-18); null: follow what is there */
   };
   /* a note that has become empty is removed in the same step (the cursor then stands free where it was) */
   function dropEmpty(prevDoc, res) {
@@ -31,12 +34,39 @@ export function createEditor(opts = {}) {
     }
     return doc === res.doc ? res : { doc, cursor };
   }
-  /* a note written just now takes the pen's look (in the same undo step) */
+  /* a note written just now takes the pen's look (in the same undo step), and the chosen ink if there is one */
   function withPen(prevDoc, res) {
     let blocks = null;
     for (const id of res.doc.order) {
       const b = res.doc.blocks[id];
-      if (!prevDoc.blocks[id] && !b.look) { blocks = blocks || { ...res.doc.blocks }; blocks[id] = { ...b, look: { ...ed.pen } }; }
+      if (!prevDoc.blocks[id] && !b.look) {
+        const look = B.cleanLook({ ...(ed.pen || {}), ...(ed.ink ? { ink: ed.ink } : {}) });
+        if (look) { blocks = blocks || { ...res.doc.blocks }; blocks[id] = { ...b, look }; }
+      }
+    }
+    return blocks ? { doc: { ...res.doc, blocks }, cursor: res.cursor } : res;
+  }
+  /* what was just written into a note that was already there takes the chosen ink, where it would otherwise show another
+     (spec NOTE-18): only the new nodes, so nothing written before changes colour */
+  function withInk(prevDoc, res) {
+    let blocks = null;
+    for (const id of res.doc.order) {
+      const was = prevDoc.blocks[id], b = res.doc.blocks[id];
+      if (!was || was === b) continue;
+      const old = new Set(allNodes(was.row).map(n => n.id));
+      const paint = (row, inherited) => {
+        let out = null;
+        row.forEach((n, i) => {
+          let m = n;
+          if (!old.has(n.id) && n.ink === undefined && inherited !== ed.ink) m = { ...n, ink: ed.ink };
+          const own = m.ink || inherited;
+          for (const s of slotNames(n)) { const r = paint(m[s], own); if (r !== m[s]) { if (m === n) m = { ...n }; m[s] = r; } }
+          if (m !== n) { out = out || row.slice(); out[i] = m; }
+        });
+        return out || row;
+      };
+      const row = paint(b.row, B.markInk(b, 'writing'));
+      if (row !== b.row) { blocks = blocks || { ...res.doc.blocks }; blocks[id] = { ...b, row }; }
     }
     return blocks ? { doc: { ...res.doc, blocks }, cursor: res.cursor } : res;
   }
@@ -46,7 +76,8 @@ export function createEditor(opts = {}) {
     let res = fn(ed.doc, ed.cursor, ed.sel);
     if (!res) return false;
     res = dropEmpty(before.doc, res);
-    if (ed.pen) res = withPen(before.doc, res);
+    if (ed.pen || ed.ink) res = withPen(before.doc, res);
+    if (ed.ink && (kind === 'type' || kind === 'struct')) res = withInk(before.doc, res);
     const blocks = {};
     for (const id of new Set([...Object.keys(before.doc.blocks), ...Object.keys(res.doc.blocks)])) {
       const a = before.doc.blocks[id] || null, b = res.doc.blocks[id] || null;
@@ -84,11 +115,13 @@ export function createEditor(opts = {}) {
     deleteBlock: id => run('block', (d, c) => B.deleteBlock(d, c, id)),
     duplicateBlock: id => run('block', (d, c) => B.duplicateBlock(d, c, id)),
     styleBlock: (id, patch) => run('block', (d, c) => B.styleBlock(d, c, id, patch)),
+    recolour: (id, part, colour) => run('block', (d, c) => B.recolourBlock(d, c, id, part, colour)),
     /* lines (spec LINE-03, LINE-04): one undo step each; false when nothing moves (or the line has writing) */
     insertLines: (top, n) => run('line', (d, c) => LN.insertLines(d, c, top, n)) && true,
     removeLine: (top, boxes) => run('line', (d, c) => LN.removeLine(d, c, top, boxes)) && true,
     splitBlock: (id, at, x, y, into) => run('wrap', (d, c) => B.splitBlock(d, c, id, at, x, y, into)),
     setPen(look) { ed.pen = B.cleanLook(look); },
+    setInk(c) { ed.ink = B.INKS.includes(c) ? c : null; },
     /* a change that follows from the last step (push-down): no step of its own, one Undo takes back both.
        fn(doc) returns the new document; only notes' places may change, the cursor stays. */
     amend(fn) {

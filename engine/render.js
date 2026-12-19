@@ -1,7 +1,7 @@
 /* The renderer: turns a document into DOM, and finds where the cursor is by measuring that DOM.
    One caret element exists for the whole page, so two carets cannot be drawn. Everything is positioned from the blue-line
    grid: the text baseline of a note sits ON the rule (ink on top of the line, never struck through). */
-import { slotNames } from './registry.js';
+import { slotNames, INK_NAMES } from './registry.js';
 import { isFree, locate, cursorAt } from './doc.js';
 import { refKey } from './rows.js';
 
@@ -57,6 +57,8 @@ function baseEl(n, depth) {
   }
   return el('span', 'c');
 }
+/* written in another ink than the one around it (spec NOTE-18): a known name only, as a class */
+function inked(e, n) { if (INK_NAMES.includes(n.ink)) { e.classList.add('ink-' + n.ink); e.setAttribute('data-ink', n.ink); } return e; }
 function nodeEl(n, depth) {
   const b = baseEl(n, depth);
   /* a typed space is a no-break space on the page: a plain one at the end of a note is swallowed until the next word */
@@ -64,8 +66,8 @@ function nodeEl(n, depth) {
   else if (n.type === 'tex') b.textContent = n.src || '';
   else if (n.type === 'gap') b.textContent = '□';
   const hasSup = n.sup !== undefined, hasSub = n.sub !== undefined;
-  if (!hasSup && !hasSub) { b.setAttribute('data-id', n.id); b.setAttribute('data-t', n.type); return b; }
-  const w = el('span', 'nw', { 'data-id': n.id, 'data-t': n.type });
+  if (!hasSup && !hasSub) { b.setAttribute('data-id', n.id); b.setAttribute('data-t', n.type); return inked(b, n); }
+  const w = inked(el('span', 'nw', { 'data-id': n.id, 'data-t': n.type }), n);
   w.appendChild(b);
   const d = depth + 1;
   if (hasSup && hasSub) {
@@ -109,6 +111,8 @@ function lookClasses(l) {
   for (const k in LOOK_CLASS) if (l[k] === true) c += ' ' + LOOK_CLASS[k];
   if (SAFE_NAME.test(l.hl || '')) c += ' hl-' + l.hl;
   if (SAFE_NAME.test(l.ink || '')) c += ' ink-' + l.ink;
+  if (l.box === true && INK_NAMES.includes(l.boxInk)) c += ' bx-' + l.boxInk;      /* a box or underline in its own colour (NOTE-15) */
+  if (l.under === true && INK_NAMES.includes(l.underInk)) c += ' ul-' + l.underInk;
   return c;
 }
 export function createRenderer(page) {
@@ -154,7 +158,11 @@ export function createRenderer(page) {
     scale();
     page.querySelectorAll('.on,.selected').forEach(e => e.classList.remove('on', 'selected'));
     /* the dashed outline: only once a note has something in it, and only on the note being written; a picked note is outlined solid */
-    for (const [id, c] of cache) { const b = doc.blocks[id]; c.el.classList.toggle('act', !!cursor && cursor.block === id && !!b && b.row.length > 0); c.el.classList.toggle('pick', R.pick === id); }
+    for (const [id, c] of cache) {
+      const b = doc.blocks[id]; c.el.classList.toggle('act', !!cursor && cursor.block === id && !!b && b.row.length > 0); c.el.classList.toggle('pick', R.pick === id);
+      c.el.classList.toggle('mk-box', !!R.mark && R.mark.id === id && R.mark.part === 'box');      /* one line picked for its colour */
+      c.el.classList.toggle('mk-under', !!R.mark && R.mark.id === id && R.mark.part === 'under');
+    }
     if (isFree(cursor)) return R.caretFree(cursor);
     const loc = locate(doc, cursor); if (!loc) return;
     const dom = cache.get(loc.block.id).el;
@@ -211,6 +219,18 @@ export function createRenderer(page) {
   R.box = function (id) {
     const c = cache.get(id); if (!c) return null; const r = c.el.getBoundingClientRect(), p = page.getBoundingClientRect(); scale();
     return { l: (r.left - p.left) / k, r: (r.right - p.left) / k, t: (r.top - p.top) / k, b: (r.bottom - p.top) / k };
+  };
+  /* where a note's writing, box and underline are drawn, in page units (engine.css: the box reaches --bl left, 7 right, 5 up
+     and --bb down; the underline's 2-unit line is centred on --ul, from 2 left to 2 right of the writing) */
+  R.marks = function (id) {
+    const c = cache.get(id); if (!c) return null; const d = c.el;
+    const l = d.offsetLeft, t = d.offsetTop, w = d.offsetWidth, h = d.offsetHeight, v = n => parseFloat(d.style.getPropertyValue(n));
+    const bl = v('--bl'), bb = v('--bb'), ul = v('--ul');
+    return {
+      text: { l, r: l + w, t, b: t + h },
+      box: { l: l - (Number.isFinite(bl) ? bl : 7), r: l + w + 7, t: t - 5, b: t + h - (Number.isFinite(bb) ? bb : -4) },
+      under: Number.isFinite(ul) ? { l: l - 2, r: l + w + 2, y: t + ul } : null,
+    };
   };
   R.ctx = function (doc) {
     return {

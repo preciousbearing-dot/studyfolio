@@ -57,7 +57,8 @@ function read(blk, k) {
     const fs = parseFloat(getComputedStyle(e).fontSize) || 18;
     if ((ch === '(' || ch === ')') && r.height / k > fs * 1.7) continue;      /* tall brackets stay printed: they must reach round what they hold */
     const id = (e.closest('[data-id]') || e).getAttribute('data-id') || '';
-    out.push({ e, id: id + (ch === ')' ? ')' : ''), key, fs, x: (r.left - br.left) / k, w: r.width / k, base: (probe.getBoundingClientRect().top - br.top) / k });
+    const inked = e.closest('[data-ink]'), ink = inked && blk.contains(inked) ? inked.getAttribute('data-ink') : '';   /* written in another ink (NOTE-18) */
+    out.push({ e, id: id + (ch === ')' ? ')' : ''), key, fs, ink: /^[a-z]{1,12}$/.test(ink) ? ink : '', x: (r.left - br.left) / k, w: r.width / k, base: (probe.getBoundingClientRect().top - br.top) / k });
   }
   return out;
 }
@@ -96,7 +97,7 @@ function groupFor(c) {
   const r1 = rnd(c.id, 7), r2 = rnd(c.id, 13);
   const cx = c.x + c.w / 2 + (r1 - 0.5) * c.fs * 0.03, by = c.base + (r2 - 0.5) * c.fs * 0.035, rot = (r2 - 0.5) * 3;
   const pw = Math.max(1, c.fs * 0.078) / s, hw = (g.w * sx * s) / 2;
-  return `<g data-n="${c.id}" transform="translate(${(cx - hw).toFixed(2)} ${(by - 100 * s).toFixed(2)}) rotate(${rot.toFixed(1)} ${hw.toFixed(2)} ${(100 * s).toFixed(2)}) scale(${(sx * s).toFixed(4)} ${s.toFixed(4)})" fill="none" stroke="currentColor" stroke-width="${pw.toFixed(2)}" stroke-linecap="round" stroke-linejoin="round">${g.d.map(d => `<path d="${d}"/>`).join('')}</g>`;
+  return `<g data-n="${c.id}"${c.ink ? ` class="ink-${c.ink}"` : ''} transform="translate(${(cx - hw).toFixed(2)} ${(by - 100 * s).toFixed(2)}) rotate(${rot.toFixed(1)} ${hw.toFixed(2)} ${(100 * s).toFixed(2)}) scale(${(sx * s).toFixed(4)} ${s.toFixed(4)})" fill="none" stroke="currentColor" stroke-width="${pw.toFixed(2)}" stroke-linecap="round" stroke-linejoin="round">${g.d.map(d => `<path d="${d}"/>`).join('')}</g>`;
 }
 const esc = s => String(s).replace(/[^a-zA-Z0-9_)-]/g, '');
 export function clear(page) {

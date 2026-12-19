@@ -10,7 +10,7 @@ import { freeCursor, isFree, cursorAt, createDoc } from '../engine/doc.js';
 import { validateDoc } from '../engine/check.js';
 import { repairRecord } from '../engine/persist.js';
 import { convertLegacyBlock } from '../engine/legacy.js';
-import { cleanLook, HIGHLIGHTS, INKS, PAGE_MAX } from '../engine/blocks.js';
+import { cleanLook, HIGHLIGHTS, INKS, PAGE_MAX, inkAt, markInk } from '../engine/blocks.js';
 import * as INKH from './inkpen.js';
 import { makeCurl } from './pagecurl.js';
 import { pushPlan, applyPush, tapPlace } from '../engine/settle.js';
@@ -19,7 +19,10 @@ import { pageLength, lineHasWriting } from '../engine/lines.js';
 /* the page starts 1408 long and grows by whole lines as writing reaches its foot (spec PAGE-08, D-10): NB.h is its length
    as drawn now; MAX_ROW is the lowest line any page can have */
 const PAGE_H = 1408, MAX_ROW = PAGE_MAX - PITCH, HOLD_MS = 420;
-const NB = { ed: null, R: null, bookId: null, pg: -1, pick: null, armMove: null, gesture: null, line: null, h: PAGE_H };
+/* borrow: the borrowed colour (spec NOTE-14) { ink, chosen } with the choice it came from; chosen: an ink tapped for what is
+   written next (null: writing follows the ink already where the cursor is); part: the part the Colour row paints; mark: a box
+   or underline picked by a tap on its line (NOTE-17) */
+const NB = { ed: null, R: null, bookId: null, pg: -1, pick: null, armMove: null, gesture: null, line: null, h: PAGE_H, borrow: null, chosen: null, part: 'writing', mark: null };
 const lastRow = () => (NB.h || PAGE_H) - PITCH;
 const g$ = s => document.querySelector(s);
 
@@ -139,7 +142,7 @@ function openPage() {
     bk.pages[S.pg] = r.doc; save();
     notice('This page was damaged and was repaired as far as possible. The original is kept.');
   }
-  NB.ed = createEditor({ doc: r.doc, x: MARGIN_X, y: TOP, pen: pen() });
+  NB.ed = createEditor({ doc: r.doc, x: MARGIN_X, y: TOP, pen: pen() }); syncPen();
   NB.bookId = bk.id; NB.pg = S.pg; NB.pick = null; NB.armMove = null; NB.line = null; NB.h = PAGE_H;
   INKH.forget(bk.id + ':' + S.pg);
 }
@@ -155,7 +158,7 @@ const E = () => NB.ed.ed;
 function commit() { const bk = book(); if (bk && bk.pages[NB.pg] !== E().doc) { bk.pages[NB.pg] = E().doc; save(); } }
 function draw() {
   if (!NB.R) return;
-  NB.R.pick = NB.pick;
+  NB.R.pick = NB.pick; NB.R.mark = NB.mark;
   NB.R.render(E().doc, E().cursor, E().sel);
   sizePage();
   INKH.paint(NB.R.page, NB.R.scale(), NB.bookId + ':' + NB.pg);   /* InkHand, when chosen: pen strokes over the laid-out note */
@@ -212,13 +215,13 @@ export function mount() {
 export function cancelGesture() { const gs = NB.gesture; if (!gs) return; clearTimeout(gs.timer); if (gs.curl) gs.curl.end(0, true); if (gs.drag) { NB.R.dragEnd(gs.id); draw(); } NB.gesture = null; }
 export function relayout() { if (S.screen === 'book2' && NB.R) { NB.R.invalidate(); draw(); } }
 /* leaving the screen */
-export function leave() { INKH.stop(); if (NB.ed) commit(); NB.ed = null; NB.R = null; NB.pg = -1; NB.pick = null; NB.armMove = null; NB.line = null; NB.h = PAGE_H; }   /* the page is read again on the next visit */
+export function leave() { INKH.stop(); if (NB.ed) commit(); NB.ed = null; NB.R = null; NB.pg = -1; NB.pick = null; NB.armMove = null; NB.line = null; NB.mark = null; NB.borrow = null; NB.chosen = null; NB.h = PAGE_H; }   /* the page is read again on the next visit */
 
 /* ---------- keys ---------- */
 
 export function act(code, arg) {
   if (!NB.ed) return;
-  const e = NB.ed, prev = E().doc; NB.pick = null;
+  const e = NB.ed, prev = E().doc; NB.pick = null; NB.mark = null; syncPen();
   if (code === 'left' || code === 'right' || code === 'up' || code === 'down') { e.step(code, { ...NB.R.ctx(E().doc), last: lastRow }); window.phoneReset?.(); return draw(); }
   /* a space on empty paper starts no note (an invisible note would be left behind, spec PAGE-12): the cursor moves on a little */
   if ((code === 'tx' || code === 'ch') && isFree(E().cursor) && (code === 'tx' ? arg === ' ' : charsFor(arg) === ' ')) {
@@ -449,14 +452,15 @@ function makeBar(page) {
   for (const t of ['pointerdown', 'pointerup']) bar.addEventListener(t, ev => ev.stopPropagation());
   bar.addEventListener('click', ev => {
     ev.stopPropagation();
-    const btn = ev.target.closest('button'), a = btn?.dataset.a, id = NB.pick;
+    const btn = ev.target.closest('button'), a = btn?.dataset.a, id = NB.mark ? NB.mark.id : NB.pick;
     if (NB.line && a) { if (!btn.disabled) lineAct(a); return; }
     if (!a || !id) return;
-    if (a === 'style') { barStyle(bar); return placeBar(); }
-    if (a === 'done') { barMain(bar); NB.pick = null; return draw(); }
-    if (a === 'box' || a === 'under') { const l = E().doc.blocks[id].look || {}; NB.ed.styleBlock(id, { [a]: !l[a] }); commit(); return draw(); }
+    if (a === 'style') { NB.part = 'writing'; barStyle(bar); return placeBar(); }
+    if (a === 'done') { barMain(bar); NB.pick = null; NB.mark = null; return draw(); }
+    if (a === 'box' || a === 'under') { style(a); if (NB.part === a && !(E().doc.blocks[id].look || {})[a]) NB.part = 'writing'; barStyle(bar); return placeBar(); }
     if (a === 'hl') { NB.ed.styleBlock(id, { hl: btn.dataset.v || null }); commit(); return draw(); }
-    if (a === 'ink') { NB.ed.styleBlock(id, { ink: btn.dataset.v }); commit(); return draw(); }
+    if (a === 'part') { NB.part = btn.dataset.v; return placeBar(); }
+    if (a === 'ink') { NB.ed.recolour(id, NB.mark ? NB.mark.part : NB.part, btn.dataset.v); commit(); return draw(); }
     if (a === 'del') { NB.ed.deleteBlock(id); NB.pick = null; }
     else if (a === 'dup') { NB.ed.duplicateBlock(id); NB.pick = E().cursor.block; }
     else if (a === 'select') {
@@ -472,13 +476,25 @@ function makeBar(page) {
 const BAR_MAIN = '<button data-a="move">Move</button><button data-a="select">Select</button><button data-a="style">Style</button><button data-a="dup">Duplicate</button><button data-a="del" class="danger">Delete</button>';
 const NAMES = { yellow: 'Yellow', green: 'Green', pink: 'Pink', blue: 'Blue', black: 'Black', red: 'Red' };
 function barMain(bar) { bar.className = ''; bar.innerHTML = BAR_MAIN; }
-/* the Style panel: box, underline, a highlighter, an ink */
+const SWATCHES = () => INKS.map(c => `<button data-a="ink" data-v="${c}" class="sw ink-${c}" aria-label="${NAMES[c]}"></button>`).join('');
+const PARTS = { writing: 'Writing', box: 'Box', under: 'Underline' };
+/* the Style panel: box, underline, a highlighter, and the Colour row (spec NOTE-16): which part to paint (only the parts the
+   note has: Writing, Box, Underline), then its colour. Each part keeps its own colour. */
 function barStyle(bar) {
+  const l = (NB.pick && E().doc.blocks[NB.pick] && E().doc.blocks[NB.pick].look) || {};
+  const parts = ['writing', ...['box', 'under'].filter(k => l[k])];
+  if (!parts.includes(NB.part)) NB.part = 'writing';
   bar.className = 'style';
   bar.innerHTML = '<div class="nbs-row"><button data-a="box" class="nbs-box">Box</button><button data-a="under" class="nbs-under">Underline</button><button data-a="done" class="nbs-done">Done</button></div>'
     + '<div class="nbs-row"><span>Highlight</span><button data-a="hl" data-v="" class="sw none" aria-label="No highlight"></button>'
     + HIGHLIGHTS.map(c => `<button data-a="hl" data-v="${c}" class="sw hl-${c}" aria-label="${NAMES[c]} highlight"></button>`).join('') + '</div>'
-    + '<div class="nbs-row"><span>Ink</span>' + INKS.map(c => `<button data-a="ink" data-v="${c}" class="sw ink-${c}" aria-label="${NAMES[c]} ink"></button>`).join('') + '</div>';
+    + '<div class="nbs-row nbs-parts"><span>Colour of</span>' + parts.map(k => `<button data-a="part" data-v="${k}" class="nbs-part">${PARTS[k]}</button>`).join('') + '</div>'
+    + '<div class="nbs-row"><span></span>' + SWATCHES() + '</div>';
+}
+/* a box or underline picked by a tap on its line (spec NOTE-17): just its colours */
+function barMark(bar) {
+  bar.className = 'style mark';
+  bar.innerHTML = `<div class="nbs-row"><span>${NB.mark.part === 'box' ? 'Box colour' : 'Underline colour'}</span><button data-a="done" class="nbs-done">Done</button></div><div class="nbs-row">${SWATCHES()}</div>`;
 }
 function placeBar() {
   const bar = g$('#nbbar'); if (!bar) return;
@@ -489,14 +505,24 @@ function placeBar() {
     bar.hidden = false;
     return put(bar, { l: 0, r: PAGE_W, t: NB.line.top, b: NB.line.top + PITCH }, true);
   }
+  if (NB.mark && !markInk(E().doc.blocks[NB.mark.id], NB.mark.part)) NB.mark = null;     /* undone, or taken off */
+  if (NB.mark) {
+    if (bar.className !== 'style mark') barMark(bar);
+    const blk = E().doc.blocks[NB.mark.id]; bar.hidden = false;
+    bar.querySelectorAll('[data-a="ink"]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === markInk(blk, NB.mark.part)));
+    return put(bar, NB.R.box(NB.mark.id), false);
+  }
+  if (bar.className === 'style mark') barMain(bar);
   if (!NB.pick || !E().doc.blocks[NB.pick]) { NB.pick = null; bar.hidden = true; if (bar.className) barMain(bar); return; }
   const b = NB.R.box(NB.pick); bar.hidden = false;
   if (bar.className === 'style') {
-    const l = E().doc.blocks[NB.pick].look || {};
+    const blk = E().doc.blocks[NB.pick], l = blk.look || {};
+    if (bar.querySelectorAll('.nbs-part').length !== 1 + !!l.box + !!l.under) barStyle(bar);
     bar.querySelector('.nbs-box').setAttribute('aria-pressed', !!l.box);
     bar.querySelector('.nbs-under').setAttribute('aria-pressed', !!l.under);
     bar.querySelectorAll('[data-a="hl"]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === (l.hl || '')));
-    bar.querySelectorAll('[data-a="ink"]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === (l.ink || 'blue')));
+    bar.querySelectorAll('[data-a="part"]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === NB.part));
+    bar.querySelectorAll('[data-a="ink"]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === markInk(blk, NB.part)));
   }
   put(bar, b, false);
 }
@@ -545,37 +571,90 @@ function lineAct(a) {
   draw();
 }
 
-/* ---------- the tools bar: Box, Underline, Highlight and the pen's ink, for the note being written ---------- */
+/* ---------- the tools bar: Box, Underline, Highlight and the ink, for the note being written ---------- */
 
-const pen = () => (INKS.includes(DATA.pen) && DATA.pen !== 'blue' ? { ink: DATA.pen } : null);
+/* Inks (spec NOTE-14, NOTE-18, Q-07). The ink dot that is pressed is the ink the next character is written in:
+   - borrowed: a colour held on its dot, for a moment (its dot pulses); tapping it again goes back, tapping another ends it;
+   - chosen: a colour tapped, for what is written from now on (it is also the pen for new notes, DATA.pen);
+   - otherwise the ink already where the cursor is (a tap into red writing carries on in red), or the pen on empty paper.
+   A tap on a dot never recolours what is already written: that is the hold menu's Colour row (NOTE-16). */
+const NAME = c => c[0].toUpperCase() + c.slice(1);
+const penInk = () => (INKS.includes(DATA.pen) ? DATA.pen : 'blue');
+const pen = () => (penInk() !== 'blue' ? { ink: penInk() } : null);
+function inkNow() {
+  if (NB.borrow) return NB.borrow.ink;
+  if (NB.chosen) return NB.chosen;
+  const c = NB.ed && E().cursor;
+  return (c && !isFree(c) && inkAt(E().doc, c)) || penInk();
+}
+/* the editor writes new notes in the pen (or the borrowed or chosen ink), and new characters in the ink of the moment */
+function syncPen() {
+  if (!NB.ed) return;
+  const now = NB.borrow ? NB.borrow.ink : NB.chosen;
+  NB.ed.setPen(now ? (now !== 'blue' ? { ink: now } : null) : pen());
+  const c = E().cursor;
+  NB.ed.setInk(now || (!isFree(c) && inkAt(E().doc, c)) || null);   /* carrying on after red writing writes red */
+}
 /* the note the tools act on: the one held, else the one the cursor is in */
 const current = () => { if (!NB.ed) return null; if (NB.pick && E().doc.blocks[NB.pick]) return NB.pick; const c = E().cursor; return !isFree(c) && E().doc.blocks[c.block] ? c.block : null; };
+/* Box and Underline put the mark on in the ink of the moment (borrowed, chosen, or at the cursor; NOTE-15); on a held note,
+   in its own ink unless one is borrowed. A colour is stored only when it differs from the writing's. A second tap takes it off. */
 export function style(what) {
   const id = current();
   if (!id) { notice('Tap inside a note (or hold it) first, then choose Box, Underline or Highlight.'); return false; }
-  const l = E().doc.blocks[id].look || {};
-  NB.ed.styleBlock(id, what === 'hl' ? { hl: l.hl ? null : 'yellow' } : { [what]: !l[what] });
+  const b = E().doc.blocks[id], l = b.look || {};
+  if (what === 'hl') NB.ed.styleBlock(id, { hl: l.hl ? null : 'yellow' });
+  else if (l[what]) NB.ed.styleBlock(id, { [what]: false });
+  else {
+    const c = NB.pick === id && !NB.borrow ? markInk(b, 'writing') : inkNow();   /* a held note: its own ink, unless one is borrowed */
+    NB.ed.styleBlock(id, { [what]: true, ...(c !== markInk(b, 'writing') ? { [what === 'box' ? 'boxInk' : 'underInk']: c } : {}) });
+  }
   commit(); draw(); return true;
 }
-/* choosing an ink: the pen keeps it for new notes, and the note being written changes too */
+/* a tap on an ink dot: ends a borrow (back to the ink before it, or on to another), or chooses that ink */
 export function ink(c) {
   if (!INKS.includes(c)) return;
-  DATA.pen = c === 'blue' ? '' : c; save();
-  if (NB.ed) NB.ed.setPen(pen());
-  const id = current(); if (id) { NB.ed.styleBlock(id, { ink: c }); commit(); }
-  draw();
+  const b = NB.borrow; NB.borrow = null;
+  if (b && c === b.ink) NB.chosen = b.chosen || b.was;           /* back to the ink in use before the borrow */
+  else { NB.chosen = c; DATA.pen = c === 'blue' ? '' : c; save(); }
+  syncPen(); draw();
+}
+/* holding an ink dot borrows that colour (NOTE-14): its dot pulses until it is tapped, or another dot is */
+export function borrow(c) {
+  if (!INKS.includes(c)) return;
+  const was = NB.borrow ? null : inkNow();
+  NB.borrow = NB.borrow ? { ...NB.borrow, ink: c } : { ink: c, chosen: NB.chosen, was };
+  navigator.vibrate && navigator.vibrate(12);
+  if (was) notice(was === c ? `${NAME(c)} borrowed. Tap it to end the borrow.` : `${NAME(c)} borrowed. Tap ${NAME(c).toLowerCase()} again to go back to ${was}.`);
+  syncPen(); draw();
 }
 function syncTools() {
   const t = g$('.tools'); if (!t) return;
   const id = current(), l = (id && E().doc.blocks[id].look) || {};
   for (const [k, on] of [['box', !!l.box], ['under', !!l.under], ['hl', !!l.hl]]) { const b = t.querySelector(`[data-do="lk"][data-arg="${k}"]`); if (b) b.setAttribute('aria-pressed', on); }
-  const now = id ? (l.ink || 'blue') : (DATA.pen || 'blue');
-  t.querySelectorAll('[data-ink]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ink === now));
+  const now = NB.ed ? inkNow() : penInk();
+  t.querySelectorAll('[data-ink]').forEach(b => {
+    const on = b.dataset.ink === now, lent = !!NB.borrow && b.dataset.ink === NB.borrow.ink;
+    b.setAttribute('aria-pressed', on); b.classList.toggle('borrow', lent);
+    b.setAttribute('aria-label', NAME(b.dataset.ink) + ' ink' + (lent ? ', borrowed' : ''));
+  });
 }
+/* the ink dots: a hold borrows (the click that follows it does nothing more); a finger that moves is not a hold */
+let DOT = null;
+const dotAt = t => t && t.closest && t.closest('.tools [data-ink]');
+addEventListener('pointerdown', ev => {
+  const d = dotAt(ev.target); if (!d || S.screen !== 'book2') { DOT = null; return; }
+  const gs = DOT = { c: d.dataset.ink, x: ev.clientX, y: ev.clientY, fired: false };
+  gs.t = setTimeout(() => { if (DOT === gs) { gs.fired = true; borrow(gs.c); } }, HOLD_MS);
+}, true);
+addEventListener('pointermove', ev => { if (DOT && !DOT.fired && Math.hypot(ev.clientX - DOT.x, ev.clientY - DOT.y) > 10) { clearTimeout(DOT.t); DOT = null; } }, true);
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { if (DOT) { clearTimeout(DOT.t); if (!DOT.fired) DOT = null; else DOT.at = Date.now(); } }, true);
+addEventListener('click', ev => { if (DOT && DOT.fired && dotAt(ev.target)) { ev.stopPropagation(); ev.preventDefault(); } if (DOT && DOT.fired) DOT = null; }, true);
+addEventListener('contextmenu', ev => { if (dotAt(ev.target)) ev.preventDefault(); }, true);
 /* back button: the hold menu closes first */
 export function back() {
   if (NB.line) { closeLine(); draw(); return true; }
-  if (NB.pick || NB.armMove) { const bar = g$('#nbbar'); if (bar && bar.className) barMain(bar); NB.pick = null; NB.armMove = null; draw(); return true; } return false; }
+  if (NB.pick || NB.armMove || NB.mark) { const bar = g$('#nbbar'); if (bar && bar.className) barMain(bar); NB.pick = null; NB.armMove = null; NB.mark = null; draw(); return true; } return false; }
 
 /* ---------- touches on the page ---------- */
 
@@ -684,7 +763,10 @@ function under(target, cx, cy) {
 }
 function tap(target, cx, cy) {
   S.bars = false; window.phoneReset?.();
-  if (NB.pick || NB.armMove || NB.line) { NB.pick = null; NB.armMove = null; closeLine(); return draw(); }
+  if (NB.pick || NB.armMove || NB.line || NB.mark) { NB.pick = null; NB.armMove = null; NB.mark = null; closeLine(); return draw(); }
+  /* a tap right on a box's edge or an underline picks just that line, for its colour (NOTE-17) */
+  const pr = g$('#page').getBoundingClientRect(), m = markAt((cx - pr.left) / NB.R.scale(), (cy - pr.top) / NB.R.scale());
+  if (m) { NB.mark = m; navigator.vibrate && navigator.vibrate(8); return draw(); }
   let c = NB.R.hit(under(target, cx, cy), cx);
   if (!c) {
     /* empty paper: near writing it goes into it (NOTE-02), else a new note that keeps clear of it (NOTE-03) */
@@ -698,5 +780,26 @@ function tap(target, cx, cy) {
   draw();
 }
 
+/* The box edge or underline under a tap at page point (x, y), or null (NOTE-17). A box is hit within 4 units of its drawn
+   line (inside or out), never over the writing; an underline from 3 above its line to 6 below it. The nearest line wins. */
+const MARK_BAND = 4;   /* 12 after a boxed note is still the gap that continues it (NOTE-02) */
+function markAt(x, y) {
+  let best = null;
+  for (const id of E().doc.order) {
+    const l = E().doc.blocks[id].look; if (!l || !(l.box || l.under)) continue;
+    const m = NB.R.marks(id); if (!m) continue;
+    const consider = (part, d) => { if (best === null || d < best.d) best = { id, part, d }; };
+    if (l.under && m.under && x >= m.under.l - 2 && x <= m.under.r + 2 && y >= m.under.y - 3 && y <= m.under.y + 6) consider('under', Math.abs(y - m.under.y));
+    if (l.box && m.box) {
+      const q = m.box, t = m.text;
+      const inside = x > t.l && x < t.r && y > t.t && y < t.b;
+      const dx = Math.max(q.l - x, 0, x - q.r), dy = Math.max(q.t - y, 0, y - q.b);
+      const edge = dx || dy ? Math.hypot(dx, dy) : Math.min(x - q.l, q.r - x, y - q.t, q.b - y);
+      if (!inside && edge <= MARK_BAND) consider('box', edge);
+    }
+  }
+  return best && { id: best.id, part: best.part };
+}
+
 /* the classic scripts reach this module through window.NB2 */
-window.NB2 = { pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };
+window.NB2 = { pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };

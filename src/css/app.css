@@ -202,11 +202,19 @@ body{--keyboard-zindex:15}
 #nbbar button[aria-pressed=true]:not(.sw){background:color-mix(in srgb,var(--onbar) 22%,transparent)}
 #nbbar .sw{width:28px;height:28px;padding:0;border-radius:50%;border:2px solid color-mix(in srgb,var(--onbar) 35%,transparent)}
 #nbbar .sw[aria-pressed=true]{border-color:var(--onbar);box-shadow:0 0 0 2px var(--bar),0 0 0 4px var(--onbar)}
+#nbbar .nbs-part{padding:5px 10px;font-size:12px;border:1px solid color-mix(in srgb,var(--onbar) 30%,transparent)}
+#nbbar.mark .nbs-row span{min-width:0}
 #nbbar .sw.none{background:linear-gradient(135deg,transparent 45%,#ffb4a8 45% 55%,transparent 55%)}
 .sw.hl-yellow{background:#f6dc5a}.sw.hl-green{background:#8fdc8a}.sw.hl-pink{background:#f59ac0}.sw.hl-blue{background:#8cc8f5}
 .sw.ink-blue,.dot.ink-blue{background:#1f2b57}.sw.ink-black,.dot.ink-black{background:#1d1d1d}.sw.ink-red,.dot.ink-red{background:#b3262e}.sw.ink-green,.dot.ink-green{background:#17663f}
 .tools .dot{width:28px;height:28px;align-self:center;border:2px solid transparent}
 .tools .dot[aria-pressed=true]{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--fg)}
+/* a held ink dot is borrowed (spec NOTE-14): a dashed brass ring that pulses slowly (2.4 s) until the borrow ends; the dash keeps
+   it readable without colour (STYLE-04) and without motion (reduced motion: the ring stands still) */
+.tools .dot{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.tools .dot.borrow{outline:2px dashed var(--brass);outline-offset:4px;animation:sf-borrow 2.4s ease-in-out infinite}
+@keyframes sf-borrow{0%,100%{outline-offset:3px;outline-color:var(--brass)}50%{outline-offset:6px;outline-color:color-mix(in srgb,var(--brass) 35%,transparent)}}
+@media (prefers-reduced-motion:reduce){.tools .dot.borrow{animation:none}}
 .tools button[data-do=lk][aria-pressed=true]{background:var(--forest);color:var(--onp)}
 .tools .hlb{background:linear-gradient(transparent 55%,#f6dc5a99 55%) ,color-mix(in srgb,var(--fg) 7%,transparent)}
 #kb .k.off{opacity:.32}

@@ -2,6 +2,21 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## Unreleased (0.8.0), part 1 of 2: colours (test app only; version.json stays 0.7.8 until part 2)
+- His decisions, 19 Dec (spec D-21..D-23): the borrowed colour; a box and an underline in their own colour; recolour one part after the fact; one release 0.8.0 with the wrapping (no 0.7.9). He confirmed on his phone that all 12 checks for 0.7.6 to 0.7.8 passed: VIEW-09 (B-21 with Gboard) is ticked, and INK-07, CUR-01, NOTE-02, NOTE-04, NOTE-06, NOTE-10, STYLE-06, LINE-02..05, PAGE-08, PAGE-09, EDGE-23 are marked `Phone ✓ 19 Dec` in the spec and Phone-verified in Notion.
+- Engine (`engine/registry.js` INK_NAMES, `blocks.js`, `editor.js`, `check.js`, `persist.js`, `render.js`):
+  - NOTE-18: a node may carry `ink` (one of the four names) when written in another ink than it would show; `editor.setInk(c)` tags only what a key adds, where its inherited ink differs (type and structure steps, in the same undo step). New notes take the chosen ink as their look. `validateDoc` refuses any other name; `repairRecord` keeps known inks and drops the rest. The renderer draws `ink-<name>` on the node; InkHand's stroke group takes the same class (`inkpen.js`).
+  - NOTE-15: the look keeps `boxInk` and `underInk` (only while the box or underline is on); the renderer adds `bx-` and `ul-` classes; `engine.css` has one variable per ink (`--c-blue` etc., lighter in dark mode), used by ink, box and underline.
+  - NOTE-16: `recolourBlock(doc, cursor, id, part, colour)`, `editor.recolour`: Writing makes all the note's writing one ink and pins a box or underline that followed it to the colour it showed; Box or Underline changes only that line. One undo step; no step when nothing changes. `inkAt` (the ink at a cursor) and `markInk` (a part's colour).
+- Notebook page (`src/js/nb2.js`, `app.css`):
+  - NOTE-14: holding an ink dot (420 ms) borrows it: dashed brass ring pulsing over 2.4 s (still with reduced motion), a short notice, no key typed. Tap the same dot: back to the ink in use before; tap another: that ink from then on. Holding another dot while borrowing switches the borrow. Ends when the notebook closes.
+  - Q-07 (Claude's default, logged in the spec): a dot tap no longer recolours the note being written; it chooses the ink for what comes next. The pressed dot is always the ink of the next character (borrowed, tapped, else the ink at the cursor, else the pen).
+  - Box and Underline from the tools bar use the ink of the moment; from the hold menu, the note's own ink unless one is borrowed. A colour is stored only when it differs from the writing's.
+  - NOTE-16: the hold menu's Style panel has a Colour row ("Colour of": Writing, Box, Underline, only the parts present) and the four inks; its old Ink row is gone (it recoloured the whole look).
+  - NOTE-17: a tap within 4 units of a box line (never on the writing) or from 3 above to 6 below an underline picks just that line (brass glow) with a small menu: Box colour or Underline colour, four inks, Done. Back, Done or a tap elsewhere closes it. 4, not more, so a tap 12 after a boxed note still continues it (NOTE-02).
+- Tests: `tests/engine/colours.mjs` (35 checks; written first, failed, then passed) and `tests/test_colours.py` (browser, pixels: green characters and box, red/blue/green parts, InkHand stroke colours, the tap on a box edge and underline, dark mode). `tests/test_nb2.py` changed where the old behaviour was tested (Style's Ink row, the dot tap that recoloured). Both added to CI. No Chromium in this cloud session, so the browser suites ran in CI only.
+- NOT verified on his phone: all of this.
+
 ## 0.7.8 (19 December 2026): S2 part 2, lines and the page (test app only)
 - His decision (D-20, "Keep it"): a note growing sideways into rough work on its line wraps before it, and the rough work stays put, as built in 0.7.7. Logged in spec section 2 and at TYPE-06.
 - Tests first: `tests/engine/lines.mjs` (Node) and `tests/test_lines.py` (browser) were pushed alone (69848e8). The Node suite failed on 0.7.7 as expected (no `engine/lines.js`; `settle.mjs` P12 now asks for the push at the foot to be made); CI stops at the first failing step, so the browser suite only ran with the fixes.
