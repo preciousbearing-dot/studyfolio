@@ -44,17 +44,30 @@ public class MainActivity extends BridgeActivity {
         ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
             Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
             imeBottom = insets.isVisible(WindowInsetsCompat.Type.ime()) ? ime.bottom : 0;
-            v.setPadding(0, 0, 0, imeBottom);
-            // Once the page has its new size, say how much of it the keyboard still covers (0 when the padding worked).
-            // Some phones keep the WebView full height; the page then lifts itself by that much (main.js sfKeyboard).
-            v.postDelayed(this::reportKeyboard, 120);
-            v.postDelayed(this::reportKeyboard, 450);
+            if (imeBottom == 0) v.setPadding(0, 0, 0, 0);
+            // Once Android has laid the window out, make only the room the keyboard still needs: none where Android
+            // resized the window itself (Android 14), all of it where it did not. Room made twice left a blank band.
+            v.postDelayed(this::fitKeyboard, 60);
+            v.postDelayed(this::fitKeyboard, 400);
             // The keyboard's height is now used up here. Hand the WebView an IME inset of zero, or it makes room
             // for the keyboard a second time and a dark gap opens over the page.
             return new WindowInsetsCompat.Builder(insets).setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE).build();
         });
     }
 
+    private void fitKeyboard() {
+        View content = findViewById(android.R.id.content);
+        View root = getWindow().getDecorView();
+        int[] c = new int[2], r = new int[2];
+        content.getLocationOnScreen(c); root.getLocationOnScreen(r);
+        int imeTop = r[1] + root.getHeight() - imeBottom;
+        int need = imeBottom > 0 ? Math.max(0, c[1] + content.getHeight() - imeTop) : 0;
+        if (need != content.getPaddingBottom()) content.setPadding(0, 0, 0, need);
+        content.postDelayed(this::reportKeyboard, 80);
+    }
+
+    // Says how much of the page the keyboard still covers (0 when the room was made); the page lifts itself by that
+    // much as a last resort (main.js sfKeyboard).
     private void reportKeyboard() {
         try {
             WebView wv = getBridge().getWebView();

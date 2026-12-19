@@ -139,8 +139,9 @@ if True:
     seen_top = min([(1280 - ime) / 2] + [t / 2 for t in tops])   # the keyboard's top edge, in css px
     check('B-21: the Android keyboard opened for the Phone tab', shown or bool(tops))
     check(f'B-21: the app was told the keyboard height ({ime} px)', ime > 0)
-    check('B-21: the Phone bar sits above the Android keyboard', st['kbBottom'] <= seen_top + 1)
-    check('B-21: the cursor is above the Phone bar and the keyboard', st['caret'] is not None and st['caret'] <= min(st['kbTop'], seen_top))
+    check(f'B-21: the Phone bar sits just above the Android keyboard (bar {st["kbTop"]:.0f}-{st["kbBottom"]:.0f}, keyboard from {seen_top:.0f})', 0 <= st['kbTop'] and seen_top - 4 <= st['kbBottom'] <= seen_top + 1)
+    check(f'B-21: no empty band between the app and the keyboard (app {st["ih"]} tall)', st['ih'] >= seen_top - 2)
+    check('B-21: the cursor is on screen, above the Phone bar', st['caret'] is not None and 12 <= st['caret'] <= min(st['kbTop'], seen_top))
     adb('shell', 'input', 'keyevent', '4'); time.sleep(1)    # Back: the keyboard closes
     ev("S.tab='Basic';render()")
     k = ev('TIMING.stats()')
