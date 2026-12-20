@@ -154,6 +154,26 @@ if True:
     lines.append(f'     after typing and two taps: keyboard shown {shown2}, focus {focus2}, typed {typed}')
     check('PHONE-03: text typed with the Android keyboard reaches the note', typed)
     check('PHONE-03: the Android keyboard stays open after a tap on the page and on a tool', shown2 and focus2 == 'phonein')
+    # B-26 (0.8.4): Aa on the Phone tab closes the Android keyboard, so nothing types under the panel; a tap outside closes Aa
+    # and brings the keyboard back
+    ime_on = lambda: 'mInputShown=true' in (adb('shell', 'dumpsys', 'input_method', check=False) or '')
+    count = lambda: ev("JSON.stringify(NB2.state.ed.ed.doc)")
+    r = ev("(()=>{const b=document.querySelector('.tools [data-do=\"tools\"]').getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]})()")
+    tap(*r); time.sleep(1.5)
+    panel, shown3 = ev("!!document.querySelector('.pgtools')"), ime_on()
+    shot('08_aa_on_phone_tab')
+    before = count()
+    adb('shell', 'input', 'text', 'zz'); time.sleep(1)
+    check(f'B-26: Aa opens and the Android keyboard closes (panel {panel}, keyboard shown {shown3})', panel and not shown3)
+    check('B-26: keys sent while Aa is open write nothing on the page', count() == before)
+    vh2 = ev('innerHeight')
+    tap(vw / 2, vh2 - 30); time.sleep(1.5)                   # below the panel, where the Android keyboard was
+    shown4, focus4 = ime_on(), ev("document.activeElement&&document.activeElement.id")
+    shot('09_aa_closed')
+    panel4 = ev("!!document.querySelector('.pgtools')")
+    lines.append(f'     after Aa and a tap outside: panel {panel4}, keyboard shown {shown4}, focus {focus4}')
+    check('B-26: a tap outside closes Aa and types nothing', not panel4 and count() == before)
+    check('B-26: the Android keyboard comes back after Aa closes', shown4 and focus4 == 'phonein')
     adb('shell', 'input', 'keyevent', '4'); time.sleep(1)    # Back: the keyboard closes
     ev("S.tab='Basic';render()")
     k = ev('TIMING.stats()')

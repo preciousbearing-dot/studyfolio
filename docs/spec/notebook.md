@@ -276,7 +276,7 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
 - [ ] **TYPE-02** Backspace stays within its note · MVP · S1 · Built · auto · G TYP-03 · C1 EDIT-02 · C2 TYP-03
   - Rule: ⌫ deletes one item before the cursor. At the start of a wrapped line it joins back to the line above (same note). At the very start of a note it does nothing; it never deletes another note.
   - Done when: holding ⌫ empties the note and stops.
-- [x] **TYPE-03** Hold ⌫ to delete faster · Next · S4 · Built · phone · G TYP-04
+- [x] **TYPE-03** Hold ⌫ to delete faster · Next · S4 · Built · phone · G TYP-04 · Phone ✓ 20 Dec
   - Rule: holding ⌫ repeats every 80 ms; after 1 s it deletes whole words or terms every 120 ms.
   - Done when: a 15-word sentence clears in under 2 s of holding.
   - 0.8.3: from 1.4 s three words a step (Claude's choice: the 80/120 ms timings alone take 2.6 s for 15 words, so the Done-when could not hold). His word can change it.
@@ -337,10 +337,10 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
 - [ ] **MATH-09** Roots · MVP · — · Built · auto · G MTH-06 · C1 MATH-07 · C2 MAT-06
   - Rule: √, ∛ and ⁿ√ have a radicand (and an index). The bar stretches over the radicand; ⁿ√ starts in the index.
   - Done when: typing `2x + 1` in √ stretches the bar over all of it (pixel check).
-- [x] **MATH-10** Logarithms · MVP · S4 · Built · auto · P D-07 · G MTH-07 · C1 MATH-08 · C2 MAT-15
+- [x] **MATH-10** Logarithms · MVP · S4 · Built · auto · P D-07 · G MTH-07 · C1 MATH-08 · C2 MAT-15 · Phone ✓ 20 Dec
   - Rule: log and ln are upright. log base b has a base slot, then the argument. eˣ and 10ˣ start in the power.
   - Done when: log base b, `2`, ▶, `8 = 3` draws log₂ 8 = 3.
-- [ ] **MATH-11** Brackets · MVP · — · Built · auto · G MTH-08 · C1 MATH-09 · C2 MAT-07, EDGE-07
+- [ ] **MATH-11** Brackets · MVP · — · Built · auto · G MTH-08 · C1 MATH-09 · C2 MAT-07, EDGE-07 · Phone ✓ 20 Dec
   - Rule: ( ), [ ], { } and | | come in pairs with the cursor inside; they grow to fit what they hold.
   - Done when: the engine tests for brackets pass.
 - [x] **MATH-12** Empty slots invisible on finished work · MVP · S2 · Built · both · R · G MTH-08 · C1 MATH-03, GEST-14, AT-04 · C2 MAT-08 · Phone ✓ 20 Dec
@@ -352,7 +352,7 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
 - [ ] **MATH-14** Trig · MVP · — · Built · auto · C1 MATH-13 · C2 MAT-12
   - Rule: sin, cos and tan (and their inverses) are upright words; degree, minute and second marks are available.
   - Done when: `sin 30° + cos 60°` draws correctly.
-- [x] **MATH-15** Sets and statistics · MVP · S4 · Built · auto · C1 MATH-14 · C2 MAT-13
+- [x] **MATH-15** Sets and statistics · MVP · S4 · Built · auto · C1 MATH-14 · C2 MAT-13 · Phone ✓ 20 Dec
   - Rule: ∈ ∉ ⊂ ⊆ ∪ ∩ ∅ ξ A′ n(A), x̄ σ Σ, ⁿPᵣ ⁿCᵣ, P(A) are available (KEY-05).
   - Done when: `n(A ∪ B) = 12` and `x̄ = Σfx/Σf` can be written.
 - [ ] **MATH-16** Matrices · Next · S6 · Partly · auto · G MTH-09 · C1 MATH-12 · C2 MAT-10
@@ -542,10 +542,10 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [x] **KEY-02** Active tab always marked and in view · MVP · S4 · Built · auto · R · G KEY-02 · C1 KEY-02 · C2 KEY-02
   - Rule: the active tab is marked (bold pill), and the strip scrolls to show it fully. This holds after Hide/Show, a page turn, reopening and Phone.
   - Done when: after each of those, the marked tab is the one whose keys show and it is fully on screen.
-- [x] **KEY-03** Keyboard bar fits the screen · MVP · S4 · Built · both · R · G KEY-02 · C1 GEST-10 · C2 KEY-07, ACC-10
+- [x] **KEY-03** Keyboard bar fits the screen · MVP · S4 · Built · both · R · G KEY-02 · C1 GEST-10 · C2 KEY-07, ACC-10 · Phone ✓ 20 Dec
   - Rule: one row above the keys, fitting 360 px with no sideways scrolling: **▾** (left) · Undo · Redo · Box · Underline · Highlight (with swatch) · Ink dot · **Aa** (right). Paper moves into Aa Style. Rare tools go in a ⋯ menu if they don't fit.
   - Done when: on a 360 px wide screen, every tool is fully visible (pixel check).
-- [x] **KEY-04** ▾ closes the keyboard · MVP · S4 · Built · both · P D-06 · G KEY-03 · C1 PHONE-07, GEST-04 · C2 KEY-10, PHN-07
+- [x] **KEY-04** ▾ closes the keyboard · MVP · S4 · Built · both · P D-06 · G KEY-03 · C1 PHONE-07, GEST-04 · C2 KEY-10, PHN-07 · Phone ✓ 20 Dec
   - Rule: ▾ closes whichever keyboard is open, keeps the cursor (shown, not blinking) and doesn't move the page (VIEW-10). A tap on the page reopens it. The touch target is 44 × 44 px.
   - Done when: ▾ with our keyboard and with Gboard both leave the same state.
 - [x] **KEY-05** Key layouts · MVP · S4 · Built · auto · G KEY-06 · C1 KEY-03..08 · C2 MAT-12, MAT-13
@@ -558,13 +558,13 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
     - **Calculus**: dy/dx (hold d/dx, d²y/dx², ∂y/∂x, f′(x)), ∫ (hold ∫ₐᵇ), lim (hold lim x→0, lim x→∞), δx (hold Δx, Δy), eˣ, ln, ∞, →, x y t, digits, +c.
     - **ABC**: QWERTY with Shift (tap once for one capital, twice for caps lock) and the punctuation , . ? ! : ; ' " - /.
   - Done when: a table-driven test presses every key and every hold option and checks what was inserted.
-- [x] **KEY-06** log replaces xⁿ · MVP · S4 · Built · auto · P D-07 · R-01 · C1 KEY-17 · C2 KEY-14
+- [x] **KEY-06** log replaces xⁿ · MVP · S4 · Built · auto · P D-07 · R-01 · C1 KEY-17 · C2 KEY-14 · Phone ✓ 20 Dec
   - Rule: as in KEY-05 Basic. A tap inserts `log` with the cursor after it. The hold group is as listed.
   - Done when: a tap on log, then `100`, draws log 100.
-- [ ] **KEY-07** Hold groups · MVP · — · Built · both · G KEY-04 · C1 KEY-11 · C2 KEY-05
+- [ ] **KEY-07** Hold groups · MVP · — · Built · both · G KEY-04 · C1 KEY-11 · C2 KEY-05 · Phone ✓ 20 Dec
   - Rule: a key with options shows a corner mark. Holding it for 300 ms opens a strip. Sliding picks an option and lifting inserts only that one; a plain tap inserts the main key. The next key press after a pick always types.
   - Done when: the hold tests pass, including "a quick key after a pick still types".
-- [x] **KEY-08** Hold strips stay on screen · MVP · S4 · Built · auto · R · G KEY-05 · C1 KEY-12 · C2 KEY-06
+- [x] **KEY-08** Hold strips stay on screen · MVP · S4 · Built · auto · R · G KEY-05 · C1 KEY-12 · C2 KEY-06 · Phone ✓ 20 Dec
   - Rule: strips are placed within the screen, 8 px from the edges, above the key, without covering the tab strip. They wrap onto two rows if needed.
   - Done when: holding the rightmost key of every row on every tab shows every option on screen.
 - [ ] **KEY-09** Keys fire once, fast · MVP · S4 · Built · both · G KEY-07 · C1 KEY-14, EDGE-01 · C2 KEY-13, EDGE-08, EDGE-09, PER-19
@@ -583,7 +583,7 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [ ] **KEY-13** Keys are keys, not editor logic · MVP · — · Built · auto · C1 KEY-10, KEY-19 · C2 —
   - Rule: each key sends a named action to the engine; new keys need no engine change.
   - Done when: the key table test runs without drawing.
-- [x] **KEY-14** Last tab remembered · Later · S4 · Built · auto · C2 KEY-11 · C1 Q-18
+- [x] **KEY-14** Last tab remembered · Later · S4 · Built · auto · C2 KEY-11 · C1 Q-18 · Phone ✓ 20 Dec
   - Rule: the last tab is remembered for the whole app (not per notebook), and the numbering pad is never remembered.
   - Done when: reopening shows the last tab.
 - [ ] **KEY-15** Touch size · MVP · S4 · Partly · phone · C1 ACC-01, ACC-02 · C2 KEY-12 · G ACC-01
@@ -598,11 +598,11 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [x] **PHONE-02** Our bar sits on top of Gboard · MVP · S4 · Built · both · R · G PHN-01 · C2 PHN-10
   - Rule: with Gboard open, our one-row bar (KEY-03) and a slim tab strip sit just above it, so Undo, the styles, ▾, Aa and Basic are one tap away. The rest of the screen is the page.
   - Done when: a screenshot with Gboard open shows the bar flush on Gboard's top and the cursor line visible.
-- [ ] **PHONE-03** Gboard stays open · MVP · S4 · Built · phone · R · G PHN-02 · C1 PHONE-02, PHONE-03 · C2 PHN-02
+- [x] **PHONE-03** Gboard stays open · MVP · S4 · Built · phone · R · G PHN-02 · C1 PHONE-02, PHONE-03 · C2 PHN-02 · Phone ✓ 20 Dec
   - Rule: Gboard never closes by itself: not after a word, a space, an autocorrect, a wrap or our re-drawing. "Show it" opens it and it stays.
   - Done when: a 50-word paragraph with autocorrect and wraps never closes Gboard (on the Redmi).
   - 0.8.3: the box Gboard writes into lives outside the app's drawing and keeps the focus through taps on the page, tools and keys, and redraws (browser and emulator checks pass). Only his phone can tick it.
-- [x] **PHONE-04** Enter is next line · MVP · S4 · Built · both · G PHN-03
+- [x] **PHONE-04** Enter is next line · MVP · S4 · Built · both · G PHN-03 · Phone ✓ 20 Dec
   - Rule: Gboard's Enter does our next line (including the numbering loop).
   - Done when: Enter on Gboard moves to the next line at the note's x.
 - [ ] **PHONE-05** Autocorrect and swipe typing · MVP · S4 · Partly · phone · G PHN-04 · C2 TYP-13, EDGE-12, EDGE-45
@@ -652,7 +652,7 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 
 ### 5.13 STYLE: Aa Style and settings
 
-- [x] **STYLE-01** Aa Style panel · MVP · S4 · Built · both · G SET-01 · C1 SET-01..04, SET-07, SET-08
+- [x] **STYLE-01** Aa Style panel · MVP · S4 · Built · both · G SET-01 · C1 SET-01..04, SET-07, SET-08 · Phone ✓ 20 Dec
   - Rule: Aa opens a panel over the keyboard with: Writing style (InkHand, Kalam, Patrick Hand, Caveat, Standard), InkHand speed (Off/Normal/Fast), Text size (A− / A+, 18–32, with Reset), Zoom (−, %, +, Fit), Page turn (Curl/Off) and Paper. Changes show live behind it; a tap outside closes it.
   - Done when: every control is reachable on 360 px, with live preview.
 - [x] **STYLE-06** The Aa panel closes easily · MVP · S2 · Built · both · P · Phone ✓ 19 Dec
@@ -661,7 +661,7 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [ ] **STYLE-02** Settings remembered, with clear scope · MVP · S5 · Partly · auto · G SET-02 · C1 SET-09, SET-11 · C2 PGE-08, SET-01..02
   - Rule: style, size, InkHand speed and page turn are app-wide; scroll and cursor are per page; zoom is not stored (D-17).
   - Done when: after a restart, each comes back at its scope.
-- [x] **STYLE-03** Reset · Next · S4 · Built · auto · C1 SET-05 · C2 SET-07
+- [x] **STYLE-03** Reset · Next · S4 · Built · auto · C1 SET-05 · C2 SET-07 · Phone ✓ 20 Dec
   - Rule: Reset returns the look settings to default and never touches writing.
   - Done when: tested.
 - [x] **STYLE-04** The active state is obvious · MVP · S4 · Built · auto · C2 SET-08, ACC-03
@@ -685,7 +685,7 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [ ] **INK-04** Interrupted cleanly · MVP · — · Built · auto · C1 INK-07, PER-20 · C2 EDGE-59
   - Rule: closing the keyboard, turning the page or leaving the app stops it, leaving no half strokes.
   - Done when: tested.
-- [x] **INK-05** Off switch and speed · MVP · S4 · Built · auto · G SET-01 · C1 INK-06, INK-10, ACC-13 · C2 INK-06
+- [x] **INK-05** Off switch and speed · MVP · S4 · Built · auto · G SET-01 · C1 INK-06, INK-10, ACC-13 · C2 INK-06 · Phone ✓ 20 Dec
   - Rule: Standard turns it off; the speed is Off/Normal/Fast; Reduce motion turns it off.
   - Done when: each setting works.
 - [x] **INK-07** Ink always matches the note · MVP · S2 · Built · both · P · R · Phone ✓ 19 Dec
@@ -700,7 +700,7 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [ ] **GEST-01** One input mode at a time · MVP · S4 · Partly · auto · C1 GEST-01
   - Rule: the modes are: none, our keyboard, numbering pad, Phone, note menu, line menu, selection. Switching ends the last mode cleanly.
   - Done when: no two focus targets at once.
-- [x] **GEST-02** Back order · MVP · S4 · Built · both · P · G KEY-03 · C1 GEST-03, EDGE-24..27, EDGE-32 · C2 PHN-06, ACC-09, EDGE-13..15
+- [x] **GEST-02** Back order · MVP · S4 · Built · both · P · G KEY-03 · C1 GEST-03, EDGE-24..27, EDGE-32 · C2 PHN-06, ACC-09, EDGE-13..15 · Phone ✓ 20 Dec
   - Rule: Back closes, in order:
     1. Pop-up or confirmation.
     2. Menu or selection.
@@ -806,7 +806,7 @@ Each of these rules has a test. Cases already covered above are not repeated her
 - [ ] **EDGE-05** A pinch near a corner never turns the page · MVP · — · Built · auto · C1 EDGE-12
 - [ ] **EDGE-06** A pinch with a note selected zooms the page, not the note · MVP · — · Built · auto · C1 EDGE-14
 - [ ] **EDGE-07** A scroll that starts on a note never moves it · MVP · — · Built · auto · C1 EDGE-05 · C2 EDGE-24
-- [x] **EDGE-08** 500-digit number: all digits reachable, wrapped · MVP · S2 · Built · auto · C1 EDGE-33, EDGE-34
+- [x] **EDGE-08** 500-digit number: all digits reachable, wrapped · MVP · S2 · Built · auto · C1 EDGE-33, EDGE-34 · Phone ✓ 20 Dec
 - [x] **EDGE-09** Long expression wraps over lines and stays editable · MVP · S2 · Built · auto · C1 EDGE-35 · C2 EDGE-03 · Phone ✓ 20 Dec
 - [x] **EDGE-10** A structure wider than a line wraps between its parts; a single fraction wider than the line scales down to fit, with a floor of 70% · MVP · S2 · Built · auto · C2 EDGE-03 · Phone ✓ 20 Dec
 - [ ] **EDGE-11** A note taller than the space above the keyboard: the camera shows its cursor line · MVP · S1 · Partly · auto · C1 EDGE-47
@@ -878,6 +878,13 @@ Claude checked these frame by frame. Each one is fixed by the item named, and it
 | B-23 | Typing at the start of a wrapped line of digits typed in ABC (text): every digit that moves onto the wrapped line gets a space before it ("9 9 9 9"). Found on his phone 20 Dec (0.8.0 check 11). Cause: `blocks.splitBlock` (into an existing wrapped line) and `joinBlock` add a space between two text characters whenever they meet, even when the break was inside a word or number and dropped no space. Fixed in 0.8.2 (a wrapped line stores whether its break took a space). | TYPE-06, EDGE-08 |
 | B-24 | Small dark grey blocks (#303030 with a few teal pixels) at the left edge of the note being written, on the red line, after typing its first character; also seen on Home at random. Not drawn by the app (no element or colour of ours there): a WebView paint artefact: it was gone when he reopened the page (20 Dec). Nothing to fix in the app for now; if it returns, a test build with switches (page scaling, blurred bars) can find the trigger. | — |
 
+
+**Precious's phone report (20 Dec, test app 0.8.3; all 11 checks of 0.8.2 and 0.8.3 passed)**
+
+| # | What | Fixed by |
+|---|---|---|
+| B-25 | InkHand, the app's ABC keys: typing i straight after f shows no i; the f moves a little and a gap opens until i is tapped again. Gboard types it fine. Cause: every character is its own element, and the browser lets a font join letters across elements. Kalam and Patrick Hand turn "fi" and "fl" (Patrick Hand also "ff", "ll"; Caveat also "ffi", "ffl", "ft") into one glyph, which the f's element takes whole, leaving the i with no width: InkHand hides the printed glyph and finds no i to write. Gboard capitalises the first letter of a sentence ("Fine"), which has no ligature. Inter (Standard) turns "->", "=>", "<=" into arrows the same way. Fixed in 0.8.4: ligatures and contextual letter forms are off on the page (`engine.css`), so each character keeps its own glyph whatever follows it. | TYPE-01, INK-07, CUR-01 |
+| B-26 | Aa open on the Phone tab: Gboard stays up and a tap on it types into the note under the panel (InkHand's hand even writes over the panel); with our keys a tap outside closes Aa. Cause: Aa never took the focus from Gboard's box, and Gboard's keys are not part of the page, so the tap-outside rule never saw them. Fixed in 0.8.4: Aa closes Gboard while it is open; a tap where Gboard was closes Aa and brings Gboard back in that tap; a letter still arriving is dropped and closes Aa; the hand stops when Aa opens. | STYLE-06, PHONE-03 |
 Worked on his phone (19 Dec): the opening tap types nothing; pinch zoom and Fit; a swipe while zoomed pans and never turns.
 
 **What worked in the recordings**: the curl forward and back, wrapping with Gboard, pinch to 300%, the underline in the box, highlight.

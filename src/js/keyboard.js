@@ -143,9 +143,14 @@ function phoneBox(){let ta=document.getElementById('phonein');if(ta)return PH.ta
 function phoneFocus(again){const ta=phoneBox();if(document.activeElement===ta){if(!again)return;ta.blur()}else{ta.value=' ';PH.prev=' '}   /* Show: focus again, which brings the phone keyboard back */
  try{ta.focus({preventScroll:true})}catch(e){ta.focus()}ta.setSelectionRange(ta.value.length,ta.value.length)}
 /* Phone is on only while its tab shows with the keys open: otherwise the phone keyboard is closed (▾, Back, another tab) */
-function phoneSync(){const on=typeof B2==='function'&&B2()&&S.kb&&S.tab==='Phone';const ta=document.getElementById('phonein');
+/* While Aa is open the phone keyboard is closed too (B-26): nothing typed may reach the page under the panel, and a tap where
+   Gboard was is a tap outside the panel, which closes it (main.js) and brings Gboard back in that same tap */
+function phoneSync(){const on=typeof B2==='function'&&B2()&&S.kb&&S.tab==='Phone'&&!S.panel;const ta=document.getElementById('phonein');
  if(on)phoneFocus();else if(ta&&document.activeElement===ta)ta.blur()}
-function phoneInput(){const ta=PH.ta;if(!ta)return;const cur=ta.value,prev=PH.prev;
+function phoneInput(){const ta=PH.ta;if(!ta)return;
+ /* a letter that still arrives while Aa is open (the phone keyboard was slow to close) is dropped, and closes the panel */
+ if(S.panel&&B2()){ta.value=PH.prev;ta.setSelectionRange(ta.value.length,ta.value.length);return panelShut()}
+ const cur=ta.value,prev=PH.prev;
  let p=0;while(p<cur.length&&p<prev.length&&cur[p]===prev[p])p++;
  const gone=prev.length-p,added=cur.slice(p);
  for(let i=0;i<gone;i++)act('del');

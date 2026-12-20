@@ -1,6 +1,11 @@
 /* The new engine's drawing of notes (engine/render.js). Shared by the Engine lab and the notebook.
    Everything is scoped to a page with class "eng", so none of it can reach the rest of the app. */
 .eng{font-weight:400;line-height:1.25}
+/* every character is its own element, and the cursor, taps and InkHand all go by where each one is drawn. Ligatures and
+   contextual letter forms join or change letters across those elements (Kalam, Patrick Hand and Caveat turn "fi" into one
+   glyph, leaving the i with no width; Inter turns "->" into an arrow): so they are off on the page, and each character
+   always looks the same whatever is typed after it (B-25) */
+.eng{font-variant-ligatures:none;font-feature-settings:"liga" 0,"clig" 0,"dlig" 0,"calt" 0}
 .eng .blk{position:absolute;z-index:1;white-space:nowrap}
 .eng .row{display:inline}
 .eng .pr{display:inline-block;width:0;height:0}

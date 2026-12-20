@@ -2,6 +2,13 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.8.4 (20 December 2026): two fixes from his 0.8.3 phone check (test app only)
+- His phone check, 20 Dec: all 11 checks of 0.8.2 and 0.8.3 passed (spec items marked `Phone ✓ 20 Dec`; PHONE-03 ticked). He found two bugs.
+- B-25 fixed: with InkHand and the ABC keys, an i typed after f did not show; the f moved and a gap opened until i was tapped again. Cause: each character is its own element, and the browser lets a font's ligatures join letters across elements: Kalam turns "fi" and "fl" into one glyph (Patrick Hand also "ff", "ll"; Caveat also "ffi", "ffl", "ft"), which the f's element takes whole, so the i had no width and InkHand had nothing to write it over. Inter (Standard) joins "->", "=>", "<=" into arrows the same way. Gboard capitalised the first letter of the sentence ("Fi" has no ligature), so it looked fine there. Now `font-variant-ligatures:none` and the liga/clig/dlig/calt features are off on the page (`engine.css` `.eng`): each character keeps its own glyph whatever is typed after it. Without InkHand the cursor between f and i was wrong for the same reason.
+- B-26 fixed: Aa open on the Phone tab let Gboard keep typing into the note under the panel (and InkHand's hand wrote over the panel). Cause: Aa never took the focus from Gboard's box, and Gboard's keys are outside the page, so the tap-outside rule never saw them. Now Aa closes Gboard while it is open (`keyboard.js` `phoneSync`); a tap anywhere outside, including where Gboard was, closes Aa and brings Gboard back in that tap; a letter still arriving while Aa is open is dropped and closes Aa (`phoneInput`); opening Aa ends the hand's writing (`main.js` `tools`).
+- Not in this release: his Aa redesign idea (docked at keyboard height, see-through background, live preview): waiting on his decision.
+- Tests: B-25 and B-26 in `tests/test_spec.py` (B-25: "fine fluff office ft hill" typed with the ABC keys in Kalam, Patrick Hand, Caveat and Standard, InkHand on and off: every letter has width, left to right, and is inked; a control turns ligatures back on and checks Kalam's i loses its width again). The emulator now checks B-26 with the real Android keyboard (`tools/emulator_check.py`).
+
 ## 0.8.3 (20 December 2026): stage S4 part 1, the keyboard (test app only)
 - His plan (20 Dec): fix the digits (0.8.2), then S4 at once, one report with phone checks for both; merge to main after he tests both.
 - KEY-03: one bar that fits 360 px, 44 px tall: ▾ (44 x 44) · Undo · Redo · Box · Underline · Highlight · the four ink dots · Aa (icons; `screens.js` `toolBar`). Paper moved into Aa. With the keys closed, ▴ in the same place opens them.

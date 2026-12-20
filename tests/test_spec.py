@@ -1,4 +1,4 @@
-"""The bugs Precious's recordings and reports showed (spec section 6, B-01..B-19), one check each, judged on what is drawn.
+"""The bugs Precious's recordings and reports showed (spec section 6, B-01..B-19, B-25, B-26), one check each, judged on what is drawn.
 Each check must fail on 0.7.3 and pass once its stage is built. KNOWN lists the ones not fixed yet, with their stage:
 a KNOWN check that fails is expected; one that passes means the list must be updated (the run fails so it is not missed).
 PHONE lists bugs that only a real phone shows: the browser check is the nearest we can do, reported but not judged.
@@ -167,6 +167,56 @@ with sync_playwright() as p:
     ev('NB2.turn(1,true)'); w(400); tap(*at(60, 300))
     on, strip = box('#kb .tscroll .on'), box('#kb .tscroll')
     check('B-12', 'after a page turn, the active tab (Calculus) is fully in view', on and strip and on['x'] >= strip['x'] - 1 and on['x'] + on['width'] <= strip['x'] + strip['width'] + 1)
+
+    # ---- B-25: InkHand, the app's ABC keys: an i typed after f does not show; the f moves and a gap opens (20 Dec, 0.8.3).
+    # Every character is its own element; the fonts' ligatures (fi, fl, ff, ffi, ft, ll; Inter's -> arrow) joined two of them
+    # into one glyph, so the i was drawn with no width and InkHand drew no stroke for it. Checked in all four fonts, ink on and off.
+    def glyphs():
+        return ev("""[...document.querySelectorAll('#page .blk .c')].filter(e=>e.textContent.trim()).map(e=>{const r=e.getBoundingClientRect();return {t:e.textContent,x:r.left,w:r.width,ink:e.classList.contains('ih-g')}})""")
+    WORD = 'fine fluff office ft hill'
+    for hand in ["'Kalam'", "'Patrick Hand'", "'Caveat'", 'Inter']:
+        for ink in (0, 1):
+            book(); ev(f"S.hand={json.dumps(hand)};DATA.hand=S.hand;DATA.ink={{...(DATA.ink||{{}}),on:{ink},speed:'off'}};render()"); w(200)
+            ev(f"document.fonts.load('18px '+{json.dumps(hand)})"); w(300)
+            tap(*at(72, 224)); ev("document.querySelector('#kb [data-tab=ABC]').click()"); w(500)
+            for ch in WORD:
+                if ch == ' ': k('space')
+                else: k(ch)
+            w(300); g = glyphs()
+            typed = ''.join(x['t'] for x in g)
+            thin = [x['t'] for x in g if x['w'] < 1]
+            order = all(g[i + 1]['x'] > g[i]['x'] + 0.5 for i in range(len(g) - 1))
+            unink = [x['t'] for x in g if ink and not x['ink']]
+            check('B-25', f'{hand} ink {ink}: "{WORD}" typed with the ABC keys, every letter drawn with width, left to right{" and in pen strokes" if ink else ""} ({typed}; thin {thin}; not inked {unink})',
+                  typed == WORD.replace(' ', '') and not thin and order and not unink)
+            if hand == "'Kalam'" and ink:
+                # the control: with ligatures allowed again (as before 0.8.4), the i after f has no width: the bug as he saw it
+                ev("document.querySelector('#page').style.cssText+=';font-variant-ligatures:normal;font-feature-settings:normal'"); w(100)
+                ws = [x['w'] for x in glyphs()]
+                ev("document.querySelector('#page').style.fontVariantLigatures='';document.querySelector('#page').style.fontFeatureSettings=''"); w(100)
+                print(f'     control (ligatures on again): widths of f, i in "fine": {ws[:2]}')
+                check('B-25', f'control: with ligatures allowed, Kalam joins f and i and the i loses its width ({ws[:2]})', len(ws) > 1 and ws[1] < 1)
+    ev("S.hand=\"'Kalam'\";DATA.hand=S.hand;DATA.ink={...DATA.ink,on:0,speed:'normal'};S.tab='Basic';DATA.tab='Basic';render()"); w(200)
+
+    # ---- B-26: Aa open while the phone keyboard (Phone tab) is up: Gboard kept typing into the note under the panel, and
+    # InkHand's hand wrote over the panel (20 Dec, 0.8.3). Aa now closes the phone keyboard; a tap outside closes Aa and brings it back.
+    book(); tap(*at(72, 224)); ev("document.querySelector('#kb [data-tab=Phone]').click()"); w(400)
+    pg.keyboard.type('ab'); w(200)
+    before = json.dumps(doc())
+    focused = lambda: ev("document.activeElement&&document.activeElement.id==='phonein'")
+    pg.click('.tools [data-do="tools"]'); w(300)
+    check('B-26', 'opening Aa on the Phone tab closes the phone keyboard (its box loses the focus)', pg.locator('.pgtools').count() == 1 and not focused())
+    pg.keyboard.type('zz'); w(200)
+    check('B-26', 'keys pressed while Aa is open write nothing on the page', json.dumps(doc()) == before)
+    ev("(()=>{const t=document.getElementById('phonein');t.value=t.value+'q';t.dispatchEvent(new Event('input'))})()"); w(300)
+    check('B-26', 'a letter Gboard still sends while Aa is open is dropped, and closes Aa', json.dumps(doc()) == before and pg.locator('.pgtools').count() == 0)
+    pg.click('.tools [data-do="tools"]'); w(300)
+    tap(180, 760); w(200)                              # where Gboard sits on the phone
+    check('B-26', 'a tap where the phone keyboard was closes Aa, types nothing, and the phone keyboard comes back',
+          pg.locator('.pgtools').count() == 0 and json.dumps(doc()) == before and focused() and ev('S.tab') == 'Phone')
+    pg.keyboard.type('c'); w(200)
+    check('B-26', 'after Aa closes, the phone keyboard types into the note again', 'c' in json.dumps(doc()))
+    pg.click('.tools [data-do="kb"]'); w(200); ev("S.tab='Basic';DATA.tab='Basic'")
 
     # ---- phone-only (Gboard): the nearest browser check
     book(); tap(*at(60, 200)); ev("document.querySelector('#kb [data-tab=Phone]').click()"); w(400)
