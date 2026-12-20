@@ -146,7 +146,7 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
 - [ ] **PAGE-06** Header kept clear · MVP · S1 · Built · auto · G LAY-03
   - Rule: the date (top right) and the header area above line 1 never collide with writing on line 1.
   - Done when: writing a full line 1 leaves the date untouched.
-- [x] **PAGE-07** Nothing cut off at the right · MVP · S2 · Built · auto · R · G TYP-02 · C1 PAGE-06, NOTE-12 · C2 PAG-05
+- [x] **PAGE-07** Nothing cut off at the right · MVP · S2 · Built · auto · R · G TYP-02 · C1 PAGE-06, NOTE-12 · C2 PAG-05 · Phone ✓ 20 Dec
   - Rule: no character is drawn past 586. Long writing wraps (TYPE-06); old notes that stick out are re-wrapped when the page opens.
   - Done when: a pixel check on the test notebook and on old notebooks finds no ink right of 586.
 - [x] **PAGE-08** Page grows longer · MVP · S2 · Built · both · P D-10 · G LAY-01, LIN-02 · C1 PAGE-09, EDGE-43, EDGE-48 · C2 Q-03 · Phone ✓ 19 Dec
@@ -288,7 +288,7 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
 - [ ] **TYPE-06** Wrap at the right edge · MVP · S2 · Built · auto · G TYP-02, EDG-03 · C1 EDIT-06, EDIT-07 · C2 TYP-07, EDGE-02
   - Rule: at 586 the word being typed moves to the next line, under the note's start x. A word or number too long for a line breaks at the last character that fits. Lines break after operators (+ − = …) when possible. Writing further along the same line (rough work) counts as the edge: the note wraps before it and the rough work stays put (D-20).
   - Done when: 50 nines in a row wrap before the edge; a sentence never cuts a word.
-- [x] **TYPE-07** Re-wrap when the look changes · MVP · S2 · Built · auto · R · G NOT-07 · C1 EDIT-08, LINE-07, LINE-08, LINE-09 · C2 TYP-08, TYP-12
+- [x] **TYPE-07** Re-wrap when the look changes · MVP · S2 · Built · auto · R · G NOT-07 · C1 EDIT-08, LINE-07, LINE-08, LINE-09 · C2 TYP-08, TYP-12 · Phone ✓ 20 Dec
   - Rule: changing the font, the size or the page width re-measures every note on the page. It re-wraps them and pushes lower notes down (NOTE-04). Text is never lost or clipped.
   - Done when: sizes 18→32 and each font, on a full test page: no overlap and no ink past 586 (pixel check), and the text is identical.
 - [ ] **TYPE-08** Space shows at once · MVP · S1 · Built · auto · C1 — · R
@@ -342,7 +342,7 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
 - [ ] **MATH-11** Brackets · MVP · — · Built · auto · G MTH-08 · C1 MATH-09 · C2 MAT-07, EDGE-07
   - Rule: ( ), [ ], { } and | | come in pairs with the cursor inside; they grow to fit what they hold.
   - Done when: the engine tests for brackets pass.
-- [x] **MATH-12** Empty slots invisible on finished work · MVP · S2 · Built · both · R · G MTH-08 · C1 MATH-03, GEST-14, AT-04 · C2 MAT-08
+- [x] **MATH-12** Empty slots invisible on finished work · MVP · S2 · Built · both · R · G MTH-08 · C1 MATH-03, GEST-14, AT-04 · C2 MAT-08 · Phone ✓ 20 Dec
   - Rule: an empty slot shows a faint dotted box only while the cursor is in that note. Otherwise it draws nothing (a pair of brackets draws just the brackets).
   - Done when: after closing the keyboard, a pixel check finds no dotted outlines anywhere.
 - [ ] **MATH-13** Nesting · MVP · — · Built · auto · C1 MATH-11 · C2 EDGE-04 · G EDG-04
@@ -410,19 +410,19 @@ A note is one line of writing (with its wrapped continuation lines), placed at a
 - [ ] **NOTE-13** Touch area · Next · S2 · Partly · phone · C2 NOT-09
   - Rule: a note's touch area is at least 44 px tall on screen.
   - Done when: on the Redmi, picking one of two notes on neighbouring lines is reliable.
-- [x] **NOTE-14** Borrowed colour · MVP · S2 · Built · both · P D-21
+- [x] **NOTE-14** Borrowed colour · MVP · S2 · Built · both · P D-21 · Phone ✓ 20 Dec
   - Rule: holding an ink dot (420 ms, still) borrows that ink; the hold types nothing and changes nothing on the page. While borrowed, the dot is the pressed one and has a dashed brass ring that pulses slowly (2.4 s; still with reduced motion), and a short notice says how to end it. What is written, and a Box or Underline put on, uses the borrowed ink. A tap on the same dot ends the borrow and goes back to the ink in use before it; a tap on another dot ends it and that ink is used from then on (and is the pen for new notes). Holding another dot while borrowing borrows that one instead. The borrow ends when the notebook is closed. It is not a step: Undo takes back what was written, as usual.
   - Done when: hold green in a red note, type, Box, tap green, type: the new characters and the box are green, the note stays red, the last character is red; each Undo takes back one step (`tests/test_colours.py`).
-- [x] **NOTE-15** A box and an underline in their own colour · MVP · S2 · Built · both · P D-22
+- [x] **NOTE-15** A box and an underline in their own colour · MVP · S2 · Built · both · P D-22 · Phone ✓ 20 Dec
   - Rule: a box and an underline may have a colour of their own (stored as `boxInk`, `underInk`, by name only); without one they show the writing's ink. Box or Underline from the tools bar uses the ink of the moment (borrowed, tapped, or at the cursor); from the hold menu, the note's own ink unless one is borrowed. A colour is stored only when it differs from the writing's.
   - Done when: a red note boxed while green is borrowed draws a green box (pixels); dark mode draws each ink lighter.
-- [x] **NOTE-16** Recolour one part from the hold menu · MVP · S2 · Built · both · P D-22
+- [x] **NOTE-16** Recolour one part from the hold menu · MVP · S2 · Built · both · P D-22 · Phone ✓ 20 Dec
   - Rule: hold a note, Style: the Colour row offers Writing, Box and Underline (only the parts the note has), then the four inks; the chosen part and its colour are marked. Writing makes all of the note's writing one ink. Changing one part never changes another: a box or underline that followed the writing keeps the colour it showed. Each recolour is one undo step; choosing the colour a part already has is no step.
   - Done when: Box red, then Writing green, on a blue note with a box and an underline: red box, blue underline, green writing (pixels); one Undo takes back one recolour.
-- [x] **NOTE-17** Tap a box edge or an underline to recolour just it · MVP · S2 · Built · both · P D-22
+- [x] **NOTE-17** Tap a box edge or an underline to recolour just it · MVP · S2 · Built · both · P D-22 · Phone ✓ 20 Dec
   - Rule: with a note held (its menu open), a tap within 8 units of its box's drawn line (never on the writing), or from 6 above its underline to 8 below it, picks just that line: it glows, and a small menu (Box colour or Underline colour, four inks, Done) opens on screen (NOTE-10). The keys do not open and nothing is written. A tap elsewhere, Done or Back closes it. Without a hold, a tap there goes into the note as before (NOTE-02): a box line and an underline lie inside a note's 6-unit tap margin, so a plain tap cannot mean both (found in CI, 19 Dec).
   - Done when: tests in `tests/test_colours.py` pass, and NOTE-02's 50 taps still all go into the writing; on the Redmi, the box edge and the underline are easy to pick at the normal view (phone).
-- [x] **NOTE-18** Two inks in one note · MVP · S2 · Built · both · P D-21
+- [x] **NOTE-18** Two inks in one note · MVP · S2 · Built · both · P D-21 · Phone ✓ 20 Dec
   - Rule: a character or structure written in another ink than the one it would show carries that ink (`ink`, by name only); what was written before keeps its colour. Carrying on after red writing writes red. InkHand draws each character in its own ink. Wrapping, duplicating, saving and copies keep every ink; a file can bring in only the four names (an unknown one is dropped by the repair).
   - Done when: `tests/engine/colours.mjs` passes, and the drawn characters show their own inks (pixels, InkHand too).
 
@@ -457,25 +457,25 @@ A note is one line of writing (with its wrapped continuation lines), placed at a
 
 How it works: a numbered step is a note with a `num` property (style + list). The number is drawn in the margin at the note's first line. It is not typed text.
 
-- [x] **NUM-01** Margin is tappable · MVP · S3 · Built · both · P D-08 · G MRG-01 · C1 NUM-01
+- [x] **NUM-01** Margin is tappable · MVP · S3 · Built · both · P D-08 · G MRG-01 · C1 NUM-01 · Phone ✓ 20 Dec
   - Rule: a tap in the margin column (0–60) puts the cursor in the margin on that line. The keyboard switches to the numbering pad.
   - Done when: a tap left of the red line on line 4 shows the cursor there and the numbering keys.
-- [x] **NUM-02** Numbering pad · MVP · S3 · Built · auto · P · G MRG-01
+- [x] **NUM-02** Numbering pad · MVP · S3 · Built · auto · P · G MRG-01 · Phone ✓ 20 Dec
   - Rule: keys 1–9 and 0; `.` `)` `(`; a b c; i v x; •; ⌫; → Write; ▾. Quick keys: **1.** **1)** **(a)** **(i)** **•**.
   - Done when: each key produces its mark.
-- [x] **NUM-03** Crossing into the writing · MVP · S3 · Built · auto · P · R-05 · G MRG-02
+- [x] **NUM-03** Crossing into the writing · MVP · S3 · Built · auto · P · R-05 · G MRG-02 · Phone ✓ 20 Dec
   - Rule: a mark is finished by `.`, a closing `)`, `•`, a quick key or → Write. When it finishes, the cursor crosses to x 68 on the same line and the keyboard returns to the tab used before.
   - Done when: margin, `1`, `.` leaves the cursor right of the red line, ready to type.
-- [x] **NUM-04** The loop · MVP · S3 · Built · auto · P D-08 · G MRG-03 · C1 NUM-02 · C2 R-11
+- [x] **NUM-04** The loop · MVP · S3 · Built · auto · P D-08 · G MRG-03 · C1 NUM-02 · C2 R-11 · Phone ✓ 20 Dec
   - Rule: in a numbered step, next line opens the next step. It goes on the next free line below the whole step (wrapped lines included), with the next number in the margin and the cursor in the writing. Sequences: 1. 2. 3. · 1) 2) · (a) (b) · (i) (ii) (iii) · • •.
   - Done when: `1.` step, next line, shows `2.` and the cursor in the writing.
-- [x] **NUM-05** Leaving the loop · MVP · S3 · Built · auto · P D-08, D-13 · G MRG-05
+- [x] **NUM-05** Leaving the loop · MVP · S3 · Built · auto · P D-08, D-13 · G MRG-05 · Phone ✓ 20 Dec
   - Rule: the loop ends when next line is pressed on an empty step (its number goes, the cursor stays on that line in the writing) or when the student taps anywhere else.
   - Done when: `3.` appears, next line at once removes it; a tap elsewhere and typing makes an unnumbered note.
-- [x] **NUM-06** Wrapped lines carry no number · MVP · S3 · Built · auto · G MRG-04 · C1 NUM-06 · C2 MAR-04
+- [x] **NUM-06** Wrapped lines carry no number · MVP · S3 · Built · auto · G MRG-04 · C1 NUM-06 · C2 MAR-04 · Phone ✓ 20 Dec
   - Rule: a step that wraps shows one number, on its first line.
   - Done when: a three-line step under `1.` shows `1.` once and the next step is `2.`.
-- [x] **NUM-07** Automatic renumbering · MVP · S3 · Built · auto · G MRG-06 · C1 NUM-04, NUM-05 · C2 MAR-03
+- [x] **NUM-07** Automatic renumbering · MVP · S3 · Built · auto · G MRG-06 · C1 NUM-04, NUM-05 · C2 MAR-03 · Phone ✓ 20 Dec
   - Rule: numbers in one list are worked out from their order on the page, never stored as text. Deleting, inserting or moving a step renumbers the rest of the list.
   - Done when: deleting `2.` from four steps turns `3.` into `2.` and `4.` into `3.`.
 - [x] **NUM-08** Insert a step mid-list · Next · S3 · Built · auto · G MRG-07
@@ -484,7 +484,7 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [x] **NUM-09** Number moves with its step · MVP · S3 · Built · auto · C1 NUM-03
   - Rule: moving a step moves its number; the list renumbers.
   - Done when: moving step 3 above step 1 renumbers all of them.
-- [x] **NUM-10** Editing a number · MVP · S3 · Built · auto
+- [x] **NUM-10** Editing a number · MVP · S3 · Built · auto · Phone ✓ 20 Dec
   - Rule: tapping a number puts the cursor on it. ⌫ removes it, and the step becomes unnumbered. Typing a new mark starts a new list from that number (e.g. `5.`).
   - Done when: after starting at `5.`, the next step is `6.`.
 - [x] **NUM-11** Lists across pages · Next · S3 · Built · auto · C1 NUM-09
@@ -804,11 +804,11 @@ Each of these rules has a test. Cases already covered above are not repeated her
 - [ ] **EDGE-06** A pinch with a note selected zooms the page, not the note · MVP · — · Built · auto · C1 EDGE-14
 - [ ] **EDGE-07** A scroll that starts on a note never moves it · MVP · — · Built · auto · C1 EDGE-05 · C2 EDGE-24
 - [x] **EDGE-08** 500-digit number: all digits reachable, wrapped · MVP · S2 · Built · auto · C1 EDGE-33, EDGE-34
-- [x] **EDGE-09** Long expression wraps over lines and stays editable · MVP · S2 · Built · auto · C1 EDGE-35 · C2 EDGE-03
-- [x] **EDGE-10** A structure wider than a line wraps between its parts; a single fraction wider than the line scales down to fit, with a floor of 70% · MVP · S2 · Built · auto · C2 EDGE-03
+- [x] **EDGE-09** Long expression wraps over lines and stays editable · MVP · S2 · Built · auto · C1 EDGE-35 · C2 EDGE-03 · Phone ✓ 20 Dec
+- [x] **EDGE-10** A structure wider than a line wraps between its parts; a single fraction wider than the line scales down to fit, with a floor of 70% · MVP · S2 · Built · auto · C2 EDGE-03 · Phone ✓ 20 Dec
 - [ ] **EDGE-11** A note taller than the space above the keyboard: the camera shows its cursor line · MVP · S1 · Partly · auto · C1 EDGE-47
 - [ ] **EDGE-12** Unknown Unicode shows as text; emoji count as one character · Next · S6 · Partly · auto · C1 EDGE-38 · C2 EDGE-46
-- [x] **EDGE-13** Largest and smallest text sizes keep everything readable and re-wrapped · MVP · S2 · Built · auto · C1 EDGE-39, EDGE-40
+- [x] **EDGE-13** Largest and smallest text sizes keep everything readable and re-wrapped · MVP · S2 · Built · auto · C1 EDGE-39, EDGE-40 · Phone ✓ 20 Dec
 - [ ] **EDGE-14** Big paste is handled in chunks without a freeze · Next · S6 · Not built · auto · C1 EDGE-41
 - [x] **EDGE-15** Toolbars never make the top or bottom lines unreachable · MVP · S1 · Built · auto · C1 EDGE-46
 - [ ] **EDGE-16** Switching Android keyboards in settings keeps the session · Next · S4 · Not built · phone · C1 EDGE-51
@@ -817,13 +817,13 @@ Each of these rules has a test. Cases already covered above are not repeated her
 - [ ] **EDGE-19** Five forced restarts: no duplicate notebooks or pages · MVP · S5 · Built · auto · C1 EDGE-61
 - [ ] **EDGE-20** Unknown command rejected with nothing changed · MVP · — · Built · auto · C2 EDGE-61
 - [ ] **EDGE-21** Back during a move or curl ends it whole (put back, or finished) · MVP · S4 · Partly · auto · C1 EDGE-29, EDGE-30
-- [x] **EDGE-22** The opening tap lands on the margin: it opens the numbering pad and types nothing · MVP · S3 · Built · auto
+- [x] **EDGE-22** The opening tap lands on the margin: it opens the numbering pad and types nothing · MVP · S3 · Built · auto · Phone ✓ 20 Dec
 - [x] **EDGE-23** Holding an empty line right after typing: the line menu opens and the keyboard closes · MVP · S2 · Built · auto · Phone ✓ 19 Dec
 - [x] **EDGE-24** Insert lines when the bottom has writing: the page grows and nothing is lost · MVP · S2 · Built · auto
 - [x] **EDGE-25** Push-down chain of 20 notes: each moves once, with no overlap · MVP · S2 · Built · auto
-- [x] **EDGE-26** The margin holds a number of up to 3 characters plus its point or brackets (`12.`, `123.`, `(iv)`, `(iii)`); a key that cannot make a mark is refused with a small shake · MVP · S3 · Built · auto
+- [x] **EDGE-26** The margin holds a number of up to 3 characters plus its point or brackets (`12.`, `123.`, `(iv)`, `(iii)`); a key that cannot make a mark is refused with a small shake · MVP · S3 · Built · auto · Phone ✓ 20 Dec
 - [x] **EDGE-27** A note moved into the margin column snaps right of the red line · MVP · S2 · Built · auto
-- [x] **EDGE-28** Old 0.7.3 notebook with notes past 586: re-wrapped on first open, as one step that can be undone · MVP · S2 · Built · auto
+- [x] **EDGE-28** Old 0.7.3 notebook with notes past 586: re-wrapped on first open, as one step that can be undone · MVP · S2 · Built · auto · Phone ✓ 20 Dec
 - [ ] **EDGE-29** Fit while a selection is active keeps the selection · Next · S6 · Partly · auto · C2 EDGE-18
 - [ ] **EDGE-30** Landscape: page and cursor kept (portrait-locked in MVP) · Next · S6 · Not built · phone · R-12 · G LAY-05 · C1 EDGE-16..23 · C2 EDGE-30, PER-18
 - [ ] **EDGE-31** Lock to portrait in MVP · MVP · S1 · Partly · phone · R-12
@@ -872,6 +872,8 @@ Claude checked these frame by frame. Each one is fixed by the item named, and it
 | B-20 | InkHand on: tap into a written number and type. The new pen strokes are drawn over the old ones; the old strokes stay where they were while the hidden characters make room underneath, so the cursor looks as if it sits on a character. Cause (found 19 Dec): the tap never reached the number. A note's larger touch area lay over its characters, so a tap inside a note found no character and started a new note on top of it; with InkHand off the digits overlap the same way. Fixed in 0.7.6 (`nb2.js` finds the character under the finger). | INK-07, CUR-01 |
 | B-21 | Phone tab on the last line of the page: Gboard covers the cursor and what is typed. (Our own keyboard lifts the line correctly.) Cause (seen on the emulator with Gboard): the window was set so Android never told the app the keyboard's height. 0.7.6 fixes that, and if the window still does not shrink, the app lifts itself by the part Gboard covers. Only his phone can confirm it. | VIEW-09 |
 | B-22 | The Aa Style panel only closes by tapping Aa again. Fixed in 0.7.6. | STYLE-06 |
+| B-23 | Typing at the start of a wrapped line of digits typed in ABC (text): every digit that moves onto the wrapped line gets a space before it ("9 9 9 9"). Found on his phone 20 Dec (0.8.0 check 11). Cause: `blocks.splitBlock` (into an existing wrapped line) and `joinBlock` add a space between two text characters whenever they meet, even when the break was inside a word or number and dropped no space. Not fixed yet. | TYPE-06, EDGE-08 |
+| B-24 | Small dark grey blocks (#303030 with a few teal pixels) at the left edge of the note being written, on the red line, after typing its first character; also seen on Home at random. Not drawn by the app (no element or colour of ours there): a WebView paint artefact, cause being narrowed down. Not fixed yet. | — |
 
 Worked on his phone (19 Dec): the opening tap types nothing; pinch zoom and Fit; a swipe while zoomed pans and never turns.
 
