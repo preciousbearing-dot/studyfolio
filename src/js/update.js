@@ -6,22 +6,22 @@ const UP={info:null,st:{state:'idle',allowed:true},open:false,msg:'',checking:fa
 const mb=n=>(n/1048576).toFixed(1)+' MB';
 
 async function checkUpdate(byHand){
-  if(!Updater){if(byHand){UP.msg='Updates work in the installed Android app.';render()}return}
-  if(UP.checking)return;UP.checking=true;if(byHand){UP.msg='Checking…';render()}
+  if(!Updater){if(byHand){UP.msg='Updates work in the installed Android app.';refresh()}return}
+  if(UP.checking)return;UP.checking=true;if(byHand){UP.msg='Checking…';refresh()}
   try{
     const info=await Updater.check();
     if(info.available){UP.info=info;UP.msg='';UP.st=await Updater.status();showUpdate();if(['running','waiting'].includes(UP.st.state))poll()}
     else{UP.info=null;UP.msg=byHand?'You have the latest version.':'';Updater.cleanup()}
   }catch(e){UP.msg=byHand?'Could not check. Is your internet on?':''}
   UP.checking=false;
-  if(S.screen==='library'||S.screen==='settings')render();
+  refresh();
 }
 function showUpdate(){
   UP.open=true;exitDisarm();drawUpdate();
   /* the phone may know something newer than the last thing drawn */
   if(Updater)Updater.status().then(st=>{UP.st=st;drawUpdate();if(['running','waiting'].includes(st.state))poll()});
 }
-function hideUpdate(){UP.open=false;UP.autoInstall=false;drawUpdate();if(S.screen==='library')render()}
+function hideUpdate(){UP.open=false;UP.autoInstall=false;drawUpdate();refresh()}
 
 function drawUpdate(){
   let m=$('#update');

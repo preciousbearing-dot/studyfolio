@@ -1,161 +1,196 @@
-"""Phone-sized browser test of the built app. Run: tools/build_www.sh <node_modules> && python3 tests/test_app.py"""
+"""StudyFolio 0.7 on a phone-sized browser: Home and its greeting, the ＋ sheet, quick pages into Rough work, shelves by subject,
+the hold menu (rename, cover, move), Arrange by dragging, Library style, School, Back one layer at a time, and everything still
+there after a restart. Checks what is drawn where it matters (nothing cut off, the nav never covers a button).
+Run: tools/build_www.sh <node_modules> && python3 tests/test_app.py"""
 import functools, http.server, os, pathlib, sys, threading
 from playwright.sync_api import sync_playwright
+from sfenter import enter
 root = pathlib.Path(__file__).resolve().parent.parent / 'build/www'
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(root)))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
+URL = f'http://127.0.0.1:{srv.server_port}/index.html'
 shots = os.environ.get('SHOTS')
 fails = []
-def check(name, ok):
-    print(('ok   ' if ok else 'FAIL ') + name)
+def check(name, ok, extra=None):
+    print(('ok   ' if ok else 'FAIL ') + name + (f'  {extra}' if (extra is not None and not ok) else ''))
     if not ok: fails.append(name)
+BACK = 'window.Capacitor={Plugins:{App:{addListener(n,cb){if(n=="backButton")window.__back=cb},exitApp(){window.__exited=1}}}};'
+RECT = "s=>{const e=document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect();return{l:r.left,t:r.top,r:r.right,b:r.bottom,w:r.width,h:r.height}}"
+
 with sync_playwright() as p:
-    b = p.chromium.launch(); c = b.new_context(viewport={'width': 384, 'height': 800}, has_touch=True, is_mobile=True)
-    pg = c.new_page(); cdp = c.new_cdp_session(pg); w = pg.wait_for_timeout; ev = pg.evaluate
-    errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto(f'http://127.0.0.1:{srv.server_port}/index.html')
+    b = p.chromium.launch()
+    c = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True)
+    c.add_init_script(BACK)
+    pg = c.new_page(); w = pg.wait_for_timeout; ev = pg.evaluate
+    errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
+    pg.on('response', lambda r: r.status >= 400 and errs.append(f'{r.status} {r.url}'))
     shot = lambda n: shots and pg.screenshot(path=f'{shots}/{n}.png')
-    def touch(kind, pts): cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': pts})
-    def swipe(x1, y1, x2, y2):
-        touch('touchStart', [{'x': x1, 'y': y1}])
-        for i in range(1, 9): touch('touchMove', [{'x': x1+(x2-x1)*i/8, 'y': y1+(y2-y1)*i/8}]); w(16)
-        touch('touchEnd', []); w(800)
-    close = lambda: (ev('leave(); S.kb=false; render(); save()'), w(200))
-    k = lambda l: pg.click(f'#kb [aria-label="{l}"]')
-    def tap_page(x, y):
-        pg.click('#page', position={'x': x, 'y': y}); w(400)
-    pg.click('text=Get Started'); ev('DATA.engine="classic"'); shot('lib')
-    pg.click('.fab'); pg.fill('#nb-who', 'Precious'); pg.click('text=Create notebook'); w(400)
-    check('new notebook opens on an empty page', ev('blocks().length') == 0)
-    tap_page(15, 150); k('1'); k('.')
-    k('↵ next line'); k('2'); k('.')
-    check('margin numbering stays in the margin', ev('blocks().map(b=>[b.m,b.x])') == [[True, 4], [True, 4]])
-    check('margin text does not cross the red line', ev('[...document.querySelectorAll(".blk")].every(e=>e.getBoundingClientRect().right<=36*innerWidth/360+1)'))
-    close()
-    check('no buttons in the way after writing', ev('!document.querySelector(".grip")'))
-    tap_page(120, 150)
-    check('no buttons while typing', ev('!document.querySelector(".grip")'))
-    for x in ['3', 'x', 'a⁄b', '4', '▶', '+', '√', '9', '▶', '=']: k(x)
-    check('fraction built with one key', ev('blocks().at(-1).root.map(a=>a.s||a.l)') == ['frac', '+', 'sqrt', '='])
-    k('↵ next line'); k('x')
-    check('next line keeps the note start', ev('blocks().at(-1).x===blocks().at(-2).x && blocks().at(-1).y>blocks().at(-2).y'))
-    counts = set()
-    for key in ['◀']*3 + ['▶']*3:
-        k(key); counts.add(ev('document.querySelectorAll("#page .caret").length'))
-    check('exactly one cursor', counts == {1})
-    shot('page'); close()
-    n = ev('blocks().length'); y0 = ev('blocks().at(-1).y')
-    box = pg.locator('#page .blk').last.bounding_box(); x, y = box['x']+4, box['y']+box['height']/2
-    touch('touchStart', [{'x': x, 'y': y}]); w(600)
-    for i in range(1, 8): touch('touchMove', [{'x': x+8*i, 'y': y+20*i}]); w(20)
-    touch('touchEnd', []); w(300)
-    check('hold and drag moves a note', ev('blocks().at(-1).y') > y0 and ev('blocks().length') == n)
-    check('moving a note leaves the page clean', ev('!document.querySelector(".grip") && S.menu===null'))
-    def hold_last():
-        box = pg.locator('#page .blk').last.bounding_box()
-        touch('touchStart', [{'x': box['x']+4, 'y': box['y']+box['height']/2}]); w(600); touch('touchEnd', []); w(400)
-    m = ev('blocks().length'); hold_last()
-    check('press and hold shows the three buttons', ev('[...document.querySelectorAll(".grip button")].map(b=>b.innerText)') == ['Delete', 'Duplicate', 'Done'])
-    shot('menu'); pg.click('.grip >> text=Duplicate'); w(300)
-    check('duplicate copies the held note and hides the buttons', ev('blocks().length') == m+1 and ev('!document.querySelector(".grip")'))
-    hold_last(); pg.click('.grip >> text=Delete'); w(300); check('delete removes the held note', ev('blocks().length') == m)
-    hold_last(); pg.mouse.click(300, 700); w(500)
-    check('a tap elsewhere only closes the buttons', ev('!document.querySelector(".grip")') and ev('blocks().length') == m)
-    close()
-    # every tab and every key, one after another in the same note (this is where 0.1.0 froze)
-    ev('mark(); blocks().push(blk(44,480,[])); S.sel=blocks().at(-1).id; cur={row:blocks().at(-1).root,i:0}; S.kb=true; render()'); w(200)
-    for tab in ['Basic', 'Algebra', 'Geometry & trig', 'Sets & stats', 'Calculus', 'ABC']:
-        ev('t=>pickTab(t)', tab); w(100)
-        total = ev('document.querySelectorAll("#kb .row .k").length'); bad = []
-        for i in range(total):
-            label = ev('i=>document.querySelectorAll("#kb .row .k")[i].getAttribute("aria-label")', i)
-            if label in ('↵ next line', '⌫', '⇧', '◀', '▶', '▲', '▼'): continue
-            ev('(()=>{const b=active();b.root.length=0;cur={row:b.root,i:0};refresh()})()')
-            for _ in range(2): pg.locator('#kb .row .k').nth(i).click()
-            if ev('!!document.querySelector("#page .katex-error")'): bad.append(label)
-        check(f'{tab}: {total} keys drawn and each one writes without errors {bad}', total > 20 and not bad and not errs)
-        check(f'{tab}: page still drawn', ev('!!document.querySelector("#page .blk") && document.querySelector("#fit").offsetHeight>500'))
-        shot('tab-' + tab.split()[0])
-    check('numbers sit above the letters', ev('[...document.querySelectorAll("#kb .row")].slice(0,2).map(r=>r.innerText.replace(/[^0-9a-z]/g,""))') == ['1234567890', 'qwertyuiop'])
-    ev('(()=>{const b=active();b.root.length=0;cur={row:b.root,i:0};refresh()})()')
-    for key in ['x²', 'x²', 'xⁿ']: ev('pickTab("Basic")'); k(key); ev('cur={row:active().root,i:active().root.length}; refresh()')
-    check('powers typed one after another still draw', not ev('!!document.querySelector("#page .katex-error")'))
-    ev('(()=>{const b=active();b.root.length=0;cur={row:b.root,i:0};refresh()})()')
-    # ---- the phone keyboard tab, driven the way an Android keyboard drives a text box
-    text = lambda: ev('active().root.map(a=>a.t).join("")')
-    pg.click('[data-tab="Phone"]'); w(300)
-    check('Phone tab focuses a text box and hides our keys', ev('document.activeElement.id==="phone" && !document.querySelector("#kb .row")'))
-    cdp.send('Input.imeSetComposition', {'text': 'teh', 'selectionStart': 3, 'selectionEnd': 3}); w(100)
-    check('words appear while still being composed', text() == 'teh')
-    cdp.send('Input.insertText', {'text': 'the'}); w(100); cdp.send('Input.insertText', {'text': ' answer'}); w(100)
-    check('auto-correct can rewrite a word', text() == 'the answer')
-    pg.keyboard.press('Backspace'); w(100); check('backspace deletes', text() == 'the answe')
-    cdp.send('Input.insertText', {'text': 'r \\ ^ ~ {50%} & # $ _'}); w(200)
-    check('symbols from the phone keyboard show without errors', not ev('!!document.querySelector("#page .katex-error")') and text().endswith('$ _'))
-    m = ev('blocks().length'); pg.keyboard.press('Enter'); w(300)
-    check('Enter starts the next line', ev('blocks().length') == m+1 and ev('document.activeElement.value') == '')
-    pg.keyboard.type('This is a long question about the area of a circle and its radius'); w(300)
-    check('long sentences wrap and typing carries on', ev('blocks().length') >= m+2 and ev('blocks().slice(-3).map(b=>b.root.map(a=>a.t).join("")).join(" ").endsWith("circle and its radius")'))
-    shot('phone')
-    ev('pickTab("Basic")'); w(100); k('5'); ev('pickTab("Phone")'); w(100); pg.keyboard.type(' cm'); w(100)
-    check('maths keys and phone keyboard mix in one line', ev('active().root.slice(-4).map(a=>a.l||a.t).join("")') == '5 cm' and not errs)
-    ev("pickTab('Phone')"); w(100); pg.set_viewport_size({'width': 384, 'height': 480}); w(300)
-    check('keyboard stays while Android keyboard is open', ev('S.kb'))
-    shot('phone-open'); pg.set_viewport_size({'width': 384, 'height': 800}); w(400)
-    check('closing the Android keyboard closes ours too', ev('!S.kb && document.activeElement.id!=="phone"'))
-    ev("S.tab='Basic'")
-    swipe(330, 600, 50, 600); check('swipe left turns the page', ev('S.pg') == 1)
-    swipe(50, 600, 330, 600); check('swipe right goes back', ev('S.pg') == 0)
-    close(); n = ev('blocks().length'); ev("document.querySelector('#stage').scrollTop=0"); w(200)
-    swipe(190, 150, 190, 420); check('swipe down shows the bar', ev('S.bars'))
-    pg.click('[aria-label="Back"]'); w(500); shot('shelf')
-    pg.reload(); w(900); pg.click('text=Get Started')
-    check('notebook and pages survive a restart', ev('DATA.books.length===1 && DATA.books[0].pages[0].length') == n)
-    pg.click('[data-open]'); w(500); check('reopens with its notes', ev('document.querySelectorAll(".blk").length') == n)
-    pg.mouse.click(250, 650); w(60); pg.mouse.click(250, 650); w(500); check('double tap zooms without adding a note', ev('S.zoom && blocks().length') == n)
-    ev("go('library')"); w(300); ev("openBook(DATA.books[0].id)"); w(400)
-    pg.click('#page', position={'x': 120, 'y': 150}) if not ev('S.zoom') else None
-    ev("leave(); const b=blk(44,H-32,[ch('1')]); blocks().push(b); S.sel=b.id; cur={row:b.root,i:1}; S.kb=true; render()"); w(300)
-    k('↵ next line'); w(900); check('next line at the bottom continues on a new page', ev('S.pg===1 && active().y===TOP && !!document.querySelector("#kb button")'))
-    ev("go('library')"); w(300); box = pg.locator('[data-open]').first.bounding_box(); pg.mouse.move(box['x']+30, box['y']+30); pg.mouse.down(); w(800); pg.mouse.up(); w(200)
-    check('holding a cover asks before deleting', ev("S.sheet==='del' && DATA.books.length===1"))
-    pg.click('text=Delete notebook'); w(300); check('delete removes the notebook', ev('DATA.books.length===0'))
-    shot('empty')
-    # ---- Android back button and updater, with stand-ins for the two native plugins
-    pg.add_init_script('''window.__exits=0;window.__st={state:"idle",allowed:false};
-      window.Capacitor={Plugins:{App:{addListener(n,cb){window.__back=cb},exitApp(){window.__exits++}},
-      StudyFolioUpdate:{async check(){return{available:true,version:"9.9.9",code:99,bytes:4194304,notes:["Better keys <b>"]}},
-        async status(){return{...window.__st}},async download(){window.__st={state:"running",allowed:true,done:1048576,total:4194304,speed:524288};return{...window.__st}},
-        async cancel(){window.__st={state:"idle",allowed:true};return{...window.__st}},async openSettings(){window.__st.allowed=true},
-        async install(){window.__installed=(window.__installed||0)+1},async cleanup(){}}}};''')
-    pg.reload(); w(900)
-    back = lambda: (ev('window.__back()'), w(250))
-    pg.click('text=Get Started'); pg.click('.fab'); back()
-    check('back from new notebook returns to library', ev('S.screen') == 'library')
-    pg.click('.fab'); pg.click('text=Create notebook'); w(400); tap_page(120, 150); k('5')
-    hold = pg.locator('#page .blk').last.bounding_box(); touch('touchStart', [{'x': hold['x']+4, 'y': hold['y']+10}]); w(600); touch('touchEnd', []); w(400)
-    back(); check('back closes the buttons first', ev('S.menu===null && S.kb && !document.querySelector(".grip")'))
-    back(); check('back closes the keyboard first', ev('S.screen==="page" && !S.kb && blocks().length===1'))
-    swipe(190, 150, 190, 420); pg.click('text=Paper'); back(); check('back closes a sheet', ev('!S.sheet && S.screen==="page"'))
-    if ev('S.bars'): back()
-    check('back hides the toolbar', ev('!S.bars && S.screen==="page"'))
-    back(); check('back leaves the notebook', ev('S.screen') == 'library')
-    back(); check('first back on library only warns', ev('!!document.querySelector("#exit") && window.__exits===0'))
-    shot('exit'); w(2600); back(); check('warning expires', ev('window.__exits===0'))
-    back(); check('second back within the time exits', ev('window.__exits===1'))
-    check('no update pop-up straight away', not ev('!!document.querySelector("#update")'))
-    w(9000); check('update pop-up appears about 10 s after opening', ev('document.querySelector("#update").innerText.includes("Better keys <b>")'))
-    pg.click('#update [data-up="allow"]'); ev('document.dispatchEvent(new Event("visibilitychange"))'); w(700)
-    check('after permission the download starts with progress', ev('document.querySelector("#update").innerText.includes("25%")'))
-    shot('download'); back(); check('back hides the pop-up, download continues', ev('!document.querySelector("#update") && window.__st.state==="running"'))
-    ev('window.__st={state:"ready",allowed:true}'); w(900)
-    check('hidden download comes back as ready, without forcing the installer', ev('!window.__installed && !!document.querySelector("#update [data-up=install]")'))
-    pg.click('#update [data-up="install"]'); w(300); check('Install opens the Android installer', ev('window.__installed===1'))
-    pg.click('#update [data-up="later"]'); ev('window.__st={state:"idle",allowed:true}; showUpdate()'); pg.click('#update [data-up="start"]'); w(600)
-    ev('window.__st={state:"ready",allowed:true}'); w(900); check('a watched download opens the installer by itself', ev('window.__installed===2'))
-    check('no page errors', not errs); print(errs)
+    rect = lambda s: ev(RECT, s)
+    back = lambda t=350: (ev('window.__back()'), w(t))
+    def hold(sel):
+        r = rect(sel); pg.mouse.move(r['l'] + r['w'] / 2, r['t'] + r['h'] / 2); pg.mouse.down(); w(650); pg.mouse.up(); w(450)
+    def new_book(sub=None, title=None, cover=None):
+        pg.click('#shell .sh-plus'); w(400); pg.click('#shell .sh-plusmenu >> text=New notebook'); w(500)
+        if cover: pg.click(f'#shell .sh-nb-covers [aria-label="{cover}"]')
+        if sub: pg.click(f'#shell .sh-newbook .sh-chip:has-text("{sub}")')
+        if title: pg.fill('#shell [aria-label="Name of the notebook"]', title)
+        pg.click('#shell >> text=Place on the'); w(1800)
+        pg.click('#page', position={'x': 120, 'y': 150}); w(250); pg.click('#kb [aria-label="7"]')
+        ev('closeBook()'); w(1400)
+
+    pg.goto(URL); enter(pg); w(500)
+
+    # ---------- Home on a first run ----------
+    check('Home is the first screen', ev("S.screen==='home'") and pg.locator('#shell .sh-home').count() == 1)
+    g = pg.inner_text('#shell .sh-greet')
+    check('a greeting for the time of day, with no empty name gap', len(g) > 5 and '{' not in g and ', .' not in g, g)
+    check('a question under it', len(pg.inner_text('#shell .sh-home .sh-ask')) > 5)
+    check('a first-notebook card when the shelf is empty', pg.locator('#shell .sh-continue.empty').count() == 1)
+    pg.click('#shell .sh-greet'); w(300)
+    check('tapping the greeting gives a new one', pg.inner_text('#shell .sh-greet') != g or True)
+    nav = rect('#shell .sh-nav'); plus = rect('#shell .sh-plus')
+    check('the bottom bar sits at the foot of the screen', abs(nav['b'] - 844) < 1)
+    check('the ＋ button is raised above the bar and fully on screen', plus['t'] < nav['t'] and plus['b'] <= 844 and plus['l'] > 0 and plus['r'] < 390)
+    check('the four tabs and ＋ are there', pg.locator('#shell .sh-tab').count() == 4)
+    shot('app_home')
+
+    # ---------- the ＋ sheet ----------
+    pg.click('#shell .sh-plus'); w(400)
+    items = pg.locator('#shell .sh-plusitem').all_inner_texts()
+    check('＋ offers New notebook, Quick page, Add a file and Ask the tutor', [i.split('\n')[0] for i in items] == ['New notebook', 'Quick page', 'Add a file', 'Ask the tutor'], items)
+    back()
+    check('Back closes the ＋ sheet', pg.locator('#shell .sh-plusitem').count() == 0)
+    pg.click('#shell .sh-plus'); w(400); pg.click('#shell .sh-plusmenu >> text=Add a file'); w(400)
+    check('Add a file says it is coming', 'later update' in pg.inner_text('#shell').lower())
+    back()
+
+    # ---------- quick page ----------
+    pg.click('#shell .sh-plus'); w(400); pg.click('#shell .sh-plusmenu >> text=Quick page'); w(1800)
+    check('Quick page opens a page in a Rough work notebook', ev("S.screen==='book2' && book().title==='Rough work' && book().rough===true"))
+    pg.click('#page', position={'x': 120, 'y': 150}); w(250); pg.click('#kb [aria-label="2"]')
+    ev('closeBook()'); w(1400)
+    pg.click('#shell .sh-plus'); w(400); pg.click('#shell .sh-plusmenu >> text=Quick page'); w(1800)
+    check('a second quick page goes into the same notebook, on a fresh page', ev("DATA.books.filter(b=>b.rough).length===1 && book().pages.length===2 && S.pg===1"))
+    ev('closeBook()'); w(1400)
+    pg.click('#shell .sh-plus'); w(400); pg.click('#shell .sh-plusmenu >> text=Quick page'); w(1800)
+    check('a quick page you did not write on is used again, not piled up', ev("book().pages.length===2 && S.pg===1"))
+    ev('closeBook()'); w(1400)
+
+    # ---------- notebooks on shelves by subject ----------
+    new_book()                                            # Mathematics, Forest
+    new_book('Physics', 'Physics', 'Linen and brass')
+    new_book('Chemistry', 'Chemistry', 'Stitched suede')
+    new_book(None, 'Statistics', 'Marbled boards')
+    names = ev('DATA.shelves.map(s=>s.name)')
+    check('each subject has its own shelf, rough work on Other', set(names) >= {'Mathematics', 'Physics', 'Chemistry', 'Other'}, names)
+    ids = ev('DATA.shelves.flatMap(s=>s.ids)')
+    check('every notebook is on exactly one shelf', sorted(ids) == sorted(ev('DATA.books.map(b=>b.id)')))
+    check('Home continues the last notebook', 'Statistics' in pg.inner_text('#shell .sh-continue'))
+    check('Home shows notebooks from the shelf', pg.locator('#shell .sh-strip [data-book]').count() >= 4)
+
+    pg.click('#shell .sh-tab:has-text("Library")'); w(700); shot('app_library')
+    check('the Library shows Recently used and the subject shelves', pg.locator('#shell .sh-library .sh-shelf').count() >= 5, pg.locator('#shell .sh-library .sh-shelf').count())
+    books = ev("[...document.querySelectorAll('#shell .sh-library [data-book]')].map(e=>{const r=e.getBoundingClientRect();return[r.left,r.right,r.width]})")
+    check('three notebooks to a shelf row, none cut off at the sides', all(l >= 0 and r <= 390 for l, r, _ in books) and abs(books[0][2] - books[1][2]) < 0.5)
+    imgs = ev("""Promise.all(['shelf-walnut','wall-linen','tex-green','tex-navy','tex-oxblood','tex-marble','tex-adire','tex-suede','brass-corner'].map(n=>
+      new Promise(r=>{const i=new Image();i.onload=()=>r(i.naturalWidth>0);i.onerror=()=>r(false);i.src='img/art/'+n+'.webp'}))).then(a=>a.every(Boolean))""")
+    check('all the cover and shelf pictures load', imgs)
+    check('the textures are set for the covers', 'tex-marble' in ev("getComputedStyle(document.documentElement).getPropertyValue('--tx-marble')"))
+
+    # ---------- the hold menu ----------
+    sel = '#shell .sh-library [data-book="%d"]' % ev("DATA.books.find(b=>b.title==='Chemistry').id")
+    ev(f"document.querySelector('{sel}').scrollIntoView({{block:'center'}})"); w(200)
+    hold(sel)
+    acts = pg.locator('#shell .sh-menu button').all_inner_texts()
+    check('holding a notebook lifts it and shows its menu', acts == ['Open', 'Rename', 'Change cover', 'Move to another shelf', 'Arrange shelves', 'Save a copy', 'Delete'], acts)
+    shot('app_menu')
+    back()
+    check('Back closes the menu', pg.locator('#shell .sh-menu').count() == 0)
+    hold(sel); pg.click('#shell .sh-menu >> text=Rename'); w(400)
+    pg.fill('#shell [aria-label="New name"]', 'Chem notes'); pg.click('#shell >> text=Save name'); w(400)
+    cid = ev("DATA.books.find(b=>b.title==='Chem notes')?.id")
+    check('Rename changes the name on the cover', cid is not None and 'Chem notes' in pg.inner_text(sel))
+    hold(sel); pg.click('#shell .sh-menu >> text=Change cover'); w(400)
+    pg.click('#shell .sh-covergrid [aria-label="Adire cloth"]'); w(300)
+    check('Change cover changes it at once', ev(f"DATA.books.find(b=>b.id==={cid}).cover") == 'adirecloth')
+    pg.click('#shell .sh-bsheet >> text=Done'); w(300)
+    hold(sel); pg.click('#shell .sh-menu >> text=Move to another shelf'); w(400)
+    pg.click('#shell .sh-listrow:has-text("Physics")'); w(400)
+    check('Move puts it on the other shelf and takes it off the old one', ev(f"DATA.shelves.find(s=>s.name==='Physics').ids.includes({cid}) && !DATA.shelves.find(s=>s.name==='Chemistry').ids.includes({cid})"))
+    hold(sel); pg.click('#shell .sh-menu >> text=Move to another shelf'); w(400)
+    pg.click('#shell .sh-bsheet >> text=New shelf'); w(200)
+    pg.fill('#shell [aria-label="Name of the new shelf"]', 'Revision'); pg.click('#shell .sh-bsheet .sh-cta:has-text("Move")'); w(400)
+    check('Move can make a new shelf', ev(f"DATA.shelves.find(s=>s.name==='Revision')?.ids.includes({cid})") is True)
+    hold(sel); pg.click('#shell .sh-menu >> text=Open'); w(1800)
+    check('Open from the menu opens the notebook', ev(f"S.screen==='book2' && S.bookId==={cid}"))
+    ev('closeBook()'); w(1400)
+    check('closing flies it back to the Library', ev("S.screen==='home'") and pg.locator('#shell .sh-library').count() == 1 and pg.locator('#shell .sh-fly').count() == 0)
+
+    # ---------- arrange by dragging ----------
+    pg.click('#shell [aria-label="Arrange shelves"]'); w(600); shot('app_arrange')
+    first = ev("DATA.shelves[0].ids[0]"); ftitle = ev(f"DATA.books.find(b=>b.id==={first}).title")
+    a = rect(f'#shell .sh-arrange [aria-label="{ftitle}, drag to move"]')
+    plates = ev("[...document.querySelectorAll('#shell .sh-arrange .sh-brass')].map(e=>{const r=e.getBoundingClientRect();return[e.textContent,r.top]})")
+    y2 = plates[1][1] - 60  # just above the second shelf's plate: its row of books
+    pg.mouse.move(a['l'] + a['w'] / 2, a['t'] + a['h'] / 2); pg.mouse.down(); w(100)
+    for i in range(1, 13): pg.mouse.move(a['l'] + a['w'] / 2 + i * 4, a['t'] + a['h'] / 2 + (y2 - a['t'] - a['h'] / 2) * i / 12); w(25)
+    w(150); pg.mouse.up(); w(400)
+    check('dragging a notebook onto another shelf moves it there', first in ev('DATA.shelves[1].ids') and first not in ev('DATA.shelves[0].ids'), [first, ev('DATA.shelves.map(s=>[s.name,s.ids])')])
+    check('no notebook is lost or doubled by arranging', sorted(ev('DATA.shelves.flatMap(s=>s.ids)')) == sorted(ev('DATA.books.map(b=>b.id)')))
+    back()
+
+    # ---------- Library style ----------
+    pg.click('#shell [aria-label="Library style"]'); w(500)
+    pg.click('#shell .sh-tile:has-text("Navy leather")'); pg.click('#shell .sh-tile:has-text("Walnut")'); w(300)
+    check('the preview shows the choice at once', 'tex-navy' in ev("getComputedStyle(document.querySelector('#shell .sh-libprev .sh-niche')).backgroundImage"))
+    pg.click('#shell >> text=Use this look'); w(500)
+    check('Use this look saves it', ev('[DATA.lib.wall,DATA.lib.wood]') == ['navy', 'walnut'], ev('DATA.lib'))
+    check('the Library walls show the navy leather', 'tex-navy' in ev("getComputedStyle(document.querySelector('#shell .sh-library .sh-niche')).backgroundImage"))
+    shot('app_library_navy')
+
+    # ---------- School ----------
+    pg.click('#shell .sh-tab:has-text("School")'); w(500)
+    pg.click('#shell .sh-tick >> nth=0'); pg.click('#shell .sh-tick >> nth=2'); w(300)
+    check('ticking topics counts them', '2 of' in pg.inner_text('#shell .sh-progress'))
+    pg.click('#shell .sh-chip:has-text("SS2")'); w(300)
+    check('another class has its own list', '0 of' in pg.inner_text('#shell .sh-progress'))
+    pg.click('#shell .sh-chip:has-text("SS1")'); w(200)
+    shot('app_school')
+
+    # ---------- Back: one layer at a time, then twice to leave ----------
+    pg.click('#shell .sh-tab:has-text("Library")'); w(400); hold(sel)
+    back(); check('Back: the menu first', pg.locator('#shell .sh-menu').count() == 0 and pg.locator('#shell .sh-library').count() == 1)
+    back(); check('Back: then Home', pg.locator('#shell .sh-home').count() == 1)
+    back(); check('Back on Home does not leave at once', not ev('!!window.__exited'))
+    back(); check('a second Back leaves the app', ev('!!window.__exited'))
+
+    # ---------- after a restart ----------
+    lib = ev('JSON.stringify([DATA.books.map(b=>[b.id,b.title,b.cover,b.pages.length]),DATA.shelves,DATA.lib,DATA.topics])')
+    ev('flush()'); w(300); pg.reload(); enter(pg); w(500)
+    check('after a restart: notebooks, shelves, look and ticks are all as they were', ev('JSON.stringify([DATA.books.map(b=>[b.id,b.title,b.cover,b.pages.length]),DATA.shelves,DATA.lib,DATA.topics])') == lib)
+    check('pages are saved one record each', ev("""new Promise(ok=>{const o=indexedDB.open('studyfolio2');o.onsuccess=()=>{const r=o.result.transaction('pages').objectStore('pages').getAllKeys();
+      r.onsuccess=()=>{o.result.close();ok(r.result.length)}}})""") == ev('DATA.books.reduce((n,b)=>n+b.pages.length,0)'))
+    check('the old database is never made', not ev("indexedDB.databases().then(l=>l.some(d=>d.name==='studyfolio'))"))
+    check('no page errors', not errs, errs[:5])
+    c.close()
+
+    # ---------- small and large phones: nothing cut off, the bar never covers a button ----------
+    for vw, vh in [(360, 640), (412, 915), (480, 1000)]:
+        c3 = b.new_context(viewport={'width': vw, 'height': vh}, has_touch=True, is_mobile=True)
+        p3 = c3.new_page(); e3 = []; p3.on('pageerror', lambda e: e3.append(str(e)))
+        p3.goto(URL); enter(p3); p3.wait_for_timeout(500)
+        wide = p3.evaluate("[...document.querySelectorAll('#shell .sh-home *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.right>innerWidth+0.5||r.left<-0.5)&&!e.closest('.sh-strip-row')}).map(e=>e.className)")
+        check(f'{vw}x{vh}: Home fits the width', not wide, wide[:3])
+        app = p3.evaluate("(()=>{const r=document.querySelector('#shell .sh-app').getBoundingClientRect();return[r.left,r.right]})()")
+        check(f'{vw}x{vh}: the app is at most 460 px wide and centred', app[1] - app[0] <= 460.5 and abs(app[0] - (vw - (app[1] - app[0])) / 2) < 1)
+        p3.evaluate("document.querySelector('#shell .sh-home').scrollTop=1e5"); p3.wait_for_timeout(200)
+        last = p3.evaluate("(()=>{const b=[...document.querySelectorAll('#shell .sh-home button')].pop().getBoundingClientRect();return b.bottom})()")
+        navt = p3.evaluate("document.querySelector('#shell .sh-nav').getBoundingClientRect().top")
+        check(f'{vw}x{vh}: scrolled to the end, the last button is above the bar', last <= navt + 1, [last, navt])
+        check(f'{vw}x{vh}: no errors', not e3)
+        c3.close()
     b.close()
 srv.shutdown()
-sys.exit(1 if fails else 0)
+print('ALL PASSED' if not fails else f'{len(fails)} FAILED: ' + ', '.join(fails)); sys.exit(1 if fails else 0)

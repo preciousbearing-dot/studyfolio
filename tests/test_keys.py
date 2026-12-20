@@ -1,162 +1,260 @@
-"""Keyboard behaviour: space, semicolon key, arrows that leave a block, up/down, swiping between tabs.
-Phone-sized browser, Classic and Hybrid. Run tools/ci_web.sh first."""
-import functools, http.server, pathlib, threading
+"""Stage S4, part 1 (0.8.3): the keyboard bar, the keys and their hold strips, log, sets, Aa Style, Phone, judged on what is
+drawn at 360 x 800. The acceptance scenarios of the stage (AT-02, AT-03, AT-11, AT-19, AT-20) are in test_at.py.
+Run: tools/build_www.sh <node_modules> && python3 tests/test_keys.py"""
+import functools, http.server, io, json, os, pathlib, sys, threading
 from playwright.sync_api import sync_playwright
-
-WWW = pathlib.Path(__file__).resolve().parent.parent / 'build' / 'www'
-
-
+from sfenter import enter
+root = pathlib.Path(__file__).resolve().parent.parent / 'build/www'
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
-
-
-srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(WWW)))
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(root)))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
-failed = []
+URL = f'http://127.0.0.1:{srv.server_port}/index.html'
 
-
+fails = []
 def check(name, ok):
     print(('ok   ' if ok else 'FAIL ') + name)
-    if not ok:
-        failed.append(name)
-
+    if not ok: fails.append(name)
 
 with sync_playwright() as p:
-    ctx = p.chromium.launch().new_context(viewport={'width': 384, 'height': 800}, device_scale_factor=1, has_touch=True, is_mobile=True)
-    pg = ctx.new_page(); errs = []
-    pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
-    w, ev = pg.wait_for_timeout, pg.evaluate
-    k = lambda l: (pg.click(f'#kb [aria-label="{l}"]'), w(80))
-    tex = lambda i: ev('i => toLatex(blocks()[i])', i)
-    sel = lambda: ev('blocks().findIndex(b => b.id === S.sel)')
-    pg.goto(f'http://127.0.0.1:{srv.server_port}/index.html'); w(300)
-    pg.click('text=Get Started'); pg.click('.fab'); pg.click('text=Create notebook'); w(300)
+    br = p.chromium.launch()
+    c = br.new_context(viewport={'width': 360, 'height': 800}, has_touch=True, is_mobile=True, device_scale_factor=2)
+    pg = c.new_page(); w = pg.wait_for_timeout; ev = pg.evaluate
+    errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto(URL); enter(pg)
+    box = lambda sel: pg.locator(sel).first.bounding_box() if pg.locator(sel).count() else None
+    boxes = lambda sel: [pg.locator(sel).nth(i).bounding_box() for i in range(pg.locator(sel).count())]
+    k = lambda l: (pg.click(f'#kb [aria-label="{l}"]'), w(60))
+    tab = lambda t: (w(450), ev(f"document.querySelector('#kb [data-tab=\"{t}\"]').click()"), w(150))   # after a pick, a click with no finger down is swallowed for 400 ms
+    doc = lambda: ev('NB2.state.ed.ed.doc')
+    rows = lambda: [doc()['blocks'][i]['row'] for i in doc()['order']]
+    def flat(row):
+        out = ''
+        for n in row:
+            if n['type'] == 'char': out += n['v']
+            elif n['type'] == 'space': out += ' '
+            elif n['type'] == 'paren': out += n.get('open', '(') + flat(n['body']) + n.get('close', ')')
+            elif n['type'] == 'frac': out += '[' + flat(n['num']) + '/' + flat(n['den']) + ']'
+            else: out += '<' + n['type'] + '>'
+            if 'sub' in n: out += '_{' + flat(n['sub']) + '}'
+            if 'sup' in n: out += '^{' + flat(n['sup']) + '}'
+        return out
+    text = lambda: [flat(r) for r in rows()]
+    def book(pages=None, title='Keys'):
+        if ev("S.screen==='book2'"): ev('closeBook()'); w(900)
+        src = {'format': 'studyfolio-library', 'version': 1, 'books': [{'title': title, 'engine': 2, 'pages': pages or [{'nextId': 1, 'blocks': {}, 'order': []}]}]}
+        i = ev('t=>importText(t).added[0].id', json.dumps(src))
+        for _ in range(20):
+            ev(f'S.z=1;SHELL.openBook({i},0)'); w(400)
+            if ev(f"S.screen==='book2'&&S.bookId==={i}"): break
+        w(700)
+        return i
+    def at(x, y):
+        r = box('#page'); kk = ev('NB2.state.R.scale()')
+        return r['x'] + x * kk, r['y'] + y * kk
+    def tap(x, y): pg.touchscreen.tap(x, y); w(350)
+    def hold(label, ms=600):
+        r = box(f'#kb [aria-label="{label}"]'); pg.mouse.move(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2); pg.mouse.down(); w(ms)
+    def pick(label):
+        b = box(f'#fpop [aria-label="{label}"]'); pg.mouse.move(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2, steps=3); pg.mouse.up(); w(120)
 
-    def fresh(eng):
-        ev("e => { DATA.engine = e; save(); }", eng)
-        ev('leave(); S.kb=false; S.sel=null; S.pages.push([]); S.dates.push(today()); S.pg=S.pages.length-1; render()'); w(200)
-    def tap(x, y): pg.click('#page', position={'x': x, 'y': y}); w(450)
-    box = lambda: ev("getComputedStyle(document.querySelector('#page .blk.sel')).outlineStyle")
-    n_notes = lambda: ev('blocks().length')
-    def press_until(key, cond, limit=70):
-        for i in range(limit):
-            k(key)
-            if cond(): return i + 1
-        return None
+    # ================= KEY-03: one bar that fits 360 px =================
+    book(); tap(*at(120, 224))
+    tl = box('.tools'); parts = boxes('.tools > *')
+    check(f'KEY-03 the bar never scrolls sideways at 360 px', ev("(()=>{const t=document.querySelector('.tools');return t.scrollWidth<=t.clientWidth+1})()"))
+    check(f'KEY-03 every tool is fully on screen ({len(parts)} parts)', all(b['x'] >= 0 and b['x'] + b['width'] <= 360.5 for b in parts) and len(parts) == 8)
+    labels = ev("[...document.querySelectorAll('.tools > button')].map(e=>e.getAttribute('aria-label'))")
+    check(f'KEY-03 ▾ on the left, then Undo, Redo, Box, Underline, Highlight, the inks, Aa on the right ({labels})',
+          labels[:6] == ['Close the keys', 'Undo', 'Redo', 'Box', 'Underline', 'Highlight'] and labels[-1].startswith('Aa') and pg.locator('.tools .dots [data-ink]').count() == 4)
+    check('KEY-03 Paper is no longer in the bar (it is in Aa)', pg.locator('.tools [data-do="paper"]').count() == 0)
+    kbx = box('.tools [data-do="kb"]')
+    check(f'KEY-04 ▾ is a 44 x 44 target ({kbx})', kbx['width'] >= 43.5 and kbx['height'] >= 43.5)
+    check('A11Y-01 every tool in the bar is 44 px tall', all(b['height'] >= 43.5 for b in boxes('.tools > button')))
+    check('KEY-15 A11Y-01 the keys are at least 44 px tall, and 40 px wide on Basic (but the arrow row)', all(b['height'] >= 43.5 for b in boxes('#kb .row .k')) and all(b['width'] >= 39.5 for b in boxes('#kb .row:not(:last-child) .k')))
 
-    for eng in ['hybrid', 'classic']:
-        fresh(eng)
-        tap(120, 150)
-        check(f'[{eng}] a tap shows only the blinking cursor, no dashed box', box() == 'none')
-        k('1'); k('2'); w(200)
-        check(f'[{eng}] the box appears with the first character ({box()})', box() != 'none')
-        # a second note on the same row, to the right
-        tap(260, 150); k('3'); k('4'); w(200)
-        check(f'[{eng}] two notes on one row', n_notes() == 2)
-        tap(125, 150); w(200)
-        i0 = ev('blocks().findIndex(b => b.id === S.sel)')
-        saw_free = []
-        def right_cond():
-            if n_notes() == 3: saw_free.append(1)
-            return ev('blocks().findIndex(b => b.id === S.sel)') != i0 and n_notes() == 2
-        for i in range(8): k('▶')                      # to the end of the first note, then out into the free space
-        steps = press_until('▶', right_cond)
-        check(f'[{eng}] right moves out of the note, across the free space, into the next note ({steps} presses)', steps is not None and saw_free)
-        k('3'); w(150)
-        check(f'[{eng}] and writes at the start of it ({tex(ev("blocks().findIndex(b => b.id === S.sel)"))})', tex(ev('blocks().findIndex(b => b.id === S.sel)')).replace(' ', '').startswith('3'))
-        saw_free.clear()
-        for i in range(6): k('◀')
-        back = press_until('◀', lambda: n_notes() == 2 and ev('blocks().findIndex(b => b.id === S.sel)') == i0)
-        check(f'[{eng}] left comes back through the free space into the first note ({back} presses)', back is not None)
-        k('▼'); w(300)
-        check(f'[{eng}] down on a free row is a free cursor, not a jump ({n_notes()} notes)', n_notes() == 3)
-        y1 = ev('blocks().find(b => b.id === S.sel).y')
-        k('▲'); w(300)
-        check(f'[{eng}] up goes back into the note above', n_notes() == 2 and ev('blocks().findIndex(b => b.id === S.sel)') == i0 and y1 > 150)
-        k('space'); k('7'); w(200)
-        t = tex(ev('blocks().findIndex(b => b.id === S.sel)'))
-        check(f'[{eng}] space is a space, not a semicolon ({t})', ';' not in t and t.replace(' ', '').replace('\\', '').endswith('7') or ';' not in t)
+    # ================= KEY-12: Undo and Redo greyed when there is nothing =================
+    none = lambda d: pg.locator(f'.tools [data-do="{d}"]').get_attribute('data-none') is not None
+    check('KEY-12 a new page shows Undo and Redo greyed', none('undo') and none('redo'))
+    k('7')
+    check('KEY-12 after typing, Undo is live and Redo still greyed', not none('undo') and none('redo'))
+    pg.click('.tools [data-do="undo"]'); w(150)
+    check('KEY-12 after Undo, Redo is live and Undo greyed again', none('undo') and not none('redo'))
+    pg.click('.tools [data-do="undo"]'); w(100)
+    check('KEY-12 a tap on a greyed Undo does nothing', not doc()['order'] and not none('redo'))
 
-    # free cursor on an empty page, and close to the red line
-    fresh('hybrid'); tap(120, 150)
-    x0 = ev('blocks()[0].x')
-    for i in range(5): k('▶')
-    check('on an empty page the cursor moves right by itself', ev('blocks()[0].x') == x0 + 30 and n_notes() == 1)
-    for i in range(40): k('◀')
-    check('and left, up to the red line but not past it', ev('blocks()[0].x') == 34)
-    k('▼'); k('▼'); w(200)
-    check('and down a row at a time', ev('blocks()[0].y') > 150)
-    fresh('hybrid'); tap(40, 150)
-    check('a tap right beside the red line starts right beside it', ev('blocks()[0].x') == 34)
+    # ================= KEY-04: ▾ closes the keys, the cursor stays (shown, still), the page does not move =================
+    book([{'nextId': 9, 'order': ['b1', 'b2'], 'blocks': {'b1': {'id': 'b1', 'x': 68, 'y': 160, 'row': [{'id': 'n1', 'type': 'char', 'v': '5', 'mode': 'math'}]},
+                                                       'b2': {'id': 'b2', 'x': 68, 'y': 320, 'row': [{'id': 'n2', 'type': 'char', 'v': '9', 'mode': 'math'}]}}}])
+    tap(*at(300, 340)); ys = [b['y'] for b in boxes('#page .blk')]; cur = ev('JSON.stringify(NB2.state.ed.ed.cursor)')
+    pg.click('.tools [data-do="kb"]'); w(350)
+    cr = ev("(()=>{const c=document.querySelector('#caret'),s=getComputedStyle(c);return {d:s.display,a:s.animationName,h:c.getBoundingClientRect().height}})()")
+    check(f'KEY-04 ▾ closes the keys, the cursor is still shown and does not blink ({cr})', not ev('S.kb') and cr['d'] != 'none' and cr['a'] == 'none' and cr['h'] > 4)
+    check('KEY-04 VIEW-10 the page did not move, the cursor is where it was', [b['y'] for b in boxes('#page .blk')] == ys and ev('JSON.stringify(NB2.state.ed.ed.cursor)') == cur)
+    tap(*at(300, 340))
+    check('KEY-04 a tap on the page opens the keys again', ev('S.kb'))
+    # the same with the phone keyboard (its box loses the focus: Gboard closes)
+    tab('Phone')
+    check('PHONE-01 the Phone tab gives the focus to the phone keyboard\'s box', ev("document.activeElement.id") == 'phonein')
+    pg.click('.tools [data-do="kb"]'); w(300)
+    check('KEY-04 ▾ closes the phone keyboard the same way: no focus, cursor shown', ev("document.activeElement.id") != 'phonein' and not ev('S.kb') and ev("getComputedStyle(document.querySelector('#caret')).display") != 'none')
 
-    # fraction key: tap is stacked, press and hold offers stacked / slanted / mixed
-    fresh('hybrid'); tap(120, 150)
-    k('a⁄b'); w(200); check('a plain tap on the fraction key gives a stacked fraction', '\\frac' in tex(0))
-    for name, want in [('Slanted', '\\!/\\!_'), ('Mixed number', '\\!/\\!_')]:
-        fresh('hybrid'); tap(120, 150)
-        bb = pg.locator('#kb [aria-label="a⁄b"]').bounding_box()
-        pg.mouse.move(bb['x'] + 10, bb['y'] + 10); pg.mouse.down(); w(700)
-        check(f'press and hold shows the three formats', pg.locator('#fpop button').count() == 3)
-        pg.mouse.up(); ob = pg.locator(f'#fpop [aria-label="{name}"]').bounding_box()
-        pg.mouse.click(ob['x'] + ob['width'] / 2, ob['y'] + ob['height'] / 2); w(300)
-        check(f'{name}: choosing it does not tap the key or tab underneath', ev('S.tab') == 'Basic' and pg.locator('#fpop').count() == 0)
-        t = tex(0)
-        check(f'{name} fraction is written ({t})', want in t and '\\frac' not in t)
-        pg.keyboard.type('2'); w(100)
-        check(f'{name}: the cursor is inside it, ready to type ({tex(0)})', '2' in tex(0))
-    check('the pop-up closed', pg.locator('#fpop').count() == 0)
+    # ================= PHONE-02, PHONE-03: the bar on top of Gboard; Gboard stays open =================
+    tap(*at(300, 340))
+    check(f'KEY-02 KEY-14 after reopening, Phone is still the tab, marked and in view', ev("S.tab") == 'Phone' and pg.locator('#kb .tscroll .on[data-tab="Phone"]').count() == 1)
+    kb, tl = box('#kb'), box('.tools')
+    check(f'PHONE-02 with Phone, only the bar and a slim tab strip sit above Gboard ({kb["height"]:.0f} px)', pg.locator('#kb .row').count() == 0 and kb['height'] <= 56 and abs(tl['y'] + tl['height'] - kb['y']) < 1.5 and abs(kb['y'] + kb['height'] - 800) < 1.5)
+    focus = lambda: ev("document.activeElement.id") == 'phonein'
+    seen = []
+    pg.keyboard.type('the area is '); seen.append(focus())
+    tap(*at(200, 500)); seen.append(focus())                      # a tap on the page moves the cursor
+    pg.keyboard.type('x'); seen.append(focus())
+    pg.click('.tools [data-arg="box"]'); w(150); seen.append(focus())
+    pg.click('.tools [data-ink="red"]'); w(150); seen.append(focus())
+    ev('render()'); w(150); seen.append(focus())                  # the app drawn again
+    pg.click('#kb .phint button'); w(100); seen.append(focus())
+    check(f'PHONE-03 the phone keyboard keeps the focus through typing, taps on the page and tools, a redraw and Show ({seen})', all(seen))
+    pg.click('.tools [data-do="kb"]'); w(200); ev("S.tab='Basic';DATA.tab='Basic'")
 
-    # slide from the held key to an option and let go
-    fresh('hybrid'); tap(120, 150)
-    bb = pg.locator('#kb [aria-label="a⁄b"]').bounding_box()
-    pg.mouse.move(bb['x'] + 10, bb['y'] + 10); pg.mouse.down(); w(700)
-    ob = pg.locator('#fpop [aria-label="Slanted"]').bounding_box()
-    pg.mouse.move(ob['x'] + 20, ob['y'] + 20, steps=4); pg.mouse.up(); w(300)
-    check('slide and release on Slanted writes it and closes', '\\!/\\!_' in tex(0) and pg.locator('#fpop').count() == 0 and ev('S.tab') == 'Basic')
+    # ================= KEY-06, MATH-10: log =================
+    book(); tap(*at(120, 224)); tab('Basic')
+    check('KEY-06 log took the place of xⁿ on Basic', pg.locator('#kb .row [aria-label="log"]').count() == 1 and pg.locator('#kb .row [aria-label="xⁿ"]').count() == 0)
+    k('log'); k('1'); k('0'); k('0')
+    check(f'KEY-06 a tap on log, then 100, writes log 100 ({text()})', text() == ['log 100'])
+    tap(*at(120, 288)); hold('log')
+    opts = ev("[...document.querySelectorAll('#fpop .k')].map(b=>b.getAttribute('aria-label'))")
+    check(f'D-07 holding log gives log, log₁₀, log₂, log base b, ln, eˣ, 10ˣ ({opts})', opts == ['log', 'log₁₀', 'log₂', 'log base b', 'ln', 'eˣ', '10ˣ'])
+    pick('log base b'); k('2'); k('▶'); k('8'); k('='); k('3')
+    check(f'MATH-10 log base b, 2, ▶, 8 = 3 writes log₂ 8 = 3 ({text()[-1]})', text()[-1] == 'log_{2}8=3')
+    g = ev("(()=>{const f=document.querySelector('#page .fnw');if(!f)return null;const r=f.getBoundingClientRect(),n=f.nextElementSibling.getBoundingClientRect();return n.left-r.right})()")
+    check(f'MATH-10 log₂ and 8 are drawn apart, not touching ({g})', g is not None and g > 1.5)
+    tap(*at(120, 352)); hold('x²')
+    check('x² hold group: x², x³, xⁿ, x⁻¹, xₙ, x₀', ev("[...document.querySelectorAll('#fpop .k')].map(b=>b.getAttribute('aria-label'))") == ['x²', 'x³', 'xⁿ', 'x⁻¹', 'xₙ', 'x₀'])
+    pick('xⁿ'); k('x')
+    check(f'D-07 xⁿ is still there, in the x² strip ({text()[-1]})', text()[-1] == '<gap>^{x}')
+    tap(*at(120, 416)); hold('log'); pick('eˣ'); k('2')
+    check(f'MATH-10 eˣ starts in the power ({text()[-1]})', text()[-1] == 'e^{2}')
 
-    # slots: the cursor goes from box to box with no stops in between, and the box it is in is highlighted
-    slot = lambda: ev("(()=>{const e=MF.mf.shadowRoot.querySelector('.slot-on');return e?e.textContent.trim():null})()")
-    for shape, keys in [('Mixed number', ['7', 'R', '3', 'R', '4']), ('Slanted', ['3', 'R', '4'])]:
-        fresh('hybrid'); tap(120, 150)
-        bb = pg.locator('#kb [aria-label="a⁄b"]').bounding_box()
-        pg.mouse.move(bb['x'] + 10, bb['y'] + 10); pg.mouse.down(); w(700); pg.mouse.up()
-        ob = pg.locator(f'#fpop [aria-label="{shape}"]').bounding_box(); pg.mouse.click(ob['x'] + 20, ob['y'] + 20); w(300)
-        if shape == 'Mixed number': ev("MF.mf.executeCommand('moveToMathfieldStart')"); k('▶')
-        seen = []
-        for c in keys:
-            (k('▶') if c == 'R' else k(c)); w(120); seen.append(slot())
-        check(f'{shape}: figures land in their own boxes ({tex(0)})', ('\\mathord{7}{}^3' in tex(0) and '_4' in tex(0)) if shape == 'Mixed number' else ('{}^3' in tex(0) and '_4' in tex(0)))
-        check(f'{shape}: the box the cursor is in is highlighted ({seen})', all(seen))
-        ev("MF.mf.executeCommand('moveToMathfieldStart')")
-        stops = []
-        for i in range(8):
-            k('▶'); stops.append(slot())
-            if ev('blocks().length') > 1: break
-        gaps = ev("(()=>{const m=MF.mf;return 0})()")
-        check(f'{shape}: no stop between boxes (no stop without a highlighted box: {stops})', all(x is not None for x in stops[:3]))
+    # ================= MATH-15: sets and statistics =================
+    book(); tap(*at(120, 224)); tab('Sets & stats')
+    check('MATH-15 every Sets & stats key can be used (none greyed)', pg.locator('#kb .k.off').count() == 0)
+    k('n(A)'); ev("NB2.act('ch','A')"); k('∪'); ev("NB2.act('ch','B')"); k('▶'); k('='); k('1'); k('2')
+    check(f'MATH-15 n(A ∪ B) = 12 can be written ({text()})', text() == ['n(A∪B)=12'])
+    tap(*at(120, 288)); k('x\u0304'); k('=')
+    hold('σ'); pick('Σfx'); tab('Basic'); k('a⁄b'); tab('Sets & stats'); hold('σ'); pick('Σf')
+    r = rows()[-1]
+    check(f'MATH-15 x̄ = Σfx/Σf can be written ({text()[-1]})', text()[-1] == 'x\u0304=[Σfx/Σf]')
+    hold('⊂')
+    check('KEY-05 ⊂ holds ⊆ ⊄ ⊃ ⊇', ev("[...document.querySelectorAll('#fpop .k')].map(b=>b.getAttribute('aria-label'))")[1:] == ['⊆', '⊄', '⊃', '⊇'])
+    pg.mouse.up(); w(100); ev('closePop()')
 
-    # semicolon key
-    ev("DATA.engine='hybrid';save()"); ev('leave(); S.kb=false; S.sel=null; render()'); w(200)
-    pg.click('#page', position={'x': 120, 'y': 330}); w(500)
-    k(';'); w(150)
-    check(f'Basic has its own ; key ({tex(ev("blocks().findIndex(b=>b.id===S.sel)"))})', ';' in tex(ev('blocks().findIndex(b=>b.id===S.sel)')))
+    # ================= brackets: ( ) holds [ ], { }, | | =================
+    book(); tap(*at(120, 224)); tab('Basic'); hold('( )'); pick('[ ]'); k('2'); k('▶'); hold('( )'); pick('| |'); k('3')
+    check(f'MATH-11 the ( ) strip makes [ ] and | | pairs ({text()})', text() == ['[2]|3|'])
+    marks = ev("[...document.querySelectorAll('#page .pl,#page .pq')].map(e=>e.dataset.m+(e.getBoundingClientRect().width>1?'':'?'))")
+    check(f'MATH-11 the brackets are drawn as their own marks ({marks})', marks == ['[', ']', '|', '|'])
 
-    # swiping the keys changes tab
-    def swipe(x0, x1, y):
-        pg.mouse.move(x0, y); pg.mouse.down(); pg.mouse.move((x0 + x1) / 2, y + 2, steps=4); pg.mouse.move(x1, y + 3, steps=4); pg.mouse.up(); w(250)
-    box = pg.locator('#kb .row').first.bounding_box(); y = box['y'] + box['height'] / 2
-    ev("pickTab('Basic')"); w(150)
-    swipe(300, 80, y); check('swipe left goes to the next tab', ev('S.tab') == 'Algebra')
-    swipe(300, 80, y); check('and the next', ev('S.tab') == 'Geometry & trig')
-    swipe(80, 300, y); swipe(80, 300, y); check('swipe right goes back', ev('S.tab') == 'Basic')
-    swipe(80, 300, y); check('no wrap before the first tab', ev('S.tab') == 'Basic')
-    n = ev('blocks().length'); r = ev("blocks()[blocks().length-1]&&toLatex(blocks()[blocks().length-1])")
-    check('a swipe types nothing', ev('blocks().length') == n and ev("toLatex(blocks()[blocks().length-1])") == r)
-    sp = pg.locator('#kb [aria-label="space"]').bounding_box(); swipe(sp['x'] + 10, sp['x'] + 90, sp['y'] + sp['height'] / 2)
-    check('a slide on the space bar still moves the cursor, not the tab', ev('S.tab') == 'Basic')
+    # ================= TYPE-09: operator spacing =================
+    book(); tap(*at(120, 224)); tab('Basic')
+    for x in '8×6+3=51': k(x)
+    tap(*at(120, 288)); k('−'); k('5')
+    gaps = ev("""(()=>{const b=[...document.querySelectorAll('#page .blk')];const g=bl=>{const c=[...bl.querySelectorAll(':scope>.row>[data-id]')].map(e=>e.getBoundingClientRect());return c.slice(1).map((r,i)=>Math.round((r.left-c[i].right)*10)/10)};return b.map(g)})()""")
+    opg = min(gaps[0][:6])
+    check(f'TYPE-09 8×6+3=51: each operator has air on both sides, more than between two digits ({gaps[0]})', opg >= 1.5 and opg > gaps[0][6] + 1)
+    check(f'TYPE-09 −5: a minus that signs a number stays tight ({gaps[1]})', gaps[1][0] < opg - 1)
 
-    check('no page errors ' + str(errs), not errs)
-if failed:
-    print('FAILED', failed); raise SystemExit(1)
-print('ALL PASSED')
+    # ================= TYPE-03: hold ⌫ =================
+    book(); tap(*at(72, 224)); tab('ABC')
+    ev("(()=>{for(const ch of 'it is a big box so we can put it in the van at six')NB2.act('tx',ch)})()"); w(200)
+    total = lambda: sum(len(t) for t in text())
+    n0 = total(); hold('⌫', 700); n1 = total()
+    w(1300); pg.mouse.up(); w(100)
+    check(f'TYPE-03 holding ⌫ deletes one at a time first ({n0} -> {n1} in 0.7 s)', 2 <= n0 - n1 <= 8)
+    check(f'TYPE-03 a 15-word sentence clears in under 2 s of holding ({text()})', not doc()['order'])
+    k('a'); hold('⌫', 1500); pg.mouse.up(); w(100)
+    check('TYPE-02 holding ⌫ past the start of the note stops there (nothing else deleted, no error)', not doc()['order'] and not errs)
+
+    # ================= KEY-08: every strip on screen, clear of the tabs =================
+    bad = []
+    book(); tap(*at(120, 224))
+    for t in ['Basic', 'Algebra', 'Geometry & trig', 'Sets & stats', 'Calculus']:
+        tab(t)
+        keys_ = pg.locator('#kb .row .k')
+        rights = ev("(()=>{const all=[...document.querySelectorAll('#kb .row .k')];return [...document.querySelectorAll('#kb .row')].map(r=>{const m=[...r.querySelectorAll('.k.more')];return m.length?all.indexOf(m[m.length-1]):-1}).filter(i=>i>=0)})()")
+        for i in rights:
+            kb_ = keys_.nth(i).bounding_box(); lab = keys_.nth(i).get_attribute('aria-label')
+            pg.mouse.move(kb_['x'] + kb_['width'] / 2, kb_['y'] + kb_['height'] / 2); pg.mouse.down(); w(500)
+            fp, tb = box('#fpop'), box('#tabs')
+            ok = fp and fp['x'] >= 7.5 and fp['x'] + fp['width'] <= 352.5 and fp['y'] >= 7.5 and fp['y'] + fp['height'] <= kb_['y'] + 1 and not (fp['y'] < tb['y'] + tb['height'] and tb['y'] < fp['y'] + fp['height'])
+            if not ok: bad.append((t, lab, fp))
+            pg.mouse.up(); w(80); ev('closePop()')
+    check(f'KEY-08 the strip of the rightmost marked key of every row, on every tab, is on screen and clear of the tabs {bad}', not bad)
+
+    # ================= KEY-14: the last tab is remembered for the whole app =================
+    tab('Calculus'); b2 = book(title='Another')
+    tap(*at(120, 224))
+    check(f'KEY-14 another notebook opens on the last tab (Calculus) ({ev("S.tab")})', ev('S.tab') == 'Calculus' and ev('DATA.tab') == 'Calculus')
+    tab('Phone'); pg.click('.tools [data-do="kb"]'); w(150); book(title='Third')
+    check('KEY-14 Phone is not remembered between notebooks (it opens the phone keyboard by itself)', ev('S.tab') == 'Calculus')
+    ev("S.tab='Basic';DATA.tab='Basic'")
+
+    # ================= STYLE-01, STYLE-03, STYLE-04, INK-05: Aa =================
+    book([{'nextId': 3, 'order': ['b1'], 'blocks': {'b1': {'id': 'b1', 'x': 68, 'y': 160, 'row': [{'id': 'n1', 'type': 'char', 'v': '5', 'mode': 'math'}]}}}])
+    tap(*at(300, 340)); pg.click('.tools [data-do="tools"]'); w(300)
+    heads = ev("[...document.querySelectorAll('.pgtools h4')].map(h=>h.textContent)")
+    check(f'STYLE-01 Aa has Writing style, Text size, Zoom, Page turn and Paper ({heads})', all(x in heads for x in ['Writing style', 'Text size', 'Zoom', 'Page turn', 'Paper']))
+    reach = ev("[...document.querySelectorAll('.pgtools button')].every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=360||!!b.closest('.chips')})")
+    check('STYLE-01 every control in Aa is within the 360 px screen (chip rows slide sideways, D-25)', reach)
+    pg.click('.pgtools [data-set="writing"][data-v="Caveat"]'); w(250)
+    check('STYLE-01 a change shows live behind the open panel', 'Caveat' in ev("document.querySelector('#app').style.getPropertyValue('--hand')") and pg.locator('.pgtools').count() == 1)
+    pg.click('.pgtools [data-set="paper"][data-v="grid"]'); w(200)
+    check('STYLE-01 Paper is in Aa', ev('S.paper') == 'grid')
+    tick = ev("getComputedStyle(document.querySelector('.pgtools .chip.on'),'::before').content")
+    check(f'STYLE-04 the active choice is ticked, not only coloured ({tick})', '✓' in tick)
+    pg.click('.pgtools [data-set="writing"][data-v="InkHand"]'); w(250)
+    check('INK-05 with InkHand, Aa offers its speed: Off, Normal, Fast', ev("[...document.querySelectorAll('.pgtools [data-set=speed]')].map(b=>b.dataset.v)") == ['off', 'normal', 'fast'])
+    pg.click('.pgtools [data-set="speed"][data-v="off"]'); w(200)
+    check('INK-05 speed Off is kept', ev('DATA.ink.speed') == 'off' and ev('NB2.inkhand.prefs().speed') == 'off')
+    pg.click('.pgtools [data-do="larger"]'); w(150); pg.click('.pgtools [data-set="flip"][data-v="off"]'); w(150)
+    before = json.dumps(doc())
+    pg.click('.pgtools [data-do="lookReset"]'); w(300)
+    check(f'STYLE-03 Reset puts the look back (Kalam, size 18, curl, InkHand off) and leaves the writing alone ({ev("[S.hand,DATA.fs,DATA.flip,DATA.ink.on]")})',
+          ev("[S.hand,DATA.fs,DATA.flip,DATA.ink.on,DATA.ink.speed]") == ["'Kalam'", 18, 'curl', 0, 'normal'] and json.dumps(doc()) == before)
+    ev('S.panel=false;render()'); w(150)
+    on = ev("(()=>{const t=document.querySelector('#kb .tscroll .on'),s=getComputedStyle(t);return [s.fontWeight,s.borderBottomStyle,s.borderBottomWidth]})()")
+    check(f'STYLE-04 KEY-02 the active tab is marked by shape (bold, a line under it) ({on})', int(on[0]) >= 600 and on[1] == 'solid' and on[2] != '0px')
+    ev("NB2.state.ed.setCursor({block:'b1',row:'root',after:'n1',hint:1});NB2.relayout()"); w(150); pg.click('.tools [data-arg="box"]'); w(200)
+    check(f"STYLE-04 Box on the note is pressed ({pg.locator('.tools [data-arg=box]').get_attribute('aria-pressed')})", pg.locator('.tools [data-arg="box"]').get_attribute('aria-pressed') == 'true')
+    sh = ev("getComputedStyle(document.querySelector('.tools [data-arg=box]')).boxShadow")
+    check(f'STYLE-04 Box on shows a ring inside the button ({sh})', 'inset' in sh)
+
+    # ================= D-25 (0.8.4): Aa docks in the keyboard's place, frosted, with the page live above it =================
+    ev("S.tab='Basic';DATA.tab='Basic'")
+    book([{'nextId': 3, 'order': ['b1'], 'blocks': {'b1': {'id': 'b1', 'x': 68, 'y': 480, 'row': [{'id': 'n1', 'type': 'char', 'v': '5', 'mode': 'math'}]}}}])
+    tap(*at(300, 470)); w(200)
+    tl0, kb0 = box('.tools'), box('#kb')
+    pg.click('.tools [data-do="tools"]'); w(400)
+    tl1, pb = box('.tools'), box('.pgtools')
+    check(f'D-25 Aa takes the keys\' place: same top, to the foot of the screen, the bar stays put (keys {kb0}, Aa {pb})',
+          pb and abs(pb['y'] - kb0['y']) < 3 and abs(pb['y'] + pb['height'] - 800) < 2 and abs(tl1['y'] - tl0['y']) < 2 and pg.locator('#kb').count() == 0)
+    cb = box('#caret')
+    check(f'D-25 the line being written stays in view above Aa ({cb}, Aa from {pb["y"]:.0f})', cb and cb['height'] > 4 and 0 < cb['y'] and cb['y'] + cb['height'] <= pb['y'] - 4)
+    fx = ev("(()=>{const s=getComputedStyle(document.querySelector('.pgtools'));return [s.backdropFilter||s.webkitBackdropFilter,s.backgroundColor]})()")
+    check(f'D-25 Aa is frosted glass: blurred and see-through ({fx})', 'blur' in fx[0] and ('rgba' in fx[1] or 'color(' in fx[1] or ' / ' in fx[1]))
+    fs0 = ev("parseFloat(getComputedStyle(document.querySelector('#page .blk')).fontSize)")
+    pg.click('.pgtools [data-do="larger"]'); w(300)
+    fs1 = ev("parseFloat(getComputedStyle(document.querySelector('#page .blk')).fontSize)"); cb = box('#caret'); pb = box('.pgtools')
+    check(f'D-25 a size change shows on the page at once, Aa still open, the line still above it ({fs0} -> {fs1})', fs1 > fs0 and pg.locator('.pgtools').count() == 1 and cb and cb['y'] + cb['height'] <= pb['y'] - 4)
+    ev("document.querySelector('.pgtools').scrollTop=1e4"); w(100); st0 = ev("document.querySelector('.pgtools').scrollTop")
+    pg.click('.pgtools [data-set="paper"][data-v="grid"]'); w(250)
+    st1 = ev("document.querySelector('.pgtools').scrollTop")
+    check(f'D-25 a choice low in Aa keeps the panel where it was scrolled ({st0} -> {st1})', st0 > 20 and abs(st1 - st0) < 2 and ev('S.paper') == 'grid')
+    reach = ev("[...document.querySelectorAll('.pgtools button')].every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=360||b.closest('.chips')})")
+    check('D-25 every control fits the 360 px width (chip rows slide sideways)', reach)
+    tap(180, 150)
+    check('D-25 a tap on the page closes Aa and the same keys come back, the bar where it was', pg.locator('.pgtools').count() == 0 and pg.locator('#kb [aria-label="7"]').count() == 1 and abs(box('.tools')['y'] - tl0['y']) < 2)
+    ev("setSize(18);S.paper='ruled';render()"); w(150)
+
+    check('no page errors ' + '; '.join(errs[:3]), not errs)
+    br.close()
+print('ALL PASSED' if not fails else f'{len(fails)} FAILED')
+sys.exit(1 if fails else 0)

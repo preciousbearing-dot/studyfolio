@@ -1,0 +1,75 @@
+/* What the new shell is showing. A tiny store so React and the Android back button (via window.SHELL) share it. */
+import { useSyncExternalStore } from 'react';
+
+export type Phase = 'splash' | 'tour' | 'app';
+export type View = 'home' | 'library' | 'school' | 'classroom';
+/** Things drawn over a view. Back closes the top one first. */
+export type LayerKind =
+  | 'plus' | 'newbook' | 'menu' | 'rename' | 'cover' | 'move' | 'delete'
+  | 'arrange' | 'libstyle' | 'settings' | 'appearance' | 'backups' | 'trash' | 'old' | 'soon';
+export interface Layer {
+  kind: LayerKind;
+  /** The notebook it is about (menu, rename, cover, move, delete). */
+  id?: number;
+  /** For 'soon': which feature. */
+  what?: string;
+}
+/** Kept for the old contract: SHELL.open('appearance'). */
+export type Panel = 'appearance' | 'settings';
+
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+/** A notebook flying between its place on a shelf and the full screen. */
+export interface Fly {
+  id: number;
+  phase: 'opening' | 'closing';
+  from: Rect | null;
+}
+
+export interface ShellState {
+  phase: Phase;
+  /** Welcome tour slide, 0 to 2. */
+  step: number;
+  /** True while the splash fades away. */
+  leaving: boolean;
+  view: View;
+  layers: Layer[];
+  /** True while a notebook page is open (drawn by the app core in #app). */
+  book: boolean;
+  fly: Fly | null;
+  /** Bumped whenever the saved data changes, so screens read it again. */
+  rev: number;
+}
+
+let state: ShellState = { phase: 'splash', step: 0, leaving: false, view: 'home', layers: [], book: false, fly: null, rev: 0 };
+const listeners = new Set<() => void>();
+
+export function get(): ShellState {
+  return state;
+}
+
+export function set(patch: Partial<ShellState>): void {
+  state = { ...state, ...patch };
+  listeners.forEach(l => l());
+}
+
+export const top = (): Layer | undefined => state.layers[state.layers.length - 1];
+export const push = (l: Layer): void => set({ layers: [...state.layers, l] });
+export const pop = (): void => set({ layers: state.layers.slice(0, -1) });
+/** Replaces the top layer (for example the hold menu becomes Rename). */
+export const swap = (l: Layer): void => set({ layers: [...state.layers.slice(0, -1), l] });
+export const closeAll = (): void => set({ layers: [] });
+export const bump = (): void => set({ rev: state.rev + 1 });
+
+function subscribe(l: () => void): () => void {
+  listeners.add(l);
+  return () => listeners.delete(l);
+}
+
+export function useShell(): ShellState {
+  return useSyncExternalStore(subscribe, get);
+}

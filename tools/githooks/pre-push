@@ -1,0 +1,3 @@
+#!/bin/sh
+# Optional: `git config core.hooksPath tools/githooks` makes plain `git push` run the Handoff check too.
+exec python3 "$(git rev-parse --show-toplevel)/tools/check_handoff.py" --pre-push

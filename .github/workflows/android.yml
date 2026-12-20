@@ -28,23 +28,63 @@ jobs:
           node tests/engine/acceptance.mjs
           node tests/engine/persist.mjs
           node tests/engine/pageops.mjs
+          node tests/engine/settle.mjs
+          node tests/engine/lines.mjs
+          node tests/engine/colours.mjs
+          node tests/engine/wrap.mjs
+          node tests/engine/numbering.mjs
           node tests/engine/fuzz.mjs 10 1000
+          node --experimental-strip-types tests/shell/greet.mjs
       - name: Browser test
         run: |
           pip install --quiet playwright==1.66.0 pillow==12.0.0
           python3 -m playwright install --with-deps chromium
-          python3 tests/test_app.py
-          python3 tests/test_engines.py
-          python3 tests/test_inkhand.py
-          python3 tests/test_rules.py
-          python3 tests/test_keys.py
-          python3 tests/test_lab.py
-          python3 tests/test_safe.py
-          python3 tests/test_nb2.py
-          python3 tests/visual.py
-          python3 tests/stress.py 120
+          # every suite runs, so one CI run shows every failure; the step fails if any did
+          fail=0
+          for t in tests/test_shell.py tests/test_app.py tests/test_nb2.py tests/test_safe.py tests/test_lab.py tests/test_write.py tests/test_pages.py tests/test_spec.py tests/test_at.py tests/test_notes.py tests/test_lines.py tests/test_colours.py tests/test_wrap.py tests/test_num.py tests/test_keys.py; do
+            echo "::group::$t"; python3 "$t" || { echo "::error::$t failed"; fail=1; }; echo "::endgroup::"
+          done
+          exit $fail
       - name: Debug APK
         run: tools/ci_android.sh debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: debug-apk
+          path: build/android-project/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 3
+
+  emulator:
+    # The app on an Android emulator (real WebView, real taps), 360 x 640 with 3 GB: screenshots and a few checks.
+    # Spec stage S0. It does not hold back the test app; its screenshots are kept for 14 days.
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: debug-apk, path: apk }
+      - name: Allow the emulator to use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: DevTools client (to read the WebView)
+        run: pip install --quiet websocket-client==1.9.0
+      - name: Run on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          ram-size: 3072M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: python3 tools/emulator_check.py apk/app-debug.apk app.studyfolio.notebook build/emulator
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-screens
+          path: build/emulator
+          retention-days: 14
 
   release:
     # main only: signed APK, published where the app looks for updates.
@@ -86,3 +126,47 @@ jobs:
           gh release delete apk-latest --cleanup-tag --yes || true
           gh release create apk-latest StudyFolio.apk release/version.json --title "StudyFolio $V (build $GITHUB_RUN_NUMBER)" \
             --notes "Latest signed Android build." --target "$GITHUB_SHA"
+
+  test-release:
+    # Working branches (claude/...): a signed "StudyFolio Test" app, a separate app beside the stable one,
+    # published as the apk-test pre-release. Stable users on main are not touched.
+    needs: check
+    if: startsWith(github.ref, 'refs/heads/claude/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      KEY_B64: ${{ secrets.STUDYFOLIO_KEYSTORE_B64 }}
+      STUDYFOLIO_STORE_PASSWORD: ${{ secrets.STUDYFOLIO_STORE_PASSWORD }}
+      STUDYFOLIO_KEY_ALIAS: ${{ secrets.STUDYFOLIO_KEY_ALIAS }}
+      STUDYFOLIO_KEY_PASSWORD: ${{ secrets.STUDYFOLIO_KEY_PASSWORD }}
+    steps:
+      - name: Check the four signing secrets exist
+        run: |
+          for v in KEY_B64 STUDYFOLIO_STORE_PASSWORD STUDYFOLIO_KEY_ALIAS STUDYFOLIO_KEY_PASSWORD; do
+            if [ -z "${!v}" ]; then echo "::error::Signing secrets are missing. Add them under Settings > Secrets and variables > Actions, then run this workflow again."; exit 1; fi
+          done
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Build the web app
+        run: tools/ci_web.sh
+        env: { STUDYFOLIO_CHANNEL: test }
+      - name: Signed test APK
+        run: |
+          printf '%s' "$KEY_B64" | tr -d '[:space:]"' | base64 -d > "$RUNNER_TEMP/studyfolio.jks"
+          STUDYFOLIO_KEYSTORE="$RUNNER_TEMP/studyfolio.jks" tools/ci_android.sh release test
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/android-project/android/app/build/outputs/apk/release/app-release.apk StudyFolio.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs StudyFolio.apk
+          python3 tools/release_info.py "$GITHUB_RUN_NUMBER" StudyFolio.apk release/version.json
+          V=$(python3 -c "import json;print(json.load(open('version.json'))['version'])")
+          gh release delete apk-test --cleanup-tag --yes || true
+          gh release create apk-test StudyFolio.apk release/version.json --prerelease --latest=false \
+            --title "StudyFolio Test $V (build $GITHUB_RUN_NUMBER)" \
+            --notes "Test app from ${GITHUB_REF_NAME}. Installs beside the stable StudyFolio as a separate app." --target "$GITHUB_SHA"

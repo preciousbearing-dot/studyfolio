@@ -3,6 +3,7 @@ Run tools/ci_web.sh (or tools/build_www.sh) first. Phone-sized browser; the spee
 for the phone (the real number comes from the phone itself, via the Speed test button)."""
 import functools, http.server, json, os, pathlib, random, threading, io
 from playwright.sync_api import sync_playwright
+from sfenter import enter
 from PIL import Image
 
 WWW = pathlib.Path(__file__).resolve().parent.parent / 'build' / 'www'
@@ -233,16 +234,6 @@ with sync_playwright() as p:
     check('import test makes a copy', 'Imported as a new copy' in pg.inner_text('#report'), pg.inner_text('#report'))
     check('no page errors while saving', not errs, errs)
 
-    # ---- reached from Settings inside the app, and Back returns to Settings ----
-    pg2 = ctx.new_page(); e2 = []
-    pg2.on('pageerror', lambda e: e2.append(str(e)))
-    pg2.goto(f'http://127.0.0.1:{srv.server_port}/index.html'); pg2.wait_for_timeout(600)
-    pg2.evaluate("go('settings')"); pg2.wait_for_timeout(200)
-    pg2.click('[data-go="lab"]'); pg2.wait_for_timeout(800)
-    fr = pg2.frame_locator('#labframe')
-    check('Settings opens the Engine lab', fr.locator('#page').count() == 1 and not e2, e2)
-    pg2.evaluate("goBack()"); pg2.wait_for_timeout(300)
-    check('Back from the lab returns to Settings', pg2.evaluate("S.screen") == 'settings')
     b.close()
 
 print('\nFAILED: ' + ', '.join(failed) if failed else '\nALL PASSED')

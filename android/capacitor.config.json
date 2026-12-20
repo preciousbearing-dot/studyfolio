@@ -2,7 +2,7 @@
   "appId": "app.studyfolio.notebook",
   "appName": "StudyFolio",
   "webDir": "www",
-  "backgroundColor": "#081f19",
+  "backgroundColor": "#0D241D",
   "server": { "androidScheme": "https" },
   "android": { "allowMixedContent": false }
 }

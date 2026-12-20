@@ -1,6 +1,6 @@
 /* Edits. Each command takes (doc, cursor, selection, ...) and returns { doc, cursor } or null when nothing happens.
    A command always returns the new cursor itself; nothing is patched up afterwards. */
-import { slotNames, SCRIPTS, LEAVES, canScript, capturable, OPERATORS, isStructure } from './registry.js';
+import { slotNames, SCRIPTS, LEAVES, canScript, capturable, OPERATORS, isStructure, BRACKET_PAIRS } from './registry.js';
 import { getRow, findNode, editRow } from './rows.js';
 import { idMaker, withBlock, withRow, withoutBlock, cursorAt, locate, isFree } from './doc.js';
 
@@ -81,7 +81,7 @@ export function insertStructure(doc, cursor, sel, kind, opts = {}) {
       case 'mixed': return { node: { id, type: 'mixed', whole: cap, num: [], den: [] }, into: cap.length ? 'num' : 'whole', end: false };
       case 'root': return { node: { id, type: 'root', rad: cap }, into: 'rad', end: cap.length > 0 };
       case 'nroot': return { node: { id, type: 'root', index: [], rad: cap }, into: cap.length ? 'rad' : 'index', end: cap.length > 0 };
-      case 'paren': return { node: { id, type: 'paren', open: '(', close: ')', body: cap }, into: 'body', end: cap.length > 0 };
+      case 'paren': { const [open, close] = opts.open && BRACKET_PAIRS[opts.open] === opts.close ? [opts.open, opts.close] : ['(', ')']; return { node: { id, type: 'paren', open, close, body: cap }, into: 'body', end: cap.length > 0 }; }
       default: throw new Error('unknown structure ' + kind);
     }
   };

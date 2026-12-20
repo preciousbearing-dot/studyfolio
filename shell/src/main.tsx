@@ -1,0 +1,190 @@
+/* StudyFolio's shell. It draws every screen in #shell: the splash, the welcome tour, Home, Library, School,
+   Classroom, Settings and their sheets, and the motion of a notebook opening and closing. The notebook page itself
+   is drawn by the app core (src/js, js/nb2.js) in #app. The core talks to the shell through window.SHELL. */
+import { useEffect } from 'react';
+import { createRoot } from 'react-dom/client';
+import './shell.css';
+import './app.css';
+import { Appearance } from './Appearance';
+import { Arrange } from './Arrange';
+import { BOOK, DESK, HAND, SHELF, preload } from './art';
+import { BookMenu, CoverSheet, DeleteSheet, MoveSheet, RenameSheet } from './BookMenu';
+import { setTextures } from './covers';
+import { placeAll } from './data';
+import { FlyingBook, bookClosed, openBook } from './Fly';
+import { Home, Nav, PlusSheet, Soon } from './Home';
+import { saveSettings, settings } from './legacy';
+import { LibStyle } from './LibStyle';
+import { Library } from './Library';
+import { NewBook } from './NewBook';
+import { Classroom, School } from './School';
+import { Backups, OldBooks, Settings, Trash } from './Settings';
+import { Splash } from './Splash';
+import { bump, get, pop, push, set, useShell, type Layer, type Panel, type Phase } from './state';
+import { apply } from './theme';
+import { Welcome } from './Welcome';
+
+const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** How long the splash stays at least: long enough to be seen, short enough not to be in the way. */
+const SPLASH_MS = reduced ? 700 : 2200;
+const FADE_MS = reduced ? 0 : 380;
+
+let loaded = false;
+let minimumPassed = false;
+let tapped = false;
+/** Resolved when the splash and tour are over. */
+let appReady: () => void = () => {};
+const inApp = new Promise<void>(resolve => {
+  appReady = resolve;
+});
+
+function endSplash(): void {
+  if (get().phase !== 'splash' || !loaded || !(minimumPassed || tapped)) return;
+  const next: Phase = settings().tour === 1 ? 'app' : 'tour';
+  set({ phase: next, step: 0, leaving: true });
+  if (next === 'app') appReady();
+  setTimeout(() => set({ leaving: false }), FADE_MS);
+}
+
+function endTour(): void {
+  settings().tour = 1;
+  saveSettings();
+  set({ phase: 'app', step: 0 });
+  appReady();
+}
+
+function LayerView({ l }: { l: Layer }) {
+  switch (l.kind) {
+    case 'plus': return <PlusSheet />;
+    case 'newbook': return <NewBook />;
+    case 'menu': return <BookMenu id={l.id!} />;
+    case 'rename': return <RenameSheet id={l.id!} />;
+    case 'cover': return <CoverSheet id={l.id!} />;
+    case 'move': return <MoveSheet id={l.id!} />;
+    case 'delete': return <DeleteSheet id={l.id!} />;
+    case 'arrange': return <Arrange />;
+    case 'libstyle': return <LibStyle />;
+    case 'settings': return <Settings />;
+    case 'appearance': return <Appearance onClose={pop} />;
+    case 'backups': return <Backups />;
+    case 'trash': return <Trash />;
+    case 'old': return <OldBooks />;
+    case 'soon': return <Soon what={l.what ?? ''} />;
+  }
+}
+
+function Screens() {
+  const s = useShell();
+  if (s.book) return null;
+  const View = { home: Home, library: Library, school: School, classroom: Classroom }[s.view];
+  return (
+    <div className="sh-app" data-view={s.view}>
+      <View key={s.view} />
+      <Nav />
+      {s.layers.map((l, i) => (
+        <LayerView key={i + l.kind} l={l} />
+      ))}
+    </div>
+  );
+}
+
+function App() {
+  const s = useShell();
+  /* index.html shows a plain dark cover (#boot) until this first draw, so nothing else flashes first. */
+  useEffect(() => document.getElementById('boot')?.remove(), []);
+  return (
+    <>
+      {s.phase !== 'splash' && <Screens />}
+      {s.fly && <FlyingBook key={s.fly.id + s.fly.phase} {...s.fly} done={s.book && s.fly.phase === 'opening'} />}
+      {s.phase === 'tour' && <Welcome step={s.step} onStep={step => set({ step })} onDone={endTour} />}
+      {(s.phase === 'splash' || s.leaving) && (
+        <Splash
+          leaving={s.leaving}
+          onTap={() => {
+            tapped = true;
+            endSplash();
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+/** What the old shell (src/js) may call. */
+export interface Shell {
+  /** Android back: true if the new shell used the press (closed a panel, went back a slide). */
+  back(): boolean;
+  /** Opens a panel drawn by the new shell. */
+  open(panel: Panel): void;
+  /** The saved data changed: draw again. */
+  refresh(): void;
+  /** A notebook page closed: the book flies back to its place. */
+  closed(id: number): void;
+  /** Opens a notebook as if its cover were tapped (tests, and Load test notebook). */
+  openBook(id: number, pg?: number): void;
+  /** Recolours the app for the saved theme (cheap when nothing changed). */
+  applyTheme(): void;
+  /** 'splash', 'tour' or 'app' (tests read it too). */
+  phase(): Phase;
+  /** Called by the old shell once the notebooks and settings have been read from the phone. */
+  loaded(): void;
+  /** Resolves when the splash and the welcome tour are over (the update check waits for it). */
+  whenApp(): Promise<void>;
+}
+
+
+const shell: Shell = {
+  back() {
+    const s = get();
+    if (s.phase === 'splash') return true;
+    if (s.phase === 'tour') {
+      if (s.step === 0) return false;
+      set({ step: s.step - 1 });
+      return true;
+    }
+    if (s.fly) return true; /* a book is flying: wait for it */
+    if (s.book) return false; /* the page's own layers, then it closes (src/js/back.js) */
+    if (s.layers.length) {
+      pop();
+      return true;
+    }
+    if (s.view !== 'home') {
+      set({ view: 'home' });
+      return true;
+    }
+    return false;
+  },
+  open(panel) {
+    push({ kind: panel });
+  },
+  refresh() {
+    placeAll();
+    bump();
+  },
+  closed: bookClosed,
+  openBook: (id, pg) => openBook(id, null, pg),
+  applyTheme: apply,
+  phase: () => get().phase,
+  loaded() {
+    if (loaded) return;
+    loaded = true;
+    apply();
+    placeAll();
+    bump();
+    if (settings().tour !== 1) preload([DESK, HAND, SHELF]);
+    endSplash();
+  },
+  whenApp: () => inApp,
+};
+(window as unknown as { SHELL: Shell }).SHELL = shell;
+
+const host = document.getElementById('shell');
+setTextures();
+if (host) {
+  createRoot(host).render(<App />);
+  preload([BOOK]);
+  setTimeout(() => {
+    minimumPassed = true;
+    endSplash();
+  }, SPLASH_MS);
+}

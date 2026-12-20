@@ -7,7 +7,8 @@
    Geometry comes from the renderer through `ctx`, so this module can be tested without a screen:
      ctx.box(blockId)   -> { l, r, t, b } the drawn box of a note, in page pixels
      ctx.caretX()       -> where the caret is, sideways, in page pixels
-     ctx.enter(blockId, 'start' | 'end' | { x }) -> a cursor inside that note */
+     ctx.enter(blockId, 'start' | 'end' | { x }) -> a cursor inside that note
+     ctx.last()         -> (optional) the top of the page's last line; the page grows (PAGE-08), so it is not fixed */
 import { freeCursor, isFree, locate, cursorAt } from './doc.js';
 import { TOP, ROW, MIN_X, MAX_X, PAGE_H } from './blocks.js';
 export const STEP = 6, DIP = 12;
@@ -30,19 +31,19 @@ export function hopTarget(doc, cursor, dir, ctx) {
     y = loc.block.y;
     x = dir === 'right' ? bx.r : dir === 'left' ? bx.l : ctx.caretX();
   }
-  const fromFree = isFree(cursor);
+  const fromFree = isFree(cursor), last = ctx.last ? ctx.last() : PAGE_H - ROW;
   if (dir === 'right') x += STEP; else if (dir === 'left') x -= STEP;
   else if (dir === 'up') y = stepY(y, -1);
   else {
     y = stepY(y, +1);
     /* down from inside a note: the first row its ink does not fill */
-    if (!fromFree) { const bx = ctx.box(cursor.block); while (bx && bx.b > y + DIP && y < PAGE_H) y = stepY(y, +1); }
+    if (!fromFree) { const bx = ctx.box(cursor.block); while (bx && bx.b > y + DIP && y < last + ROW) y = stepY(y, +1); }
   }
   const minX = y < TOP ? 8 : MIN_X;
   if (dir === 'left' && x < minX) { if (fromFree ? cursor.x <= minX : x + STEP <= minX) return null; x = minX; }
   if (dir === 'right' && x > MAX_X) return null;
   if (dir === 'up' && y < 4) return null;
-  if (dir === 'down' && y > PAGE_H - ROW) return null;
+  if (dir === 'down' && y > last) return null;
   x = Math.max(minX, Math.min(MAX_X, x));
   /* walking into a note enters it */
   for (const id of doc.order) {

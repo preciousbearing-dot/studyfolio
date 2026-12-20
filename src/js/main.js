@@ -1,51 +1,147 @@
 'use strict';
+/* Starts the app and draws the notebook page's frame into #app.
+   Home, Library, School, Classroom and Settings are drawn by the new shell (shell/, window.SHELL) in #shell.
+   The shell opens a notebook with openBook(id) and is told when it closes (SHELL.closed). */
 const app=$('#app');
 let lastScreen='';
 function render(){
-  document.documentElement.dataset.themeApp=S.theme;app.style.setProperty('--hand',S.hand+',cursive');app.style.setProperty('--hw',S.hand+",'KaTeX_Math','KaTeX_Main',cursive");app.style.setProperty('--fs',DATA.fs+'px');app.dataset.ws=INK.style==='ink'?'ink':'std';if(!S.bars)S.panel=false;
-  const old=$('#stage')||$('.scroll'),same=lastScreen===S.screen,top=old&&same?old.scrollTop:0,left=old&&same?old.scrollLeft:0;lastScreen=S.screen;
-  app.innerHTML=V[S.screen]()+(S.sheet?`<div class="sheet">${SHEETS[S.sheet]()}</div>`:'');
-  if(S.screen==='page'){keys();drawPage();$('#stage').scrollTop=top;$('#stage').scrollLeft=left;fit();bindPage()}
-  else if(S.screen==='book2'){if(window.NB2)NB2.mount();$('#stage').scrollTop=top}
-  else{if($('.scroll'))$('.scroll').scrollTop=top;bindShelf()}
-  phoneSync();mlSync();inkBind();
+  if(window.SHELL)SHELL.applyTheme();app.style.setProperty('--hand',S.hand+',cursive');app.style.setProperty('--hw',S.hand+",'KaTeX_Math','KaTeX_Main',cursive");app.style.setProperty('--fs',DATA.fs+'px');app.dataset.ws='std';
+  const open=S.screen==='book2'&&!!book();if(S.screen==='book2'&&!open)S.screen='home';
+  app.hidden=!open;document.documentElement.toggleAttribute('data-book',open);
+  const old=$('#stage'),same=lastScreen===S.screen,top=old&&same?old.scrollTop:0,left=old&&same?old.scrollLeft:0;lastScreen=S.screen;
+  const op=$('.pgtools'),pscroll=op?op.scrollTop:0,wasPanel=!!op;
+  app.innerHTML=open?V.book2()+(S.sheet?`<div class="sheet">${SHEETS[S.sheet]()}</div>`:''):'';
+  const np=$('.pgtools');if(np&&wasPanel){np.style.animation='none';np.scrollTop=pscroll}   /* a change made in Aa keeps its place in the panel */
+  if(open){if(window.NB2)NB2.mount();$('#stage').scrollTop=top;$('#stage').scrollLeft=left;pinch($('#stage'));if(window.NB2)NB2.follow()}
+  if(window.SHELL)SHELL.refresh();
+  phoneSync();   /* keyboard.js: the phone keyboard is open only on the Phone tab with the keys open (PHONE-03) */
+  noteKb();
 }
+/* scales the 600-unit page to the phone's width, times the zoom S.z (1 = the page fills the width: the normal view).
+   The page is 1408 long or longer: it grows with its writing (spec PAGE-08), so its length comes from nb2.js.
+   Zoom only enlarges (spec D-02, R-03): 100% to 500% */
+const PW=600,ZMIN=1,ZMAX=5;
+function fit(){const st=$('#stage');if(!st)return;const w=st.clientWidth,k=w/PW*S.z,f=$('#fit');
+ $('#page').style.transform=`scale(${k})`;f.style.width=PW*k+'px';f.style.height=(window.NB2?NB2.pageH():H)*k+'px';f.style.marginLeft='';
+ /* while typing, two lines of room past the paper's foot, so the last line can sit above the keys (spec VIEW-09); otherwise
+    12 units, so the ink of the last line (a descender, the padding under it) can still be scrolled into view */
+ const cov=$('.aawrap');f.style.marginBottom=(S.kb?64:12)*k+(cov?cov.offsetHeight:0)+'px';
+ S.zoom=Math.abs(S.z-1)>.001;st.classList.toggle('zoom',S.zoom);zoomPill()}
+/* while zoomed: how far, and Fit to go back (also in the page tools) */
+const st0=()=>$('#stage');
+/* top-left under the bar (spec VIEW-11): over the margin, never over the keys or tools. Bright while zooming and for 1.5 s
+   after, then a small badge that still answers a tap */
+function zoomPill(){let p=$('#zpill');const work=$('.work');if(!S.zoom||!work){if(p)p.remove();return}
+ if(!p){p=document.createElement('button');p.id='zpill';p.onclick=e=>{e.stopPropagation();fitPage()};work.appendChild(p)}
+ p.style.top=st0().offsetTop+8+'px';p.innerHTML=`${Math.round(S.z*100)}% <b>Fit</b>`;p.setAttribute('aria-label',`Zoom ${Math.round(S.z*100)} percent. Fit the page to the screen`);
+ p.classList.remove('dim');clearTimeout(p._t);p._t=setTimeout(()=>p.classList.add('dim'),1500)}
+/* zoom to z, keeping the point (cx, cy) of the screen where it is (default: the middle of the screen) */
+function setZoom(z,cx,cy,band){const st=$('#stage');if(!st)return;z=Math.max(band?.9:ZMIN,Math.min(ZMAX,z));if(!band&&Math.abs(z-1)<.05)z=1;
+ const r=st.getBoundingClientRect(),k0=st.clientWidth/PW*S.z;cx=cx??r.left+r.width/2;cy=cy??r.top+r.height/2;
+ const px=(cx-r.left+st.scrollLeft-(parseFloat($('#fit').style.marginLeft)||0))/k0,py=(cy-r.top+st.scrollTop)/k0;
+ S.z=z;fit();const k=st.clientWidth/PW*S.z;st.scrollLeft=px*k-(cx-r.left);st.scrollTop=py*k-(cy-r.top)}
+/* two fingers: pinch to zoom (the page cannot be scrolled or written on while they are down) */
+function pinch(st){if(st._pinch)return;st._pinch=1;let g=null;
+ const two=e=>{const[a,b]=e.touches;return{d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2}};
+ /* one finger while zoomed: a sideways swipe that ends pressed against the side of the paper says how to turn (VIEW-14) */
+ let sw=null;
+ st.addEventListener('touchstart',e=>{if(e.touches.length===1&&S.zoom){const t=e.touches[0];sw={x:t.clientX,y:t.clientY,l:st.scrollLeft}}else sw=null},{passive:true});
+ st.addEventListener('touchend',e=>{if(!sw||g||e.touches.length)return;const t=e.changedTouches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;
+  const max=st.scrollWidth-st.clientWidth,edge=dx<0?st.scrollLeft>=max-2:st.scrollLeft<=2;
+  if(S.zoom&&Math.abs(dx)>70&&Math.abs(dx)>1.6*Math.abs(dy)&&edge)turnHint();sw=null},{passive:true});
+ st.addEventListener('touchstart',e=>{if(e.touches.length===2){sw=null;const t=two(e);g={d:t.d,z:S.z};S.pinch=Date.now()+99999;if(window.NB2)NB2.cancelGesture()}},{passive:true});
+ st.addEventListener('touchmove',e=>{if(!g||e.touches.length!==2)return;e.preventDefault();const t=two(e);g.x=t.x;g.y=t.y;setZoom(g.z*t.d/g.d,t.x,t.y,true)},{passive:false});
+ /* let go below 100%: the page settles back to the normal view (the rubber band, spec VIEW-02); then the camera follows the cursor */
+ const end=e=>{if(g&&e.touches.length<2){const at=g;g=null;S.pinch=Date.now()+250;if(S.z<1)zoomTo(1,180,at.x,at.y);else if(window.NB2)NB2.follow()}};
+ st.addEventListener('touchend',end);st.addEventListener('touchcancel',end)}
+/* zoom to z over ms milliseconds, keeping the screen point (cx, cy) where it is; then done() */
+function zoomTo(z,ms,cx,cy,done){const z0=S.z,t0=performance.now();if(Math.abs(z-z0)<.001){S.z=z;fit();if(done)done();return}
+ const step=t=>{const p=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-p,3);setZoom(z0+(z-z0)*e,cx,cy,true);if(p<1)requestAnimationFrame(step);else{S.z=z;fit();if(window.NB2)NB2.follow();if(done)done()}};
+ requestAnimationFrame(step)}
+/* Fit: back to the normal view in under 300 ms, the cursor's line kept on the screen (spec VIEW-06) */
+function fitPage(done){const c=$('#caret'),st=$('#stage');let cx,cy;
+ if(c&&st&&c.offsetParent){const r=c.getBoundingClientRect(),s=st.getBoundingClientRect();if(r.top>=s.top&&r.bottom<=s.bottom){cx=Math.max(s.left,Math.min(s.right,r.left));cy=r.top+r.height/2}}
+ zoomTo(1,220,cx,cy,done)}
+/* while zoomed a swipe only pans (spec D-17, VIEW-14): a hard swipe against the side of the paper says how to turn the page */
+function turnHint(){if(S.hinted)return;S.hinted=true;if(window.NB2)NB2.hint('Pinch out or tap Fit to turn the page')}
 function setSize(v){const n=Math.max(14,Math.min(28,v));if(n===DATA.fs)return;DATA.fs=n;render();save()}
-function go(x){exitDisarm();if(S.screen==='page'){const bk=book();if(bk)bk.last=S.pg;leave()}if(S.screen==='book2'){const bk=book();if(bk)bk.last=S.pg;if(window.NB2)NB2.leave()}S.screen=x;S.menu=null;S.sel=null;S.kb=false;S.sheet=null;S.zoom=false;S.z=1;S.bars=false;render();save()}
-function openBook(id){UP.msg='';S.bookId=id;S.pg=Math.min(book().last,book().pages.length-1);hist=[];fut=[];go(book().engine===2?'book2':'page')}
-const B2=()=>S.screen==='book2'&&window.NB2;/* a notebook on the new engine is open */
-/* hold a cover to delete it */
-let held=false;
-function bindShelf(){
-  app.querySelectorAll('[data-open]').forEach(el=>{let t;const stop=()=>clearTimeout(t);
-    el.onpointerdown=()=>{held=false;t=setTimeout(()=>{held=true;S.del=+el.dataset.open;S.sheet='del';render()},600)};
-    el.onpointerup=el.onpointercancel=el.onpointerleave=stop;el.oncontextmenu=e=>e.preventDefault()});
+const B2=()=>S.screen==='book2'&&window.NB2&&!!book();/* a notebook page is open */
+/* opens a notebook (at page pg, or where it was left) */
+function openBook(id,pg){
+  const b=DATA.books.find(x=>x.id===id);if(!b||!window.NB2)return false;
+  exitDisarm();S.bookId=id;S.pg=Math.max(0,Math.min(pg==null?b.last:pg,b.pages.length-1));b.used=Date.now();S.z=1;S.hinted=false;/* zoom is never remembered (spec D-17) */
+  if(TABS.includes(DATA.tab)&&DATA.tab!=='Phone')S.tab=DATA.tab;else if(S.tab==='Phone'||S.tab==='Num')S.tab='Basic';   /* the last tab, app-wide (KEY-14) */
+  S.screen='book2';S.sel=null;S.kb=false;S.cur=false;S.sheet=null;S.bars=false;S.panel=false;render();save();return true;
 }
-function style(c){const b=active();if(!b)return;mark();b.cls=b.cls===c?'':c;done()}
+/* back to the shelf: the shell plays the closing motion into the book's place */
+function closeBook(){
+  if(S.screen!=='book2')return;const b=book(),id=S.bookId;if(b){b.last=S.pg;b.used=Date.now()}if(window.NB2)NB2.leave();S.z=1;S.zoom=false;
+  stopHolds();S.screen='home';S.kb=false;S.cur=false;S.sheet=null;S.bars=false;S.panel=false;render();save();if(window.SHELL)SHELL.closed(id);
+}
 const DO={
-  undo:()=>B2()?NB2.undo():restore(hist,fut),redo:()=>B2()?NB2.redo():restore(fut,hist),prev:()=>B2()?NB2.turn(-1):turn(-1),next:()=>B2()?NB2.turn(1):turn(1),
-  bars:()=>{S.bars=true;render()},tools:()=>{S.panel=!S.panel;S.bars=S.panel||S.bars;render()},smaller:()=>setSize(DATA.fs-2),larger:()=>setSize(DATA.fs+2),sizeReset:()=>setSize(18),close:()=>{S.sheet=null;render()},paper:()=>{S.sheet='paper';S.kb=false;render()},
-  kb:()=>{S.kb=!S.kb;if(!B2()){if(!S.kb)leave();else ensure()}S.bars=false;render()},
-  custom:()=>{S.nb=newNb();go('create')},
-  make:()=>{const b=createBook(S.nb);openBook(b.id)},
-  remove:()=>{S.menu=null;mark();blocks().splice(blocks().indexOf(active()),1);S.sel=null;S.kb=false;done()},
-  dup:()=>{const b=active();S.menu=null;mark();const n=blk(b.x,Math.min(H-32,b.y+64),JSON.parse(JSON.stringify(b.root)),{ink:b.ink,cls:b.cls,m:b.m});if(b.latex!=null)n.latex=b.latex;MF.pos=null;blocks().push(n);S.sel=n.id;cur={row:n.root,i:n.root.length};done()},
-  finish:()=>{S.menu=null;leave();S.kb=false;done()},
-  boxed:()=>style('boxed'),und:()=>style('und'),hl:()=>style('hl'),
-  confirmDel:()=>{trashBook(S.del);S.sheet=null;SAFE.msg='';render();save()},...SAFE_DO,
-  update:()=>showUpdate(),check:()=>checkUpdate(true)};
+  undo:()=>NB2.undo(),redo:()=>NB2.redo(),prev:()=>NB2.turn(-1),next:()=>NB2.turn(1),closeBook,
+  bars:()=>{S.bars=true;render()},tools:()=>{noteKb();S.panel=!S.panel;if(S.panel&&window.NB2&&NB2.inkhand)NB2.inkhand.stop();render()},smaller:()=>setSize(DATA.fs-2),larger:()=>setSize(DATA.fs+2),sizeReset:()=>setSize(18),close:()=>{S.sheet=null;render()},paper:()=>{S.sheet='paper';S.kb=false;render()},
+  /* ▾ closes whichever keyboard is open (spec KEY-04, D-06): the cursor stays, shown and still; the page does not move.
+     With the keys closed the same place shows ▴, which opens them again (so does a tap on the page) */
+  kb:()=>{stopHolds();if(S.kb){S.kb=false;S.cur=true}else{S.kb=true;kbOpened()}S.bars=false;render();save()},
+  lookReset,zin:()=>setZoom(S.z*1.25),zout:()=>setZoom(S.z/1.25),zfit:()=>fitPage(),lk:a=>NB2.style(a)};
 app.addEventListener('click',e=>{
-  const t=e.target.closest('[data-go],[data-do],[data-set],[data-ink],[data-open]');if(!t)return;const d=t.dataset;
-  if(d.open){if(!held)openBook(+d.open);held=false;return}
-  if(d.go)return go(d.go);if(d.do)return DO[d.do](d.arg);
-  if(d.ink){S.ink=d.ink;const b=active();if(b){mark();b.ink=d.ink;done()}return}
-  const k=d.set,v=d.v;
-  if(k==='c')S.nb.c=COVERS.indexOf(v);else if(k==='sub'||k==='leaves')S.nb[k]=v;else if(k==='npaper')S.nb.paper=v;
-  else if(k==='engine')DATA.engine=Object.keys(ENGINES).find(e=>ENGINES[e]===v);
-  else if(k==='eng')S.nb.eng=v;
-  else if(k==='writing')setWriting(v);else if(k==='frac')DATA.cf=v==='Compact'?1:0;
-  else if(k==='hand')S.hand=v==='Inter'?'Inter':`'${v}'`;else S[k]=v;
+  const t=e.target.closest('[data-do],[data-set],[data-ink]');if(!t||!B2())return;const d=t.dataset;
+  if(d.ink)return NB2.ink(d.ink);
+  if(d.do)return DO[d.do](d.arg);
+  if(d.set==='writing')setWriting(d.v);else if(d.set==='paper'&&PAPERS.includes(d.v))S.paper=d.v;else if(d.set==='flip')DATA.flip=d.v==='off'?'off':'curl';
+  else if(d.set==='speed'&&SPEEDS[d.v]){if(window.NB2)NB2.inkhand.prefs();DATA.ink=Object.assign({},DATA.ink,{speed:d.v})}
   render();save()});
-app.addEventListener('input',e=>{const m=e.target.id.match(/^nb-(who|sub|cls)$/);if(m)S.nb[m[1]]=e.target.value;if(e.target.id==='nbn')S.nb.name=e.target.value});
-addEventListener('resize',()=>fit());
-load().then(()=>{render();setTimeout(()=>checkUpdate(false),CHECK_AFTER);if(document.fonts)document.fonts.ready.then(()=>{if(S.screen==='page')refresh();if(B2())NB2.relayout()})});
+/* Reset the look (spec STYLE-03): writing style, InkHand speed, text size, page turn and zoom back to how they came; the
+   writing itself is never touched */
+function lookReset(){S.hand="'Kalam'";DATA.ink=Object.assign({},DATA.ink,{on:0,speed:'normal'});DATA.fs=18;DATA.flip='curl';S.z=1;render();save()}
+/* leaving the app (Home, a call, the screen going off; spec GEST-04): any key held, strip, hold, move or page curl ends
+   whole, so nothing is stuck when he comes back, and the work is saved at once */
+function interrupt(){stopHolds();if(window.NB2&&B2())NB2.cancelGesture();if(typeof flush==='function')flush()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt()});
+if(typeof AppPlugin!=='undefined'&&AppPlugin)AppPlugin.addListener('pause',interrupt);
+/* the Aa panel (spec STYLE-06, D-25): a tap anywhere outside it closes it and does nothing else; a swipe down on it closes it too
+   (unless the panel is scrolled down in its own content), and so does its handle; Back is in back.js */
+let PANEL_SHUT=0,PANEL_SW=null;
+const panelOut=t=>{const p=S.panel&&B2()&&$('.pgtools');return p&&!p.contains(t)&&!t.closest('[data-do="tools"]')};
+const panelShut=()=>{PANEL_SHUT=Date.now();S.panel=false;render()};
+addEventListener('pointerdown',e=>{if(panelOut(e.target)){e.stopPropagation();e.preventDefault();panelShut()}},true);
+addEventListener('touchstart',e=>{
+  if(panelOut(e.target)){e.stopPropagation();return}
+  const p=S.panel&&$('.pgtools'),t=e.touches[0];PANEL_SW=p&&p.contains(e.target)&&e.touches.length===1?{x:t.clientX,y:t.clientY,top:p.scrollTop<=1}:null},true);
+addEventListener('touchend',e=>{
+  const s=PANEL_SW,t=e.changedTouches[0];PANEL_SW=null;if(!s||!S.panel||!t)return;
+  const dx=t.clientX-s.x,dy=t.clientY-s.y;if(s.top&&dy>40&&dy>1.5*Math.abs(dx)){e.preventDefault();panelShut()}},true);
+/* the click that follows the closing tap is swallowed, so no key, button or cursor acts on it */
+addEventListener('click',e=>{if(Date.now()-PANEL_SHUT<700){PANEL_SHUT=0;e.stopPropagation();e.preventDefault()}},true);
+/* Aa docks at the keyboard's height (D-25). The keyboard area is measured whenever a keyboard is up: from the top of our
+   key area to the foot of the screen, so with the Phone tab it holds Gboard too. FULLH: the tallest the window has been at
+   this width (no keyboard). Before any keyboard was seen, 40% of the screen. */
+const FULLH={};let KBAREA=0;
+function noteKb(){const w=innerWidth;FULLH[w]=Math.max(FULLH[w]||0,innerHeight);
+ if(!B2()||!S.kb||S.panel)return;const kb=$('#kb');if(!kb)return;const h=Math.round(FULLH[w]-kb.getBoundingClientRect().top);
+ if(S.tab==='Phone'&&h<180)return;   /* Gboard not up yet: keep the last height */
+ if(h>120)KBAREA=h}
+function dockH(){const full=FULLH[innerWidth]||innerHeight;return Math.round(Math.min(full*.55,Math.max(230,KBAREA||full*.4)))}
+let NOTEKB=0;
+/* the phone keyboard opening or closing resizes the app: the page is fitted again, and the camera follows the cursor
+   once the keyboard has its real height (spec VIEW-09) */
+addEventListener('resize',()=>{fit();if(B2())NB2.follow();clearTimeout(NOTEKB);NOTEKB=setTimeout(noteKb,350)});
+/* Gboard over the page (spec VIEW-09, B-21): when the window does not shrink for the phone keyboard, the app is lifted by the
+   part it covers, so the Phone bar and the cursor's line sit above it as they do above our keys. Two reports: the Android side
+   (sfKeyboard, in css px, measured after the keyboard has settled) and the browser's visual viewport. */
+let IME_NATIVE=0;
+function liftForKeyboard(){
+  const v=window.visualViewport,vv=v?Math.max(0,innerHeight-(v.height+v.offsetTop)):0,lift=Math.round(Math.max(IME_NATIVE,vv));
+  if(lift===(S.ime||0))return;S.ime=lift;document.documentElement.style.setProperty('--ime',lift+'px');fit();if(B2())NB2.follow();clearTimeout(NOTEKB);NOTEKB=setTimeout(noteKb,350)}
+function sfKeyboard(css){IME_NATIVE=Math.max(0,+css||0);liftForKeyboard()}
+if(window.visualViewport)visualViewport.addEventListener('resize',liftForKeyboard);
+load().then(()=>{
+  /* finally: even if the first drawing fails, the splash must end so the app can be used */
+  try{render()}finally{
+    if(window.SHELL)SHELL.loaded();
+    setTimeout(()=>{const c=$('#boot');if(c)c.remove()},8000);
+    /* the update check waits until the splash and welcome tour are over, so its pop-up never covers them */
+    (window.SHELL?SHELL.whenApp():Promise.resolve()).then(()=>setTimeout(()=>checkUpdate(false),CHECK_AFTER));
+    if(document.fonts)document.fonts.ready.then(()=>{if(B2())NB2.relayout()});
+  }});

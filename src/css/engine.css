@@ -1,14 +1,23 @@
 /* The new engine's drawing of notes (engine/render.js). Shared by the Engine lab and the notebook.
    Everything is scoped to a page with class "eng", so none of it can reach the rest of the app. */
 .eng{font-weight:400;line-height:1.25}
+/* every character is its own element, and the cursor, taps and InkHand all go by where each one is drawn. Ligatures and
+   contextual letter forms join or change letters across those elements (Kalam, Patrick Hand and Caveat turn "fi" into one
+   glyph, leaving the i with no width; Inter turns "->" into an arrow): so they are off on the page, and each character
+   always looks the same whatever is typed after it (B-25) */
+.eng{font-variant-ligatures:none;font-feature-settings:"liga" 0,"clig" 0,"dlig" 0,"calt" 0}
 .eng .blk{position:absolute;z-index:1;white-space:nowrap}
 .eng .row{display:inline}
 .eng .pr{display:inline-block;width:0;height:0}
-.eng .row.empty{display:inline-block;min-width:.55em;height:.95em;vertical-align:-.12em;border:1px dashed #1f2b5755;border-radius:3px}
+.eng .row.empty{display:inline-block;min-width:.55em;height:.95em;vertical-align:-.12em;border:0;padding:1px;border-radius:3px}
+/* an empty slot is a faint dotted box only in the note being written, and on the notebook page only while the keys are
+   open (spec MATH-12): finished work shows just the brackets. Border and padding swap, so nothing moves */
+.eng .blk.cur .row.empty{border:1px dashed #1f2b5755;padding:0}
+#page.eng:not(.typing) .blk .row.empty{border:0;padding:1px}
 .eng .c.t{font-family:Inter,system-ui,sans-serif;font-size:.92em}
 .eng .sp{display:inline-block;width:.3em}
 .eng .op{margin:0 .22em}
-.eng .gap{display:inline-block;color:#1f2b5766;border-radius:3px;min-width:.7em;text-align:center}
+.eng .gap{display:inline-block;color:color-mix(in srgb,var(--ink,#1f2b57) 40%,transparent);border-radius:3px;min-width:.7em;text-align:center}
 .eng .tx{font-family:ui-monospace,monospace;font-size:.85em}
 .eng .on{background:#c5a46d55;border-radius:3px}
 .eng .selected{background:#5b8def44;border-radius:2px}
@@ -39,7 +48,7 @@
 .eng .rs{position:absolute;left:.08em;top:.04em;bottom:-.14em;width:.64em;display:block}
 .eng .rs svg{width:100%;height:100%;display:block}
 .eng .rt>.ix{position:absolute;left:-.12em;top:.42em;font-size:.55em;line-height:1}
-.eng .pl:before{content:"("}.eng .pq:before{content:")"}
+.eng .pl:before,.eng .pq:before{content:attr(data-m)}.eng .fnw{margin-right:.2em}
 .eng .pa{white-space:nowrap}.eng .pb{border-radius:3px}
 .eng #caret{position:absolute;left:0;top:0;width:2px;height:20px;background:#b8862f;border-radius:1px;z-index:5;pointer-events:none;animation:blink 1.05s steps(1,end) infinite}
 @keyframes blink{50%{opacity:0}}
@@ -47,3 +56,37 @@
 .eng .blk.act{outline:1px dashed #b8862f;outline-offset:4px;border-radius:3px}
 .eng .blk.pick{outline:1.6px solid #b8862f;outline-offset:4px;border-radius:3px;background:#c5a46d1f}
 .eng .blk.dragging{opacity:.85;z-index:3;filter:drop-shadow(0 3px 6px #0003)}
+/* a note's look (engine/blocks.js cleanLook). Drawn round the note without moving it: the ink stays on its line.
+   Box: a pen rectangle. Underline: a pen line under the lowest ink. Highlight: a marker band behind the note. */
+.eng .blk.lk-box:before{content:"";position:absolute;left:calc(-1*var(--bl,7px));right:-7px;top:-5px;bottom:var(--bb,-4px);border:1.5px solid currentColor;border-radius:2px;pointer-events:none}
+.eng .blk.lk-under:after{content:"";position:absolute;left:-2px;right:-2px;top:calc(var(--ul,100%) - 1px);height:0;border-bottom:2px solid currentColor;pointer-events:none}
+.eng .blk.lk-box.act,.eng .blk.lk-box.pick{outline-offset:calc(var(--bl,7px) + 1.5px)}
+.eng .blk[class*=" hl-"]{background:var(--hlc);box-shadow:0 0 0 3px var(--hlc);border-radius:2px}
+.eng .blk.hl-yellow{--hlc:#f6dc5a8c}.eng .blk.hl-green{--hlc:#8fdc8a80}.eng .blk.hl-pink{--hlc:#f59ac080}.eng .blk.hl-blue{--hlc:#8cc8f580}
+:root[data-dark] .eng .blk.hl-yellow{--hlc:#c9a8204d}:root[data-dark] .eng .blk.hl-green{--hlc:#3f9a4a4d}:root[data-dark] .eng .blk.hl-pink{--hlc:#b84f7a4d}:root[data-dark] .eng .blk.hl-blue{--hlc:#3d7fb84d}
+/* the four inks (engine/registry.js INK_NAMES). On a note, on a character or structure written in another ink (NOTE-18),
+   on InkHand's strokes (inkpen.js), and on a box or underline with a colour of its own (bx-, ul-; NOTE-15) */
+.eng{--c-blue:var(--ink,#1f2b57);--c-black:#1d1d1d;--c-red:#b3262e;--c-green:#17663f}
+:root[data-dark] .eng{--c-black:#e9e7e2;--c-red:#ff8a8a;--c-green:#7fd6a0}
+.eng .ink-blue{color:var(--c-blue)}.eng .ink-black{color:var(--c-black)}.eng .ink-red{color:var(--c-red)}.eng .ink-green{color:var(--c-green)}
+.eng .blk.bx-blue:before{border-color:var(--c-blue)}.eng .blk.bx-black:before{border-color:var(--c-black)}.eng .blk.bx-red:before{border-color:var(--c-red)}.eng .blk.bx-green:before{border-color:var(--c-green)}
+.eng .blk.ul-blue:after{border-bottom-color:var(--c-blue)}.eng .blk.ul-black:after{border-bottom-color:var(--c-black)}.eng .blk.ul-red:after{border-bottom-color:var(--c-red)}.eng .blk.ul-green:after{border-bottom-color:var(--c-green)}
+/* the one part chosen for recolouring (a tap on a box edge or an underline): a soft brass glow round just that line */
+.eng .blk.mk-box:before{box-shadow:0 0 0 2.5px #c5a46d80}
+.eng .blk.mk-under:after{box-shadow:0 1px 0 2.5px #c5a46d80}
+/* InkHand (src/js/inkpen.js): the printed glyph is hidden only where pen strokes are drawn in its place */
+.eng.inked .ih-g{color:transparent!important}
+.eng .blk>svg.ih{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+#inkhand{position:fixed;left:0;top:0;width:0;height:0;z-index:9;pointer-events:none;opacity:0;visibility:hidden}
+#inkhand img{position:absolute;max-width:none;display:block;pointer-events:none;-webkit-user-drag:none}
+:root[data-dark] #inkhand img[data-line]{filter:invert(1) brightness(.9)}
+
+/* numbers in the margin (spec NUM-01..07): right-aligned, ending 4 before the red line (render.js NUM_R) */
+.eng .nums{position:absolute;left:0;top:0;width:0;height:0;z-index:1;pointer-events:none}
+.eng .mnum{position:absolute;left:2px;top:0;width:54px;text-align:right;white-space:nowrap;line-height:1.25}
+.eng .mnum .mt{display:inline-block;border-radius:3px}
+.eng .mnum.on .mt{background:#c5a46d40;box-shadow:0 0 0 2px #c5a46d40}
+.eng .mnum.typing .mt{background:#c5a46d26;box-shadow:0 0 0 2px #c5a46d26;min-width:.3em}
+.eng .mnum.shake{animation:mshake .32s}
+@keyframes mshake{20%,60%{transform:translateX(-3px)}40%,80%{transform:translateX(3px)}}
+@media(prefers-reduced-motion:reduce){.eng .mnum.shake{animation:none}.eng .mnum.shake .mt{outline:1.5px solid #b3262e}}

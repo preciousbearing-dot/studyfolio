@@ -3,11 +3,15 @@ import { createDoc, freeCursor, isFree, locate, sameCursor } from './doc.js';
 import * as C from './commands.js';
 import { move as navMove } from './nav.js';
 import * as B from './blocks.js';
+import * as LN from './lines.js';
+import { setNums, cleanNum } from './numbering.js';
 import { hopTarget, fakeCtx } from './page.js';
 import { withoutBlock } from './doc.js';
-import { createHistory, record, breakGroup, undo as hUndo, redo as hRedo } from './history.js';
+import { createHistory, record, breakGroup, amend as hAmend, squash, undo as hUndo, redo as hRedo } from './history.js';
 
 import { ownerOf } from './doc.js';
+import { allNodes } from './rows.js';
+import { slotNames } from './registry.js';
 function depthOf(ed) {
   const loc = locate(ed.doc, ed.cursor); if (!loc) return 0;
   let d = 0, ref = loc.ref;
@@ -19,7 +23,11 @@ export function createEditor(opts = {}) {
   const ed = {
     doc: opts.doc || createDoc(), cursor: freeCursor(opts.x ?? 34, opts.y ?? 96), sel: null,
     history: createHistory(opts.history), stats: { safetyNet: 0, edges: 0 }, notice: null,
+    pen: B.cleanLook(opts.pen),   /* the look a new note starts with (its ink colour) */
+    ink: null,                    /* an ink chosen for what is written next (the borrowed colour, spec NOTE-14, NOTE-18); null: follow what is there */
+    num: null,                    /* a number waiting for its step (spec NUM-03, NUM-04): the next note written gets it */
   };
+  let batchFrom = null;           /* inside batch(): where its steps start (a push-down then never folds into an older step) */
   /* a note that has become empty is removed in the same step (the cursor then stands free where it was) */
   function dropEmpty(prevDoc, res) {
     let { doc, cursor } = res;
@@ -29,12 +37,60 @@ export function createEditor(opts = {}) {
     }
     return doc === res.doc ? res : { doc, cursor };
   }
+  /* a note written just now takes the pen's look (in the same undo step), and the chosen ink if there is one */
+  function withPen(prevDoc, res) {
+    let blocks = null;
+    for (const id of res.doc.order) {
+      const b = res.doc.blocks[id];
+      if (!prevDoc.blocks[id] && !b.look) {
+        const look = B.cleanLook({ ...(ed.pen || {}), ...(ed.ink ? { ink: ed.ink } : {}) });
+        if (look) { blocks = blocks || { ...res.doc.blocks }; blocks[id] = { ...b, look }; }
+      }
+    }
+    return blocks ? { doc: { ...res.doc, blocks }, cursor: res.cursor } : res;
+  }
+  /* the step waiting for its first character (its number already in the margin) is the note written now, in the same step */
+  function withNum(prevDoc, res) {
+    let blocks = null;
+    for (const id of res.doc.order) {
+      const b = res.doc.blocks[id];
+      if (!prevDoc.blocks[id] && !b.num && !b.cont) { blocks = blocks || { ...res.doc.blocks }; blocks[id] = { ...b, num: { ...ed.num } }; }
+    }
+    return blocks ? { doc: { ...res.doc, blocks }, cursor: res.cursor } : res;
+  }
+  /* what was just written into a note that was already there takes the chosen ink, where it would otherwise show another
+     (spec NOTE-18): only the new nodes, so nothing written before changes colour */
+  function withInk(prevDoc, res) {
+    let blocks = null;
+    for (const id of res.doc.order) {
+      const was = prevDoc.blocks[id], b = res.doc.blocks[id];
+      if (!was || was === b) continue;
+      const old = new Set(allNodes(was.row).map(n => n.id));
+      const paint = (row, inherited) => {
+        let out = null;
+        row.forEach((n, i) => {
+          let m = n;
+          if (!old.has(n.id) && n.ink === undefined && inherited !== ed.ink) m = { ...n, ink: ed.ink };
+          const own = m.ink || inherited;
+          for (const s of slotNames(n)) { const r = paint(m[s], own); if (r !== m[s]) { if (m === n) m = { ...n }; m[s] = r; } }
+          if (m !== n) { out = out || row.slice(); out[i] = m; }
+        });
+        return out || row;
+      };
+      const row = paint(b.row, B.markInk(b, 'writing'));
+      if (row !== b.row) { blocks = blocks || { ...res.doc.blocks }; blocks[id] = { ...b, row }; }
+    }
+    return blocks ? { doc: { ...res.doc, blocks }, cursor: res.cursor } : res;
+  }
   /* run a command; if it changed anything, record one history entry */
   function run(kind, fn) {
     const before = { doc: ed.doc, cursor: ed.cursor };
     let res = fn(ed.doc, ed.cursor, ed.sel);
     if (!res) return false;
     res = dropEmpty(before.doc, res);
+    if (ed.pen || ed.ink) res = withPen(before.doc, res);
+    if (ed.ink && (kind === 'type' || kind === 'struct')) res = withInk(before.doc, res);
+    if (ed.num && (kind === 'type' || kind === 'struct')) res = withNum(before.doc, res);
     const blocks = {};
     for (const id of new Set([...Object.keys(before.doc.blocks), ...Object.keys(res.doc.blocks)])) {
       const a = before.doc.blocks[id] || null, b = res.doc.blocks[id] || null;
@@ -71,6 +127,34 @@ export function createEditor(opts = {}) {
     moveBlock: (id, x, y) => run('block', (d, c) => B.moveBlock(d, c, id, x, y)),
     deleteBlock: id => run('block', (d, c) => B.deleteBlock(d, c, id)),
     duplicateBlock: id => run('block', (d, c) => B.duplicateBlock(d, c, id)),
+    styleBlock: (id, patch) => run('block', (d, c) => B.styleBlock(d, c, id, patch)),
+    recolour: (id, part, colour) => run('block', (d, c) => B.recolourBlock(d, c, id, part, colour)),
+    /* lines (spec LINE-03, LINE-04): one undo step each; false when nothing moves (or the line has writing) */
+    insertLines: (top, n) => run('line', (d, c) => LN.insertLines(d, c, top, n)) && true,
+    removeLine: (top, boxes) => run('line', (d, c) => LN.removeLine(d, c, top, boxes)) && true,
+    splitBlock: (id, at, x, y, into) => run('wrap', (d, c) => B.splitBlock(d, c, id, at, x, y, into)),
+    /* a wrapped line taken back into the line before it (re-wrapping, spec TYPE-07) */
+    joinBlock: (id, from) => run('wrap', (d, c) => B.joinBlock(d, c, id, from)),
+    /* everything fn does is one undo step (the history keeps every part until then, however many) */
+    batch(kind, fn) {
+      const h = ed.history, max = h.max, from = h.undo.length, outer = batchFrom; h.max = Infinity; batchFrom = from;
+      try { fn(); } finally { batchFrom = outer; h.max = max; squash(h, from, kind); while (h.undo.length > max) h.undo.shift(); }
+    },
+    setPen(look) { ed.pen = B.cleanLook(look); },
+    /* numbering (spec NUM-03..10): the number the next note written takes, and numbers set or taken off as one step */
+    setNum(n) { ed.num = n ? cleanNum(n) : null; },
+    setNums: patch => run('num', (d, c) => setNums(d, c, patch)),
+    setInk(c) { ed.ink = B.INKS.includes(c) ? c : null; },
+    /* a change that follows from the last step (push-down): no step of its own, one Undo takes back both.
+       fn(doc) returns the new document; only notes' places may change, the cursor stays. */
+    amend(fn) {
+      const nd = fn(ed.doc); if (!nd || nd === ed.doc) return false;
+      const blocks = {};
+      for (const id of Object.keys(nd.blocks)) if (nd.blocks[id] !== ed.doc.blocks[id]) blocks[id] = [ed.doc.blocks[id] || null, nd.blocks[id]];
+      if (!Object.keys(blocks).length) return false;
+      if (batchFrom !== null && ed.history.undo.length <= batchFrom || !hAmend(ed.history, blocks)) record(ed.history, { blocks, order: null, cursorBefore: ed.cursor, cursorAfter: ed.cursor, kind: 'block', t: now() });
+      ed.doc = nd; return true;
+    },
     /* an arrow key: inside the note first; at its edge (or on free space) the page cursor takes over */
     step(dir, ctx) {
       if (!isFree(ed.cursor) && api.move(dir)) return true;

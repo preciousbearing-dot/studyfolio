@@ -6,19 +6,40 @@ Read this first, then `README.md`. History lives in `docs/CHANGELOG.md`; keep th
 An offline Android notebook for solving school maths (Nigerian SS1 to SS3) on a phone, with its own maths keyboard. It should feel like his real exercise book: ink standing on the blue lines, stacked, slanted and mixed fractions, a cursor that moves freely over the page. Later: checking working, hints, voice, diagrams.
 Precious is founder and final decision-maker. Claude is lead engineer. ChatGPT helps with vision and design.
 
-## Current state (17 December 2026): 0.5.0
-- Two editors live side by side:
-  1. Old notebooks: Classic, MathLive and Hybrid (Hybrid default), drawn by `page.js`, `editor.js`, `ml.js`, `rules.js`. Notes are `{id,x,y,m,cls,ink,root|latex}` in `book.pages[i]` (arrays).
-  2. New engine (`engine/`), used by the Engine lab and by notebooks made with "New engine (test)" (`book.engine === 2`, each page an engine document `{nextId, order, blocks}`, screen `book2`, module `src/js/nb2.js`).
-- Keeping notebooks safe (0.4.0, `src/js/safe.js`): save a copy (share sheet), open a saved copy (always new notebooks, cleaned), daily copies on the phone (7 days), Recently deleted (30 days), shelf reminder.
-- All data is still ONE IndexedDB record (`studyfolio`/`kv`/`state`), written 200 ms after a change. The engine's per-page store (`engine/persist.js`, checksums, quarantine) is used only by the lab so far.
-- NOT verified on his phone: 0.4.0 and 0.5.0 entirely (share sheet, file picker for Open a saved copy, new-engine notebooks), and everything listed as unverified in `docs/CHANGELOG.md`.
+## Current state (20 December 2026): main and the test app are both 0.8.4
+- ONE app (0.8.4 on `main` since 20 Dec, D-26; the test app gets each new release first), approved on the design canvas (https://claude.ai/artifact/V4y1b5ra8qRjzjr3CEmA5Y). He gave his word to remove the old editors: Classic, MathLive, Hybrid and the old page are gone; InkHand returned in 0.7.2 as pen strokes over the engine's layout. Every notebook is an engine notebook (`book.engine === 2`, each page `{nextId, order, blocks}`), drawn by `src/js/nb2.js` on screen `book2`. The page is 600 wide: red margin line at 60, writing 68 to 586 (0.7.3 notes are moved 34 right once, `book.geo = 2`). Zoom 100–500%, never remembered (D-17).
+- The React shell (`shell/`) draws every screen except the open page: splash, tour, Home (time-of-day greeting), bottom bar (Home, Library, ＋, School, Classroom), ＋ sheet (New notebook, Quick page into "Rough work", Add a file and Ask the tutor say "later"), Library (cover-out wooden shelves by subject, Recently used), hold menu (Open, Rename, Change cover, Move, Arrange, Save a copy, Delete), Arrange (drag), Library style (walls, woods, plates, spacing), 15 covers (9 drawn, 6 from his photos), the open/close flight, Settings, School (topic ticks per class), Classroom (coming soon). `#app` shows only while a notebook is open.
+- Storage (0.7): IndexedDB `studyfolio2`: `meta['state']` (DATA with page counts), `meta['backup:YYYY-MM-DD']` (daily copies, 7), `pages['<bookId>:<pageId>']` (page IDs in `book.pids`; 0.7.3 pages keep '0', '1', ... as IDs; one record per page, only changed pages written, one transaction). Deleted notebooks keep their pages there until purged.
+- Old data: the 0.6 database `studyfolio` is never written. On the first 0.7 run his look (theme, mode, writing, size, tour) is copied and `DATA.legacy={seen,books}` noted; Settings > Notebooks from the old app can save a copy or bring them over (converted with `NB2.fromOld`). After 30 days the old database is deleted.
+- Keeping notebooks safe (`src/js/safe.js`, logic only; the screens are in `shell/src/Settings.tsx`): save a copy (Android save screen), send a copy (share sheet), open a saved copy (always new notebooks, cleaned), daily copies, Recently deleted (30 days), Home reminder.
+- Test channel: pushes to `claude/...` branches publish "StudyFolio Test" (separate app id, data and updates) to the `apk-test` pre-release. Merge to `main` only when he has phone-checked the test app and says so.
+- NOT verified on his phone: 0.4.0 to 0.7.0 entirely, and everything listed as unverified in `docs/CHANGELOG.md`.
+
+## The spec (19 Dec): `docs/spec/notebook.md` is the single source of truth
+Merged from the Gemini and ChatGPT drafts, with his decisions D-01..D-20 and stages S0–S6. S0 and S1 are built (0.7.4, 0.7.5); S2 part 1 is 0.7.7, part 2 is 0.7.8. Build in stage order; the code changes to match the spec, and the spec changes only with his approval (log it in section 2). Status per item lives in the Notion checklist, kept in step with the file. 0.8.4 went to `main` before S5 with his word (D-26); later stages go to `main` after his phone check and his word.
+
+## Working from two places (Claude Code and his Claude Duet channel "StudyFolio")
+- Duet plans and talks with him; repo work (code, tests, pushes) runs in Claude Code sessions, started by him or by Duet.
+- The repo is the shared memory: this file (current state and Handoff below), `docs/CHANGELOG.md`, `docs/spec/notebook.md`. Notion holds only item statuses. If Notion and the repo disagree, the repo wins.
+- One builder at a time, on one shared branch (Handoff names it; with his permission every session works there, not on a branch of its own). Pushing two branches would fight over the test app.
+- Start: `git fetch origin <branch> && git checkout <branch> && git merge --ff-only FETCH_HEAD && git config core.hooksPath tools/githooks`, read Handoff, `. tools/pw_env.sh` before browser tests.
+- End: tests pass; `version.json` set if it is a release; CHANGELOG entry; Handoff updated; Notion statuses in step with the spec; commit and push (if refused, merge the remote branch, never force).
+- Every push includes an updated Handoff, in the same commit or the same push. `tools/check_handoff.py` stops a push that changes code (anything outside `docs/`, `CLAUDE.md`, `README.md`) without changing the Handoff section: as a Claude Code hook (`.claude/settings.json`, loaded when the session's folder is the repo) and as the git pre-push hook the Start line switches on (sessions started from Duet work from the folder above the repo, so they rely on it). Never get round it (`--no-verify`, editing the check); update the Handoff instead.
+
+## Handoff (rewrite at the end of every session)
+- Branch `claude/gifted-ride-4ncsrp`, kept level with `main` (main's merge commit is on it, so the Start line's `--ff-only` works).
+- 20 Dec: 0.8.4 merged to `main` with his word (D-26), after his phone checks passed for every release 0.7.6 to 0.8.4. Branch tip c40e87b merged into `main` (was 0.5.1). Same code as the tested tip; only `version.json`'s notes were rewritten for the stable app (the whole jump from 0.5.1). Main CI and the stable `apk-latest` release: see the last line of this Handoff.
+- What main builds: stable "StudyFolio" (`app.studyfolio.notebook`, `apk-latest`); 0.5.1 on his phone offers the update by itself. Its notebooks are not converted by themselves: Settings > Notebooks from the old app brings them over (or saves a copy) for 30 days after the first run of 0.8.4, then the old database is deleted. Test notebooks stay in the Test app (save a copy there, open it in stable).
+- Waiting on Precious: installing the stable update and bringing his old stable notebooks over (if he wants them).
+- Next: S4 part 2 (PHONE-05..07, PHONE-06, EDGE-16, EDGE-18, EDGE-33, GEST-01, GEST-05, A11Y-03, the arrow row's width, size range to 32), in a fresh session, then S5. Each goes to the test app first and to `main` only after his phone check and his word.
+- Cloud sessions may have no Chromium (and browser downloads are switched off): then the browser suites run only in CI.
+- Main CI after the merge: pending.
 
 ## Plan, in order (agreed 17 Dec: "build according to your order")
 1. Done: protect his notes (0.4.0).
-2. Done, waiting for his trial: new engine in the notebook, new notebooks only (0.5.0). Next for it: box/underline/highlight and ink colours, wrapping long lines, zoom, page-turn animation, phone keyboard, matrices, logs, integrals.
-3. Clean up: rewrite the old shell (`screens`, `page`, `keyboard`, `main`) as readable modules like `engine/`, with `// @ts-check`; move storage to per-page records; convert old notes (`engine/legacy.js` has a dry run). Removing Classic, MathLive and Hybrid needs HIS EXPLICIT WORD (not yet given).
-4. Real-phone testing: a test channel separate from stable, an Android emulator step with screenshots in CI, a per-release phone checklist.
+2. Done, waiting for his trial: new engine in the notebook (0.5.0). Done in the test app: box/underline/highlight and ink colours (0.7.1), InkHand back in the notebook (0.7.2, `src/js/inkpen.js`); wrapping, pinch zoom, page curl (`src/js/pagecurl.js`), held Basic keys, Phone tab (0.7.3). Next: a word-suggestion strip for the ABC tab (offline list), matrices, logs, integrals.
+3. Done, waiting for his trial: one app in the TS/React shell, per-page storage, old notes converted (0.7.0). Still in the old style: the open page's top bar, tools and keyboard (`screens.js`, `keyboard.js`); `src/css/app.css` still holds rules for removed screens.
+4. Real-phone testing: the test channel exists (0.6.0); an Android emulator step with screenshots in CI, a per-release phone checklist.
 5. Then features: offline "check my working", hint-first AI through Conduit, WAEC topic templates, search, PDF export, voice, diagrams.
 
 ## How to work with Precious
@@ -39,21 +60,21 @@ Precious is founder and final decision-maker. Claude is lead engineer. ChatGPT h
 - Anything read from a file (import, backup) goes through `cleanBook` in `safe.js` (and `NB2.cleanDoc` for engine pages). KaTeX runs with `trust:true`, so unsafe LaTeX must never come in from outside.
 
 ## Code
-- `src/js` (classic scripts, shared globals, compressed style in the older files): `model` (data, `DATA` saved, `S` screen state), `store` (IndexedDB), `safe` (copies, backups, recently deleted), `editor` (Classic editor), `keyboard`, `covers`, `screens`, `page` (old page drawing, layout, gestures), `rules` (old notes on the blue lines), `ink` (InkHand), `ml` (MathLive), `phone`, `update`, `back`, `main`. `nb2.js` is an ES module (new-engine page) reached as `window.NB2`; `B2()` in `main.js` says the new-engine page is open.
-- `engine/` (ES modules, readable): `registry`, `doc`, `rows`, `nav`, `commands`, `history`, `editor`, `page` (page cursor), `blocks`, `render` (DOM renderer, scale-aware), `check`, `serialize`, `persist`, `backup`, `store`, `idb`, `migrate`, `legacy`, `lab`.
+- `src/js` (classic scripts, shared globals): `model` (`DATA` saved, `S` screen state: `home` or `book2`; `S.cur`: cursor shown with the keys closed), `store` (IndexedDB `studyfolio2`, old-data check), `safe` (copies, backups, recently deleted, old notebooks; `SAFE_API` for the shell), `keyboard`, `screens` (the open page's bar and tools), `update`, `back` (layers: update, shell, page layers, close book, press twice to exit), `main` (`openBook`, `closeBook`, `render`). `nb2.js` is an ES module reached as `window.NB2` (`fromOld` converts old notes). `inkpen.js` (ES module) is InkHand on the page, using the stroke library `inkdata` and hands `inkskins` (also used by the standalone `inkhand.html`).
+- `shell/` (TypeScript + React, Vite): `main.tsx` (`window.SHELL`: back, open, refresh, closed, loaded, phase, applyTheme), `state.ts` (view, layer stack, flight), `legacy.ts` (the only reader of `DATA`/`SAFE`), `data.ts` (shelves, create, quick page, arrange, library look), `greet.ts`, `covers.tsx`/`covers.css`, `Fly.tsx`, `Home`, `Library`, `BookMenu`, `NewBook`, `Arrange`, `LibStyle`, `Settings`, `School`, `Appearance`, `Splash`, `Welcome`, `app.css` (0.7 styles; tour styles are in `shell.css`, so never reuse a class from it). `cd shell && npm ci && npm run build` (type-checks, then bundles to `build/shell`).
+- `engine/` (ES modules, readable): `registry`, `doc`, `rows`, `nav`, `commands`, `history`, `editor`, `page` (page cursor), `blocks`, `render` (DOM renderer, scale-aware), `check`, `serialize`, `persist`, `backup`, `store`, `idb`, `migrate`, `legacy`, `lab`, `settle` (push-down and tap placement), `lines` (page length, insert and remove lines), `numbering` (margin numbers).
 - CSS: `src/css/app.css` (app), `src/css/engine.css` (engine drawing, scoped to `.eng`), `src/lab.css`.
 - `android/`: Capacitor config, native Java (full screen, updater), `patch_android.py`. Plugins: app, filesystem, share (`tools/ci_android.sh`).
-- Build: `tools/ci_web.sh` (fetches pinned libraries, builds `build/www`). Tests: `node tests/engine/{acceptance,persist,pageops}.mjs`, `node tests/engine/fuzz.mjs 10 1000`, `python3 tests/test_{app,engines,inkhand,rules,keys,lab,safe,nb2}.py`, `tests/visual.py`, `tests/stress.py 120`. CI: `.github/workflows/android.yml` (Playwright 1.66.0 pinned).
-- Running the browser tests in a cloud session: the pre-installed Chromium may have another build number than Playwright expects; point `PLAYWRIGHT_BROWSERS_PATH` at a folder of symlinks named for the expected build.
+- Build: `tools/ci_web.sh` (fetches pinned libraries, builds `build/www`). Tests: `node tests/engine/{acceptance,persist,pageops,settle,lines,colours,wrap,numbering}.mjs`, `node tests/engine/fuzz.mjs 10 1000`, `node --experimental-strip-types tests/shell/greet.mjs`, `python3 tests/test_{shell,app,nb2,safe,lab,write,pages,spec,at,notes,lines,colours,wrap,num,keys}.py`, `python3 tests/test_handoff.py` (the push check, in throwaway repos) (they enter the app through `tests/sfenter.py`; `test_spec` checks the recorded bugs B-01..B-19 and lists the open ones in `KNOWN`; `test_at` runs the spec's acceptance tests). Test notebook: `tests/fixtures/testbook.json` (from `tools/make_testbook.mjs`; the test app loads it in Settings > For testing). CI: `.github/workflows/android.yml` (Playwright 1.66.0 pinned; job `emulator` runs `tools/emulator_check.py` on Android 34 and uploads screenshots).
+- Running the browser tests in a cloud session: `. tools/pw_env.sh` first (links the pre-installed Chromium under the build number the pinned Playwright expects).
 
-## Known weaknesses (from the 14 Dec review)
-- Old editors patch MathLive internals (`m._mathfield.model`) and fake slanted/mixed fractions with spacers; layout measures the DOM and moves notes in a loop (`layout()`); notes on one row can overlap; very tall notes reach into the row below.
-- Old undo copies the whole notebook per keystroke and puts the cursor at the end of the note.
-- Tests run in desktop Chromium with touch emulation, never on Android WebView.
-- Settings still shows a "Keyboard check" debug line (kept for his keyboard-band check from 0.3.7).
+## Known weaknesses
+- Tests run in desktop Chromium with touch emulation, never on Android WebView. The open/close flight, blur and textures are untested on a real phone.
+- Arrange starts a drag on touch at once (no hold), so scrolling in Arrange must start between books.
+- Each daily copy holds every page of every notebook; large libraries make large copies.
 
 ## Parked by him (do not start without his word)
-New open-book brass logo, animated splash and onboarding (needs his assets), covers and artwork, hand-drawn fraction bars and roots. A reusable skill drafted with ChatGPT that he will bring: review by hand before installing. Cover references are listed in `docs/CHANGELOG.md` (ask him to attach the images again).
+Covers and artwork beyond the redesign, hand-drawn fraction bars and roots. A reusable skill drafted with ChatGPT that he will bring: review by hand before installing. Cover references are listed in `docs/CHANGELOG.md` (ask him to attach the images again).
 
 ## Links
 - Spec: https://claude.ai/artifact/1asmZpiZ2rZSVJMmhnXVFc

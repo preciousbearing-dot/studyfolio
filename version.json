@@ -1,4 +1,4 @@
 {
-  "version": "0.5.1",
-  "notes": "Save a copy now opens Android's own save screen: choose Google Drive (or Downloads) and the app writes the file itself and tells you it worked. Send a copy still offers WhatsApp and email. New engine: the cursor now walks under a note instead of jumping into it, and Down steps out of a note to the line below. Caveat and Patrick Hand are now the same size as Kalam."
+  "version": "0.8.4",
+  "notes": "The new StudyFolio. A new look: Home, your notebooks on wooden shelves with covers, School topics and a new Settings. A new page: writing sits on the blue lines with stacked, slanted and mixed fractions, long lines wrap, pinch to zoom, the page turns like paper, ink colours, box, underline and highlight, margin numbers, and InkHand. A new maths keyboard with a tab for your phone's own keyboard. Your notebooks from the old app are kept safe for 30 days: open Settings, Notebooks from the old app, and bring them over."
 }

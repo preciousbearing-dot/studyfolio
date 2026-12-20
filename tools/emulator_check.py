@@ -1,0 +1,188 @@
+"""Runs the built app on an Android emulator (CI), the way a phone does: real Android WebView, real touches.
+Spec stage S0: "an Android emulator step in CI with screenshots". The screen is set to 360 x 640 (density 2), the budget
+check of the spec (section 8). Touches go through `adb shell input`, so they reach the app as finger taps, not as
+browser events; the page is read through the WebView's DevTools socket with a small client of the DevTools protocol
+(Playwright cannot attach to an Android WebView: it asks for browser contexts the WebView does not have).
+Usage (with an emulator running and the APK built): python3 tools/emulator_check.py <apk> <app id> <out dir>
+Writes screenshots and summary.txt into <out dir>; exits 1 if a check fails or the app shows an error."""
+import json, pathlib, re, subprocess, sys, time, urllib.request
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / 'tests'))
+from sfenter import enter, until
+import websocket  # pip install websocket-client
+
+
+class Page:
+    """The few things the checks need from a page, over the DevTools protocol: evaluate, click, wait, page errors."""
+    def __init__(self, ws_url):
+        self.ws = websocket.create_connection(ws_url, timeout=30, suppress_origin=True)
+        self.n, self.errors = 0, []
+        self.send('Runtime.enable')
+
+    def send(self, method, **params):
+        self.n += 1; me = self.n
+        self.ws.send(json.dumps({'id': me, 'method': method, 'params': params}))
+        while True:
+            m = json.loads(self.ws.recv())
+            if m.get('method') == 'Runtime.exceptionThrown':
+                d = m['params']['exceptionDetails']
+                self.errors.append((d.get('exception') or {}).get('description') or d.get('text'))
+            if m.get('id') == me:
+                if 'error' in m: raise RuntimeError(m['error'])
+                return m.get('result', {})
+
+    def evaluate(self, js):
+        r = self.send('Runtime.evaluate', expression=js, returnByValue=True, awaitPromise=True)
+        if 'exceptionDetails' in r: raise RuntimeError(r['exceptionDetails'].get('text'))
+        return r.get('result', {}).get('value')
+
+    def click(self, sel):
+        self.evaluate(f'document.querySelector({json.dumps(sel)}).click()')
+
+    def wait_for_timeout(self, ms):
+        time.sleep(ms / 1000)
+
+
+def app_page(port, tries=30):
+    """the app's page among the DevTools targets"""
+    for _ in range(tries):
+        try:
+            for t in json.load(urllib.request.urlopen(f'http://127.0.0.1:{port}/json', timeout=3)):
+                if t.get('type') == 'page' and t.get('webSocketDebuggerUrl'): return Page(t['webSocketDebuggerUrl'])
+        except Exception: pass
+        time.sleep(1)
+    raise RuntimeError('no page to attach to')
+
+apk, app, out = sys.argv[1], sys.argv[2], pathlib.Path(sys.argv[3])
+out.mkdir(parents=True, exist_ok=True)
+adb = lambda *a, **k: subprocess.run(['adb', *a], check=k.get('check', True), capture_output=True, text=not k.get('raw')).stdout
+lines, fails = [], []
+def check(name, ok):
+    lines.append(('ok   ' if ok else 'FAIL ') + name); print(lines[-1])
+    if not ok: fails.append(name)
+def shot(name):
+    (out / f'{name}.png').write_bytes(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True).stdout)
+
+adb('wait-for-device')
+adb('shell', 'wm', 'size', '720x1280'); adb('shell', 'wm', 'density', '320')
+adb('shell', 'settings', 'put', 'secure', 'show_ime_with_hard_keyboard', '1', check=False)   # the on-screen keyboard shows, as on a phone
+adb('install', '-r', apk)
+adb('shell', 'monkey', '-p', app, '-c', 'android.intent.category.LAUNCHER', '1')
+time.sleep(6)
+# the WebView's DevTools socket (debug builds only)
+sock = None
+for _ in range(30):
+    m = re.search(r'@(webview_devtools_remote_\d+)', adb('shell', 'cat', '/proc/net/unix'))
+    if m: sock = m.group(1); break
+    time.sleep(1)
+check('the app starts and its page can be reached', sock is not None)
+if not sock:
+    shot('01_start'); (out / 'summary.txt').write_text('\n'.join(lines) + '\n'); sys.exit(1)
+adb('forward', 'tcp:9333', f'localabstract:{sock}')
+for _ in range(20):
+    try: urllib.request.urlopen('http://127.0.0.1:9333/json/version', timeout=2); break
+    except Exception: time.sleep(1)
+
+def tap(x, y):  # css pixels -> screen pixels (density 2)
+    adb('shell', 'input', 'tap', str(int(x * 2)), str(int(y * 2))); time.sleep(0.6)
+
+if True:
+    pg = app_page(9333)
+    ev = pg.evaluate
+    enter(pg, 30000)
+    shot('01_home')
+    check('Home is showing', ev("S.screen==='home'"))
+    vw, vh = ev('[innerWidth, innerHeight]')
+    lines.append(f'     screen {vw} x {vh} css px')
+    # the test notebook of the spec, opened like a tapped cover
+    ev("SAFE_API.loadTestBook()")
+    until(pg, "S.screen==='book2' && !!document.querySelector('#page .blk')", 20000); time.sleep(1.5)
+    shot('02_testbook')
+    check('the test notebook opens with its writing', ev("document.querySelectorAll('#page .blk').length") > 5)
+    # B-19 / CUR-02: a tap where the keys will appear must type nothing
+    before = ev("NB2.state.ed.ed.doc.order.length")
+    tap(vw / 2, vh - 40); time.sleep(0.8)
+    shot('03_tap_bottom')
+    check('the keys open after a tap on the page', ev('S.kb'))
+    check('B-19: the opening tap typed nothing', ev("NB2.state.ed.ed.doc.order.length") == before)
+    # B-11 / VIEW-09: the cursor is above the keys
+    cr = ev("(()=>{const c=document.querySelector('#caret'),k=document.querySelector('.tools')||document.querySelector('#kb');return c&&k?[c.getBoundingClientRect().bottom,k.getBoundingClientRect().top]:null})()")
+    check('B-11: the cursor is above the tools and keys', cr and cr[0] <= cr[1])
+    # typing with real taps on our keys
+    for label in ('3', 'a⁄b', '4'):
+        r = ev(f"(()=>{{const b=document.querySelector('#kb [aria-label=\"{label}\"]').getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]}})()")
+        tap(*r)
+    shot('04_typed')
+    check('three key taps wrote 3/4', any(n.get('type') == 'frac' for b in ev("Object.values(NB2.state.ed.ed.doc.blocks)") for n in b['row']))
+    # zoom and Fit (pinch cannot be done by adb input; the zoom buttons of Aa Style are used)
+    ev('setZoom(2)'); time.sleep(0.5); shot('05_zoom200')
+    ev('setZoom(1)'); time.sleep(0.5)
+    # B-21 / VIEW-09: the Phone tab on the last line; the Android keyboard must not cover the cursor or the Phone bar
+    ev("$('#stage').scrollTop=1e5"); time.sleep(0.4)
+    ly = ev("(()=>{const p=document.querySelector('#page').getBoundingClientRect(),k=NB2.state.R.scale(),h=p.height/k;return p.top+(96+32*Math.floor((h-96)/32-1)-10)*k})()")
+    tap(vw * 0.55, ly)
+    ev("document.querySelector('#kb [data-tab=\"Phone\"]').scrollIntoView({inline:'center',block:'nearest'})"); time.sleep(0.4)   # the tab strip scrolls sideways
+    r = ev("(()=>{const b=document.querySelector('#kb [data-tab=\"Phone\"]').getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]})()")
+    tap(*r); time.sleep(0.5)
+    r = ev("(()=>{const b=document.querySelector('#kb .phint button');return b?[b.getBoundingClientRect().left+10,b.getBoundingClientRect().top+8]:null})()")
+    if r: tap(*r)
+    time.sleep(2.5)
+    shot('06_phone_tab')
+    check('B-21: the Phone tab is open', ev("S.tab==='Phone'"))
+    st = ev("(()=>{const c=document.querySelector('#caret'),k=document.querySelector('#kb');return {dbg:window.SF_DBG||null,ih:innerHeight,ime:S.ime||0,caret:c?c.getBoundingClientRect().bottom:null,kbTop:k.getBoundingClientRect().top,kbBottom:k.getBoundingClientRect().bottom}})()")
+    lines.append(f'     Phone tab: {st}')
+    # where Android itself has the keyboard (not the app's own number): its window frame, in screen pixels
+    dw = adb('shell', 'dumpsys', 'window', 'InputMethod', check=False) or ''
+    tops = sorted({int(m.group(1)) for m in re.finditer(r'\[0,(\d+)\]\[720,1280\]', dw) if 200 < int(m.group(1)) < 1240})
+    shown = 'mInputShown=true' in (adb('shell', 'dumpsys', 'input_method', check=False) or '')
+    lines.append(f'     Android keyboard: shown {shown}, frame tops {tops}')
+    ime = (st['dbg'] or {}).get('ime', 0)
+    seen_top = min([(1280 - ime) / 2] + [t / 2 for t in tops])   # the keyboard's top edge, in css px
+    check('B-21: the Android keyboard opened for the Phone tab', shown or bool(tops))
+    check(f'B-21: the app was told the keyboard height ({ime} px)', ime > 0)
+    check(f'B-21: the Phone bar sits just above the Android keyboard (bar {st["kbTop"]:.0f}-{st["kbBottom"]:.0f}, keyboard from {seen_top:.0f})', 0 <= st['kbTop'] and seen_top - 4 <= st['kbBottom'] <= seen_top + 1)
+    check(f'B-21: no empty band between the app and the keyboard (app {st["ih"]} tall)', st['ih'] >= seen_top - 2)
+    check('B-21: the cursor is on screen, above the Phone bar', st['caret'] is not None and 12 <= st['caret'] <= min(st['kbTop'], seen_top))
+    # PHONE-03 (0.8.3): the Android keyboard stays open while typing, after a tap on the page and after a tap on a tool
+    adb('shell', 'input', 'text', 'hello%sworld'); time.sleep(1.2)
+    typed = ev("Object.values(NB2.state.ed.ed.doc.blocks).some(b=>b.row.map(n=>n.v||' ').join('').includes('hello'))")
+    tap(vw * 0.5, 150); time.sleep(0.8)                      # a tap on the page, above the keyboard
+    r = ev("(()=>{const b=document.querySelector('.tools [data-arg=\"box\"]').getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]})()")
+    tap(*r); time.sleep(1.2)
+    shown2 = 'mInputShown=true' in (adb('shell', 'dumpsys', 'input_method', check=False) or '')
+    focus2 = ev("document.activeElement&&document.activeElement.id")
+    shot('07_phone_after_taps')
+    lines.append(f'     after typing and two taps: keyboard shown {shown2}, focus {focus2}, typed {typed}')
+    check('PHONE-03: text typed with the Android keyboard reaches the note', typed)
+    check('PHONE-03: the Android keyboard stays open after a tap on the page and on a tool', shown2 and focus2 == 'phonein')
+    # B-26 (0.8.4): Aa on the Phone tab closes the Android keyboard and takes its place (D-25), so nothing types under it; a tap on
+    # the page closes Aa and brings the keyboard back
+    ime_on = lambda: 'mInputShown=true' in (adb('shell', 'dumpsys', 'input_method', check=False) or '')
+    count = lambda: ev("JSON.stringify(NB2.state.ed.ed.doc)")
+    r = ev("(()=>{const b=document.querySelector('.tools [data-do=\"tools\"]').getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]})()")
+    tap(*r); time.sleep(1.5)
+    panel, shown3 = ev("!!document.querySelector('.pgtools')"), ime_on()
+    shot('08_aa_on_phone_tab')
+    before = count()
+    adb('shell', 'input', 'text', 'zz'); time.sleep(1)
+    check(f'B-26: Aa opens and the Android keyboard closes (panel {panel}, keyboard shown {shown3})', panel and not shown3)
+    check('B-26: keys sent while Aa is open write nothing on the page', count() == before)
+    pt = ev("(()=>{const p=document.querySelector('.pgtools');return p?p.getBoundingClientRect().top:innerHeight})()")
+    lines.append(f'     Aa docked: top {pt:.0f} of {ev("innerHeight")} css px')
+    tap(vw / 2, max(120, pt - 90)); time.sleep(1.5)          # on the page, above the docked panel
+    shown4, focus4 = ime_on(), ev("document.activeElement&&document.activeElement.id")
+    shot('09_aa_closed')
+    panel4 = ev("!!document.querySelector('.pgtools')")
+    lines.append(f'     after Aa and a tap outside: panel {panel4}, keyboard shown {shown4}, focus {focus4}')
+    check('B-26: a tap outside closes Aa and types nothing', not panel4 and count() == before)
+    check('B-26: the Android keyboard comes back after Aa closes', shown4 and focus4 == 'phonein')
+    adb('shell', 'input', 'keyevent', '4'); time.sleep(1)    # Back: the keyboard closes
+    ev("S.tab='Basic';render()")
+    k = ev('TIMING.stats()')
+    lines.append(f"     key speed: typical {k['median']} ms, slowest 5% {k['p95']} ms ({k['n']} keys)")
+    errs = pg.errors
+    check('no page errors', not errs)
+    if errs: lines.extend('     ' + str(e) for e in errs[:5])
+crash = adb('logcat', '-d', '-s', 'AndroidRuntime:E', check=False)
+check('no crash in the Android log', 'FATAL EXCEPTION' not in (crash or ''))
+(out / 'summary.txt').write_text('\n'.join(lines) + '\n')
+sys.exit(1 if fails else 0)
