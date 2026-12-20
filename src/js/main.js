@@ -5,14 +5,17 @@
 const app=$('#app');
 let lastScreen='';
 function render(){
-  if(window.SHELL)SHELL.applyTheme();app.style.setProperty('--hand',S.hand+',cursive');app.style.setProperty('--hw',S.hand+",'KaTeX_Math','KaTeX_Main',cursive");app.style.setProperty('--fs',DATA.fs+'px');app.dataset.ws='std';if(!S.bars)S.panel=false;
+  if(window.SHELL)SHELL.applyTheme();app.style.setProperty('--hand',S.hand+',cursive');app.style.setProperty('--hw',S.hand+",'KaTeX_Math','KaTeX_Main',cursive");app.style.setProperty('--fs',DATA.fs+'px');app.dataset.ws='std';
   const open=S.screen==='book2'&&!!book();if(S.screen==='book2'&&!open)S.screen='home';
   app.hidden=!open;document.documentElement.toggleAttribute('data-book',open);
   const old=$('#stage'),same=lastScreen===S.screen,top=old&&same?old.scrollTop:0,left=old&&same?old.scrollLeft:0;lastScreen=S.screen;
+  const op=$('.pgtools'),pscroll=op?op.scrollTop:0,wasPanel=!!op;
   app.innerHTML=open?V.book2()+(S.sheet?`<div class="sheet">${SHEETS[S.sheet]()}</div>`:''):'';
+  const np=$('.pgtools');if(np&&wasPanel){np.style.animation='none';np.scrollTop=pscroll}   /* a change made in Aa keeps its place in the panel */
   if(open){if(window.NB2)NB2.mount();$('#stage').scrollTop=top;$('#stage').scrollLeft=left;pinch($('#stage'));if(window.NB2)NB2.follow()}
   if(window.SHELL)SHELL.refresh();
   phoneSync();   /* keyboard.js: the phone keyboard is open only on the Phone tab with the keys open (PHONE-03) */
+  noteKb();
 }
 /* scales the 600-unit page to the phone's width, times the zoom S.z (1 = the page fills the width: the normal view).
    The page is 1408 long or longer: it grows with its writing (spec PAGE-08), so its length comes from nb2.js.
@@ -22,7 +25,7 @@ function fit(){const st=$('#stage');if(!st)return;const w=st.clientWidth,k=w/PW*
  $('#page').style.transform=`scale(${k})`;f.style.width=PW*k+'px';f.style.height=(window.NB2?NB2.pageH():H)*k+'px';f.style.marginLeft='';
  /* while typing, two lines of room past the paper's foot, so the last line can sit above the keys (spec VIEW-09); otherwise
     12 units, so the ink of the last line (a descender, the padding under it) can still be scrolled into view */
- f.style.marginBottom=(S.kb?64:12)*k+'px';
+ const cov=$('.aawrap');f.style.marginBottom=(S.kb?64:12)*k+(cov?cov.offsetHeight:0)+'px';
  S.zoom=Math.abs(S.z-1)>.001;st.classList.toggle('zoom',S.zoom);zoomPill()}
 /* while zoomed: how far, and Fit to go back (also in the page tools) */
 const st0=()=>$('#stage');
@@ -77,7 +80,7 @@ function closeBook(){
 }
 const DO={
   undo:()=>NB2.undo(),redo:()=>NB2.redo(),prev:()=>NB2.turn(-1),next:()=>NB2.turn(1),closeBook,
-  bars:()=>{S.bars=true;render()},tools:()=>{S.panel=!S.panel;S.bars=S.panel||S.bars;if(S.panel&&window.NB2&&NB2.inkhand)NB2.inkhand.stop();render()},smaller:()=>setSize(DATA.fs-2),larger:()=>setSize(DATA.fs+2),sizeReset:()=>setSize(18),close:()=>{S.sheet=null;render()},paper:()=>{S.sheet='paper';S.kb=false;render()},
+  bars:()=>{S.bars=true;render()},tools:()=>{noteKb();S.panel=!S.panel;if(S.panel&&window.NB2&&NB2.inkhand)NB2.inkhand.stop();render()},smaller:()=>setSize(DATA.fs-2),larger:()=>setSize(DATA.fs+2),sizeReset:()=>setSize(18),close:()=>{S.sheet=null;render()},paper:()=>{S.sheet='paper';S.kb=false;render()},
   /* ▾ closes whichever keyboard is open (spec KEY-04, D-06): the cursor stays, shown and still; the page does not move.
      With the keys closed the same place shows ▴, which opens them again (so does a tap on the page) */
   kb:()=>{stopHolds();if(S.kb){S.kb=false;S.cur=true}else{S.kb=true;kbOpened()}S.bars=false;render();save()},
@@ -97,30 +100,40 @@ function lookReset(){S.hand="'Kalam'";DATA.ink=Object.assign({},DATA.ink,{on:0,s
 function interrupt(){stopHolds();if(window.NB2&&B2())NB2.cancelGesture();if(typeof flush==='function')flush()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt()});
 if(typeof AppPlugin!=='undefined'&&AppPlugin)AppPlugin.addListener('pause',interrupt);
-/* the Aa panel (spec STYLE-06): a tap anywhere outside it closes it and does nothing else; a swipe up on it closes it too
-   (unless the panel is still scrolling its own content); Back is in back.js */
+/* the Aa panel (spec STYLE-06, D-25): a tap anywhere outside it closes it and does nothing else; a swipe down on it closes it too
+   (unless the panel is scrolled down in its own content), and so does its handle; Back is in back.js */
 let PANEL_SHUT=0,PANEL_SW=null;
 const panelOut=t=>{const p=S.panel&&B2()&&$('.pgtools');return p&&!p.contains(t)&&!t.closest('[data-do="tools"]')};
 const panelShut=()=>{PANEL_SHUT=Date.now();S.panel=false;render()};
 addEventListener('pointerdown',e=>{if(panelOut(e.target)){e.stopPropagation();e.preventDefault();panelShut()}},true);
 addEventListener('touchstart',e=>{
   if(panelOut(e.target)){e.stopPropagation();return}
-  const p=S.panel&&$('.pgtools'),t=e.touches[0];PANEL_SW=p&&p.contains(e.target)&&e.touches.length===1?{x:t.clientX,y:t.clientY,end:p.scrollTop+p.clientHeight>=p.scrollHeight-2}:null},true);
+  const p=S.panel&&$('.pgtools'),t=e.touches[0];PANEL_SW=p&&p.contains(e.target)&&e.touches.length===1?{x:t.clientX,y:t.clientY,top:p.scrollTop<=1}:null},true);
 addEventListener('touchend',e=>{
   const s=PANEL_SW,t=e.changedTouches[0];PANEL_SW=null;if(!s||!S.panel||!t)return;
-  const dx=t.clientX-s.x,dy=t.clientY-s.y;if(s.end&&dy<-40&&-dy>1.5*Math.abs(dx)){e.preventDefault();panelShut()}},true);
+  const dx=t.clientX-s.x,dy=t.clientY-s.y;if(s.top&&dy>40&&dy>1.5*Math.abs(dx)){e.preventDefault();panelShut()}},true);
 /* the click that follows the closing tap is swallowed, so no key, button or cursor acts on it */
 addEventListener('click',e=>{if(Date.now()-PANEL_SHUT<700){PANEL_SHUT=0;e.stopPropagation();e.preventDefault()}},true);
+/* Aa docks at the keyboard's height (D-25). The keyboard area is measured whenever a keyboard is up: from the top of our
+   key area to the foot of the screen, so with the Phone tab it holds Gboard too. FULLH: the tallest the window has been at
+   this width (no keyboard). Before any keyboard was seen, 40% of the screen. */
+const FULLH={};let KBAREA=0;
+function noteKb(){const w=innerWidth;FULLH[w]=Math.max(FULLH[w]||0,innerHeight);
+ if(!B2()||!S.kb||S.panel)return;const kb=$('#kb');if(!kb)return;const h=Math.round(FULLH[w]-kb.getBoundingClientRect().top);
+ if(S.tab==='Phone'&&h<180)return;   /* Gboard not up yet: keep the last height */
+ if(h>120)KBAREA=h}
+function dockH(){const full=FULLH[innerWidth]||innerHeight;return Math.round(Math.min(full*.55,Math.max(230,KBAREA||full*.4)))}
+let NOTEKB=0;
 /* the phone keyboard opening or closing resizes the app: the page is fitted again, and the camera follows the cursor
    once the keyboard has its real height (spec VIEW-09) */
-addEventListener('resize',()=>{fit();if(B2())NB2.follow()});
+addEventListener('resize',()=>{fit();if(B2())NB2.follow();clearTimeout(NOTEKB);NOTEKB=setTimeout(noteKb,350)});
 /* Gboard over the page (spec VIEW-09, B-21): when the window does not shrink for the phone keyboard, the app is lifted by the
    part it covers, so the Phone bar and the cursor's line sit above it as they do above our keys. Two reports: the Android side
    (sfKeyboard, in css px, measured after the keyboard has settled) and the browser's visual viewport. */
 let IME_NATIVE=0;
 function liftForKeyboard(){
   const v=window.visualViewport,vv=v?Math.max(0,innerHeight-(v.height+v.offsetTop)):0,lift=Math.round(Math.max(IME_NATIVE,vv));
-  if(lift===(S.ime||0))return;S.ime=lift;document.documentElement.style.setProperty('--ime',lift+'px');fit();if(B2())NB2.follow()}
+  if(lift===(S.ime||0))return;S.ime=lift;document.documentElement.style.setProperty('--ime',lift+'px');fit();if(B2())NB2.follow();clearTimeout(NOTEKB);NOTEKB=setTimeout(noteKb,350)}
 function sfKeyboard(css){IME_NATIVE=Math.max(0,+css||0);liftForKeyboard()}
 if(window.visualViewport)visualViewport.addEventListener('resize',liftForKeyboard);
 load().then(()=>{

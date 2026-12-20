@@ -199,7 +199,8 @@ with sync_playwright() as p:
     ev("S.hand=\"'Kalam'\";DATA.hand=S.hand;DATA.ink={...DATA.ink,on:0,speed:'normal'};S.tab='Basic';DATA.tab='Basic';render()"); w(200)
 
     # ---- B-26: Aa open while the phone keyboard (Phone tab) is up: Gboard kept typing into the note under the panel, and
-    # InkHand's hand wrote over the panel (20 Dec, 0.8.3). Aa now closes the phone keyboard; a tap outside closes Aa and brings it back.
+    # InkHand's hand wrote over the panel (20 Dec, 0.8.3). Aa now closes the phone keyboard and takes its place (D-25); a tap outside
+    # closes Aa and brings it back.
     book(); tap(*at(72, 224)); ev("document.querySelector('#kb [data-tab=Phone]').click()"); w(400)
     pg.keyboard.type('ab'); w(200)
     before = json.dumps(doc())
@@ -211,9 +212,12 @@ with sync_playwright() as p:
     ev("(()=>{const t=document.getElementById('phonein');t.value=t.value+'q';t.dispatchEvent(new Event('input'))})()"); w(300)
     check('B-26', 'a letter Gboard still sends while Aa is open is dropped, and closes Aa', json.dumps(doc()) == before and pg.locator('.pgtools').count() == 0)
     pg.click('.tools [data-do="tools"]'); w(300)
-    tap(180, 760); w(200)                              # where Gboard sits on the phone
-    check('B-26', 'a tap where the phone keyboard was closes Aa, types nothing, and the phone keyboard comes back',
-          pg.locator('.pgtools').count() == 0 and json.dumps(doc()) == before and focused() and ev('S.tab') == 'Phone')
+    pb = box('.pgtools')
+    check('B-26', f'Aa sits in the keyboard area at the foot of the screen ({pb})', pb and abs(pb['y'] + pb['height'] - 800) < 2)
+    tap(180, max(120, pb['y'] - 100)); w(200)          # on the page, above the docked panel
+    st = {'panel': pg.locator('.pgtools').count(), 'same': json.dumps(doc()) == before, 'focus': ev("document.activeElement&&(document.activeElement.id||document.activeElement.tagName)"), 'tab': ev('S.tab'), 'kb': ev('S.kb')}
+    check('B-26', f'a tap on the page closes Aa, types nothing, and the phone keyboard comes back ({st})',
+          st['panel'] == 0 and st['same'] and st['focus'] == 'phonein' and st['tab'] == 'Phone')
     pg.keyboard.type('c'); w(200)
     check('B-26', 'after Aa closes, the phone keyboard types into the note again', 'c' in json.dumps(doc()))
     pg.click('.tools [data-do="kb"]'); w(200); ev("S.tab='Basic';DATA.tab='Basic'")

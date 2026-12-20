@@ -234,25 +234,29 @@ with sync_playwright() as p:
             ev('setZoom(1)')
     ev("DATA.ink={...(DATA.ink||{}),on:0};render()")
 
-    # ---- B-22 / STYLE-06: the Aa panel closes with a tap outside it, a swipe up on it, or Back; the closing tap does nothing else
+    # ---- B-22 / STYLE-06 (docked since 0.8.4, D-25): the Aa panel closes with a tap outside it, a swipe down on it, its handle,
+    # or Back; the closing tap does nothing else
     def aa():
-        ev('S.bars=true;S.panel=true;render()'); w(250)
+        ev('S.bars=true;S.panel=true;render()'); w(350)
         return pg.locator('.pgtools').count() == 1 and pg.locator('.pgtools').is_visible()
     shut = lambda: pg.locator('.pgtools').count() == 0
     book(); ok = aa(); pb = box('.pgtools')
-    tap(180, pb['y'] + pb['height'] + 40 if pb['y'] + pb['height'] + 40 < 760 else 770)
-    check(f'B-22 a tap on the page below the panel closes it and places no cursor (opened {ok})', ok and shut() and not ev('S.kb') and not ev('NB2.state.ed.cursor'))
+    tap(180, max(120, pb['y'] - 120))
+    check(f'B-22 a tap on the page above the panel closes it and places no cursor (opened {ok})', ok and shut() and not ev('S.kb') and not ev('NB2.state.ed.cursor'))
     check('B-22 the toolbar stays after the panel closes', pg.locator('.top.over').count() == 1)
-    # with the keys open: a tap on a key outside the panel closes it and types nothing
-    tap(200, 300); n0 = typed(); ok = aa(); kb7 = box('#kb [aria-label="7"]')
-    tap(kb7['x'] + kb7['width'] / 2, kb7['y'] + kb7['height'] / 2)
-    check(f'B-22 a tap on a key closes the panel and types nothing (opened {ok})', ok and shut() and typed() == n0 and ev('S.kb'))
+    # with the keys open: Aa takes the keys' place; a tap on the page closes it, types nothing, and the keys come back
+    tap(200, 300); n0 = typed(); ok = aa()
+    check('D-25 with the keys open, Aa takes their place (no keys under it)', ok and pg.locator('#kb').count() == 0 and ev('S.kb'))
+    tap(200, 200)
+    check(f'B-22 a tap outside the docked panel closes it, types nothing, and the keys are back (opened {ok})', ok and shut() and typed() == n0 and ev('S.kb') and pg.locator('#kb [aria-label="7"]').count() == 1)
     pg.click('#kb [aria-label="7"]'); w(120)
     check('B-22 the next tap on a key types again', typed() == n0 + 1)
-    # a swipe up on the panel
-    ok = aa(); pb = box('.pgtools'); cx = pb['x'] + pb['width'] / 2; y0 = pb['y'] + pb['height'] * 0.6
-    swipe(cx, y0, cx, y0 - 140, 8)
-    check(f'B-22 a swipe up on the panel closes it (opened {ok})', ok and shut() and ev("S.screen==='book2'"))
+    # a swipe down on the panel (from its top)
+    ok = aa(); pb = box('.pgtools'); cx = pb['x'] + pb['width'] / 2; y0 = pb['y'] + 30
+    swipe(cx, y0, cx, y0 + 140, 8)
+    check(f'B-22 a swipe down on the panel closes it (opened {ok})', ok and shut() and ev("S.screen==='book2'"))
+    ok = aa(); pg.click('.pgtools .grab'); w(200)
+    check(f'D-25 the handle on top of the panel closes it (opened {ok})', ok and shut())
     # its own controls still work, and a tap inside does not close it
     ok = aa(); pg.click('.pgtools [data-do="zin"]'); w(200)
     check('B-22 a tap inside the panel uses the control and keeps the panel open', ok and not shut() and ev('S.z') > 1.1)

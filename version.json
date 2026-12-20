@@ -1,4 +1,4 @@
 {
   "version": "0.8.4",
-  "notes": "Fixes: with InkHand and the ABC keys, an i typed after f now shows at once (the fonts were joining fi, fl and ff into one letter). With the phone keyboard, opening Aa now closes the phone keyboard, so nothing types under the panel; a tap outside Aa closes it and brings the phone keyboard back."
+  "notes": "Aa now opens in the keyboard's place, as frosted glass, so you can see your writing change as you pick a style or size; swipe it down or tap the page to close it. Fixes: with InkHand and the ABC keys, an i typed after f now shows at once. With the phone keyboard, Aa no longer lets it type under the panel."
 }

@@ -226,7 +226,8 @@ function keepCaretInView() {
   const st = g$('#stage'), c = NB.R && NB.R.caret; if (!st || !c || !c.isConnected) return;
   const r = c.getBoundingClientRect(), s = st.getBoundingClientRect(); if (!r.height) return;
   const line = 32 * (NB.R.scale ? NB.R.scale() : 1), side = 24;
-  const lo = s.bottom - line, hi = s.top + line * 0.5;
+  const cov = g$('.aawrap'), foot = cov ? Math.min(s.bottom, cov.getBoundingClientRect().top) : s.bottom;   /* Aa docked over the page's foot (D-25) */
+  const lo = foot - line, hi = s.top + line * 0.5;
   if (r.bottom > lo) st.scrollTop += r.bottom - lo;
   else if (r.top < hi) st.scrollTop -= hi - r.top;
   if (r.right > s.right - side) st.scrollLeft += r.right - (s.right - side);

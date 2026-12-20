@@ -82,6 +82,7 @@ These twelve rules sit above everything else. A change that breaks one is a bug,
 | D-22 | **A box and an underline have their own colour**, separate from the writing (a blue note can be boxed in red, and one box can hold writing in two inks). **Recolour after the fact**: the hold menu's Colour row offers Writing, Box and Underline (only the parts the note has), then the colour; with the note held, a tap right on its box edge or underline picks just that line, with its colours (a plain tap there still goes into the writing, NOTE-02). Changing one part never changes another. See NOTE-15..17. | P | 19 Dec |
 | D-23 | **One release, 0.8.0**, holds the colours (D-21, D-22) and the wrapping planned as 0.7.9 (PAGE-07, TYPE-07, MATH-12, EDGE-08..10, EDGE-13, EDGE-28). There is no 0.7.9. | P | 19 Dec |
 | D-24 | **Tapping an ink dot** chooses the ink for what is written next; it does not recolour the note being written (with the borrowed colour it would also recolour what was borrowed). The pressed dot always shows that ink. To recolour a note: hold it, Style, Colour (NOTE-16). Closes Q-07 ("Keep it"). | P | 19 Dec |
+| D-25 | **Aa docks where the keyboard sits** (his idea, 20 Dec, "Yes, add the Aa card"): Aa takes the keyboard's place at the keyboard's own height (our keys or Gboard), with the bar above it where it was; the page stays in view above it with the line being written kept above it, so every change shows on the writing while he makes it. It is frosted glass: the page shows through, softly blurred, controls crisp in light and dark. A tap on the page, a swipe down on it, its handle or Back closes it, and the keyboard that was up comes back. See STYLE-01, STYLE-06. | P | 20 Dec |
 
 ## 3. Conflicts between the drafts, and the rulings
 
@@ -653,10 +654,10 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 ### 5.13 STYLE: Aa Style and settings
 
 - [x] **STYLE-01** Aa Style panel · MVP · S4 · Built · both · G SET-01 · C1 SET-01..04, SET-07, SET-08 · Phone ✓ 20 Dec
-  - Rule: Aa opens a panel over the keyboard with: Writing style (InkHand, Kalam, Patrick Hand, Caveat, Standard), InkHand speed (Off/Normal/Fast), Text size (A− / A+, 18–32, with Reset), Zoom (−, %, +, Fit), Page turn (Curl/Off) and Paper. Changes show live behind it; a tap outside closes it.
+  - Rule: Aa opens a panel in the keyboard's place (D-25: same height, frosted glass, the page live above it) with: Writing style (InkHand, Kalam, Patrick Hand, Caveat, Standard), InkHand speed (Off/Normal/Fast), Text size (A− / A+, 18–32, with Reset), Zoom (−, %, +, Fit), Page turn (Curl/Off) and Paper. Changes show live behind it; a tap outside closes it.
   - Done when: every control is reachable on 360 px, with live preview.
-- [x] **STYLE-06** The Aa panel closes easily · MVP · S2 · Built · both · P · Phone ✓ 19 Dec
-  - Rule: a tap anywhere outside the panel, a swipe up on it, or Back closes it; the tap that closes it does nothing else (no cursor, no key).
+- [x] **STYLE-06** The Aa panel closes easily · MVP · S2 · Built · both · P · Phone ✓ 19 Dec (0.8.4 docked: phone check again)
+  - Rule: a tap anywhere outside the panel, a swipe down on it (a swipe up until 0.8.4, when it moved to the foot, D-25), its handle, or Back closes it; the tap that closes it does nothing else (no cursor, no key). With the phone keyboard, Aa closes Gboard while it is open and Gboard comes back when Aa closes (B-26).
   - Done when: each of the three closes it, and the page and cursor are unchanged.
 - [ ] **STYLE-02** Settings remembered, with clear scope · MVP · S5 · Partly · auto · G SET-02 · C1 SET-09, SET-11 · C2 PGE-08, SET-01..02
   - Rule: style, size, InkHand speed and page turn are app-wide; scroll and cursor are per page; zoom is not stored (D-17).
@@ -884,7 +885,7 @@ Claude checked these frame by frame. Each one is fixed by the item named, and it
 | # | What | Fixed by |
 |---|---|---|
 | B-25 | InkHand, the app's ABC keys: typing i straight after f shows no i; the f moves a little and a gap opens until i is tapped again. Gboard types it fine. Cause: every character is its own element, and the browser lets a font join letters across elements. Kalam and Patrick Hand turn "fi" and "fl" (Patrick Hand also "ff", "ll"; Caveat also "ffi", "ffl", "ft") into one glyph, which the f's element takes whole, leaving the i with no width: InkHand hides the printed glyph and finds no i to write. Gboard capitalises the first letter of a sentence ("Fine"), which has no ligature. Inter (Standard) turns "->", "=>", "<=" into arrows the same way. Fixed in 0.8.4: ligatures and contextual letter forms are off on the page (`engine.css`), so each character keeps its own glyph whatever follows it. | TYPE-01, INK-07, CUR-01 |
-| B-26 | Aa open on the Phone tab: Gboard stays up and a tap on it types into the note under the panel (InkHand's hand even writes over the panel); with our keys a tap outside closes Aa. Cause: Aa never took the focus from Gboard's box, and Gboard's keys are not part of the page, so the tap-outside rule never saw them. Fixed in 0.8.4: Aa closes Gboard while it is open; a tap where Gboard was closes Aa and brings Gboard back in that tap; a letter still arriving is dropped and closes Aa; the hand stops when Aa opens. | STYLE-06, PHONE-03 |
+| B-26 | Aa open on the Phone tab: Gboard stays up and a tap on it types into the note under the panel (InkHand's hand even writes over the panel); with our keys a tap outside closes Aa. Cause: Aa never took the focus from Gboard's box, and Gboard's keys are not part of the page, so the tap-outside rule never saw them. Fixed in 0.8.4: Aa closes Gboard while it is open and takes its place (D-25); a tap on the page closes Aa and brings Gboard back in that tap; a letter still arriving is dropped and closes Aa; the hand stops when Aa opens. | STYLE-06, PHONE-03 |
 Worked on his phone (19 Dec): the opening tap types nothing; pinch zoom and Fit; a swipe while zoomed pans and never turns.
 
 **What worked in the recordings**: the curl forward and back, wrapping with Gboard, pinch to 300%, the underline in the box, highlight.
