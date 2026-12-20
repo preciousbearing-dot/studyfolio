@@ -75,3 +75,13 @@
 #inkhand{position:fixed;left:0;top:0;width:0;height:0;z-index:9;pointer-events:none;opacity:0;visibility:hidden}
 #inkhand img{position:absolute;max-width:none;display:block;pointer-events:none;-webkit-user-drag:none}
 :root[data-dark] #inkhand img[data-line]{filter:invert(1) brightness(.9)}
+
+/* numbers in the margin (spec NUM-01..07): right-aligned, ending 4 before the red line (render.js NUM_R) */
+.eng .nums{position:absolute;left:0;top:0;width:0;height:0;z-index:1;pointer-events:none}
+.eng .mnum{position:absolute;left:2px;top:0;width:54px;text-align:right;white-space:nowrap;line-height:1.25}
+.eng .mnum .mt{display:inline-block;border-radius:3px}
+.eng .mnum.on .mt{background:#c5a46d40;box-shadow:0 0 0 2px #c5a46d40}
+.eng .mnum.typing .mt{background:#c5a46d26;box-shadow:0 0 0 2px #c5a46d26;min-width:.3em}
+.eng .mnum.shake{animation:mshake .32s}
+@keyframes mshake{20%,60%{transform:translateX(-3px)}40%,80%{transform:translateX(3px)}}
+@media(prefers-reduced-motion:reduce){.eng .mnum.shake{animation:none}.eng .mnum.shake .mt{outline:1.5px solid #b3262e}}

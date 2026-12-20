@@ -2,6 +2,23 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.8.1 (20 December 2026): numbering in the margin, stage S3 (test app only)
+- Built: NUM-01..11, KEY-10 (all cases but the matrix cell, which waits for matrices), EDGE-22, EDGE-26, AT-06.
+- Engine (`engine/numbering.js`, new; `editor.js`, `persist.js`): a numbered step is a note with `num` { list, k, f, at, lv } (kind: 1 a A i •; form . ) (); start; level always 0, NUM-12). Numbers are never stored: `labels` works them out from the steps' order on the page (line, then left to right), each list taking kind, form and start from its first step. Wrapped lines (`cont`) carry none. `parseMark`, `markKey` (what a pad key does to the mark being typed), `finishMark` (→ Write on a half mark: 3 → 3., (a → (a)), `joinable`/`numFor`, `remark`, `stepOf`, `wrapsOf`, `stepOnLine`, `loopLine`, `setNums` (one undo step). `editor.setNum` gives the waiting number to the note the next key writes, in the same undo step. `cleanNum` keeps only known names (a file's bad `num` is dropped by `NB2.cleanDoc`); `repairRecord` keeps `num`.
+- Page (`src/js/nb2.js`, `engine/render.js` `R.nums`/`R.caretMargin`, `engine.css`, `keyboard.js`):
+  - NUM-01, EDGE-22: a tap left of the red line (x < 60) on a line puts the cursor in the margin there and opens the numbering pad (tab `Num`, shown as "1. Numbering", never remembered, KEY-14); the opening tap types nothing. A note's touch area reaching into the margin no longer takes the touch there.
+  - NUM-02: pad keys 1-0 . ) ( a b c i v x, quick keys 1. 1) (a) (i) •, ⌫, → Write, ▾; hold a, b or c for the capital (Q-02).
+  - NUM-03, R-05: . ) • a quick key or → Write finishes the mark; the cursor crosses to 68 on that line and the keys go back to the tab before. The number waits in the margin (`NB.pend`) until the first character makes the note.
+  - NUM-04 the loop: next line in a numbered step (or one of its wrapped lines) opens the next step on the next free line under the whole step, at the step's x, numbered next. NUM-05: next line on the waiting step ends the list (the number goes, the cursor stays); a tap elsewhere, arrows, undo, a page turn end it too. ⌫ on a waiting step takes its number off; a step emptied by ⌫ keeps its number waiting.
+  - NUM-08: when writing is in the way under a step and the list has a later step, a line is inserted (its own undo step) and the new step goes between.
+  - NUM-10: a tap on a number puts the cursor on it (highlighted); ⌫ takes it off; a new mark starts a list from that number.
+  - EDGE-26: a mark's number holds 3 characters plus its point or brackets (12. 123. (iv) (iii)); a key that cannot make a mark is refused with a small shake (a red outline with reduced motion). Numbers the loop makes that are wider than the column (viii) are drawn smaller.
+  - Back closes the margin first, then the keys. Picking another tab finishes a mark that can be finished, else just crosses.
+  - The numbers stand on the writing's line, right-aligned 4 units before the red line, in the step's ink.
+- Settled by Claude (record, his word can change any): a typed mark that is the next number of a list above it in the same style joins that list (so 3. under 1. 2. renumbers with it); a new mark over a step's number takes the steps after it in that list along (5. over 2. of 1. 2. 3. gives 1. 5. 6.); one number per line (the leftmost step's); a waiting step that is left empty after a NUM-08 insert leaves its empty line (Remove line takes it out).
+- Tests: `tests/engine/numbering.mjs` (Node, 51 checks), `tests/test_num.py` (browser, judged on what is drawn), AT-06 in `tests/test_at.py`. No Chromium in this cloud session: the Node suites ran here, the browser suites in CI only.
+- NOT verified on his phone: all of 0.8.1 (and 0.8.0 is still being checked).
+
 ## 0.8.0 (19 December 2026): colours and wrapping (test app only)
 One release in two sessions (D-23): part 1 colours, part 2 wrapping (the 0.7.9 that was planned). version.json set to 0.8.0 in part 2.
 

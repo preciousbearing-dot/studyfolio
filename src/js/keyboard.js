@@ -33,14 +33,22 @@ const LAY={
  'Sets & stats':[[sym('\\cup'),sym('\\cap'),sym('\\in'),sym('\\notin'),sym('\\subset'),sym('\\subseteq')],[sym('\\emptyset'),sym('\\xi'),sym("A'"),c('{','\\{'),c('}','\\}'),c(':')],[sym('\\land'),sym('\\lor'),sym('\\neg'),sym('\\Leftrightarrow'),sym('\\forall'),sym('\\exists')],[s('x̄','bar',1),sym('\\Sigma'),sym('\\sigma'),sym('\\mu'),sym('^nC_r','{}^{n}C_{r}'),sym('^nP_r','{}^{n}P_{r}')]],
  Calculus:[[s('∫ ᵇₐ','int',2),sym('\\int'),s('Σ ᵇₐ','sum',2),s('lim','lim',1),sym('\\to'),sym('\\infty')],[sym('dx'),sym('dy'),sym('\\frac{dy}{dx}'),sym('\\frac{d}{dx}'),sym("f'(x)"),sym('f(x)')],[sym('\\partial'),sym('\\delta'),sym('e'),s('eⁿ','sup',1),sym('+c','+c'),sym('\\vec{i}')]]};
 const del=()=>({label:'⌫',f:1,run:()=>act('del')});
+/* the numbering pad (spec NUM-02): shown while the cursor is in the margin, and never remembered as a tab (KEY-14).
+   Hold a, b or c for the capital (Q-02). A mark is finished by . ) • a quick key or → Write (R-05) */
+const mk=(x,aria)=>({label:x,aria,run:()=>NB2.margin('ch',x)}),qk=(x,aria)=>({label:x,f:1,aria,run:()=>NB2.margin('mark',x)});
+const cap=x=>({...mk(x),pop:[mk(x),mk(x.toUpperCase())]});
+const NUMPAD=[[qk('1.','Quick 1.'),qk('1)','Quick 1)'),qk('(a)','Quick (a)'),qk('(i)','Quick (i)'),qk('•','Quick bullet')],
+ [...'12345'].map(x=>mk(x)).concat(mk('.')),[...'67890'].map(x=>mk(x)).concat(mk(')')),
+ [mk('('),cap('a'),cap('b'),cap('c'),mk('i'),mk('v'),mk('x')]];
+const NUMEND=()=>[{label:'▾',f:1,aria:'Close the keys',run:()=>{S.kb=false;render()}},{label:'⌫',f:1,run:()=>NB2.margin('del')},{label:'→ Write',f:1,aria:'Write',run:()=>NB2.margin('write')}];
 function keys(){const kb=$('#kb');if(!kb)return;const t=['Basic','Algebra','Geometry & trig','Sets & stats','Calculus','ABC','Phone'];
  let rows;if(S.tab==='ABC'){rows=['qwertyuiop','asdfghjkl','zxcvbnm'].map(r=>[...r].map(x=>{const v=S.shift?x.toUpperCase():x;return{label:v,run:()=>{S.shift=false;act('tx',v)}}}));rows[2].unshift({label:'⇧',f:1,run:()=>{S.shift=!S.shift;keys()}});rows[2].push(del());
-  const typed=x=>({label:x,run:()=>act('tx',x)});rows.unshift([...'1234567890'].map(typed));rows.push([...'.,;:?-()'].map(typed))}else if(S.tab==='Phone')rows=[];else rows=LAY[S.tab].map(r=>S.tab==='Basic'?r.map(grouped):r);
- if(S.tab==='Phone')rows.push([{label:'◀',f:1,run:()=>act('left')},{label:'▶',f:1,run:()=>act('right')},{label:'↵ next line',f:1,run:nextLine},del()]);else
+  const typed=x=>({label:x,run:()=>act('tx',x)});rows.unshift([...'1234567890'].map(typed));rows.push([...'.,;:?-()'].map(typed))}else if(S.tab==='Phone')rows=[];else if(S.tab==='Num')rows=NUMPAD.map(r=>r.slice());else rows=LAY[S.tab].map(r=>S.tab==='Basic'?r.map(grouped):r);
+ if(S.tab==='Num')rows.push(NUMEND());else if(S.tab==='Phone')rows.push([{label:'◀',f:1,run:()=>act('left')},{label:'▶',f:1,run:()=>act('right')},{label:'↵ next line',f:1,run:nextLine},del()]);else
  rows.push([{label:'◀',f:1,run:()=>act('left')},{label:'▲',f:1,run:()=>act('up')},{label:'▼',f:1,run:()=>act('down')},{label:'▶',f:1,run:()=>act('right')},{label:'space',run:()=>act(S.tab==='ABC'?'tx':'ch',S.tab==='ABC'?' ':'\\ ')},{label:'↵ next line',f:1,run:nextLine},...(S.tab==='ABC'?[]:[del()])]);
  const tb=(x,l=x)=>`<button class="${x===S.tab?'on':''}" data-tab="${x}">${l}</button>`;
- kb.innerHTML=`<div id="tabs"><div class="tscroll">${t.map(x=>tb(x)).join('')}</div></div>`;
- rows.forEach(r=>{const d=document.createElement('div');d.className='row';r.forEach(k=>{const b=document.createElement('button');b.className='k'+(k.f?' f':'')+(k.pop?' more':'');if(k.tex)b.innerHTML=K(k.tex);else b.textContent=k.label;b.setAttribute('aria-label',k.aria||k.label||k.tex);if(k.label==='space'||k.label==='↵ next line')b.style.flex=2.4;if(k.code&&!NB2.can(k.code,k.arg)){b.disabled=true;b.classList.add('off');b.title='Not in the new engine yet'}hold(b,k);d.appendChild(b)});kb.appendChild(d)});
+ kb.innerHTML=`<div id="tabs"><div class="tscroll">${S.tab==='Num'?tb('Num','1. Numbering'):''}${t.map(x=>tb(x)).join('')}</div></div>`;kb.classList.toggle('numpad',S.tab==='Num');
+ rows.forEach(r=>{const d=document.createElement('div');d.className='row';r.forEach(k=>{const b=document.createElement('button');b.className='k'+(k.f?' f':'')+(k.pop?' more':'');if(k.tex)b.innerHTML=K(k.tex);else b.textContent=k.label;b.setAttribute('aria-label',k.aria||k.label||k.tex);if(k.label==='space'||k.label==='↵ next line'||k.label==='→ Write')b.style.flex=2.4;if(k.code&&!NB2.can(k.code,k.arg)){b.disabled=true;b.classList.add('off');b.title='Not in the new engine yet'}hold(b,k);d.appendChild(b)});kb.appendChild(d)});
  if(S.tab==='Phone')phoneOpen(kb);
  const sc=kb.querySelector('.tscroll');sc.scrollLeft=S.tabX||0;sc.onscroll=()=>{S.tabX=sc.scrollLeft};
  kb.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>pickTab(b.dataset.tab));swipeTabs(kb,t)}
@@ -49,12 +57,12 @@ let SWIPED=0,swp=null;
 function swipeTabs(kb,t){
  kb.onpointerdown=e=>{swp=e.target.closest('.row')&&!e.target.closest('[aria-label="space"]')?{x:e.clientX,y:e.clientY}:null};
  kb.onpointercancel=()=>{swp=null};
- kb.onpointerup=e=>{const s=swp;swp=null;if(!s)return;const dx=e.clientX-s.x,dy=e.clientY-s.y;
+ kb.onpointerup=e=>{const s=swp;swp=null;if(!s||S.tab==='Num')return;const dx=e.clientX-s.x,dy=e.clientY-s.y;
   if(Math.abs(dx)<56||Math.abs(dx)<1.8*Math.abs(dy))return;
   const n=t.indexOf(S.tab)+(dx<0?1:-1);if(n<0||n>=t.length)return;
   SWIPED=Date.now();pickTab(t[n]);
   const sc=$('#kb .tscroll'),on=sc&&sc.querySelector('.on');if(on){sc.scrollLeft=on.offsetLeft-(sc.clientWidth-on.offsetWidth)/2;S.tabX=sc.scrollLeft}}}
-function pickTab(t){S.tab=t;keys()}
+function pickTab(t){if(t==='Num')return;if(S.tab==='Num'&&window.NB2)NB2.margin('leave');S.tab=t;keys()}
 let POPOFF=null;
 function closePop(){const p=document.getElementById('fpop');if(p)p.remove();if(POPOFF){document.removeEventListener('pointerdown',POPOFF,true);POPOFF=null}}
 /* after a choice the finger is still coming up: swallow that touch's click so it never reaches the key (or tab) underneath */

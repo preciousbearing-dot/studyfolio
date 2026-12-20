@@ -15,6 +15,7 @@ import * as INKH from './inkpen.js';
 import { makeCurl } from './pagecurl.js';
 import { pushPlan, applyPush, tapPlace, spreadPlan } from '../engine/settle.js';
 import { pageLength, lineHasWriting } from '../engine/lines.js';
+import * as NUM from '../engine/numbering.js';
 
 /* the page starts 1408 long and grows by whole lines as writing reaches its foot (spec PAGE-08, D-10): NB.h is its length
    as drawn now; MAX_ROW is the lowest line any page can have */
@@ -22,7 +23,9 @@ const PAGE_H = 1408, MAX_ROW = PAGE_MAX - PITCH, HOLD_MS = 420;
 /* borrow: the borrowed colour (spec NOTE-14) { ink, chosen } with the choice it came from; chosen: an ink tapped for what is
    written next (null: writing follows the ink already where the cursor is); part: the part the Colour row paints; mark: a box
    or underline picked by a tap on its line (NOTE-17) */
-const NB = { ed: null, R: null, bookId: null, pg: -1, pick: null, armMove: null, gesture: null, line: null, h: PAGE_H, borrow: null, chosen: null, part: 'writing', mark: null, laid: null };
+/* numbering (spec 5.8): pend, a step whose number is in the margin, waiting for its first character { x, y, num }; mg, the
+   cursor in the margin on line y { y, text, step } (text: the mark being typed; step: the note on that line it numbers) */
+const NB = { ed: null, R: null, bookId: null, pg: -1, pick: null, armMove: null, gesture: null, line: null, h: PAGE_H, borrow: null, chosen: null, part: 'writing', mark: null, laid: null, pend: null, mg: null };
 const lastRow = () => (NB.h || PAGE_H) - PITCH;
 const g$ = s => document.querySelector(s);
 
@@ -42,10 +45,13 @@ export function cleanDoc(raw) {
     const look = b.look === undefined ? undefined : cleanLook(b.look);
     const lookBad = b.look !== undefined && JSON.stringify(look) !== JSON.stringify(b.look);
     const contBad = b.cont !== undefined && b.cont !== true;
-    if (x !== b.x || y !== b.y || lookBad || contBad) {
+    const num = b.num === undefined || b.cont === true ? undefined : NUM.cleanNum(b.num) || undefined;   /* NUM-12: only known names */
+    const numBad = b.num !== undefined && JSON.stringify(num) !== JSON.stringify(b.num);
+    if (x !== b.x || y !== b.y || lookBad || contBad || numBad) {
       blocks = blocks || { ...doc.blocks };
       const nb = { ...b, x, y }; if (look) nb.look = look; else delete nb.look;
       if (contBad) delete nb.cont;
+      if (num) nb.num = num; else delete nb.num;
       blocks[id] = nb; changed = true;
     }
   }
@@ -143,7 +149,7 @@ function openPage() {
     notice('This page was damaged and was repaired as far as possible. The original is kept.');
   }
   NB.ed = createEditor({ doc: r.doc, x: MARGIN_X, y: TOP, pen: pen() }); syncPen();
-  NB.bookId = bk.id; NB.pg = S.pg; NB.pick = null; NB.armMove = null; NB.line = null; NB.h = PAGE_H;
+  NB.bookId = bk.id; NB.pg = S.pg; NB.pick = null; NB.armMove = null; NB.line = null; NB.h = PAGE_H; NB.pend = null; NB.mg = null;
   INKH.forget(bk.id + ':' + S.pg);
 }
 function notice(text) {
@@ -158,8 +164,10 @@ const E = () => NB.ed.ed;
 function commit() { const bk = book(); if (bk && bk.pages[NB.pg] !== E().doc) { bk.pages[NB.pg] = E().doc; save(); } }
 function draw() {
   if (!NB.R) return;
+  syncNum();
   NB.R.pick = NB.pick; NB.R.picked = NB.mark;
   NB.R.render(E().doc, E().cursor, E().sel);
+  drawNums();
   sizePage();
   INKH.paint(NB.R.page, NB.R.scale(), NB.bookId + ':' + NB.pg);   /* InkHand, when chosen: pen strokes over the laid-out note */
   placeBar();
@@ -202,6 +210,7 @@ export function mount() {
   if (widen(bk)) { NB.ed = null; save(); }
   if (NB.bookId !== bk.id || NB.pg !== S.pg || !NB.ed) openPage();
   if (S.tab === 'Phone') S.tab = 'Basic';
+  if (S.tab === 'Num' && !NB.mg) S.tab = S.numBack || 'Basic';     /* the numbering pad is never remembered (KEY-14) */
   const page = g$('#page'); if (!page) return;
   page.style.height = NB.h + 'px';
   fit();                                  /* the app's own: scales the 600-unit page to the phone */
@@ -216,14 +225,15 @@ export function mount() {
 export function cancelGesture() { const gs = NB.gesture; if (!gs) return; clearTimeout(gs.timer); if (gs.curl) gs.curl.end(0, true); if (gs.drag) { NB.R.dragEnd(gs.id); draw(); } NB.gesture = null; }
 export function relayout() { if (S.screen === 'book2' && NB.R) { NB.R.invalidate(); draw(); layoutCheck(); } }
 /* leaving the screen */
-export function leave() { INKH.stop(); if (NB.ed) commit(); NB.ed = null; NB.R = null; NB.pg = -1; NB.pick = null; NB.armMove = null; NB.line = null; NB.mark = null; NB.borrow = null; NB.chosen = null; NB.laid = null; NB.h = PAGE_H; }   /* the page is read again on the next visit */
+export function leave() { INKH.stop(); if (NB.ed) commit(); if (NB.mg) leaveMargin(); NB.pend = null; NB.ed = null; NB.R = null; NB.pg = -1; NB.pick = null; NB.armMove = null; NB.line = null; NB.mark = null; NB.borrow = null; NB.chosen = null; NB.laid = null; NB.h = PAGE_H; }   /* the page is read again on the next visit */
 
 /* ---------- keys ---------- */
 
 export function act(code, arg) {
   if (!NB.ed) return;
-  const e = NB.ed, prev = E().doc; NB.pick = null; NB.mark = null; syncPen();
-  if (code === 'left' || code === 'right' || code === 'up' || code === 'down') { e.step(code, { ...NB.R.ctx(E().doc), last: lastRow }); window.phoneReset?.(); return draw(); }
+  if (NB.mg) { if (code === 'del') return margin('del'); leaveMargin(); keys(); }
+  const e = NB.ed, prev = E().doc, was = E().cursor; NB.pick = null; NB.mark = null; syncPen();
+  if (code === 'left' || code === 'right' || code === 'up' || code === 'down') { dropPend(); e.step(code, { ...NB.R.ctx(E().doc), last: lastRow }); window.phoneReset?.(); return draw(); }
   /* a space on empty paper starts no note (an invisible note would be left behind, spec PAGE-12): the cursor moves on a little */
   if ((code === 'tx' || code === 'ch') && isFree(E().cursor) && (code === 'tx' ? arg === ' ' : charsFor(arg) === ' ')) {
     const c = E().cursor; NB.ed.setCursor(freeCursor(Math.min(WRITE_R - 24, c.x + 6), c.y)); return draw();
@@ -237,7 +247,14 @@ export function act(code, arg) {
     if (arg[0] === 'sup' || arg[0] === 'sub') e.script(arg[0]);
     else if (SHAPES[arg[0]]) e.structure(SHAPES[arg[0]]);
   } else if (code === 'sq') { e.script('sup'); typeAll(e, arg); e.move('right'); }
-  else if (code === 'del') e.backspace();
+  else if (code === 'del') {
+    /* ⌫ on a waiting step takes its number off (NUM-05); a numbered step emptied by ⌫ keeps its number, waiting (as the
+       loop leaves it), so what is typed next is that step again */
+    if (NB.pend) { dropPend(); return draw(); }
+    const step = !isFree(was) && E().doc.blocks[was.block], num = step && step.num;
+    e.backspace();
+    if (num && !E().doc.blocks[step.id] && isFree(E().cursor)) setPend(step.x, step.y, num);
+  }
   commit(); draw();
   if (code !== 'del') wrap();
   settle(prev);
@@ -383,11 +400,17 @@ function layoutCheck() {
   NB.laid = { key, look };
   reflow(!!was && was.key === key);
 }
-export function undo() { if (NB.ed) { NB.pick = null; NB.armMove = null; if (NB.ed.undo()) commit(); draw(); } }
-export function redo() { if (NB.ed) { NB.pick = null; NB.armMove = null; if (NB.ed.redo()) commit(); draw(); } }
+export function undo() { if (NB.ed) { quiet(); NB.pick = null; NB.armMove = null; if (NB.ed.undo()) commit(); draw(); } }
+export function redo() { if (NB.ed) { quiet(); NB.pick = null; NB.armMove = null; if (NB.ed.redo()) commit(); draw(); } }
+/* the margin and a waiting number end when something else happens on the page */
+function quiet() { if (NB.mg) { leaveMargin(); keys(); } dropPend(); }
 /* the next line: under the note being written (below its lowest part), at the same left edge */
 export function nextLine() {
   if (!NB.ed) return;
+  if (NB.mg) return margin('write');                       /* in the margin, next line is → Write (KEY-10) */
+  if (NB.pend) { dropPend(); return draw(); }               /* next line on an empty step ends the list (NUM-05, D-13) */
+  const c0 = E().cursor, st = !isFree(c0) && NUM.stepOf(E().doc, c0.block);
+  if (st) return loop(st);
   const c = E().cursor; let x, y;
   if (isFree(c)) { x = c.x; y = c.y < TOP ? TOP : c.y + PITCH; }
   else {
@@ -400,6 +423,12 @@ export function nextLine() {
   /* past the foot the page grows (D-10: writing does not move onto the next page); only a page at its ceiling turns */
   if (y > MAX_ROW) { turn(1, true); NB.ed.setCursor(freeCursor(x, TOP)); return draw(); }
   NB.ed.setCursor(freeCursor(x, y)); draw();
+}
+/* the next line under a note's lowest part (ink only dipping into a line, up to 12 units, does not count) */
+function underNote(id) {
+  const b = E().doc.blocks[id], box = NB.R.box(id);
+  if (b.y < TOP) return TOP;
+  const below = box ? box.b - (b.y + PITCH) : 0; return b.y + PITCH * (1 + (below > 12 ? Math.ceil((below - 12) / PITCH) : 0));
 }
 
 /* LINE-05: the line next line goes to is free at x, or the line below the writing that is in the way there. The note being
@@ -420,6 +449,121 @@ function clearOf(x, y, self) {
   return y;
 }
 
+
+/* ---------- numbering in the margin (spec 5.8: NUM-01..11, KEY-10, EDGE-22, EDGE-26; D-08, D-12, D-13, R-05) ----------
+   A tap left of the red line puts the cursor in the margin on that line, with the numbering pad. A mark typed there (1. 1)
+   (a) (i) •) is finished by . ) • a quick key or → Write: the cursor crosses into the writing on the same line and the
+   keys go back to the tab used before. The step's number stands in the margin, waiting (NB.pend), until its first
+   character makes the note (it takes the number in the same undo step). In a numbered step, next line opens the next step
+   under it with the next number (the loop); next line on a step still empty ends the list, and so does a tap elsewhere.
+   Numbers are never stored as text: engine/numbering.js works them out from the steps' order on the page. */
+const RED = NUM.RED_LINE;
+function setPend(x, y, num) { NB.pend = { x, y, num }; NB.ed.setNum(num); }
+function dropPend() { if (!NB.pend) return; NB.pend = null; NB.ed.setNum(null); }
+/* the waiting number lasts while the cursor stays on its line on empty paper; once the note is written it is that note's */
+function syncNum() {
+  if (!NB.ed) return;
+  if (NB.mg && !S.kb) leaveMargin();                    /* the keys were closed (▾, Back, Hide keys): the margin ends */
+  if (!NB.pend) return;
+  const c = E().cursor;
+  if (isFree(c) && c.y === NB.pend.y) return;
+  dropPend();
+}
+/* what the margin shows: each list's numbers, the waiting one, and the mark being typed with the cursor after it */
+function drawNums() {
+  const doc = E().doc, pend = NB.pend && { id: '@pend', x: NB.pend.x, y: NB.pend.y, num: NB.pend.num };
+  const lab = NUM.labels(doc, pend), items = new Map();
+  const ids = [...lab.keys()].sort((a, b) => {
+    const p = a === '@pend' ? pend : doc.blocks[a], q = b === '@pend' ? pend : doc.blocks[b]; return p.y - q.y || p.x - q.x;
+  });
+  for (const id of ids) {
+    const b = id === '@pend' ? pend : doc.blocks[id];
+    if (items.has(b.y)) continue;                      /* one number to a line: the leftmost step's */
+    items.set(b.y, { y: b.y, text: lab.get(id), ink: id === '@pend' ? inkNow() : markInk(b, 'writing'), cls: id === '@pend' ? 'pend' : '' });
+  }
+  if (NB.mg) {
+    const it = items.get(NB.mg.y);
+    if (NB.mg.text || !it) items.set(NB.mg.y, { y: NB.mg.y, text: NB.mg.text, ink: it ? it.ink : inkNow(), cls: 'typing' + (NB.mg.shake ? ' shake' : '') });
+    else it.cls = 'on';                                /* the cursor is on that step's number (NUM-10) */
+  }
+  NB.R.nums([...items.values()].sort((a, b) => a.y - b.y));
+  if (NB.mg) NB.R.caretMargin(NB.mg.y);
+}
+/* a tap on the margin (NUM-01, EDGE-22): the cursor goes there, on the tapped line, and the numbering pad opens */
+function enterMargin(y) {
+  dropPend();
+  NB.mg = { y, text: '', step: NUM.stepOnLine(E().doc, y) };
+  NB.ed.setCursor(freeCursor(MARGIN_X, y));
+  if (S.tab !== 'Num') { S.numBack = S.tab === 'Phone' ? 'Basic' : S.tab; S.tab = 'Num'; }
+  navigator.vibrate && navigator.vibrate(8);
+  if (!S.kb) { S.kb = true; window.kbOpened?.(); return render(); }
+  keys(); draw();
+}
+function leaveMargin() { NB.mg = null; if (S.tab === 'Num') S.tab = S.numBack || 'Basic'; }
+function shake() {
+  if (!NB.mg) return;
+  navigator.vibrate && navigator.vibrate(30);
+  NB.mg.shake = true; draw();
+  const mg = NB.mg; setTimeout(() => { if (NB.mg === mg && mg.shake) { mg.shake = false; if (NB.R) draw(); } }, 340);
+}
+/* a key of the numbering pad: 'ch' a character of the mark, 'mark' a quick key (1. 1) (a) (i) •), 'del', 'write' (→ Write),
+   'leave' (another tab chosen: a mark that can be finished is, else the cursor just crosses) */
+export function margin(code, v) {
+  if (!NB.ed || !NB.mg) return;
+  const mg = NB.mg; mg.shake = false;
+  if (code === 'del') {
+    if (mg.text) { mg.text = mg.text.slice(0, -1); return draw(); }
+    const b = mg.step && E().doc.blocks[mg.step];
+    if (b && b.num && NB.ed.setNums({ [b.id]: null })) { NB.ed.setCursor(freeCursor(MARGIN_X, mg.y)); commit(); }   /* its number goes (NUM-10) */
+    return draw();
+  }
+  if (code === 'mark') return finish(v);
+  if (code === 'leave') { const t = mg.text && NUM.finishMark(mg.text); return t ? finish(t) : cross(); }
+  if (code === 'write') {
+    if (!mg.text) return cross();
+    const t = NUM.finishMark(mg.text); return t ? finish(t) : shake();
+  }
+  if (code === 'ch') {
+    const r = NUM.markKey(mg.text, v);
+    if (!r) return shake();                             /* not a mark, or longer than the margin holds (EDGE-26) */
+    if (r.done) return finish(r.done);
+    mg.text = r.text; return draw();
+  }
+}
+/* the mark is finished: the step on that line takes it, or a new step waits for its first character (NUM-03) */
+function finish(t) {
+  const mark = NUM.parseMark(t), mg = NB.mg; if (!mark || !mg) return shake();
+  const doc = E().doc, b = mg.step && doc.blocks[mg.step];
+  const num = NUM.numFor(doc, mark, mg.y, b ? b.x : MARGIN_X);
+  leaveMargin();
+  if (b) {
+    /* a note already on that line: it is numbered (a new mark over a number starts a list from it, NUM-10) */
+    NB.ed.setNums(b.num ? NUM.remark(doc, b.id, num) : { [b.id]: num });
+    const nb = E().doc.blocks[b.id]; NB.ed.setCursor(cursorAt(nb.id, 'root', nb.row, 0)); commit();
+  } else {
+    NB.ed.setCursor(freeCursor(MARGIN_X, mg.y)); setPend(MARGIN_X, mg.y, num);
+  }
+  keys(); draw();
+}
+/* → Write with nothing typed: into the writing on the same line, numbered as it was */
+function cross() {
+  const mg = NB.mg, b = mg.step && E().doc.blocks[mg.step]; leaveMargin();
+  NB.ed.setCursor(b ? cursorAt(b.id, 'root', b.row, 0) : freeCursor(MARGIN_X, mg.y));
+  keys(); draw();
+}
+/* the loop (NUM-04, NUM-08): the next step goes under the whole step (its wrapped lines too), at its x, numbered next */
+function loop(id) {
+  const doc = E().doc, b = doc.blocks[id], low = [id, ...NUM.wrapsOf(doc, id)].pop();
+  const at = NUM.loopLine(doc, id, underNote(low), y => clearOf(b.x, y, null));
+  if (!at) return;
+  if (at.insert && !NB.ed.insertLines(at.y, 1)) { notice('This page cannot grow any longer, so there is no room for another step here.'); return draw(); }
+  if (at.insert) commit();
+  if (at.y > MAX_ROW) { turn(1, true); NB.ed.setCursor(freeCursor(b.x, TOP)); return draw(); }   /* a list does not go on over the page (NUM-11) */
+  NB.ed.setCursor(freeCursor(b.x, at.y));
+  setPend(b.x, at.y, b.num);
+  window.phoneReset?.(); draw();
+}
+
 /* ---------- pages ---------- */
 
 export function turn(d, keepKeys) {
@@ -427,6 +571,7 @@ export function turn(d, keepKeys) {
   /* a turn happens only at 100% (spec D-17): zoomed in, the page first goes back to the normal view, then turns */
   if (S.z > 1.001 && typeof fitPage === 'function') { fitPage(() => turn(d, keepKeys)); return; }
   if (NB.ed) commit();
+  if (NB.mg) leaveMargin(); if (NB.ed) dropPend();
   const to = S.pg + d;
   if (to < 0) return;
   if (to >= bk.pages.length) {
@@ -734,6 +879,7 @@ addEventListener('click', ev => { if (DOT && DOT.fired && dotAt(ev.target)) { ev
 addEventListener('contextmenu', ev => { if (dotAt(ev.target)) ev.preventDefault(); }, true);
 /* back button: the hold menu closes first */
 export function back() {
+  if (NB.mg) { leaveMargin(); keys(); draw(); return true; }
   if (NB.line) { closeLine(); draw(); return true; }
   if (NB.pick || NB.armMove || NB.mark) { const bar = g$('#nbbar'); if (bar && bar.className) barMain(bar); NB.pick = null; NB.armMove = null; NB.mark = null; draw(); return true; } return false; }
 
@@ -747,7 +893,8 @@ function bindTouches(page) {
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
     if (S.pinch > Date.now()) return;
     if (ev.target.closest('#nbbar')) return;
-    const blk = ev.target.closest('.blk');
+    const pr0 = page.getBoundingClientRect(), inMargin = (ev.clientX - pr0.left) / k() < RED;
+    const blk = inMargin ? null : ev.target.closest('.blk');
     const gs = NB.gesture = { id: blk ? blk.dataset.b : null, x0: ev.clientX, y0: ev.clientY, held: false, drag: false, cancel: false, timer: null, tap: ev.target };
     if (gs.id && NB.armMove === gs.id) gs.held = true;
     else if (gs.id) gs.timer = setTimeout(() => {
@@ -851,6 +998,12 @@ function tap(target, cx, cy) {
     if (m) { NB.pick = null; NB.mark = m; const bar = g$('#nbbar'); if (bar) barMain(bar); navigator.vibrate && navigator.vibrate(8); return draw(); }
   }
   if (NB.pick || NB.armMove || NB.line || NB.mark) { NB.pick = null; NB.armMove = null; NB.mark = null; closeLine(); return draw(); }
+  /* left of the red line, on a line: the margin (NUM-01) */
+  const pr = g$('#page').getBoundingClientRect(), px = (cx - pr.left) / NB.R.scale(), py = (cy - pr.top) / NB.R.scale();
+  if (px < RED && py >= TOP && py < NB.h) return enterMargin(rowTop(py));
+  /* anywhere else ends the margin and the loop (NUM-05) */
+  if (NB.mg) { leaveMargin(); if (S.kb) keys(); }
+  dropPend();
   let c = NB.R.hit(under(target, cx, cy), cx);
   if (!c) {
     /* empty paper: near writing it goes into it (NOTE-02), else a new note that keeps clear of it (NOTE-03) */
@@ -886,4 +1039,4 @@ function markAt(held, x, y) {
 }
 
 /* the classic scripts reach this module through window.NB2 */
-window.NB2 = { pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };
+window.NB2 = { margin, get inMargin() { return !!NB.mg; }, pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };

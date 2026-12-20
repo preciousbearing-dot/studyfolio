@@ -4,6 +4,7 @@ import * as C from './commands.js';
 import { move as navMove } from './nav.js';
 import * as B from './blocks.js';
 import * as LN from './lines.js';
+import { setNums, cleanNum } from './numbering.js';
 import { hopTarget, fakeCtx } from './page.js';
 import { withoutBlock } from './doc.js';
 import { createHistory, record, breakGroup, amend as hAmend, squash, undo as hUndo, redo as hRedo } from './history.js';
@@ -24,6 +25,7 @@ export function createEditor(opts = {}) {
     history: createHistory(opts.history), stats: { safetyNet: 0, edges: 0 }, notice: null,
     pen: B.cleanLook(opts.pen),   /* the look a new note starts with (its ink colour) */
     ink: null,                    /* an ink chosen for what is written next (the borrowed colour, spec NOTE-14, NOTE-18); null: follow what is there */
+    num: null,                    /* a number waiting for its step (spec NUM-03, NUM-04): the next note written gets it */
   };
   let batchFrom = null;           /* inside batch(): where its steps start (a push-down then never folds into an older step) */
   /* a note that has become empty is removed in the same step (the cursor then stands free where it was) */
@@ -44,6 +46,15 @@ export function createEditor(opts = {}) {
         const look = B.cleanLook({ ...(ed.pen || {}), ...(ed.ink ? { ink: ed.ink } : {}) });
         if (look) { blocks = blocks || { ...res.doc.blocks }; blocks[id] = { ...b, look }; }
       }
+    }
+    return blocks ? { doc: { ...res.doc, blocks }, cursor: res.cursor } : res;
+  }
+  /* the step waiting for its first character (its number already in the margin) is the note written now, in the same step */
+  function withNum(prevDoc, res) {
+    let blocks = null;
+    for (const id of res.doc.order) {
+      const b = res.doc.blocks[id];
+      if (!prevDoc.blocks[id] && !b.num && !b.cont) { blocks = blocks || { ...res.doc.blocks }; blocks[id] = { ...b, num: { ...ed.num } }; }
     }
     return blocks ? { doc: { ...res.doc, blocks }, cursor: res.cursor } : res;
   }
@@ -79,6 +90,7 @@ export function createEditor(opts = {}) {
     res = dropEmpty(before.doc, res);
     if (ed.pen || ed.ink) res = withPen(before.doc, res);
     if (ed.ink && (kind === 'type' || kind === 'struct')) res = withInk(before.doc, res);
+    if (ed.num && (kind === 'type' || kind === 'struct')) res = withNum(before.doc, res);
     const blocks = {};
     for (const id of new Set([...Object.keys(before.doc.blocks), ...Object.keys(res.doc.blocks)])) {
       const a = before.doc.blocks[id] || null, b = res.doc.blocks[id] || null;
@@ -129,6 +141,9 @@ export function createEditor(opts = {}) {
       try { fn(); } finally { batchFrom = outer; h.max = max; squash(h, from, kind); while (h.undo.length > max) h.undo.shift(); }
     },
     setPen(look) { ed.pen = B.cleanLook(look); },
+    /* numbering (spec NUM-03..10): the number the next note written takes, and numbers set or taken off as one step */
+    setNum(n) { ed.num = n ? cleanNum(n) : null; },
+    setNums: patch => run('num', (d, c) => setNums(d, c, patch)),
     setInk(c) { ed.ink = B.INKS.includes(c) ? c : null; },
     /* a change that follows from the last step (push-down): no step of its own, one Undo takes back both.
        fn(doc) returns the new document; only notes' places may change, the cursor stays. */

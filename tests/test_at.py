@@ -291,6 +291,22 @@ with sync_playwright() as p:
         check('B-21 when Gboard closes the bar returns to the bottom', abs(kb_['y'] + kb_['height'] - 800) <= 1)
     pg.set_viewport_size({'width': 360, 'height': 800}); ev("S.tab='Basic'")
 
+    # ---- AT-06 (NUM-01..07): margin: 1. step, next line x2, an empty next line ends the list; deleting step 2 renumbers
+    book()
+    nums = lambda: ev("[...document.querySelectorAll('#page .nums .mnum')].filter(e=>e.textContent).map(e=>[Math.round((+e.dataset.y-96)/32)+1,e.textContent])")
+    tap(*at(30, 96 + 32 * 2 + 18))
+    ok = ev("S.tab==='Num'") and not doc()['order']
+    k('1'); k('.'); k('2'); k('↵ next line'); k('3'); k('↵ next line'); k('4'); k('↵ next line')
+    n1 = nums()
+    k('↵ next line')
+    n2 = nums()
+    check(f'AT-06 the margin opens the pad; 1. step, next line x2 gives 1. 2. 3. and 4. waiting; an empty next line ends it ({n1} -> {n2})',
+          ok and n1 == [[3, '1.'], [4, '2.'], [5, '3.'], [6, '4.']] and n2 == [[3, '1.'], [4, '2.'], [5, '3.']])
+    s2 = next(b['id'] for b in doc()['blocks'].values() if b['y'] == 96 + 32 * 3)
+    r = box(f'#page .blk[data-b="{s2}"]'); touch('touchStart', [{'x': r['x'] + r['width'] / 2, 'y': r['y'] + r['height'] / 2}]); w(600); touch('touchEnd', []); w(250)
+    pg.click('#nbbar [data-a="del"]'); w(300)
+    check(f'AT-06 deleting step 2 renumbers: 3. becomes 2. ({nums()})', nums() == [[3, '1.'], [5, '2.']] and s2 not in doc()['blocks'])
+
     if errs: check('no page errors ' + '; '.join(errs[:3]), False)
     br.close()
 print('ALL PASSED' if not fails else f'{len(fails)} FAILED')

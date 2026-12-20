@@ -8,6 +8,8 @@ import { refKey } from './rows.js';
 /* the page (spec section 4): 600 wide; the margin column 0–60 (numbers, stage S3), the red line at 60,
    writing from 68 to 586 (WRITE_R), 14 before the paper's edge */
 export const PITCH = 32, RULE = 30.8, TOP = 96, MARGIN_X = 68, PAGE_W = 600, WRITE_R = 586;
+/* the margin's numbers end at NUM_R, 4 before the red line, and are at most NUM_W wide (engine.css .mnum) */
+const NUM_R = 56, NUM_W = 52;
 const SHOW = { '-': '−', '*': '×' };
 /* signs that sit between two things get a little air on both sides (not when they only sign a number, as in −3) */
 const SPACED = new Set('+-−*×÷=<>≤≥≠±'.split(''));
@@ -151,6 +153,35 @@ export function createRenderer(page) {
     const base = (probe.getBoundingClientRect().top - pr.top) / k;
     dom.style.top = (b.y + RULE - base).toFixed(2) + 'px';
   }
+  /* the numbers in the margin (spec NUM-01..07): right-aligned against the red line, standing on their lines as the writing
+     does; a number too wide for the column (a long Roman numeral) is drawn smaller. items: [{ y, text, ink, cls }] */
+  const nums = el('div', 'nums');
+  R.nums = function (items) {
+    scale();
+    const cs = getComputedStyle(page), key = JSON.stringify(items) + '|' + cs.fontSize + '|' + cs.fontFamily + '|' + k.toFixed(4);
+    if (!nums.isConnected) { page.appendChild(nums); nums._key = null; }
+    if (nums._key === key) return;
+    nums._key = key; nums.textContent = '';
+    const pr = page.getBoundingClientRect();
+    for (const it of items) {
+      const d = el('div', 'mnum' + (it.cls ? ' ' + it.cls : '') + (INK_NAMES.includes(it.ink) ? ' ink-' + it.ink : ''), { 'data-y': String(it.y) });
+      const t = el('span', 'mt'); t.appendChild(el('i', 'pr')); t.appendChild(document.createTextNode(it.text));
+      d.appendChild(t); nums.appendChild(d);
+      const w = t.getBoundingClientRect().width / k;
+      if (w > NUM_W) t.style.fontSize = Math.max(0.55, NUM_W / w).toFixed(3) + 'em';
+      const base = (t.querySelector('.pr').getBoundingClientRect().top - pr.top) / k - (parseFloat(d.style.top) || 0);
+      d.style.top = (it.y + RULE - base).toFixed(2) + 'px';
+    }
+  };
+  /* the caret in the margin, after the mark on line y (or where its first character will stand) */
+  R.caretMargin = function (y) {
+    scale();
+    const d = nums.querySelector(`.mnum[data-y="${y}"] .mt`), pr = page.getBoundingClientRect();
+    const fs = parseFloat(getComputedStyle(d || page).fontSize) || 18;
+    const x = d && d.textContent ? (d.getBoundingClientRect().right - pr.left) / k + 1 : NUM_R - 2;
+    R.lastX = x;
+    showCaret(x, y + RULE - fs * 0.82, fs * 1.1, false);
+  };
   R.reset = function () { for (const [, c] of cache) c.el.remove(); cache.clear(); };
   R.invalidate = function () { for (const [, c] of cache) c.block = null; };
   R.render = function (doc, cursor, sel) {
