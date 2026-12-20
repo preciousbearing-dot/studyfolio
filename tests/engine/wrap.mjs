@@ -104,4 +104,33 @@ const valid = e => validateDoc(e.ed.doc).length === 0;
   e.undo();
   check('P2 Undo takes back only the push: the typing is still there', e.ed.doc.blocks[id].y === 160 && e.ed.doc.blocks[id].row.length === 2);
 }
+/* ---- B-23 (his phone, 20 Dec): a space comes back only where a break took one ---- */
+{
+  const lines = e => e.ed.doc.order.map(i => e.ed.doc.blocks[i].row.map(n => n.v).join('')).join(' / ');
+  const e = fresh(); e.setCursor(freeCursor(68, 96)); keys(e, 'tab:ABC 9 9 9 9 9 9 9 9');
+  const id = e.ed.doc.order[0];
+  e.splitBlock(id, 5, 68, 128, null);
+  check('B23a a break inside a number takes no space and says so', e.ed.doc.blocks[e.ed.doc.order[1]].sp === false);
+  for (const d of '567') {
+    const b = e.ed.doc.blocks[id]; e.setCursor(cursorAt(id, 'root', b.row, 0)); keys(e, 'tab:ABC ' + d);
+    e.splitBlock(id, 5, 68, 128, e.ed.doc.order[1]);
+  }
+  eq('B23b digits typed at the start and pushed onto the wrapped line stay together (ABC keys)', lines(e), '76599 / 999999');
+  e.joinBlock(id, e.ed.doc.order[1]);
+  eq('B23c joined back (a size change): one number again', lines(e), '76599999999');
+  const w = fresh(); w.setCursor(freeCursor(68, 96)); keys(w, 'tab:ABC h e space w o r l d');
+  const wid = w.ed.doc.order[0];
+  w.splitBlock(wid, 3, 68, 128, null);
+  check('B23d a break at a space drops it and says so', w.ed.doc.blocks[w.ed.doc.order[1]].sp === true && lines(w) === 'he / world');
+  w.joinBlock(wid, w.ed.doc.order[1]);
+  eq('B23e joined back: the words get their space again', lines(w), 'he world');
+  const o = fresh(); o.setCursor(freeCursor(68, 96)); keys(o, 'tab:ABC 1 2 3 4 a b c d');
+  const oid = o.ed.doc.order[0];
+  o.splitBlock(oid, 2, 68, 128, null);
+  const cont = o.ed.doc.order[1], old = { ...o.ed.doc, blocks: { ...o.ed.doc.blocks, [cont]: { ...o.ed.doc.blocks[cont] } } };
+  delete old.blocks[cont].sp; o.ed.doc = old;           /* a wrapped line from before 0.8.2 */
+  o.joinBlock(oid, cont);
+  eq('B23f a wrapped line from before the fix: digits join without a space', lines(o), '1234abcd');
+  check('B23g a moved wrapped line loses its break mark', (() => { const m = fresh(); m.setCursor(freeCursor(68, 96)); keys(m, 'tab:ABC 1 2 3'); const i = m.ed.doc.order[0]; m.splitBlock(i, 1, 68, 128, null); const c = m.ed.doc.order[1]; m.moveBlock(c, 200, 300); const b = m.ed.doc.blocks[c]; return b.cont === undefined && b.sp === undefined; })());
+}
 finish();

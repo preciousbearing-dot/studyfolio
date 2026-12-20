@@ -129,6 +129,16 @@ with sync_playwright() as p:
     act('ch', '7', 3); w(300)
     check(f'EDGE-08 three 7s typed into a middle line: the lines below take the overflow, all 503 digits kept, nothing past the edge ({right():.1f})', chars()['9'] == 500 and chars()['7'] == 3 and right() <= EDGE + 1 and not overlaps())
 
+    # ================= B-23 (his phone, 20 Dec): digits typed with the ABC keys at the start of a wrapped number =================
+    book(); tap(*at(100, ROW(4) + 16)); w(200)
+    act('tx', '9', 90); w(300)
+    first = sorted(doc()['order'], key=lambda i: doc()['blocks'][i]['y'])[0]
+    ev(f"NB2.state.ed.setCursor({{block:'{first}',row:'root',after:null,hint:0}})")
+    act('tx', '5', 12); w(400)
+    d = doc(); spaces = sum(1 for b in d['blocks'].values() for n in b['row'] if n.get('v') == ' ' or n['type'] == 'space')
+    per = [box(f'#page .blk[data-b="{i}"]')['width'] / len(d['blocks'][i]['row']) for i in sorted(d['order'], key=lambda i: d['blocks'][i]['y']) if len(d['blocks'][i]['row']) >= 10]
+    check(f'B-23 twelve digits typed at the start of a wrapped number (ABC keys): no spaces come in ({spaces}), every line is drawn as tightly as the first {[round(x, 1) for x in per]}', spaces == 0 and chars()['9'] == 90 and chars()['5'] == 12 and per and max(per) < min(per) * 1.15)
+
     # ================= EDGE-09: a long expression wraps before its signs and stays editable =================
     book(); tap(*at(100, ROW(4) + 16)); w(200)
     for i in range(30): act('ch', str(10 + i)); act('ch', '+')

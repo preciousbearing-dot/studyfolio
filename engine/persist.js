@@ -60,7 +60,7 @@ export function repairRecord(raw) {
   for (const b of src) {
     if (!b || typeof b !== 'object' || !Array.isArray(b.row)) { repairs++; continue; }
     const id = nid(b.id, 'b');
-    const nb = { ...Object.fromEntries(Object.entries(b).filter(([k]) => k !== 'row' && k !== 'id' && ['x', 'y', 'meta', 'legacy', 'look', 'cont', 'num'].includes(k))), id, x: Number.isFinite(b.x) ? b.x : 34, y: Number.isFinite(b.y) ? b.y : 96, row: fixRow(b.row) };
+    const nb = { ...Object.fromEntries(Object.entries(b).filter(([k]) => k !== 'row' && k !== 'id' && ['x', 'y', 'meta', 'legacy', 'look', 'cont', 'sp', 'num'].includes(k))), id, x: Number.isFinite(b.x) ? b.x : 34, y: Number.isFinite(b.y) ? b.y : 96, row: fixRow(b.row) };
     blocks.push(nb);
   }
   const doc = { nextId: next, order: blocks.map(b => b.id), blocks: Object.fromEntries(blocks.map(b => [b.id, b])) };

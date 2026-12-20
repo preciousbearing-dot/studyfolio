@@ -1,4 +1,4 @@
 {
-  "version": "0.8.1",
-  "notes": "Numbering in the margin. Tap left of the red line to put the cursor in the margin: a numbering pad opens. Type a mark (1. 1) (a) (i) or •, or tap a quick key) and the cursor moves into the writing on the same line. Next line opens the next step with the next number; next line on an empty step ends the list, and so does a tap anywhere else. Numbers are worked out from the order on the page, so deleting, moving or inserting a step renumbers the rest. A step that wraps shows one number. Tap a number to change it (type 5. to count on from 5) or ⌫ to take it off. Hold a, b or c on the pad for capitals."
+  "version": "0.8.2",
+  "notes": "A fix from your phone check: digits typed with the ABC keys at the start of a wrapped number no longer come apart with spaces on the next lines (a space now comes back only where a line break took one). Everything from 0.8.1 is unchanged."
 }

@@ -14,7 +14,7 @@ export function moveBlock(doc, cursor, id, x, y) {
   const b = doc.blocks[id]; if (!b) return null;
   const ny = clamp(Math.round(y), 4, LAST_Y), nx = clamp(Math.round(x), ny < TOP ? 8 : MIN_X, MAX_X);
   if (nx === b.x && ny === b.y) return null;
-  const nb = { ...b, x: nx, y: ny }; delete nb.cont;   /* a wrapped line moved by hand is a note of its own now */
+  const nb = { ...b, x: nx, y: ny }; delete nb.cont; delete nb.sp;   /* a wrapped line moved by hand is a note of its own now */
   return { doc: withBlock(doc, nb), cursor };
 }
 export function deleteBlock(doc, cursor, id) {
@@ -112,27 +112,35 @@ export function recolourBlock(doc, cursor, id, part, colour) {
    note `into` (the line that already continues it). Spaces at the break are dropped; the moved nodes keep their ids, so a
    cursor among them follows them. The new note takes the first one's look. */
 const isSpace = n => (n.type === 'char' && n.v === ' ') || n.type === 'space';
+/* A wrapped line remembers whether its break dropped a space (sp: true) or fell inside a word or number (sp: false), so
+   when the pieces meet again (more is pushed onto it, or it is joined back) a space comes back only where one was taken
+   (B-23: a space used to be put between any two text characters, so a number typed with the ABC keys came apart as
+   "9 9 9"). A wrapped line from before 0.8.2 has no sp: then words get their space back and digits do not. */
+const word = n => n && n.type === 'char' && n.mode === 'text' && !isSpace(n);
+const digit = n => n && n.type === 'char' && /^[0-9]$/.test(n.v);
+const spaceBack = (cont, last, first) => cont.sp === true || (cont.sp === undefined && word(last) && word(first) && !(digit(last) && digit(first)));
+const SPACE = id => ({ id, type: 'char', v: ' ', mode: 'text' });
 const holds = (n, id) => n.id === id || slotNames(n).some(s => n[s].some(m => holds(m, id)));
 export function splitBlock(doc, cursor, id, at, x, y, into) {
   const b = doc.blocks[id]; if (!b || !(at > 0 && at < b.row.length)) return null;
-  const head = b.row.slice(0, at), tail = b.row.slice(at);
+  const head = b.row.slice(0, at), tail = b.row.slice(at), n0 = head.length + tail.length;
   while (head.length && isSpace(head[head.length - 1])) head.pop();
   while (tail.length && isSpace(tail[0])) tail.shift();
+  const dropped = head.length + tail.length < n0;          /* the break took a space */
   if (!head.length || !tail.length) return null;
   const ids = idMaker(doc);
   let d = withBlock(doc, { ...b, row: head }), nid;
   const t = into && into !== id ? doc.blocks[into] : null;
   if (t) {
     nid = t.id;
-    const last = tail[tail.length - 1], first = t.row[0];
-    const gap = first && last.type === 'char' && last.mode === 'text' && first.type === 'char' && first.mode === 'text' && !isSpace(first)
-      ? [{ id: ids.n(), type: 'char', v: ' ', mode: 'text' }] : [];
-    d = withBlock(d, { ...t, row: [...tail, ...gap, ...t.row] }, ids.next());
+    /* the tail goes in front of the wrapped line: where they meet was the old break, and the new break is now its start */
+    const gap = t.row.length && spaceBack(t, tail[tail.length - 1], t.row[0]) && !isSpace(t.row[0]) ? [SPACE(ids.n())] : [];
+    d = withBlock(d, { ...t, row: [...tail, ...gap, ...t.row], sp: dropped }, ids.next());
   } else {
     nid = ids.b();
     const nb = { id: nid, x: clamp(Math.round(x), MIN_X, MAX_X), y: clamp(Math.round(y), TOP, LAST_Y), row: tail };
     if (b.look) nb.look = { ...b.look };
-    nb.cont = true;                                  /* made by wrapping: a later wrap may join it */
+    nb.cont = true; nb.sp = dropped;                 /* made by wrapping: a later wrap may join it */
     const order = []; for (const o of d.order) { order.push(o); if (o === id) order.push(nid); }
     d = { nextId: ids.next(), blocks: { ...d.blocks, [nid]: nb }, order };
   }
@@ -160,9 +168,8 @@ export function joinBlock(doc, cursor, id, from) {
   const b = doc.blocks[id], f = doc.blocks[from];
   if (!b || !f || id === from) return null;
   const last = b.row[b.row.length - 1], first = f.row[0];
-  const word = n => n && n.type === 'char' && n.mode === 'text' && !isSpace(n);
   const ids = idMaker(doc);
-  const gap = word(last) && word(first) ? [{ id: ids.n(), type: 'char', v: ' ', mode: 'text' }] : [];
+  const gap = last && first && !isSpace(last) && !isSpace(first) && spaceBack(f, last, first) ? [SPACE(ids.n())] : [];
   const row = [...b.row, ...gap, ...f.row];
   let d = withBlock(doc, { ...b, row }, ids.next());
   d = withoutBlock(d, from);

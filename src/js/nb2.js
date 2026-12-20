@@ -44,13 +44,13 @@ export function cleanDoc(raw) {
     const b = doc.blocks[id], x = clampNum(b.x, 0, PAGE_W - 4, MARGIN_X), y = clampNum(b.y, 0, MAX_ROW, TOP);
     const look = b.look === undefined ? undefined : cleanLook(b.look);
     const lookBad = b.look !== undefined && JSON.stringify(look) !== JSON.stringify(b.look);
-    const contBad = b.cont !== undefined && b.cont !== true;
+    const contBad = (b.cont !== undefined && b.cont !== true) || (b.sp !== undefined && (b.cont !== true || typeof b.sp !== 'boolean'));
     const num = b.num === undefined || b.cont === true ? undefined : NUM.cleanNum(b.num) || undefined;   /* NUM-12: only known names */
     const numBad = b.num !== undefined && JSON.stringify(num) !== JSON.stringify(b.num);
     if (x !== b.x || y !== b.y || lookBad || contBad || numBad) {
       blocks = blocks || { ...doc.blocks };
       const nb = { ...b, x, y }; if (look) nb.look = look; else delete nb.look;
-      if (contBad) delete nb.cont;
+      if (contBad) { if (nb.cont !== true) delete nb.cont; if (nb.cont !== true || typeof nb.sp !== 'boolean') delete nb.sp; }
       if (num) nb.num = num; else delete nb.num;
       blocks[id] = nb; changed = true;
     }
