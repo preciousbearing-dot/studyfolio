@@ -98,6 +98,17 @@ function import_locate(d, c, s) { return locate(d, c, s); }
 { const e = fresh({ history: { max: 5 } }); keys(e, '1 2 3 4 5 6 7 8'); eq('U9 history is limited', e.ed.history.undo.length, 5); }
 { const e = fresh(); keys(e, '1 2 3 4'); e.ed.history.groupMs = 800; check('U10 undo with nothing to undo returns false', (() => { for (let i = 0; i < 20; i++) e.undo(); return e.undo() === false; })()); }
 
+/* ---- brackets (spec MATH-11, KEY-05: the ( ) strip) ---- */
+for (const [o, q] of [['[', ']'], ['{', '}'], ['|', '|']]) {
+  const e = fresh(); keys(e, 'x'); e.structure('paren', { open: o, close: q }); keys(e, '2');
+  const n = e.ed.doc.blocks[e.ed.doc.order[0]].row[1];
+  check(`B${o} the ${o}${q} key makes a bracket pair with the cursor inside`, n.type === 'paren' && n.open === o && n.close === q && n.body.length === 1); valid('B' + o, e);
+}
+{ const e = fresh(); e.structure('paren', { open: '[', close: ')' }); const n = e.ed.doc.blocks[e.ed.doc.order[0]].row[0];
+  check('B( a mixed-up pair falls back to ( )', n.open === '(' && n.close === ')'); }
+{ const e = run('[paren] 1'); const bad = JSON.parse(toJSON(e.ed.doc)); bad.blocks[0].row[0].open = '<img>';
+  const r = fromJSON(JSON.stringify(bad)); check('B! a stored bracket that is not one of the four is rejected', !!r.errors && r.errors.some(x => x.includes('bad brackets'))); }
+
 /* ---- save and load (spec 4) ---- */
 { const e = run('[mixed] 1 ▶ 2 ▶ 3 ▶ ^ 2 [frac] [root] x'); const text = toJSON(e.ed.doc); const r = fromJSON(text);
   check('S1 saved data loads and validates', !r.errors, r.errors && r.errors.join()); check('S2 round trip gives the same document', r.doc && JSON.stringify(r.doc.blocks) === JSON.stringify(e.ed.doc.blocks) && r.doc.nextId === e.ed.doc.nextId); }

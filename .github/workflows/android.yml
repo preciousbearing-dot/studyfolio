@@ -53,6 +53,7 @@ jobs:
           python3 tests/test_colours.py
           python3 tests/test_wrap.py
           python3 tests/test_num.py
+          python3 tests/test_keys.py
       - name: Debug APK
         run: tools/ci_android.sh debug
       - uses: actions/upload-artifact@v4

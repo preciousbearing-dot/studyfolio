@@ -142,6 +142,18 @@ if True:
     check(f'B-21: the Phone bar sits just above the Android keyboard (bar {st["kbTop"]:.0f}-{st["kbBottom"]:.0f}, keyboard from {seen_top:.0f})', 0 <= st['kbTop'] and seen_top - 4 <= st['kbBottom'] <= seen_top + 1)
     check(f'B-21: no empty band between the app and the keyboard (app {st["ih"]} tall)', st['ih'] >= seen_top - 2)
     check('B-21: the cursor is on screen, above the Phone bar', st['caret'] is not None and 12 <= st['caret'] <= min(st['kbTop'], seen_top))
+    # PHONE-03 (0.8.3): the Android keyboard stays open while typing, after a tap on the page and after a tap on a tool
+    adb('shell', 'input', 'text', 'hello%sworld'); time.sleep(1.2)
+    typed = ev("Object.values(NB2.state.ed.ed.doc.blocks).some(b=>b.row.map(n=>n.v||' ').join('').includes('hello'))")
+    tap(vw * 0.5, 150); time.sleep(0.8)                      # a tap on the page, above the keyboard
+    r = ev("(()=>{const b=document.querySelector('.tools [data-arg=\"box\"]').getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]})()")
+    tap(*r); time.sleep(1.2)
+    shown2 = 'mInputShown=true' in (adb('shell', 'dumpsys', 'input_method', check=False) or '')
+    focus2 = ev("document.activeElement&&document.activeElement.id")
+    shot('07_phone_after_taps')
+    lines.append(f'     after typing and two taps: keyboard shown {shown2}, focus {focus2}, typed {typed}')
+    check('PHONE-03: text typed with the Android keyboard reaches the note', typed)
+    check('PHONE-03: the Android keyboard stays open after a tap on the page and on a tool', shown2 and focus2 == 'phonein')
     adb('shell', 'input', 'keyevent', '4'); time.sleep(1)    # Back: the keyboard closes
     ev("S.tab='Basic';render()")
     k = ev('TIMING.stats()')

@@ -25,6 +25,8 @@ export function prefs() {
     size: SIZES.includes(+p.size) ? +p.size : DEF.size,
     left: p.left ? 1 : 0,
     rate: +p.rate === 0.5 ? 0.5 : 1,
+    /* Aa Style, InkHand speed (spec INK-05): off writes each character at once, with no hand; fast takes half the time */
+    speed: ['off', 'fast'].includes(p.speed) ? p.speed : 'normal',
   };
 }
 /* inkdata.js and inkskins.js declare STROKES and SKINS with const: global, but not properties of window */
@@ -134,11 +136,11 @@ function write(page, c) {
   const paths = [...g.querySelectorAll('path')]; if (!paths.length) return;
   const lens = paths.map(x => x.getTotalLength()), total = lens.reduce((a, b) => a + b, 0) || 1, t0 = performance.now(), gap = t0 - typedAt; typedAt = t0;
   /* never slower than the typing, so the page never falls behind the keys */
-  let dur = Math.max(110, Math.min(280, total * 1.3)) / p.rate;
+  let dur = Math.max(110, Math.min(280, total * 1.3)) / p.rate / (p.speed === 'fast' ? 2 : 1);
   if (gap < dur * 1.2) dur = Math.max(70, gap * 0.85);
   job = { g, paths, lens, total, t0, dur, cur: null };
   apply(0);
-  if (CALM || !p.hand) { apply(1); job = null; return; }
+  if (CALM || !p.hand || p.speed === 'off') { apply(1); job = null; return; }
   dress();
   const h = hand(); clearTimeout(rest); h.style.visibility = 'visible'; h.style.transition = 'opacity .12s'; h.style.opacity = '1'; pen = null;
   if (!raf) raf = requestAnimationFrame(frame);

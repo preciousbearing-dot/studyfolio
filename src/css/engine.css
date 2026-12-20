@@ -43,7 +43,7 @@
 .eng .rs{position:absolute;left:.08em;top:.04em;bottom:-.14em;width:.64em;display:block}
 .eng .rs svg{width:100%;height:100%;display:block}
 .eng .rt>.ix{position:absolute;left:-.12em;top:.42em;font-size:.55em;line-height:1}
-.eng .pl:before{content:"("}.eng .pq:before{content:")"}
+.eng .pl:before,.eng .pq:before{content:attr(data-m)}.eng .fnw{margin-right:.2em}
 .eng .pa{white-space:nowrap}.eng .pb{border-radius:3px}
 .eng #caret{position:absolute;left:0;top:0;width:2px;height:20px;background:#b8862f;border-radius:1px;z-index:5;pointer-events:none;animation:blink 1.05s steps(1,end) infinite}
 @keyframes blink{50%{opacity:0}}

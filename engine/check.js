@@ -1,5 +1,5 @@
 /* Validation and invariants. Used on load, in the tests, and after every step of the random tests. */
-import { CONSTRUCTS, SCRIPTS, LEAVES, INK_NAMES, slotNames } from './registry.js';
+import { CONSTRUCTS, SCRIPTS, LEAVES, INK_NAMES, BRACKET_PAIRS, slotNames } from './registry.js';
 import { getRow, slotRefs, allNodes } from './rows.js';
 import { locate } from './doc.js';
 
@@ -25,6 +25,7 @@ export function validateDoc(doc) {
         if (n[s] === undefined && !optional) p.push(n.type + ' ' + n.id + ' is missing slot ' + s);
       }
       if (n.ink !== undefined && !INK_NAMES.includes(n.ink)) p.push('bad ink ' + n.id);
+      if (n.type === 'paren' && (n.open !== undefined || n.close !== undefined) && BRACKET_PAIRS[n.open ?? '('] !== (n.close ?? ')')) p.push('bad brackets ' + n.id);
       const allowed = new Set(['id', 'type', 'v', 'mode', 'form', 'open', 'close', 'src', 'ink', ...SCRIPTS, ...(c ? c.slots : [])]);
       for (const k of Object.keys(n)) if (!allowed.has(k)) p.push('unknown field ' + k + ' on ' + n.id);
       for (const s of slotNames(n)) walk(n[s], n.id + '.' + s);

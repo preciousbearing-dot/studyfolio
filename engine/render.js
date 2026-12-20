@@ -1,7 +1,7 @@
 /* The renderer: turns a document into DOM, and finds where the cursor is by measuring that DOM.
    One caret element exists for the whole page, so two carets cannot be drawn. Everything is positioned from the blue-line
    grid: the text baseline of a note sits ON the rule (ink on top of the line, never struck through). */
-import { slotNames, INK_NAMES } from './registry.js';
+import { slotNames, INK_NAMES, BRACKET_PAIRS, isLetter } from './registry.js';
 import { isFree, locate, cursorAt } from './doc.js';
 import { refKey } from './rows.js';
 
@@ -17,13 +17,29 @@ const isOp = n => !!n && n.type === 'char' && n.mode !== 'text' && SPACED.has(n.
 
 const el = (tag, cls, attrs) => { const e = document.createElement(tag); if (cls) e.className = cls; if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
 
+/* function names (sin, log, lim, ...): a little air after the name when its argument follows straight on (log₂ 8, spec MATH-10) */
+const FN_WORDS = ['cosec', 'sin', 'cos', 'tan', 'sec', 'cot', 'log', 'lim', 'ln'];
+const mathLetter = n => !!n && n.type === 'char' && n.mode !== 'text' && isLetter(n.v);
+function fnEnds(row) {
+  const ends = new Set();
+  for (let i = 0; i < row.length; i++) {
+    if (!mathLetter(row[i]) || mathLetter(row[i - 1])) continue;
+    let j = i; while (mathLetter(row[j])) j++;
+    const word = row.slice(i, j).map(n => n.v).join(''), next = row[j];
+    if (FN_WORDS.includes(word) && next && next.type !== 'space' && !(next.type === 'char' && (next.v === ' ' || SPACED.has(next.v))) && next.type !== 'paren') ends.add(j - 1);
+    i = j - 1;
+  }
+  return ends;
+}
 function rowEl(row, ref, depth) {
   const r = el('span', 'row', { 'data-ref': refKey(ref) });
   r.appendChild(el('i', 'pr'));
   if (!row.length) r.classList.add('empty');
+  const fn = fnEnds(row);
   row.forEach((n, i) => {
     const e = nodeEl(n, depth);
     if (isOp(n) && (n.v === '=' || (i > 0 && !isOp(row[i - 1]) && row[i - 1].type !== 'space'))) e.classList.add('op');
+    if (fn.has(i)) e.classList.add('fnw');
     r.appendChild(e);
   });
   return r;
@@ -55,7 +71,11 @@ function baseEl(n, depth) {
       e.append(sign, slot('rd', n, 'rad', depth));
       return e;
     }
-    case 'paren': { const e = el('span', 'pa'); e.append(el('span', 'pl'), slot('pb', n, 'body', depth), el('span', 'pq')); return e; }
+    case 'paren': {
+      /* the marks come from a fixed list (MATH-11), never from the page's data as markup */
+      const o = BRACKET_PAIRS[n.open] === n.close ? n.open : '(', q = BRACKET_PAIRS[o];
+      const e = el('span', 'pa'); e.append(el('span', 'pl', { 'data-m': o }), slot('pb', n, 'body', depth), el('span', 'pq', { 'data-m': q })); return e;
+    }
   }
   return el('span', 'c');
 }

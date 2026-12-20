@@ -1,4 +1,4 @@
 {
-  "version": "0.8.2",
-  "notes": "A fix from your phone check: digits typed with the ABC keys at the start of a wrapped number no longer come apart with spaces on the next lines (a space now comes back only where a line break took one). Everything from 0.8.1 is unchanged."
+  "version": "0.8.3",
+  "notes": "New keyboard bar that fits your screen: ▾ closes the keys (the cursor stays), Undo and Redo grey out when there is nothing to undo, Paper is now in Aa. log replaces xⁿ on Basic (hold it for log₁₀, log₂, log base b, ln, eˣ, 10ˣ); xⁿ is in the x² strip. New Sets & stats, Geometry and Calculus keys, [ ] { } | | brackets, held strips stay on screen. Hold ⌫ to delete words. Aa: InkHand speed, Paper and Reset. Back closes one thing at a time. The phone keyboard should now stay open while you type and tap."
 }

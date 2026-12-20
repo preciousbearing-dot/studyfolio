@@ -1,7 +1,9 @@
 'use strict';
-/* Android back button and gesture. It undoes one layer at a time:
-   pop-up, the shell's sheets and panels (or tour slide), then on a notebook page: tools panel, held note, keyboard,
-   toolbar, and finally the notebook closes back onto its shelf. On Home it asks for a second press before leaving. */
+/* Android back button and gesture. It undoes one layer at a time (spec GEST-02):
+   on a notebook page: a move or page curl under way ends whole (EDGE-21); then 1. a pop-up (a key's hold strip, a sheet),
+   2. a menu or the selection, 3. the Aa panel, 4. the keyboard (ours, the numbering pad or the phone's: the cursor stays),
+   5. the cursor (and the top bar), 6. the notebook closes back onto its shelf.
+   Elsewhere: the update pop-up, the shell's sheets and panels (or tour slide). On Home it asks for a second press before leaving. */
 const EXIT_WINDOW=2500;
 let exitUntil=0,exitTimer=null;
 function exitDisarm(){exitUntil=0;clearTimeout(exitTimer);const t=$('#exit');if(t)t.remove()}
@@ -15,11 +17,15 @@ async function goBack(){
   if(UP.open)return hideUpdate();
   if(window.SHELL&&SHELL.back())return;/* sheets, panels, other tabs, welcome tour, splash */
   if(S.screen==='book2'){
+    const gs=window.NB2&&NB2.state.gesture;
+    if(gs&&(gs.held||gs.drag||gs.curl)){NB2.cancelGesture();return}
+    if(document.getElementById('fpop')){stopHolds();return}
     if(S.sheet){S.sheet=null;return render()}
-    if(S.panel){S.panel=false;return render()}
     if(window.NB2&&NB2.back())return;
-    if(S.kb){S.kb=false;render();return save()}
-    if(S.bars){S.bars=false;return render()}
+    if(S.panel){S.panel=false;return render()}
+    if(window.NB2&&NB2.backMargin())return;
+    if(S.kb){stopHolds();S.kb=false;S.cur=true;render();return save()}
+    if(S.cur||S.bars){S.cur=false;S.bars=false;return render()}
     return closeBook();
   }
   if(Date.now()<exitUntil){exitDisarm();await flush();return AppPlugin.exitApp()}

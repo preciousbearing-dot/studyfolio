@@ -12,6 +12,7 @@ function render(){
   app.innerHTML=open?V.book2()+(S.sheet?`<div class="sheet">${SHEETS[S.sheet]()}</div>`:''):'';
   if(open){if(window.NB2)NB2.mount();$('#stage').scrollTop=top;$('#stage').scrollLeft=left;pinch($('#stage'));if(window.NB2)NB2.follow()}
   if(window.SHELL)SHELL.refresh();
+  phoneSync();   /* keyboard.js: the phone keyboard is open only on the Phone tab with the keys open (PHONE-03) */
 }
 /* scales the 600-unit page to the phone's width, times the zoom S.z (1 = the page fills the width: the normal view).
    The page is 1408 long or longer: it grows with its writing (spec PAGE-08), so its length comes from nb2.js.
@@ -66,23 +67,36 @@ const B2=()=>S.screen==='book2'&&window.NB2&&!!book();/* a notebook page is open
 function openBook(id,pg){
   const b=DATA.books.find(x=>x.id===id);if(!b||!window.NB2)return false;
   exitDisarm();S.bookId=id;S.pg=Math.max(0,Math.min(pg==null?b.last:pg,b.pages.length-1));b.used=Date.now();S.z=1;S.hinted=false;/* zoom is never remembered (spec D-17) */
-  S.screen='book2';S.sel=null;S.kb=false;S.sheet=null;S.bars=false;S.panel=false;render();save();return true;
+  if(TABS.includes(DATA.tab)&&DATA.tab!=='Phone')S.tab=DATA.tab;else if(S.tab==='Phone'||S.tab==='Num')S.tab='Basic';   /* the last tab, app-wide (KEY-14) */
+  S.screen='book2';S.sel=null;S.kb=false;S.cur=false;S.sheet=null;S.bars=false;S.panel=false;render();save();return true;
 }
 /* back to the shelf: the shell plays the closing motion into the book's place */
 function closeBook(){
   if(S.screen!=='book2')return;const b=book(),id=S.bookId;if(b){b.last=S.pg;b.used=Date.now()}if(window.NB2)NB2.leave();S.z=1;S.zoom=false;
-  S.screen='home';S.kb=false;S.sheet=null;S.bars=false;S.panel=false;render();save();if(window.SHELL)SHELL.closed(id);
+  stopHolds();S.screen='home';S.kb=false;S.cur=false;S.sheet=null;S.bars=false;S.panel=false;render();save();if(window.SHELL)SHELL.closed(id);
 }
 const DO={
   undo:()=>NB2.undo(),redo:()=>NB2.redo(),prev:()=>NB2.turn(-1),next:()=>NB2.turn(1),closeBook,
   bars:()=>{S.bars=true;render()},tools:()=>{S.panel=!S.panel;S.bars=S.panel||S.bars;render()},smaller:()=>setSize(DATA.fs-2),larger:()=>setSize(DATA.fs+2),sizeReset:()=>setSize(18),close:()=>{S.sheet=null;render()},paper:()=>{S.sheet='paper';S.kb=false;render()},
-  kb:()=>{S.kb=!S.kb;S.bars=false;render()},zin:()=>setZoom(S.z*1.25),zout:()=>setZoom(S.z/1.25),zfit:()=>fitPage(),lk:a=>NB2.style(a)};
+  /* ▾ closes whichever keyboard is open (spec KEY-04, D-06): the cursor stays, shown and still; the page does not move.
+     With the keys closed the same place shows ▴, which opens them again (so does a tap on the page) */
+  kb:()=>{stopHolds();if(S.kb){S.kb=false;S.cur=true}else{S.kb=true;kbOpened()}S.bars=false;render();save()},
+  lookReset,zin:()=>setZoom(S.z*1.25),zout:()=>setZoom(S.z/1.25),zfit:()=>fitPage(),lk:a=>NB2.style(a)};
 app.addEventListener('click',e=>{
   const t=e.target.closest('[data-do],[data-set],[data-ink]');if(!t||!B2())return;const d=t.dataset;
   if(d.ink)return NB2.ink(d.ink);
   if(d.do)return DO[d.do](d.arg);
   if(d.set==='writing')setWriting(d.v);else if(d.set==='paper'&&PAPERS.includes(d.v))S.paper=d.v;else if(d.set==='flip')DATA.flip=d.v==='off'?'off':'curl';
+  else if(d.set==='speed'&&SPEEDS[d.v]){if(window.NB2)NB2.inkhand.prefs();DATA.ink=Object.assign({},DATA.ink,{speed:d.v})}
   render();save()});
+/* Reset the look (spec STYLE-03): writing style, InkHand speed, text size, page turn and zoom back to how they came; the
+   writing itself is never touched */
+function lookReset(){S.hand="'Kalam'";DATA.ink=Object.assign({},DATA.ink,{on:0,speed:'normal'});DATA.fs=18;DATA.flip='curl';S.z=1;render();save()}
+/* leaving the app (Home, a call, the screen going off; spec GEST-04): any key held, strip, hold, move or page curl ends
+   whole, so nothing is stuck when he comes back, and the work is saved at once */
+function interrupt(){stopHolds();if(window.NB2&&B2())NB2.cancelGesture();if(typeof flush==='function')flush()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt()});
+if(typeof AppPlugin!=='undefined'&&AppPlugin)AppPlugin.addListener('pause',interrupt);
 /* the Aa panel (spec STYLE-06): a tap anywhere outside it closes it and does nothing else; a swipe up on it closes it too
    (unless the panel is still scrolling its own content); Back is in back.js */
 let PANEL_SHUT=0,PANEL_SW=null;

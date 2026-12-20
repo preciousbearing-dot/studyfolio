@@ -307,6 +307,119 @@ with sync_playwright() as p:
     pg.click('#nbbar [data-a="del"]'); w(300)
     check(f'AT-06 deleting step 2 renumbers: 3. becomes 2. ({nums()})', nums() == [[3, '1.'], [5, '2.']] and s2 not in doc()['blocks'])
 
+    # ================= stage S4 (0.8.3) =================
+    tab = lambda t: (ev(f"document.querySelector('#kb [data-tab=\"{t}\"]').click()"), w(150))
+    def flat(row):
+        o = ''
+        for n in row:
+            if n['type'] == 'char': o += n['v']
+            elif n['type'] == 'space': o += ' '
+            elif n['type'] in ('frac', 'mixed'): o += '[' + '|'.join(flat(n[s_]) for s_ in ('whole', 'num', 'den') if s_ in n) + ']'
+            else: o += '<' + n['type'] + '>'
+        return o
+    texts = lambda: [flat(doc()['blocks'][i]['row']) for i in doc()['order']]
+    def hold_at(b, ms=450): pg.mouse.move(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2); pg.mouse.down(); w(ms)
+    def hide_app(hidden=True):
+        ev(f"(()=>{{Object.defineProperty(document,'hidden',{{configurable:true,get:()=>{'true' if hidden else 'false'}}});document.dispatchEvent(new Event('visibilitychange'))}})()")
+
+    # ---- AT-02 (PHONE-03, PHONE-04, TYPE-06): a sentence with the phone keyboard wraps, the keyboard stays open, Enter is next line
+    book(); tap(*at(70, 160)); tab('Phone')
+    kept = []
+    for word in 'the sum of the angles in a triangle is always one hundred and eighty degrees so each angle here is sixty'.split():
+        pg.keyboard.type(word + ' ', delay=5); kept.append(ev("document.activeElement.id") == 'phonein')
+    n = len(doc()['order']); wrapped = sum(1 for b in doc()['blocks'].values() if b.get('cont'))
+    pg.keyboard.press('Enter'); pg.keyboard.type('ok'); w(150)
+    last = doc()['blocks'][doc()['order'][-1]]
+    check(f'AT-02 a sentence typed with the phone keyboard wraps ({wrapped} wrapped lines), the keyboard keeps the focus throughout, Enter is next line',
+          wrapped >= 1 and all(kept) and len(doc()['order']) == n + 1 and flat(last['row']) == 'ok' and ev("document.activeElement.id") == 'phonein')
+    pg.click('.tools [data-do="kb"]'); w(200); ev("S.tab='Basic'")
+
+    # ---- AT-03 (MATH-03, MATH-04, MATH-12): 3 a/b 4; 6 mixed 5 ▶ 2; close and reopen the keys: no placeholders
+    book(); tap(*at(70, 160)); tab('Basic')
+    k('3'); k('a⁄b'); k('4'); k('▶'); k('6')
+    hold_at(box('#kb [aria-label="a⁄b"]')); fb = box('#fpop [aria-label="Mixed number"]'); pg.mouse.move(fb['x'] + 20, fb['y'] + 20, steps=3); pg.mouse.up(); w(150)
+    k('5'); k('▶'); k('2')
+    t3 = texts()
+    dotted = lambda: ev("[...document.querySelectorAll('#page .row.empty')].filter(e=>getComputedStyle(e).borderStyle!=='none'&&e.getBoundingClientRect().width>0).length")
+    pg.click('.tools [data-do="kb"]'); w(300); d1 = dotted()
+    tap(*at(300, 400)); d2 = dotted()
+    check(f'AT-03 3/4 and 6 5/2 are written ({t3}); with the keys closed and opened again elsewhere, no placeholder is drawn ({d1}, {d2})', t3 == ['[3|4][6|5|2]'] and d1 == 0 and d2 == 0)
+
+    # ---- AT-11 (KEY-05, KEY-07, KEY-08): every key and every hold option on every tab writes; every strip is on screen
+    book(); tap(*at(70, 160))
+    fresh = lambda: ev("(()=>{const e=NB2.state.ed;e.ed.doc={nextId:1,blocks:{},order:[]};e.setCursor({free:true,x:120,y:224})})()")
+    NAV = {'◀', '▲', '▼', '▶', 'space', '↵ next line', '⌫', '⇧'}
+    silent, offscreen, greyed, count = [], [], [], 0
+    for t in ['Basic', 'Algebra', 'Geometry & trig', 'Sets & stats', 'Calculus', 'ABC']:
+        tab(t); greyed += [(t, x) for x in ev("[...document.querySelectorAll('#kb .k.off')].map(b=>b.getAttribute('aria-label'))")]
+        ks = pg.locator('#kb .row .k'); n = ks.count()
+        for i in range(n):
+            lab = ks.nth(i).get_attribute('aria-label')
+            if lab in NAV or 'off' in (ks.nth(i).get_attribute('class') or ''): continue
+            fresh(); kb_ = ks.nth(i).bounding_box(); pg.mouse.click(kb_['x'] + kb_['width'] / 2, kb_['y'] + kb_['height'] / 2); w(40); count += 1
+            if not doc()['order']: silent.append((t, lab))
+            if 'more' not in (ks.nth(i).get_attribute('class') or ''): continue
+            hold_at(kb_, 420); m = pg.locator('#fpop .k').count(); fp, tb = box('#fpop'), box('#tabs')
+            if not (fp and fp['x'] >= 7.5 and fp['x'] + fp['width'] <= 352.5 and fp['y'] >= 0 and not (fp['y'] < tb['y'] + tb['height'] and tb['y'] < fp['y'] + fp['height'])): offscreen.append((t, lab))
+            pg.mouse.up(); w(60); ev('closePop()')
+            for j in range(m):
+                fresh(); hold_at(kb_, 420); o = pg.locator('#fpop .k').nth(j); ob = o.bounding_box(); ol = o.get_attribute('aria-label')
+                pg.mouse.move(ob['x'] + ob['width'] / 2, ob['y'] + ob['height'] / 2, steps=2); pg.mouse.up(); w(60); count += 1
+                if not doc()['order']: silent.append((t, lab + ' > ' + ol))
+        ks = None
+    check(f'AT-11 {count} keys and hold options on six tabs: none greyed {greyed}, each writes {silent[:6]}, every strip on screen {offscreen[:6]}', not greyed and not silent and not offscreen and count > 250)
+    tab('Basic')
+
+    # ---- AT-19 (GEST-04): leaving the app mid-hold, mid-move and mid-curl: nothing stuck, nothing changed
+    book(testbook[:2]); tap(*at(300, 500)); tab('Basic'); fresh()
+    hold_at(box('#kb [aria-label="x²"]'), 450); had = pg.locator('#fpop').count()
+    hide_app(); w(100); gone = pg.locator('#fpop').count() == 0; pg.mouse.up(); w(100); hide_app(False)
+    check(f'AT-19 leaving the app while a key\'s strip is open closes it, and nothing is typed', had == 1 and gone and not doc()['order'])
+    for ch in '123456789': k(ch)
+    hold_at(box('#kb [aria-label="⌫"]'), 550); hide_app(); n1 = len(texts()[0]); w(500); n2 = len(texts()[0]); pg.mouse.up(); w(100); hide_app(False)
+    check(f'AT-19 leaving the app while ⌫ repeats stops it at once ({n1} then {n2})', n1 == n2 and n1 < 9)
+    ev("S.kb=false;render()"); w(200)
+    ids0 = {b: (v['x'], v['y']) for b, v in doc()['blocks'].items()}
+    nb = boxes('#page .blk')[0]
+    touch('touchStart', [{'x': nb['x'] + 6, 'y': nb['y'] + 8}]); w(600)
+    for i in range(1, 6): touch('touchMove', [{'x': nb['x'] + 6, 'y': nb['y'] + 8 + i * 20}]); w(30)
+    hide_app(); w(100); touch('touchEnd', []); w(300); hide_app(False)
+    check('AT-19 leaving the app mid-move puts the note back where it was', {b: (v['x'], v['y']) for b, v in doc()['blocks'].items()} == ids0 and not ev('NB2.state.gesture'))
+    pg0 = ev('S.pg'); touch('touchStart', [{'x': 330, 'y': 400}])
+    for i in range(1, 8): touch('touchMove', [{'x': 330 - i * 20, 'y': 400}]); w(30)
+    curled = pg.locator('#flip').count() == 1
+    hide_app(); w(600); touch('touchEnd', []); w(300); hide_app(False)
+    check(f'AT-19 leaving the app mid-curl lays the page back (curl seen {curled})', curled and pg.locator('#flip').count() == 0 and ev('S.pg') == pg0)
+
+    # ---- AT-20 (GEST-02), EDGE-21: the Back order, one layer at a time, the page still
+    book(testbook[:2]); tap(*at(300, 500)); tab('Basic')
+    ys = lambda: [b['y'] for b in boxes('#page .blk')[:4]]
+    steps = []
+    y0 = ys(); hold_at(box('#kb [aria-label="x²"]'), 450); pg.mouse.up(); w(50)
+    ev('goBack()'); w(150); steps.append(('pop-up', pg.locator('#fpop').count() == 0 and ev('S.kb')))
+    nb = boxes('#page .blk')[0]; touch('touchStart', [{'x': nb['x'] + 6, 'y': nb['y'] + 8}]); w(600); touch('touchEnd', []); w(200)
+    ok = pg.locator('#nbbar').is_visible(); ev('goBack()'); w(150); steps.append(('menu', ok and pg.locator('#nbbar').is_hidden() and ev('S.kb')))
+    ev("(()=>{const b=NB2.state.ed.ed.doc.blocks[NB2.state.ed.ed.doc.order[0]];NB2.state.ed.setCursor({block:b.id,row:'root',after:b.row[b.row.length-1].id,hint:b.row.length});NB2.state.ed.select({block:b.id,row:'root',after:null,hint:0},{block:b.id,row:'root',after:b.row[b.row.length-1].id,hint:b.row.length})})()")
+    ok = ev('!!NB2.state.ed.ed.sel'); ev('goBack()'); w(150); steps.append(('selection', ok and not ev('NB2.state.ed.ed.sel') and ev('S.kb')))
+    pg.click('.tools [data-do="tools"]'); w(250); ok = pg.locator('.pgtools').count() == 1
+    ev('goBack()'); w(150); steps.append(('Aa', ok and pg.locator('.pgtools').count() == 0 and ev('S.kb')))
+    ev('goBack()'); w(250); steps.append(('keys', not ev('S.kb') and ev("getComputedStyle(document.querySelector('#caret')).display") != 'none'))
+    ev('goBack()'); w(150); steps.append(('cursor', ev("getComputedStyle(document.querySelector('#caret')).display") == 'none' and ev("S.screen==='book2'")))
+    still = ys() == y0
+    ev('goBack()'); w(300); steps.append(('notebook', ev("S.screen==='home'"))); w(1200)
+    check(f'AT-20 Back closes, one press each: pop-up, menu, selection, Aa, keys (cursor stays), cursor, notebook; the page never moved ({steps}, still {still})', all(ok_ for _, ok_ in steps) and still)
+    book(testbook[:2]); ev("S.kb=false;render()"); w(200)
+    ids0 = {b: (v['x'], v['y']) for b, v in doc()['blocks'].items()}; nb = boxes('#page .blk')[0]
+    touch('touchStart', [{'x': nb['x'] + 6, 'y': nb['y'] + 8}]); w(600)
+    for i in range(1, 6): touch('touchMove', [{'x': nb['x'] + 6, 'y': nb['y'] + 8 + i * 20}]); w(30)
+    ev('goBack()'); w(100); touch('touchEnd', []); w(300)
+    check('EDGE-21 Back during a move puts the note back, and only ends the move', {b: (v['x'], v['y']) for b, v in doc()['blocks'].items()} == ids0 and ev("S.screen==='book2'"))
+    touch('touchStart', [{'x': 330, 'y': 400}])
+    for i in range(1, 8): touch('touchMove', [{'x': 330 - i * 20, 'y': 400}]); w(30)
+    curled = pg.locator('#flip').count() == 1
+    ev('goBack()'); w(600); touch('touchEnd', []); w(300)
+    check(f'EDGE-21 Back during a page curl lays it back whole (curl seen {curled})', curled and pg.locator('#flip').count() == 0 and ev('S.pg') == 0 and ev("S.screen==='book2'"))
+
     if errs: check('no page errors ' + '; '.join(errs[:3]), False)
     br.close()
 print('ALL PASSED' if not fails else f'{len(fails)} FAILED')

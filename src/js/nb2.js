@@ -6,7 +6,7 @@
    It never touches notebooks that use the current editors. */
 import { createEditor } from '../engine/editor.js';
 import { createRenderer, PITCH, TOP, MARGIN_X, PAGE_W, WRITE_R } from '../engine/render.js';
-import { freeCursor, isFree, cursorAt, createDoc } from '../engine/doc.js';
+import { freeCursor, isFree, cursorAt, createDoc, locate } from '../engine/doc.js';
 import { validateDoc } from '../engine/check.js';
 import { repairRecord } from '../engine/persist.js';
 import { convertLegacyBlock } from '../engine/legacy.js';
@@ -113,7 +113,9 @@ const SYM = {
   '\\to': '→', '\\partial': '∂', '\\delta': 'δ', '\\int': '∫', '\\ ': ' ',
 };
 const WORDS = /^\\(sin|cos|tan|log|ln) $/;
-const SHAPES = { frac: 'frac', fracs: 'slanted', fracm: 'mixed', sqrt: 'root', nroot: 'nroot', paren: 'paren' };
+const SHAPES = { frac: 'frac', fracs: 'slanted', fracm: 'mixed', sqrt: 'root', nroot: 'nroot', paren: 'paren', brk: 'paren', brace: 'paren', abs: 'paren' };
+/* the four kinds of brackets (spec MATH-11): one structure, its two marks */
+const BRACKETS = { paren: ['(', ')'], brk: ['[', ']'], brace: ['{', '}'], abs: ['|', '|'] };
 const typeAll = (e, s) => { for (const ch of s) e.type(ch, 'math'); };
 const MACROS = {
   /* the cube root: a root with 3 written in its index, the cursor inside */
@@ -122,6 +124,36 @@ const MACROS = {
   '\\frac{d}{dx}': e => { e.structure('frac', { capture: false }); typeAll(e, 'd'); e.move('right'); typeAll(e, 'dx'); e.move('right'); },
   '{}^{n}C_{r}': e => { e.script('sup'); typeAll(e, 'n'); e.move('right'); typeAll(e, 'C'); e.script('sub'); typeAll(e, 'r'); e.move('right'); },
   '{}^{n}P_{r}': e => { e.script('sup'); typeAll(e, 'n'); e.move('right'); typeAll(e, 'P'); e.script('sub'); typeAll(e, 'r'); e.move('right'); },
+  /* logarithms (spec D-07, KEY-06, MATH-10): log base b starts in its base; eˣ and 10ˣ start in the power */
+  log: e => typeAll(e, 'log '),
+  log10: e => { typeAll(e, 'log'); e.script('sub'); typeAll(e, '10'); e.move('right'); typeAll(e, ' '); },
+  log2: e => { typeAll(e, 'log'); e.script('sub'); typeAll(e, '2'); e.move('right'); typeAll(e, ' '); },
+  logb: e => { typeAll(e, 'log'); e.script('sub'); },
+  ln: e => typeAll(e, 'ln '),
+  ex: e => { typeAll(e, 'e'); e.script('sup'); },
+  tenx: e => { typeAll(e, '10'); e.script('sup'); },
+  /* functions, trig */
+  fx: e => { typeAll(e, 'f'); e.structure('paren'); typeAll(e, 'x'); e.move('right'); },
+  gx: e => { typeAll(e, 'g'); e.structure('paren'); typeAll(e, 'x'); e.move('right'); },
+  finv: e => { typeAll(e, 'f'); e.script('sup'); typeAll(e, '−1'); e.move('right'); e.structure('paren'); typeAll(e, 'x'); e.move('right'); },
+  asin: e => { typeAll(e, 'sin'); e.script('sup'); typeAll(e, '−1'); e.move('right'); typeAll(e, ' '); },
+  acos: e => { typeAll(e, 'cos'); e.script('sup'); typeAll(e, '−1'); e.move('right'); typeAll(e, ' '); },
+  atan: e => { typeAll(e, 'tan'); e.script('sup'); typeAll(e, '−1'); e.move('right'); typeAll(e, ' '); },
+  cosec: e => typeAll(e, 'cosec '), sec: e => typeAll(e, 'sec '), cot: e => typeAll(e, 'cot '),
+  /* sets and statistics (spec MATH-15): n( ) and P( ) wait inside their brackets */
+  nset: e => { typeAll(e, 'n'); e.structure('paren'); },
+  xbar: e => e.type('x\u0304', 'math'),
+  sigma2: e => { typeAll(e, 'σ'); e.script('sup'); typeAll(e, '2'); e.move('right'); },
+  prob: e => { typeAll(e, 'P'); e.structure('paren'); },
+  probg: e => { typeAll(e, 'P'); e.structure('paren'); typeAll(e, '|'); e.move('left'); },
+  probc: e => { typeAll(e, 'P'); e.structure('paren'); typeAll(e, '′'); e.move('left'); },
+  /* calculus: the limits wait in their slot; ∫ₐᵇ starts at the top limit, ▶ goes to the bottom one */
+  d2ydx2: e => { e.structure('frac', { capture: false }); typeAll(e, 'd'); e.script('sup'); typeAll(e, '2'); e.move('right'); typeAll(e, 'y'); e.move('right'); typeAll(e, 'dx'); e.script('sup'); typeAll(e, '2'); e.move('right'); e.move('right'); },
+  dydxp: e => { e.structure('frac', { capture: false }); typeAll(e, '∂y'); e.move('right'); typeAll(e, '∂x'); e.move('right'); },
+  intab: e => { typeAll(e, '∫'); e.script('sub'); e.move('right'); e.script('sup'); },
+  lim: e => { typeAll(e, 'lim'); e.script('sub'); },
+  lim0: e => { typeAll(e, 'lim'); e.script('sub'); typeAll(e, 'x→0'); e.move('right'); typeAll(e, ' '); },
+  liminf: e => { typeAll(e, 'lim'); e.script('sub'); typeAll(e, 'x→∞'); e.move('right'); typeAll(e, ' '); },
 };
 /* the text a 'ch' key types, or null when the engine cannot write it yet */
 function charsFor(l) {
@@ -209,7 +241,6 @@ export function mount() {
   const bk = book(); if (!bk || !Array.isArray(bk.pages)) return;
   if (widen(bk)) { NB.ed = null; save(); }
   if (NB.bookId !== bk.id || NB.pg !== S.pg || !NB.ed) openPage();
-  if (S.tab === 'Phone') S.tab = 'Basic';
   if (S.tab === 'Num' && !NB.mg) S.tab = S.numBack || 'Basic';     /* the numbering pad is never remembered (KEY-14) */
   const page = g$('#page'); if (!page) return;
   page.style.height = NB.h + 'px';
@@ -222,12 +253,23 @@ export function mount() {
   layoutCheck();
 }
 /* a second finger came down: whatever the first one started (hold, drag, tap) is called off */
-export function cancelGesture() { const gs = NB.gesture; if (!gs) return; clearTimeout(gs.timer); if (gs.curl) gs.curl.end(0, true); if (gs.drag) { NB.R.dragEnd(gs.id); draw(); } NB.gesture = null; }
+export function cancelGesture() { if (DOT) { clearTimeout(DOT.t); DOT = null; } const gs = NB.gesture; if (!gs) return; clearTimeout(gs.timer); if (gs.curl) gs.curl.end(0, true); if (gs.drag) { NB.R.dragEnd(gs.id); draw(); } NB.gesture = null; }
 export function relayout() { if (S.screen === 'book2' && NB.R) { NB.R.invalidate(); draw(); layoutCheck(); } }
 /* leaving the screen */
 export function leave() { INKH.stop(); if (NB.ed) commit(); if (NB.mg) leaveMargin(); NB.pend = null; NB.ed = null; NB.R = null; NB.pg = -1; NB.pick = null; NB.armMove = null; NB.line = null; NB.mark = null; NB.borrow = null; NB.chosen = null; NB.laid = null; NB.h = PAGE_H; }   /* the page is read again on the next visit */
 
 /* ---------- keys ---------- */
+
+/* how many items one held-⌫ step takes (spec TYPE-03): the spaces just before the cursor, then the word or term before them,
+   within the row the cursor is in (never past the start of the note: TYPE-02) */
+const isGap = n => n.type === 'space' || (n.type === 'char' && n.v === ' ');
+function wordBack() {
+  const loc = locate(E().doc, E().cursor); if (!loc || !loc.idx) return 1;
+  let i = loc.idx;
+  while (i > 0 && isGap(loc.row[i - 1])) i--;
+  while (i > 0 && !isGap(loc.row[i - 1])) i--;
+  return Math.max(1, loc.idx - i);
+}
 
 export function act(code, arg) {
   if (!NB.ed) return;
@@ -245,9 +287,11 @@ export function act(code, arg) {
   } else if (code === 'tx') e.type(arg, 'text');
   else if (code === 's') {
     if (arg[0] === 'sup' || arg[0] === 'sub') e.script(arg[0]);
-    else if (SHAPES[arg[0]]) e.structure(SHAPES[arg[0]]);
-  } else if (code === 'sq') { e.script('sup'); typeAll(e, arg); e.move('right'); }
-  else if (code === 'del') {
+    else if (SHAPES[arg[0]]) e.structure(SHAPES[arg[0]], BRACKETS[arg[0]] ? { open: BRACKETS[arg[0]][0], close: BRACKETS[arg[0]][1] } : undefined);
+  } else if (code === 'sq' || code === 'sb') { e.script(code === 'sq' ? 'sup' : 'sub'); typeAll(e, arg); e.move('right'); }
+  else if (code === 'del' || code === 'delword') {
+    /* a word or term at a time (⌫ held, spec TYPE-03): the spaces before the cursor, then back to the last space */
+    if (code === 'delword' && !NB.pend) for (let n = wordBack() - 1; n > 0; n--) e.backspace();
     /* ⌫ on a waiting step takes its number off (NUM-05); a numbered step emptied by ⌫ keeps its number, waiting (as the
        loop leaves it), so what is typed next is that step again */
     if (NB.pend) { dropPend(); return draw(); }
@@ -256,7 +300,7 @@ export function act(code, arg) {
     if (num && !E().doc.blocks[step.id] && isFree(E().cursor)) setPend(step.x, step.y, num);
   }
   commit(); draw();
-  if (code !== 'del') wrap();
+  if (code !== 'del' && code !== 'delword') wrap();
   settle(prev);
 }
 
@@ -581,6 +625,7 @@ export function turn(d, keepKeys) {
   const snap = pageSnap();
   S.pg = to; bk.last = to; NB.pg = -1;
   if (!keepKeys) S.kb = false;
+  S.cur = false;
   render(); save();
   flip(snap, d > 0, to + 1, bk.pages.length);
 }
@@ -856,6 +901,9 @@ export function borrow(c) {
 }
 function syncTools() {
   const t = g$('.tools'); if (!t) return;
+  /* Undo and Redo are greyed when there is nothing to undo or redo (spec KEY-12); a tap then does nothing */
+  const h = NB.ed && E().history;
+  for (const [k, n] of [['undo', h ? h.undo.length : 0], ['redo', h ? h.redo.length : 0]]) { const b = t.querySelector(`[data-do="${k}"]`); if (b) b.toggleAttribute('data-none', !n); }
   const id = current(), l = (id && E().doc.blocks[id].look) || {};
   for (const [k, on] of [['box', !!l.box], ['under', !!l.under], ['hl', !!l.hl]]) { const b = t.querySelector(`[data-do="lk"][data-arg="${k}"]`); if (b) b.setAttribute('aria-pressed', on); }
   const now = NB.ed ? inkNow() : penInk();
@@ -879,9 +927,12 @@ addEventListener('click', ev => { if (DOT && DOT.fired && dotAt(ev.target)) { ev
 addEventListener('contextmenu', ev => { if (dotAt(ev.target)) ev.preventDefault(); }, true);
 /* back button: the hold menu closes first */
 export function back() {
-  if (NB.mg) { leaveMargin(); keys(); draw(); return true; }
   if (NB.line) { closeLine(); draw(); return true; }
-  if (NB.pick || NB.armMove || NB.mark) { const bar = g$('#nbbar'); if (bar && bar.className) barMain(bar); NB.pick = null; NB.armMove = null; NB.mark = null; draw(); return true; } return false; }
+  if (NB.pick || NB.armMove || NB.mark) { const bar = g$('#nbbar'); if (bar && bar.className) barMain(bar); NB.pick = null; NB.armMove = null; NB.mark = null; draw(); return true; }
+  if (NB.ed && E().sel) { NB.ed.setCursor(E().cursor); draw(); return true; }   /* a selection: the cursor stays where it was */
+  return false; }
+/* Back with the numbering pad open: the margin closes, the keys of the tab before it come back */
+export function backMargin() { if (!NB.mg) return false; leaveMargin(); keys(); draw(); return true; }
 
 /* ---------- touches on the page ---------- */
 
@@ -1039,4 +1090,4 @@ function markAt(held, x, y) {
 }
 
 /* the classic scripts reach this module through window.NB2 */
-window.NB2 = { margin, get inMargin() { return !!NB.mg; }, pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };
+window.NB2 = { backMargin, margin, get inMargin() { return !!NB.mg; }, pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };

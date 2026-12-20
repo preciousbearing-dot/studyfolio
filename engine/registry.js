@@ -6,6 +6,8 @@ export const CONSTRUCTS = {
   paren: { slots: ['body'] },
 };
 export const SCRIPTS = ['sup', 'sub'];
+/* the brackets a paren node may have (spec MATH-11): ( ), [ ], { } and | | */
+export const BRACKET_PAIRS = { '(': ')', '[': ']', '{': '}', '|': '|' };
 export const LEAVES = ['char', 'gap', 'space', 'tex'];
 export const FORMS = { frac: ['stacked', 'slanted'] };
 /* the four inks, by name (never a raw colour). Blue is the page's own ink. A node may carry one (`ink`) when it is written in

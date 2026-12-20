@@ -253,3 +253,41 @@ body{--keyboard-zindex:15}
 #kb .phint{margin:6px 12px 2px;font:13px var(--ui);color:var(--mute)}
 #kb .phint button{margin-left:6px;padding:4px 10px;border-radius:999px;background:var(--forest);color:var(--onp);font:600 12px var(--ui)}
 #kb{position:relative}
+
+/* ---------- stage S4 (0.8.3): the keyboard bar, the keys, Aa ---------- */
+/* the bar (spec KEY-03): one row of 44 px targets that always fits the screen's width, never scrolling sideways */
+.tools{overflow:hidden;gap:2px;padding:3px 6px;align-items:center}
+.tools>.tb{flex:1 1 0;min-width:0;height:44px;padding:0;display:grid;place-items:center;border-radius:10px;background:transparent;color:var(--fg)}
+.tools>.tb svg{display:block}
+.tools>.aa{font:700 16px var(--ui);letter-spacing:-.02em}
+.tools>.kbx{background:color-mix(in srgb,var(--fg) 8%,transparent)}
+.tools .dots{flex:4.2 1 0;min-width:0;display:flex;align-items:center;justify-content:space-evenly;height:44px}
+.tools .dots .dot{width:24px;height:24px;flex:none}
+/* a tool that is on shows it by shape too, not by colour alone (STYLE-04): a ring inside it */
+.tools button[data-do=lk][aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--fg)}
+.tools .hlb{background:transparent}.tools .hlb[aria-pressed=true]{background:#f6dc5a66}
+/* Undo and Redo with nothing to undo or redo are greyed (KEY-12) */
+.tools>[data-none]{opacity:.3}
+/* the tab strip (KEY-02): the active tab is a bold pill with a line under it; Phone's Show button sits at its end */
+#tabs .tscroll{position:relative;scrollbar-width:none}#tabs .tscroll::-webkit-scrollbar{display:none}
+#tabs button.on{background:color-mix(in srgb,var(--brass) 22%,transparent);border-radius:8px 8px 0 0}
+#kb .phint{margin:0;display:flex;align-items:center;flex:none;padding:0 2px 0 6px}
+#kb .phint button{margin:0;padding:6px 10px;min-height:30px}
+#kb.phone{padding-bottom:4px}
+/* keys at least 44 px tall (KEY-15, A11Y-01); clear of the gesture bar (EDGE-32) */
+.k{height:44px}
+#kb{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+/* hold strips stay on screen (KEY-08): they wrap onto a second row rather than run off the side */
+#fpop{flex-wrap:wrap;justify-content:center}
+#fpop:not(.grid) .k{min-width:54px}
+#fpop.grid{width:min(calc(100vw - 16px),364px)}
+.tools>.kbx{flex:none;width:44px}
+/* the box the phone keyboard writes into lives outside the app's drawing, so it keeps the focus (PHONE-03) */
+#phonein{position:fixed;left:0;bottom:0;top:auto;width:1px;height:1px;opacity:0;border:0;padding:0;resize:none;font-size:16px;caret-color:transparent;z-index:-1}
+/* the cursor after ▾ or Back (KEY-04): shown, still */
+:is(#page,.pgcopy).eng.rest #caret{display:block;animation:none}
+/* Aa: the active choice is ticked (STYLE-04), and Reset */
+.pgtools .chip.on:before{content:"✓ ";font-weight:700}
+.pgreset{display:flex;align-items:center;gap:10px;margin:14px 0 0}
+.pgreset button{padding:8px 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--fg) 25%,transparent);font:600 13px var(--ui)}
+.pgreset span{font-size:12px;opacity:.7}
