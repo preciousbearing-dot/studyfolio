@@ -33,7 +33,7 @@ Merged from the Gemini and ChatGPT drafts, with his decisions D-01..D-20 and sta
 - Waiting on Precious: his phone check of 0.8.5 (the report lists it); installing the stable 0.8.4 and bringing his old stable notebooks over (if he wants them).
 - Next: S5 (saving, pages, speed: STYLE-02, BOOK-07, BOOK-08, UNDO-08, UNDO-09, SAVE-03, SAVE-05, SAVE-07, SAVE-09, SAVE-13, PERF-03, PERF-04, PERF-07, A11Y-05, EDGE-19), in a fresh session. 0.8.5 goes to `main` only after his phone check and his word.
 - Cloud sessions may have no Chromium (and browser downloads are switched off): then the browser suites run only in CI.
-- CI for 0.8.5: run 74 failed (Aa closed itself on the Phone tab; a page error on an empty box), fixed in the next push; result of that run: pending.
+- CI for 0.8.5: run 74 failed (Aa closed itself on the Phone tab; a page error on an empty box), fixed in 8e7fd92; run 75 all green (every suite, emulator). `apk-test` is "StudyFolio Test 0.8.5 (build 75)", published 21 Dec 00:05 Lagos time. Spec: PHONE-06, GEST-01, GEST-05, A11Y-03, EDGE-33 ticked; PHONE-05, PHONE-07, EDGE-16, EDGE-18 wait for his phone. Notion: all nine set to Built.
 
 ## Plan, in order (agreed 17 Dec: "build according to your order")
 1. Done: protect his notes (0.4.0).

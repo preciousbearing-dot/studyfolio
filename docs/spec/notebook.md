@@ -612,7 +612,7 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
   - Rule: composition, autocorrect, suggestions and swipe typing replace the right letters, with no doubles and no losses. Switching tabs mid-word finishes the word first.
   - Done when: swiping `therefore` and accepting a suggestion gives exactly one word.
   - 0.8.5: the box is compared in characters (an emoji is never cut in two); a word being written is kept where it is when the tab changes, the app is left or the page is tapped (`test_phone.py`, with Chromium's own input method). Only his phone can tick it.
-- [ ] **PHONE-06** Swapping keyboards doesn't bounce · MVP · S4 · Built · both · G PHN-05
+- [x] **PHONE-06** Swapping keyboards doesn't bounce · MVP · S4 · Built · both · G PHN-05
   - Rule: switching Basic ↔ Phone keeps the cursor line still on screen; if the heights differ, the camera rule (VIEW-08) applies once.
   - Done when: the cursor line moves no more than the height difference, and only when it would be covered.
   - 0.8.5: the camera waits for the swap to settle (160 ms with no change of size, 900 ms at most), then moves once; while the keys are open the room past the page's foot never shrinks, so nothing pulls the page down (`test_phone.py`).
@@ -704,7 +704,7 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 
 ### 5.15 GEST: input states and the back button
 
-- [ ] **GEST-01** One input mode at a time · MVP · S4 · Built · auto · C1 GEST-01
+- [x] **GEST-01** One input mode at a time · MVP · S4 · Built · auto · C1 GEST-01
   - Rule: the modes are: none, our keyboard, numbering pad, Phone, note menu, line menu, selection. Switching ends the last mode cleanly.
   - Done when: no two focus targets at once.
   - 0.8.5: Aa ends a note's or line's menu; the line menu closes the keyboard; Aa closes the phone keyboard; the numbering pad takes the keys' place. A note's menu rests over open keys and the next key closes it (Q-09). `NB2.mode()` lists where input can go (never two, `test_phone.py`).
@@ -725,7 +725,7 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [x] **GEST-04** Leaving the app mid-gesture · MVP · S4 · Built · both · G EDG-05 · C1 GEST-13, EDGE-49, EDGE-50 · C2 EDGE-20
   - Rule: going to the background (Home, a call) cancels any hold, move, pop-up or curl; the page rests; the work is saved.
   - Done when: Home while holding a key, then returning, shows no stuck pop-up.
-- [ ] **GEST-05** Focus after menus · Next · S4 · Built · auto · C1 GEST-12 · C2 EDGE-56
+- [x] **GEST-05** Focus after menus · Next · S4 · Built · auto · C1 GEST-12 · C2 EDGE-56
   - Rule: closing a menu returns to the same cursor, without opening a keyboard.
   - Done when: tested.
   - 0.8.5: the line menu leaves the cursor shown and still when it closes the keyboard, so closing the menu goes back to it (`test_phone.py`).
@@ -735,7 +735,7 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [ ] **A11Y-01** Touch targets ≥ 44 px · MVP · S4 · Partly · phone · G ACC-01 · C1 ACC-01 · C2 ACC-01
 - [ ] **A11Y-02** Contrast · MVP · S4 · Built · auto · C1 ACC-04 · C2 ACC-02
   - Rule: ink and controls meet 4.5:1 on paper.
-- [ ] **A11Y-03** Not colour alone · Next · S4 · Built · auto · C1 ACC-03 · C2 ACC-04
+- [x] **A11Y-03** Not colour alone · Next · S4 · Built · auto · C1 ACC-03 · C2 ACC-04
   - 0.8.5: what is chosen or on shows a ring, a tick, a line or a weight as well as its colour (tools, inks, tabs, Aa, the shell's chips, covers and papers; `test_phone.py`).
 - [ ] **A11Y-04** Animations optional · MVP · — · Built · auto · C1 ACC-12, SET-10 · C2 ACC-07, ACC-15 · G ACC-03
   - Rule: curl, InkHand and flights can be turned off, and Reduce motion turns them off.
@@ -842,7 +842,7 @@ Each of these rules has a test. Cases already covered above are not repeated her
 - [ ] **EDGE-30** Landscape: page and cursor kept (portrait-locked in MVP) · Next · S6 · Not built · phone · R-12 · G LAY-05 · C1 EDGE-16..23 · C2 EDGE-30, PER-18
 - [ ] **EDGE-31** Lock to portrait in MVP · MVP · S1 · Partly · phone · R-12
 - [ ] **EDGE-32** Gesture bar and system bars never cover keys · MVP · S4 · Partly · phone · C2 KEY-08, EDGE-48
-- [ ] **EDGE-33** Very short screen (keyboard + bar leave < 30%): the bar collapses to one row · Next · S4 · Built · auto · C2 EDGE-47, PHN-10
+- [x] **EDGE-33** Very short screen (keyboard + bar leave < 30%): the bar collapses to one row · Next · S4 · Built · auto · C2 EDGE-47, PHN-10
   - 0.8.5: the tab strip folds into the tool bar, one row that scrolls sideways with ▾ fixed at its left; judged on the room the usual two rows would leave, so it never flips back and forth.
 
 ---
