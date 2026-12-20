@@ -27,10 +27,10 @@ Merged from the Gemini and ChatGPT drafts, with his decisions D-01..D-20 and sta
 - Every push includes an updated Handoff, in the same commit or the same push. `tools/check_handoff.py` stops a push that changes code (anything outside `docs/`, `CLAUDE.md`, `README.md`) without changing the Handoff section: as a Claude Code hook (`.claude/settings.json`, loaded when the session's folder is the repo) and as the git pre-push hook the Start line switches on (sessions started from Duet work from the folder above the repo, so they rely on it). Never get round it (`--no-verify`, editing the check); update the Handoff instead.
 
 ## Handoff (rewrite at the end of every session)
-- Branch `claude/gifted-ride-4ncsrp`. 0.8.2 (B-23 fixed) pushed on top of 0.8.1 (stage S3, numbering). 0.8.0 and 0.8.1 passed his phone check on 20 Dec (items marked `Phone ✓ 20 Dec`, Phone-verified in Notion; EDGE-08 waits for his check of 0.8.2).
+- Branch `claude/gifted-ride-4ncsrp`. 0.8.2 (B-23 fixed) is released to the test app (build 65, CI all green on ff536b8, emulator included), on top of 0.8.1 (stage S3, numbering). 0.8.0 and 0.8.1 passed his phone check on 20 Dec (items marked `Phone ✓ 20 Dec`, Phone-verified in Notion; EDGE-08 waits for his check of 0.8.2).
 - B-23: a wrapped line stores `sp` (its break took a space); `blocks.splitBlock`/`joinBlock` put a space back only then (no `sp`: words yes, digits no). B-24 (dark marks): a WebView screen glitch, gone on reopening; nothing changed.
 - Main: he is thinking of merging the phone-checked test app (0.8.2 once he checks it) to `main`. Not merged; only on his word. Main builds the stable "StudyFolio" app (apk-latest), a different app from "StudyFolio Test".
-- Next: S4 (keyboard and Phone), on this branch, after the 0.8.2 report.
+- Next: S4 (keyboard and Phone), on this branch, in a fresh session (his wish: one job per session). Waiting on Precious: his phone check of 0.8.2 (EDGE-08 and B-23), then his word on merging to main.
 - Numbering (0.8.1): rules in `engine/numbering.js`; page side in `src/js/nb2.js` (section "numbering in the margin"); drawing `render.js` `R.nums`, `R.caretMargin`; pad = tab `Num` in `keyboard.js`. KEY-10 stays Partly (matrix cell).
 - Cloud sessions may have no Chromium (and browser downloads are switched off): then the browser suites run only in CI.
 
