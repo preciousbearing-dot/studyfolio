@@ -17,6 +17,7 @@ Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` o
   - The numbers stand on the writing's line, right-aligned 4 units before the red line, in the step's ink.
 - Settled by Claude (record, his word can change any): a typed mark that is the next number of a list above it in the same style joins that list (so 3. under 1. 2. renumbers with it); a new mark over a step's number takes the steps after it in that list along (5. over 2. of 1. 2. 3. gives 1. 5. 6.); one number per line (the leftmost step's); a waiting step that is left empty after a NUM-08 insert leaves its empty line (Remove line takes it out).
 - Tests: `tests/engine/numbering.mjs` (Node, 51 checks), `tests/test_num.py` (browser, judged on what is drawn), AT-06 in `tests/test_at.py`. No Chromium in this cloud session: the Node suites ran here, the browser suites in CI only.
+- CI: green on c1a79e3 at the first run (all Node and browser suites, emulator, test app 0.8.1 build 64). Spec NUM-01..11, EDGE-22, EDGE-26 ticked and Built in Notion; AT-06 passes.
 - NOT verified on his phone: all of 0.8.1 (and 0.8.0 is still being checked).
 
 ## 0.8.0 (19 December 2026): colours and wrapping (test app only)

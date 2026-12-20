@@ -457,37 +457,37 @@ A note is one line of writing (with its wrapped continuation lines), placed at a
 
 How it works: a numbered step is a note with a `num` property (style + list). The number is drawn in the margin at the note's first line. It is not typed text.
 
-- [ ] **NUM-01** Margin is tappable · MVP · S3 · Not built · both · P D-08 · G MRG-01 · C1 NUM-01
+- [x] **NUM-01** Margin is tappable · MVP · S3 · Built · both · P D-08 · G MRG-01 · C1 NUM-01
   - Rule: a tap in the margin column (0–60) puts the cursor in the margin on that line. The keyboard switches to the numbering pad.
   - Done when: a tap left of the red line on line 4 shows the cursor there and the numbering keys.
-- [ ] **NUM-02** Numbering pad · MVP · S3 · Not built · auto · P · G MRG-01
+- [x] **NUM-02** Numbering pad · MVP · S3 · Built · auto · P · G MRG-01
   - Rule: keys 1–9 and 0; `.` `)` `(`; a b c; i v x; •; ⌫; → Write; ▾. Quick keys: **1.** **1)** **(a)** **(i)** **•**.
   - Done when: each key produces its mark.
-- [ ] **NUM-03** Crossing into the writing · MVP · S3 · Not built · auto · P · R-05 · G MRG-02
+- [x] **NUM-03** Crossing into the writing · MVP · S3 · Built · auto · P · R-05 · G MRG-02
   - Rule: a mark is finished by `.`, a closing `)`, `•`, a quick key or → Write. When it finishes, the cursor crosses to x 68 on the same line and the keyboard returns to the tab used before.
   - Done when: margin, `1`, `.` leaves the cursor right of the red line, ready to type.
-- [ ] **NUM-04** The loop · MVP · S3 · Not built · auto · P D-08 · G MRG-03 · C1 NUM-02 · C2 R-11
+- [x] **NUM-04** The loop · MVP · S3 · Built · auto · P D-08 · G MRG-03 · C1 NUM-02 · C2 R-11
   - Rule: in a numbered step, next line opens the next step. It goes on the next free line below the whole step (wrapped lines included), with the next number in the margin and the cursor in the writing. Sequences: 1. 2. 3. · 1) 2) · (a) (b) · (i) (ii) (iii) · • •.
   - Done when: `1.` step, next line, shows `2.` and the cursor in the writing.
-- [ ] **NUM-05** Leaving the loop · MVP · S3 · Not built · auto · P D-08, D-13 · G MRG-05
+- [x] **NUM-05** Leaving the loop · MVP · S3 · Built · auto · P D-08, D-13 · G MRG-05
   - Rule: the loop ends when next line is pressed on an empty step (its number goes, the cursor stays on that line in the writing) or when the student taps anywhere else.
   - Done when: `3.` appears, next line at once removes it; a tap elsewhere and typing makes an unnumbered note.
-- [ ] **NUM-06** Wrapped lines carry no number · MVP · S3 · Not built · auto · G MRG-04 · C1 NUM-06 · C2 MAR-04
+- [x] **NUM-06** Wrapped lines carry no number · MVP · S3 · Built · auto · G MRG-04 · C1 NUM-06 · C2 MAR-04
   - Rule: a step that wraps shows one number, on its first line.
   - Done when: a three-line step under `1.` shows `1.` once and the next step is `2.`.
-- [ ] **NUM-07** Automatic renumbering · MVP · S3 · Not built · auto · G MRG-06 · C1 NUM-04, NUM-05 · C2 MAR-03
+- [x] **NUM-07** Automatic renumbering · MVP · S3 · Built · auto · G MRG-06 · C1 NUM-04, NUM-05 · C2 MAR-03
   - Rule: numbers in one list are worked out from their order on the page, never stored as text. Deleting, inserting or moving a step renumbers the rest of the list.
   - Done when: deleting `2.` from four steps turns `3.` into `2.` and `4.` into `3.`.
-- [ ] **NUM-08** Insert a step mid-list · Next · S3 · Not built · auto · G MRG-07
+- [x] **NUM-08** Insert a step mid-list · Next · S3 · Built · auto · G MRG-07
   - Rule: next line in a step that has another numbered step below inserts a new step between them (pushing the rest down) rather than overwriting.
   - Done when: a step added between `1.` and `2.` becomes `2.` and the old `2.` becomes `3.`.
-- [ ] **NUM-09** Number moves with its step · MVP · S3 · Not built · auto · C1 NUM-03
+- [x] **NUM-09** Number moves with its step · MVP · S3 · Built · auto · C1 NUM-03
   - Rule: moving a step moves its number; the list renumbers.
   - Done when: moving step 3 above step 1 renumbers all of them.
-- [ ] **NUM-10** Editing a number · MVP · S3 · Not built · auto
+- [x] **NUM-10** Editing a number · MVP · S3 · Built · auto
   - Rule: tapping a number puts the cursor on it. ⌫ removes it, and the step becomes unnumbered. Typing a new mark starts a new list from that number (e.g. `5.`).
   - Done when: after starting at `5.`, the next step is `6.`.
-- [ ] **NUM-11** Lists across pages · Next · S3 · Not built · auto · C1 NUM-09
+- [x] **NUM-11** Lists across pages · Next · S3 · Built · auto · C1 NUM-09
   - Rule: a list does not continue onto the next page; the student starts a new one.
   - Done when: — (stated rule; checked by test).
 - [ ] **NUM-12** Nested lists ready for later · Later · S6 · Not built · — · C1 §22.5, Q-08
@@ -570,6 +570,7 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
   - Done when: `1234567890` tapped within one second types all ten, in order.
 - [ ] **KEY-10** next line by context · MVP · S3 · Partly · auto · R-11 · C1 KEY-16, §22.7
   - Rule: in a plain note, next line aligns a new note below (LINE-05). In a numbered step it is the loop (NUM-04). On an empty numbered step it ends the list (NUM-05). In a matrix cell it goes to the next row. In the margin it acts as → Write.
+  - 0.8.1: every case but the matrix cell is built and tested (`test_num.py`); the matrix cell comes with matrices.
   - Done when: each case is tested.
 - [x] **KEY-11** Keys can't be covered · MVP · S1 · Built · auto · R · C1 KEY-15 · C2 SCR-06, EDGE-16
   - Rule: nothing (pill, page label, notices) is ever drawn over the keyboard.
@@ -816,11 +817,11 @@ Each of these rules has a test. Cases already covered above are not repeated her
 - [ ] **EDGE-19** Five forced restarts: no duplicate notebooks or pages · MVP · S5 · Built · auto · C1 EDGE-61
 - [ ] **EDGE-20** Unknown command rejected with nothing changed · MVP · — · Built · auto · C2 EDGE-61
 - [ ] **EDGE-21** Back during a move or curl ends it whole (put back, or finished) · MVP · S4 · Partly · auto · C1 EDGE-29, EDGE-30
-- [ ] **EDGE-22** The opening tap lands on the margin: it opens the numbering pad and types nothing · MVP · S3 · Not built · auto
+- [x] **EDGE-22** The opening tap lands on the margin: it opens the numbering pad and types nothing · MVP · S3 · Built · auto
 - [x] **EDGE-23** Holding an empty line right after typing: the line menu opens and the keyboard closes · MVP · S2 · Built · auto · Phone ✓ 19 Dec
 - [x] **EDGE-24** Insert lines when the bottom has writing: the page grows and nothing is lost · MVP · S2 · Built · auto
 - [x] **EDGE-25** Push-down chain of 20 notes: each moves once, with no overlap · MVP · S2 · Built · auto
-- [ ] **EDGE-26** The margin holds 3 characters (`12.`, `(iv)`); longer marks are refused with a small shake · MVP · S3 · Not built · auto
+- [x] **EDGE-26** The margin holds a number of up to 3 characters plus its point or brackets (`12.`, `123.`, `(iv)`, `(iii)`); a key that cannot make a mark is refused with a small shake · MVP · S3 · Built · auto
 - [x] **EDGE-27** A note moved into the margin column snaps right of the red line · MVP · S2 · Built · auto
 - [x] **EDGE-28** Old 0.7.3 notebook with notes past 586: re-wrapped on first open, as one step that can be undone · MVP · S2 · Built · auto
 - [ ] **EDGE-29** Fit while a selection is active keeps the selection · Next · S6 · Partly · auto · C2 EDGE-18
@@ -945,7 +946,7 @@ Each stage ends with: all its items built, its tests passing, a test release, an
 | **S0 Groundwork** | BOOK-02 page IDs, the test notebook (section 7), PERF-01 timing, an Android emulator step in CI with screenshots. | Recordings' bugs B-01..B-19 each have a failing test. |
 | **S1 Page, view and cursor** | PAGE-02..05, PAGE-11, SAVE-16 (600-wide page and migration), VIEW-02..14, CUR-01, CUR-02, CUR-11, BOOK-03, BOOK-06, VIEW-05, KEY-11, EDGE-11, EDGE-15, EDGE-31. | AT-01, AT-08, AT-09, AT-10 pass. |
 | **S2 Writing without collisions** | First: B-20, B-21, B-22 (INK-07, VIEW-09, STYLE-06; D-18), as a release of their own. Then NOTE-02..06, NOTE-10, PAGE-07..09, PAGE-12, TYPE-07, MATH-12, LINE-02..06, UNDO-01, EDGE-04, EDGE-08..10, EDGE-13, EDGE-23..25, EDGE-27, EDGE-28. Added 19 Dec (D-21..23): the colours NOTE-14..18, released with the wrapping as 0.8.0. | AT-04, AT-05, AT-07 pass (all three green in CI, 19 Dec). |
-| **S3 Numbering margin** | NUM-01..11, KEY-10, EDGE-22, EDGE-26. | AT-06 passes. |
+| **S3 Numbering margin** | NUM-01..11, KEY-10, EDGE-22, EDGE-26. Built in 0.8.1 (KEY-10 but its matrix case). | AT-06 passes (green in CI, 20 Dec). |
 | **S4 Keyboard and Phone** | KEY-02..08, KEY-12, KEY-14, KEY-15, MATH-10, MATH-15, PHONE-02..07, STYLE-01..04, INK-05, GEST-01, GEST-02, GEST-04, GEST-05, TYPE-03, TYPE-09, A11Y-01..03, EDGE-02, EDGE-16, EDGE-18, EDGE-21, EDGE-32, EDGE-33. | AT-02, AT-03, AT-11, AT-19, AT-20 pass. |
 | **S5 Saving and pages** | STYLE-02, BOOK-07, BOOK-08, UNDO-08, UNDO-09, SAVE-03, SAVE-05, SAVE-07, SAVE-09, SAVE-13, PERF-03, PERF-04, PERF-07, A11Y-05, EDGE-19. | AT-13..AT-18 pass. **Then 0.8 can be proposed for main.** |
 | **S6 Later** | Selection and clipboard, cursor handle, matrices 3×3 and calculus forms, typing maths with Gboard, paper styles, rough work, page titles, screen-reader names, landscape. | Each when Precious asks. |
