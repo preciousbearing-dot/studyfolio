@@ -591,6 +591,7 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [ ] **KEY-15** Touch size · MVP · S4 · Partly · phone · C1 ACC-01, ACC-02 · C2 KEY-12 · G ACC-01
   - Rule: keys are at least 40 × 44 px on a 360 px wide screen; labels stay readable.
   - Done when: on the Redmi, 100 taps hit no neighbouring key.
+  - 0.8.5: the arrow row's ◀ ▲ ▼ ▶ and ⌫ are at least 40 px wide (were 33); the 100-tap check on the Redmi is still his.
 
 ### 5.11 PHONE: the Android keyboard
 
@@ -607,15 +608,18 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [x] **PHONE-04** Enter is next line · MVP · S4 · Built · both · G PHN-03 · Phone ✓ 20 Dec
   - Rule: Gboard's Enter does our next line (including the numbering loop).
   - Done when: Enter on Gboard moves to the next line at the note's x.
-- [ ] **PHONE-05** Autocorrect and swipe typing · MVP · S4 · Partly · phone · G PHN-04 · C2 TYP-13, EDGE-12, EDGE-45
+- [ ] **PHONE-05** Autocorrect and swipe typing · MVP · S4 · Built · phone · G PHN-04 · C2 TYP-13, EDGE-12, EDGE-45
   - Rule: composition, autocorrect, suggestions and swipe typing replace the right letters, with no doubles and no losses. Switching tabs mid-word finishes the word first.
   - Done when: swiping `therefore` and accepting a suggestion gives exactly one word.
-- [ ] **PHONE-06** Swapping keyboards doesn't bounce · MVP · S4 · Not built · both · G PHN-05
+  - 0.8.5: the box is compared in characters (an emoji is never cut in two); a word being written is kept where it is when the tab changes, the app is left or the page is tapped (`test_phone.py`, with Chromium's own input method). Only his phone can tick it.
+- [ ] **PHONE-06** Swapping keyboards doesn't bounce · MVP · S4 · Built · both · G PHN-05
   - Rule: switching Basic ↔ Phone keeps the cursor line still on screen; if the heights differ, the camera rule (VIEW-08) applies once.
   - Done when: the cursor line moves no more than the height difference, and only when it would be covered.
-- [ ] **PHONE-07** Other keyboards · Next · S4 · Not built · phone · C1 PHONE-12 · C2 PHN-08
+  - 0.8.5: the camera waits for the swap to settle (160 ms with no change of size, 900 ms at most), then moves once; while the keys are open the room past the page's foot never shrinks, so nothing pulls the page down (`test_phone.py`).
+- [ ] **PHONE-07** Other keyboards · Next · S4 · Built · phone · C1 PHONE-12 · C2 PHN-08
   - Rule: SwiftKey and Samsung keyboards work; changing height (emoji panel, suggestions) re-applies the camera rule.
   - Done when: checked with a second keyboard.
+  - 0.8.5: a change of the keyboard's height while it is open re-applies the camera (Android's report, 200 to 420 px, `test_phone.py`). SwiftKey and Samsung: his phone check.
 - [ ] **PHONE-08** Text never lost when Gboard closes · MVP · S4 · Built · both · C1 PHONE-11, EDGE-52 · C2 EDGE-11
   - Rule: if Gboard closes unexpectedly, what was typed stays.
   - Done when: a closing in the middle of a word keeps the word.
@@ -657,6 +661,7 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [x] **STYLE-01** Aa Style panel · MVP · S4 · Built · both · G SET-01 · C1 SET-01..04, SET-07, SET-08 · Phone ✓ 20 Dec
   - Rule: Aa opens a panel in the keyboard's place (D-25: same height, frosted glass, the page live above it) with: Writing style (InkHand, Kalam, Patrick Hand, Caveat, Standard), InkHand speed (Off/Normal/Fast), Text size (A− / A+, 18–32, with Reset), Zoom (−, %, +, Fit), Page turn (Curl/Off) and Paper. Changes show live behind it; a tap outside closes it.
   - Done when: every control is reachable on 360 px, with live preview.
+  - 0.8.5: text size goes up to 32; 14 and 16 stay (Q-08).
 - [x] **STYLE-06** The Aa panel closes easily · MVP · S2 · Built · both · P · Phone ✓ 19 Dec; docked (0.8.4) Phone ✓ 20 Dec
   - Rule: a tap anywhere outside the panel, a swipe down on it (a swipe up until 0.8.4, when it moved to the foot, D-25), its handle, or Back closes it; the tap that closes it does nothing else (no cursor, no key). With the phone keyboard, Aa closes Gboard while it is open and Gboard comes back when Aa closes (B-26).
   - Done when: each of the three closes it, and the page and cursor are unchanged.
@@ -699,9 +704,10 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 
 ### 5.15 GEST: input states and the back button
 
-- [ ] **GEST-01** One input mode at a time · MVP · S4 · Partly · auto · C1 GEST-01
+- [ ] **GEST-01** One input mode at a time · MVP · S4 · Built · auto · C1 GEST-01
   - Rule: the modes are: none, our keyboard, numbering pad, Phone, note menu, line menu, selection. Switching ends the last mode cleanly.
   - Done when: no two focus targets at once.
+  - 0.8.5: Aa ends a note's or line's menu; the line menu closes the keyboard; Aa closes the phone keyboard; the numbering pad takes the keys' place. A note's menu rests over open keys and the next key closes it (Q-09). `NB2.mode()` lists where input can go (never two, `test_phone.py`).
 - [x] **GEST-02** Back order · MVP · S4 · Built · both · P · G KEY-03 · C1 GEST-03, EDGE-24..27, EDGE-32 · C2 PHN-06, ACC-09, EDGE-13..15 · Phone ✓ 20 Dec
   - Rule: Back closes, in order:
     1. Pop-up or confirmation.
@@ -719,16 +725,18 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [x] **GEST-04** Leaving the app mid-gesture · MVP · S4 · Built · both · G EDG-05 · C1 GEST-13, EDGE-49, EDGE-50 · C2 EDGE-20
   - Rule: going to the background (Home, a call) cancels any hold, move, pop-up or curl; the page rests; the work is saved.
   - Done when: Home while holding a key, then returning, shows no stuck pop-up.
-- [ ] **GEST-05** Focus after menus · Next · S4 · Partly · auto · C1 GEST-12 · C2 EDGE-56
+- [ ] **GEST-05** Focus after menus · Next · S4 · Built · auto · C1 GEST-12 · C2 EDGE-56
   - Rule: closing a menu returns to the same cursor, without opening a keyboard.
   - Done when: tested.
+  - 0.8.5: the line menu leaves the cursor shown and still when it closes the keyboard, so closing the menu goes back to it (`test_phone.py`).
 
 ### 5.16 A11Y: accessibility
 
 - [ ] **A11Y-01** Touch targets ≥ 44 px · MVP · S4 · Partly · phone · G ACC-01 · C1 ACC-01 · C2 ACC-01
 - [ ] **A11Y-02** Contrast · MVP · S4 · Built · auto · C1 ACC-04 · C2 ACC-02
   - Rule: ink and controls meet 4.5:1 on paper.
-- [ ] **A11Y-03** Not colour alone · Next · S4 · Partly · auto · C1 ACC-03 · C2 ACC-04
+- [ ] **A11Y-03** Not colour alone · Next · S4 · Built · auto · C1 ACC-03 · C2 ACC-04
+  - 0.8.5: what is chosen or on shows a ring, a tick, a line or a weight as well as its colour (tools, inks, tabs, Aa, the shell's chips, covers and papers; `test_phone.py`).
 - [ ] **A11Y-04** Animations optional · MVP · — · Built · auto · C1 ACC-12, SET-10 · C2 ACC-07, ACC-15 · G ACC-03
   - Rule: curl, InkHand and flights can be turned off, and Reduce motion turns them off.
 - [ ] **A11Y-05** Plain-language errors · MVP · S5 · Partly · auto · C2 ACC-08 · C1 SAV-18
@@ -816,9 +824,10 @@ Each of these rules has a test. Cases already covered above are not repeated her
 - [x] **EDGE-13** Largest and smallest text sizes keep everything readable and re-wrapped · MVP · S2 · Built · auto · C1 EDGE-39, EDGE-40 · Phone ✓ 20 Dec
 - [ ] **EDGE-14** Big paste is handled in chunks without a freeze · Next · S6 · Not built · auto · C1 EDGE-41
 - [x] **EDGE-15** Toolbars never make the top or bottom lines unreachable · MVP · S1 · Built · auto · C1 EDGE-46
-- [ ] **EDGE-16** Switching Android keyboards in settings keeps the session · Next · S4 · Not built · phone · C1 EDGE-51
+- [ ] **EDGE-16** Switching Android keyboards in settings keeps the session · Next · S4 · Built · phone · C1 EDGE-51
 - [ ] **EDGE-17** Copy and paste from other apps keeps the notebook open · Next · S6 · Not built · phone · C1 EDGE-53
-- [ ] **EDGE-18** Unexpected keyboard height (floating or split): the camera uses the real visible area · Next · S4 · Not built · phone · C1 EDGE-54, EDGE-55 · C2 PHN-08
+- [ ] **EDGE-18** Unexpected keyboard height (floating or split): the camera uses the real visible area · Next · S4 · Built · phone · C1 EDGE-54, EDGE-55 · C2 PHN-08
+  - 0.8.5: the larger of Android's report and the browser's visible area is used, and every change re-applies the camera. A floating keyboard is reported by neither (Android gives it no inset), so it can still cover the page.
 - [ ] **EDGE-19** Five forced restarts: no duplicate notebooks or pages · MVP · S5 · Built · auto · C1 EDGE-61
 - [ ] **EDGE-20** Unknown command rejected with nothing changed · MVP · — · Built · auto · C2 EDGE-61
 - [x] **EDGE-21** Back during a move or curl ends it whole (put back, or finished) · MVP · S4 · Built · auto · C1 EDGE-29, EDGE-30
@@ -833,7 +842,8 @@ Each of these rules has a test. Cases already covered above are not repeated her
 - [ ] **EDGE-30** Landscape: page and cursor kept (portrait-locked in MVP) · Next · S6 · Not built · phone · R-12 · G LAY-05 · C1 EDGE-16..23 · C2 EDGE-30, PER-18
 - [ ] **EDGE-31** Lock to portrait in MVP · MVP · S1 · Partly · phone · R-12
 - [ ] **EDGE-32** Gesture bar and system bars never cover keys · MVP · S4 · Partly · phone · C2 KEY-08, EDGE-48
-- [ ] **EDGE-33** Very short screen (keyboard + bar leave < 30%): the bar collapses to one row · Next · S4 · Not built · auto · C2 EDGE-47, PHN-10
+- [ ] **EDGE-33** Very short screen (keyboard + bar leave < 30%): the bar collapses to one row · Next · S4 · Built · auto · C2 EDGE-47, PHN-10
+  - 0.8.5: the tab strip folds into the tool bar, one row that scrolls sideways with ▾ fixed at its left; judged on the room the usual two rows would leave, so it never flips back and forth.
 
 ---
 
@@ -961,7 +971,7 @@ Each stage ends with: all its items built, its tests passing, a test release, an
 | **S1 Page, view and cursor** | PAGE-02..05, PAGE-11, SAVE-16 (600-wide page and migration), VIEW-02..14, CUR-01, CUR-02, CUR-11, BOOK-03, BOOK-06, VIEW-05, KEY-11, EDGE-11, EDGE-15, EDGE-31. | AT-01, AT-08, AT-09, AT-10 pass. |
 | **S2 Writing without collisions** | First: B-20, B-21, B-22 (INK-07, VIEW-09, STYLE-06; D-18), as a release of their own. Then NOTE-02..06, NOTE-10, PAGE-07..09, PAGE-12, TYPE-07, MATH-12, LINE-02..06, UNDO-01, EDGE-04, EDGE-08..10, EDGE-13, EDGE-23..25, EDGE-27, EDGE-28. Added 19 Dec (D-21..23): the colours NOTE-14..18, released with the wrapping as 0.8.0. | AT-04, AT-05, AT-07 pass (all three green in CI, 19 Dec). |
 | **S3 Numbering margin** | NUM-01..11, KEY-10, EDGE-22, EDGE-26. Built in 0.8.1 (KEY-10 but its matrix case). | AT-06 passes (green in CI, 20 Dec). |
-| **S4 Keyboard and Phone** | Part 1 built in 0.8.3 (AT-02, AT-03, AT-11, AT-19, AT-20 green in CI, 20 Dec). KEY-02..08, KEY-12, KEY-14, KEY-15, MATH-10, MATH-15, PHONE-02..07, STYLE-01..04, INK-05, GEST-01, GEST-02, GEST-04, GEST-05, TYPE-03, TYPE-09, A11Y-01..03, EDGE-02, EDGE-16, EDGE-18, EDGE-21, EDGE-32, EDGE-33. | AT-02, AT-03, AT-11, AT-19, AT-20 pass. |
+| **S4 Keyboard and Phone** | Part 1 built in 0.8.3 (AT-02, AT-03, AT-11, AT-19, AT-20 green in CI, 20 Dec); part 2 in 0.8.5 (PHONE-05..07, EDGE-16, EDGE-18, EDGE-33, GEST-01, GEST-05, A11Y-03, the arrow row, size 32). KEY-02..08, KEY-12, KEY-14, KEY-15, MATH-10, MATH-15, PHONE-02..07, STYLE-01..04, INK-05, GEST-01, GEST-02, GEST-04, GEST-05, TYPE-03, TYPE-09, A11Y-01..03, EDGE-02, EDGE-16, EDGE-18, EDGE-21, EDGE-32, EDGE-33. | AT-02, AT-03, AT-11, AT-19, AT-20 pass. |
 | **S5 Saving and pages** | STYLE-02, BOOK-07, BOOK-08, UNDO-08, UNDO-09, SAVE-03, SAVE-05, SAVE-07, SAVE-09, SAVE-13, PERF-03, PERF-04, PERF-07, A11Y-05, EDGE-19. | AT-13..AT-18 pass. **Then 0.8 can be proposed for main.** (0.8.4 went to main early, D-26.) |
 | **S6 Later** | Selection and clipboard, cursor handle, matrices 3×3 and calculus forms, typing maths with Gboard, paper styles, rough work, page titles, screen-reader names, landscape. | Each when Precious asks. |
 
@@ -976,6 +986,8 @@ Each stage ends with: all its items built, its tests passing, a test release, an
 | Q-05 | Does a list on the next page continue numbering? | No (NUM-11). |
 | Q-06 | Long-press on a structure: its own menu (e.g. Convert to mixed)? | Later. |
 | Q-07 | Does tapping an ink dot recolour the note being written? (0.7.1 did; with the borrowed colour it would also recolour what was borrowed.) | No: a tap chooses the ink for what is written next, and the pressed dot always shows that ink. Recolouring is the hold menu's Colour row (NOTE-16). Settled by him: D-24. |
+| Q-08 | Text size range: the spec says 18–32, the app had 14–28. | 14–32: the top goes to 32, and 14 and 16 stay so nobody who chose them loses their size. Settled by Claude, 20 Dec (0.8.5). |
+| Q-09 | GEST-01: does a note's menu close the keyboard, as the line menu does (EDGE-23)? | No: the menu rests over open keys and the next key closes it and writes, as since 0.7 (phone-checked). Aa ends any menu. Settled by Claude, 20 Dec (0.8.5). |
 
 ## 12. Where each draft section went
 

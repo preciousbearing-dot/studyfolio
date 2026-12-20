@@ -15,7 +15,8 @@ Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` o
 - KEY-15: ◀ ▲ ▼ ▶ and ⌫ are at least 40 px wide on a 360 px screen (were 33); space and next line share the rest, next line written as ↵ with "next line" under it.
 - STYLE-01: text size up to 32 (was 28), in Aa and in Settings. Settled by Claude (Q-08): 14 and 16 stay available (the spec says 18–32), so nobody who chose them loses their size.
 - Tests: `tests/test_phone.py` (new: the phone keyboard played by Chromium's own input method through CDP, composition then the chosen word; keyboard heights through `sfKeyboard`), `test_keys` KEY-15 includes the arrow row, `test_wrap` EDGE-13 and `test_at` AT-04 at 32.
-- No Chromium in this cloud session (browser downloads are off): the Node suites ran here, the browser suites in CI only.
+- No Chromium in this cloud session (browser downloads are off): the Node suites ran here, the browser suites in CI only; the phone box's logic was also checked here with a small Node harness (words, a new line inside what arrived, an empty box, emoji).
+- CI run 74 (9495b55) failed on the app, not the tests: reading the box before closing it for Aa counted as a letter arriving while Aa was open, so Aa closed itself at once on the Phone tab (B-26 and GEST-01 failed); and a backspace on the empty box read the box again without end (a page error in test_write). Both fixed: nothing new in the box is checked first, and the box is marked as read before it starts afresh.
 
 ## 0.8.4 on main (20 December 2026): the stable app moves from 0.5.1 to 0.8.4
 - His word, 20 Dec: every phone check passed ("they all pass. So you can merge now"). Every test release up to 0.8.4 (0.7.6 to 0.8.4) passed his phone checks. Recorded as D-26 in the spec: this goes to `main` before S5; S4 part 2 and S5 follow in later merges.

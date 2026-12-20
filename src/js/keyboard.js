@@ -163,18 +163,19 @@ function phoneSync(){const on=typeof B2==='function'&&B2()&&S.kb&&S.tab==='Phone
 /* what the box holds is compared with what it held: the characters after the part they share are taken off the page and the
    new ones typed. Counted in characters, not UTF-16 halves, so an emoji or a rare symbol is never cut in two */
 function phoneInput(){const ta=PH.ta;if(!ta||PH.busy)return;
+ const cur=ta.value,prev=PH.prev;if(cur===prev)return;   /* nothing new (also when the box is only being read before a blur) */
  /* a letter that still arrives while Aa is open (the phone keyboard was slow to close) is dropped, and closes the panel */
  if(S.panel&&B2()){ta.value=PH.prev;ta.setSelectionRange(ta.value.length,ta.value.length);return panelShut()}
- if(!B2()){PH.prev=ta.value;return}
- const cur=ta.value,prev=PH.prev;if(cur===prev)return;
+ if(!B2()){PH.prev=cur;return}
  let p=0;while(p<cur.length&&p<prev.length&&cur[p]===prev[p])p++;
  if(p>0&&p<prev.length&&/[\uD800-\uDBFF]/.test(prev[p-1]))p--;   /* never split a surrogate pair */
  const gone=[...prev.slice(p)].length,added=cur.slice(p);
  /* busy: a new line inside what arrived starts the box afresh (nb2.js calls phoneReset), which must not read the box again
     halfway through */
  let line=false;PH.busy=true;try{for(let i=0;i<gone;i++)act('del');for(const ch of added){if(ch==='\n'){nextLine();line=true;continue}act('tx',ch)}}finally{PH.busy=false}
- if(line||!cur.length)return phoneReset();       /* a new line, or the space at the front was taken: start afresh */
- PH.prev=cur}
+ PH.prev=ta.value;   /* what the box holds now: a new line may have started it afresh already */
+ if(line||!cur.length)phoneReset();       /* a new line, or the space at the front was taken: start afresh */
+}
 /* the cursor moved on the page: what the box holds no longer matches what is around the cursor. A word still being written is
    finished where it is first (PHONE-05): its letters are on the page already, and the phone keyboard is told the box is new */
 function phoneReset(){const ta=PH.ta;if(!ta||!ta.isConnected)return;if(document.activeElement===ta)phoneInput();
