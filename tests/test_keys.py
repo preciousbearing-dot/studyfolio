@@ -70,7 +70,7 @@ with sync_playwright() as p:
     kbx = box('.tools [data-do="kb"]')
     check(f'KEY-04 ▾ is a 44 x 44 target ({kbx})', kbx['width'] >= 43.5 and kbx['height'] >= 43.5)
     check('A11Y-01 every tool in the bar is 44 px tall', all(b['height'] >= 43.5 for b in boxes('.tools > button')))
-    check('KEY-15 A11Y-01 the keys are at least 44 px tall, and 40 px wide on Basic (but the arrow row)', all(b['height'] >= 43.5 for b in boxes('#kb .row .k')) and all(b['width'] >= 39.5 for b in boxes('#kb .row:not(:last-child) .k')))
+    check('KEY-15 A11Y-01 the keys are at least 44 px tall, and 40 px wide on Basic (the arrow row too since 0.8.5; space and next line share the rest)', all(b['height'] >= 43.5 for b in boxes('#kb .row .k')) and all(b['width'] >= 39.5 for b in boxes('#kb .row:not(:last-child) .k')) and all(b['width'] >= 39.5 for b in boxes('#kb .row.nav .k:not([aria-label="space"])')))
 
     # ================= KEY-12: Undo and Redo greyed when there is nothing =================
     none = lambda d: pg.locator(f'.tools [data-do="{d}"]').get_attribute('data-none') is not None

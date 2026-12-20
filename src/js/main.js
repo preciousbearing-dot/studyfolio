@@ -21,11 +21,20 @@ function render(){
    The page is 1408 long or longer: it grows with its writing (spec PAGE-08), so its length comes from nb2.js.
    Zoom only enlarges (spec D-02, R-03): 100% to 500% */
 const PW=600,ZMIN=1,ZMAX=5;
+let STMIN=Infinity;
+/* keyboard.js, before it draws other keys: the room past the page's foot grows first by the height of the keys going away, so the
+   page cannot be pulled down while the new keys are laid out; fit() then sets it exactly */
+function fitKeep(){const st=$('#stage'),f=$('#fit'),kb=$('#kb');if(!st||!f||!S.kb||!kb)return;STMIN=Math.min(STMIN,st.clientHeight);
+ f.style.marginBottom=(parseFloat(f.style.marginBottom)||0)+kb.offsetHeight+'px'}
 function fit(){const st=$('#stage');if(!st)return;const w=st.clientWidth,k=w/PW*S.z,f=$('#fit');
  $('#page').style.transform=`scale(${k})`;f.style.width=PW*k+'px';f.style.height=(window.NB2?NB2.pageH():H)*k+'px';f.style.marginLeft='';
  /* while typing, two lines of room past the paper's foot, so the last line can sit above the keys (spec VIEW-09); otherwise
     12 units, so the ink of the last line (a descender, the padding under it) can still be scrolled into view */
- const cov=$('.aawrap');f.style.marginBottom=(S.kb?64:12)*k+(cov?cov.offsetHeight:0)+'px';
+ const cov=$('.aawrap'),sh=st.clientHeight;
+ /* while the keys are open the page's room past its foot never shrinks (spec PHONE-06): when a smaller keyboard takes the place
+    of a bigger one the browser would otherwise pull the page down to its new end, and pull it again when the next one opens */
+ if(!S.kb||!B2())STMIN=Infinity;else STMIN=Math.min(STMIN,sh);const keep=S.kb&&isFinite(STMIN)?Math.max(0,sh-STMIN):0;
+ f.style.marginBottom=(S.kb?64:12)*k+(cov?cov.offsetHeight:0)+keep+'px';
  S.zoom=Math.abs(S.z-1)>.001;st.classList.toggle('zoom',S.zoom);zoomPill()}
 /* while zoomed: how far, and Fit to go back (also in the page tools) */
 const st0=()=>$('#stage');
@@ -64,7 +73,7 @@ function fitPage(done){const c=$('#caret'),st=$('#stage');let cx,cy;
  zoomTo(1,220,cx,cy,done)}
 /* while zoomed a swipe only pans (spec D-17, VIEW-14): a hard swipe against the side of the paper says how to turn the page */
 function turnHint(){if(S.hinted)return;S.hinted=true;if(window.NB2)NB2.hint('Pinch out or tap Fit to turn the page')}
-function setSize(v){const n=Math.max(14,Math.min(28,v));if(n===DATA.fs)return;DATA.fs=n;render();save()}
+function setSize(v){const n=Math.max(FSMIN,Math.min(FSMAX,v));if(n===DATA.fs)return;DATA.fs=n;render();save()}
 const B2=()=>S.screen==='book2'&&window.NB2&&!!book();/* a notebook page is open */
 /* opens a notebook (at page pg, or where it was left) */
 function openBook(id,pg){
@@ -80,7 +89,7 @@ function closeBook(){
 }
 const DO={
   undo:()=>NB2.undo(),redo:()=>NB2.redo(),prev:()=>NB2.turn(-1),next:()=>NB2.turn(1),closeBook,
-  bars:()=>{S.bars=true;render()},tools:()=>{noteKb();S.panel=!S.panel;if(S.panel&&window.NB2&&NB2.inkhand)NB2.inkhand.stop();render()},smaller:()=>setSize(DATA.fs-2),larger:()=>setSize(DATA.fs+2),sizeReset:()=>setSize(18),close:()=>{S.sheet=null;render()},paper:()=>{S.sheet='paper';S.kb=false;render()},
+  bars:()=>{S.bars=true;render()},tools:()=>{noteKb();S.panel=!S.panel;if(S.panel&&window.NB2)NB2.menusOff();if(S.panel&&window.NB2&&NB2.inkhand)NB2.inkhand.stop();render()},smaller:()=>setSize(DATA.fs-2),larger:()=>setSize(DATA.fs+2),sizeReset:()=>setSize(18),close:()=>{S.sheet=null;render()},paper:()=>{S.sheet='paper';S.kb=false;render()},
   /* ▾ closes whichever keyboard is open (spec KEY-04, D-06): the cursor stays, shown and still; the page does not move.
      With the keys closed the same place shows ▴, which opens them again (so does a tap on the page) */
   kb:()=>{stopHolds();if(S.kb){S.kb=false;S.cur=true}else{S.kb=true;kbOpened()}S.bars=false;render();save()},
@@ -97,8 +106,9 @@ app.addEventListener('click',e=>{
 function lookReset(){S.hand="'Kalam'";DATA.ink=Object.assign({},DATA.ink,{on:0,speed:'normal'});DATA.fs=18;DATA.flip='curl';S.z=1;render();save()}
 /* leaving the app (Home, a call, the screen going off; spec GEST-04): any key held, strip, hold, move or page curl ends
    whole, so nothing is stuck when he comes back, and the work is saved at once */
-function interrupt(){stopHolds();if(window.NB2&&B2())NB2.cancelGesture();if(typeof flush==='function')flush()}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt()});
+function interrupt(){phoneAway();stopHolds();if(window.NB2&&B2())NB2.cancelGesture();if(typeof flush==='function')flush()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt();else phoneBack()});
+if(typeof AppPlugin!=='undefined'&&AppPlugin)AppPlugin.addListener('resume',phoneBack);
 if(typeof AppPlugin!=='undefined'&&AppPlugin)AppPlugin.addListener('pause',interrupt);
 /* the Aa panel (spec STYLE-06, D-25): a tap anywhere outside it closes it and does nothing else; a swipe down on it closes it too
    (unless the panel is scrolled down in its own content), and so does its handle; Back is in back.js */
@@ -126,14 +136,30 @@ function dockH(){const full=FULLH[innerWidth]||innerHeight;return Math.round(Mat
 let NOTEKB=0;
 /* the phone keyboard opening or closing resizes the app: the page is fitted again, and the camera follows the cursor
    once the keyboard has its real height (spec VIEW-09) */
-addEventListener('resize',()=>{fit();if(B2())NB2.follow();clearTimeout(NOTEKB);NOTEKB=setTimeout(noteKb,350)});
+addEventListener('resize',()=>{fit();camSettle();if(B2())NB2.follow();clearTimeout(NOTEKB);NOTEKB=setTimeout(noteKb,350);shortCheck()});
+/* Swapping our keys and the phone keyboard (spec PHONE-06, PHONE-07): one closes and the other opens, and for a moment both or
+   neither take room. The camera waits until the swap has settled (no change of size for 160 ms, at most 900 ms after the tap)
+   and then moves the page once, only if the cursor's line would be covered, and only as far as it must */
+let CAM={until:0,end:0,t:0};
+function camSwap(){const now=Date.now();CAM.end=now+900;CAM.until=now+450;clearTimeout(CAM.t);CAM.t=setTimeout(camDone,450)}
+function camSettle(){if(!camHeld())return;const now=Date.now();CAM.until=Math.min(CAM.end,now+160);clearTimeout(CAM.t);CAM.t=setTimeout(camDone,CAM.until-now)}
+function camDone(){CAM.until=0;if(B2())NB2.follow();shortCheck()}
+function camHeld(){return Date.now()<CAM.until}
 /* Gboard over the page (spec VIEW-09, B-21): when the window does not shrink for the phone keyboard, the app is lifted by the
    part it covers, so the Phone bar and the cursor's line sit above it as they do above our keys. Two reports: the Android side
    (sfKeyboard, in css px, measured after the keyboard has settled) and the browser's visual viewport. */
 let IME_NATIVE=0;
 function liftForKeyboard(){
   const v=window.visualViewport,vv=v?Math.max(0,innerHeight-(v.height+v.offsetTop)):0,lift=Math.round(Math.max(IME_NATIVE,vv));
-  if(lift===(S.ime||0))return;S.ime=lift;document.documentElement.style.setProperty('--ime',lift+'px');fit();if(B2())NB2.follow();clearTimeout(NOTEKB);NOTEKB=setTimeout(noteKb,350)}
+  if(lift===(S.ime||0))return;S.ime=lift;document.documentElement.style.setProperty('--ime',lift+'px');fit();camSettle();if(B2())NB2.follow();clearTimeout(NOTEKB);NOTEKB=setTimeout(noteKb,350);shortCheck()}
+/* A very short screen (spec EDGE-33): when the keys (ours or the phone's) and the bar leave the page less than 30% of the screen,
+   the bar and the tab strip become one row, which scrolls sideways. Judged on the room the usual two rows would leave, so the
+   choice does not flip back and forth when the row it saves is given to the page */
+let TABH=0;
+function shortCheck(){if(!B2()||!S.kb||S.panel){if(S.short&&!S.kb){S.short=false}return}
+ const st=$('#stage'),tb=$('#kb #tabs');if(!st)return;if(tb&&!S.short&&tb.offsetHeight)TABH=tb.offsetHeight;
+ const full=FULLH[innerWidth]||innerHeight,room=st.getBoundingClientRect().height-(S.short?(TABH||36):0);
+ const want=room<full*.3;if(want===!!S.short)return;S.short=want;keys();fit();if(B2()&&!camHeld())NB2.follow()}
 function sfKeyboard(css){IME_NATIVE=Math.max(0,+css||0);liftForKeyboard()}
 if(window.visualViewport)visualViewport.addEventListener('resize',liftForKeyboard);
 load().then(()=>{

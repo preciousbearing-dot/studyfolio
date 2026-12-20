@@ -470,6 +470,11 @@
   border-color: var(--forest) !important;
   color: var(--onp);
 }
+/* not by colour alone (spec A11Y-03): the chosen chip also carries a tick */
+.sh-chip.on::before {
+  content: '✓ ';
+  font-weight: 700;
+}
 .sh-dashed {
   width: 100%;
   height: 50px;
@@ -692,6 +697,7 @@
 }
 .sh-listrow.on {
   background: color-mix(in srgb, var(--forest) 8%, transparent) !important;
+  box-shadow: inset 3px 0 0 var(--forest);   /* a bar at the side as well as the tint; its text says "Here now" (A11Y-03) */
 }
 .sh-covergrid {
   display: grid;
@@ -706,6 +712,7 @@
 }
 .sh-covpick.on {
   border-color: #c5a46d !important;
+  box-shadow: 0 0 0 2px var(--fg);   /* a ring as well as the colour (A11Y-03) */
 }
 
 /* ---------- shelves ---------- */
@@ -1046,6 +1053,7 @@
 }
 .sh-paper.on {
   border-color: var(--forest) !important;
+  box-shadow: 0 0 0 2px var(--forest), inset 0 0 0 1px var(--forest);   /* thicker, not only another colour (A11Y-03) */
 }
 .sh-nb-go {
   position: absolute;

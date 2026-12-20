@@ -10,6 +10,8 @@ const emptyDoc=()=>({nextId:1,blocks:{},order:[]});
 /* the covers a notebook can have (drawn by the new shell; the order is the order of the cover picker) */
 const COVER_IDS=['forest','midnight','cocoa','ivory','oxblood','marble','adire','exercise','pure','linen','calf','pebble','marbled','adirecloth','suede'];
 const PAPERS=['ruled','grid','dotted','blank'];
+/* the writing's text size (spec STYLE-01: up to 32; 14 and 16 are kept so nobody who chose them loses their size) */
+const FSMIN=14,FSMAX=32;
 
 /* saved */
 const DATA={v:7,books:[],shelves:[],uid:1,theme:'forest',mode:'light',tour:0,hand:"'Kalam'",fs:18,name:'',trash:[],lastExport:0,remindAt:0,

@@ -313,3 +313,20 @@ body{--keyboard-zindex:15}
 .pgtools.dock .chip.on{background:var(--forest);border-color:var(--forest);color:var(--onp)}
 .pgtools.dock .szrow button{background:color-mix(in srgb,var(--card) 78%,transparent);border:1px solid color-mix(in srgb,var(--fg) 14%,transparent)}
 .pgtools.dock .pgreset button{background:color-mix(in srgb,var(--card) 78%,transparent)}
+/* the arrow row (spec KEY-15, A11Y-01): ◀ ▲ ▼ ▶ and ⌫ at least 40 px wide on a 360 px screen; space and next line share
+   the rest (0.8.5; they were 33 px wide) */
+#kb .row.nav .k{flex:1 1 0;min-width:40px}
+#kb .row.nav .k[aria-label=space]{flex:1.4 1 0;min-width:0}
+#kb .row.nav .k[aria-label="↵ next line"]{flex:1.8 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1;font-size:17px}
+#kb .row.nav .k[aria-label="↵ next line"] small{font:600 10px var(--ui);opacity:.8;margin-top:2px;white-space:nowrap}
+/* a very short screen (spec EDGE-33): the bar and the tab strip are one row that scrolls sideways; ▾ stays at the left */
+#kb.short #tabs{display:none}
+.tools.one{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;gap:2px}
+.tools.one::-webkit-scrollbar{display:none}
+.tools.one>.tb{flex:0 0 44px}
+.tools.one>.kbx{position:sticky;left:0;z-index:1;background:var(--card);box-shadow:4px 0 6px -4px #0004}
+.tools.one .dots{flex:0 0 132px}
+.tools.one .ttabs{display:flex;flex:none;align-items:center;gap:2px;padding-left:6px;margin-left:2px;border-left:1px solid color-mix(in srgb,var(--fg) 15%,transparent)}
+.tools.one .ttabs button{height:36px;padding:0 10px;border-radius:9px;font:12.5px var(--ui);white-space:nowrap;color:var(--mute);background:transparent}
+.tools.one .ttabs button.on{color:var(--fg);font-weight:600;box-shadow:inset 0 -2px 0 var(--brass);background:color-mix(in srgb,var(--brass) 22%,transparent)}
+.tools.one .ttabs .pshow{background:var(--forest);color:var(--onp);font-weight:600}

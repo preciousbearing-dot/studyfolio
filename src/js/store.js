@@ -51,7 +51,7 @@ async function load(){
         if(!Array.isArray(b.dates))b.dates=[];while(b.dates.length<n)b.dates.push(today())};
       m.books.forEach(fill);(Array.isArray(m.trash)?m.trash:[]).forEach(t=>t&&t.book&&fill(t.book));
       Object.assign(DATA,m);
-      DATA.fs=Math.max(14,Math.min(28,+DATA.fs||18));if(!DATA.hand)DATA.hand="'Kalam'";
+      DATA.fs=Math.max(FSMIN,Math.min(FSMAX,+DATA.fs||18));if(!DATA.hand)DATA.hand="'Kalam'";
       if(!DATA.lib||typeof DATA.lib!=='object')DATA.lib={wall:'classic',wood:'classic',plate:'brass',space:'roomy'};
       if(!Array.isArray(DATA.shelves))DATA.shelves=[];
     }

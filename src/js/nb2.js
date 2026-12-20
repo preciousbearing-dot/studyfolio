@@ -223,6 +223,7 @@ function sizePage() {
 /* the camera (spec VIEW-08): the cursor stays inside a comfort zone, one ruled line clear of the keyboard and the bar and
    24 px clear of the sides; when it leaves, the page moves the least that brings it back, never in jumps */
 function keepCaretInView() {
+  if (window.camHeld?.()) return;                        /* our keys and the phone keyboard are swapping (PHONE-06): once, after */
   const st = g$('#stage'), c = NB.R && NB.R.caret; if (!st || !c || !c.isConnected) return;
   const r = c.getBoundingClientRect(), s = st.getBoundingClientRect(); if (!r.height) return;
   const line = 32 * (NB.R.scale ? NB.R.scale() : 1), side = 24;
@@ -539,6 +540,7 @@ function enterMargin(y) {
   dropPend();
   NB.mg = { y, text: '', step: NUM.stepOnLine(E().doc, y) };
   NB.ed.setCursor(freeCursor(MARGIN_X, y));
+  if (S.tab === 'Phone') window.camSwap?.();             /* the phone keyboard gives way to the numbering pad (PHONE-06) */
   if (S.tab !== 'Num') { S.numBack = S.tab === 'Phone' ? 'Basic' : S.tab; S.tab = 'Num'; }
   navigator.vibrate && navigator.vibrate(8);
   if (!S.kb) { S.kb = true; window.kbOpened?.(); return render(); }
@@ -830,7 +832,8 @@ function closeLine() { NB.line = null; const bar = g$('#nbbar'); if (bar && bar.
 function openLine(top) {
   navigator.vibrate && navigator.vibrate(12);
   NB.pick = null; NB.armMove = null; NB.line = { top };
-  if (S.kb) { S.kb = false; render(); save(); } else draw();
+  /* the cursor stays where it was, shown and still, so closing the menu goes back to it without a keyboard (GEST-05) */
+  if (S.kb) { S.kb = false; S.cur = true; render(); save(); } else draw();
 }
 function lineAct(a) {
   const top = NB.line.top, prev = E().doc; closeLine();
@@ -1090,5 +1093,26 @@ function markAt(held, x, y) {
   return best && { id: best.id, part: best.part };
 }
 
+/* One input mode at a time (spec GEST-01). The places input can go: our keys, the numbering pad, the phone keyboard, a line's
+   menu, Aa. Only one is ever live: the line menu closes the keyboard (EDGE-23), Aa closes the phone keyboard (B-26) and ends any
+   menu, the numbering pad takes the place of the keys. A note's menu is not a place input goes: it rests over the keys, and the
+   next key (or phone letter) closes it and writes (as before) */
+export function menusOff() {
+  let any = false;
+  if (NB.line) { closeLine(); any = true; }
+  if (NB.pick || NB.armMove || NB.mark) { const bar = g$('#nbbar'); if (bar && bar.className) barMain(bar); NB.pick = null; NB.armMove = null; NB.mark = null; any = true; }
+  if (any && NB.R) draw();
+  return any;
+}
+/* where input can go now, for the tests: focus lists the live places (never more than one), menu the open menu */
+export function mode() {
+  const focus = [], box = document.getElementById('phonein');
+  if (S.panel) focus.push('aa');
+  if (NB.line) focus.push('line');
+  if (S.kb && !S.panel) focus.push(S.tab === 'Num' ? 'numpad' : S.tab === 'Phone' ? 'phone' : 'keys');
+  if (box && document.activeElement === box && !(S.kb && S.tab === 'Phone' && !S.panel)) focus.push('stray phone box');
+  if (NB.mg && S.kb && S.tab !== 'Num') focus.push('stray margin');   /* the margin's cursor with another tab's keys */
+  return { focus, menu: NB.line ? 'line' : NB.pick || NB.armMove || NB.mark ? 'note' : null };
+}
 /* the classic scripts reach this module through window.NB2 */
-window.NB2 = { backMargin, margin, get inMargin() { return !!NB.mg; }, pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };
+window.NB2 = { backMargin, margin, menusOff, mode, get inMargin() { return !!NB.mg; }, pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };

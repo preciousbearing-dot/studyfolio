@@ -1,4 +1,4 @@
 {
-  "version": "0.8.4",
-  "notes": "The new StudyFolio. A new look: Home, your notebooks on wooden shelves with covers, School topics and a new Settings. A new page: writing sits on the blue lines with stacked, slanted and mixed fractions, long lines wrap, pinch to zoom, the page turns like paper, ink colours, box, underline and highlight, margin numbers, and InkHand. A new maths keyboard with a tab for your phone's own keyboard. Your notebooks from the old app are kept safe for 30 days: open Settings, Notebooks from the old app, and bring them over."
+  "version": "0.8.5",
+  "notes": "Typing with your phone's own keyboard is steadier: swipe typing, suggestions and autocorrect replace the right letters, an emoji stays whole, and switching tabs in the middle of a word keeps the word. Switching between the maths keys and the phone keyboard no longer makes the page jump. On a very short screen the tools and tabs fold into one row. The arrow keys are wider, and text size now goes up to 32."
 }

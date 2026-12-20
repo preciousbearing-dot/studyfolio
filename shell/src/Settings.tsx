@@ -49,7 +49,7 @@ export function Settings() {
   const inkOn = ink.on === 1;
   const setInk = (p: Partial<NonNullable<typeof d.ink>>) => { data().ink = { ...(data().ink ?? {}), ...p }; changed(); };
   const size = (n: number) => {
-    data().fs = Math.max(14, Math.min(28, n));
+    data().fs = Math.max(14, Math.min(32, n));   /* the same range as the page's Aa (main.js FSMIN, FSMAX) */
     changed();
   };
   return (
