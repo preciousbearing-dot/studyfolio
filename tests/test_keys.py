@@ -222,7 +222,8 @@ with sync_playwright() as p:
     ev('S.panel=false;render()'); w(150)
     on = ev("(()=>{const t=document.querySelector('#kb .tscroll .on'),s=getComputedStyle(t);return [s.fontWeight,s.borderBottomStyle,s.borderBottomWidth]})()")
     check(f'STYLE-04 KEY-02 the active tab is marked by shape (bold, a line under it) ({on})', int(on[0]) >= 600 and on[1] == 'solid' and on[2] != '0px')
-    tap(*at(76, 176)); pg.click('.tools [data-arg="box"]'); w(150)
+    ev("NB2.state.ed.setCursor({block:'b1',row:'root',after:'n1',hint:1});NB2.relayout()"); w(150); pg.click('.tools [data-arg="box"]'); w(200)
+    check(f"STYLE-04 Box on the note is pressed ({pg.locator('.tools [data-arg=box]').get_attribute('aria-pressed')})", pg.locator('.tools [data-arg="box"]').get_attribute('aria-pressed') == 'true')
     sh = ev("getComputedStyle(document.querySelector('.tools [data-arg=box]')).boxShadow")
     check(f'STYLE-04 Box on shows a ring inside the button ({sh})', 'inset' in sh)
 

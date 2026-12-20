@@ -75,7 +75,7 @@ with sync_playwright() as p:
     pg.click('#page', position={'x': 60, 'y': 600}); w(200)
     fk = pg.locator('#kb [aria-label="a⁄b"]').bounding_box()
     pg.mouse.move(fk['x'] + 10, fk['y'] + 10); pg.mouse.down(); w(600)
-    check('holding the fraction key offers the three formats', pg.locator('#fpop button').count() == 3)
+    check('holding the fraction key offers the three formats, and % (KEY-05)', pg.locator('#fpop button').count() == 4)
     pg.click('#fpop [aria-label="Slanted"]'); w(200); keys('3', '▶', '4')
     d = doc(); sl = d['blocks'][d['order'][-1]]
     check('the slanted format writes a slanted fraction', sl['row'][0]['type'] == 'frac' and sl['row'][0]['form'] == 'slanted')
