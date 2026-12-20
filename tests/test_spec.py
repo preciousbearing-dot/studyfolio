@@ -211,8 +211,10 @@ with sync_playwright() as p:
     check('B-26', 'keys pressed while Aa is open write nothing on the page', json.dumps(doc()) == before)
     ev("(()=>{const t=document.getElementById('phonein');t.value=t.value+'q';t.dispatchEvent(new Event('input'))})()"); w(300)
     check('B-26', 'a letter Gboard still sends while Aa is open is dropped, and closes Aa', json.dumps(doc()) == before and pg.locator('.pgtools').count() == 0)
-    pg.click('.tools [data-do="tools"]'); w(300)
-    pb = box('.pgtools')
+    w(800)                                             # the click right after a closing is swallowed for 700 ms (STYLE-06)
+    pg.click('.tools [data-do="tools"]'); w(400)
+    check('B-26', 'Aa opens again on the Phone tab', pg.locator('.pgtools').count() == 1)
+    pb = box('.pgtools') or {'x': 0, 'y': 800, 'width': 0, 'height': 0}
     check('B-26', f'Aa sits in the keyboard area at the foot of the screen ({pb})', pb and abs(pb['y'] + pb['height'] - 800) < 2)
     tap(180, max(120, pb['y'] - 100)); w(200)          # on the page, above the docked panel
     st = {'panel': pg.locator('.pgtools').count(), 'same': json.dumps(doc()) == before, 'focus': ev("document.activeElement&&(document.activeElement.id||document.activeElement.tagName)"), 'tab': ev('S.tab'), 'kb': ev('S.kb')}
