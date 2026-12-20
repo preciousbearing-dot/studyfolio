@@ -289,7 +289,7 @@ with sync_playwright() as p:
         ev("window.sfKeyboard&&sfKeyboard(0)"); w(300)
         kb_ = box('#kb')
         check('B-21 when Gboard closes the bar returns to the bottom', abs(kb_['y'] + kb_['height'] - 800) <= 1)
-    pg.set_viewport_size({'width': 360, 'height': 800}); ev("S.tab='Basic'")
+    pg.set_viewport_size({'width': 360, 'height': 800}); ev("S.tab='Basic';DATA.tab='Basic'")
 
     # ---- AT-06 (NUM-01..07): margin: 1. step, next line x2, an empty next line ends the list; deleting step 2 renumbers
     book()
@@ -308,7 +308,7 @@ with sync_playwright() as p:
     check(f'AT-06 deleting step 2 renumbers: 3. becomes 2. ({nums()})', nums() == [[3, '1.'], [5, '2.']] and s2 not in doc()['blocks'])
 
     # ================= stage S4 (0.8.3) =================
-    tab = lambda t: (ev(f"document.querySelector('#kb [data-tab=\"{t}\"]').click()"), w(150))
+    tab = lambda t: (w(450), ev(f"document.querySelector('#kb [data-tab=\"{t}\"]').click()"), w(150))   # after a pick, a click with no finger down is swallowed for 400 ms
     def flat(row):
         o = ''
         for n in row:
@@ -332,7 +332,7 @@ with sync_playwright() as p:
     last = doc()['blocks'][doc()['order'][-1]]
     check(f'AT-02 a sentence typed with the phone keyboard wraps ({wrapped} wrapped lines), the keyboard keeps the focus throughout, Enter is next line',
           wrapped >= 1 and all(kept) and len(doc()['order']) == n + 1 and flat(last['row']) == 'ok' and ev("document.activeElement.id") == 'phonein')
-    pg.click('.tools [data-do="kb"]'); w(200); ev("S.tab='Basic'")
+    pg.click('.tools [data-do="kb"]'); w(200); ev("S.tab='Basic';DATA.tab='Basic'")
 
     # ---- AT-03 (MATH-03, MATH-04, MATH-12): 3 a/b 4; 6 mixed 5 ▶ 2; close and reopen the keys: no placeholders
     book(); tap(*at(70, 160)); tab('Basic')

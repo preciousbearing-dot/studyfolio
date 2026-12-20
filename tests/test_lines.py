@@ -245,7 +245,7 @@ with sync_playwright() as p:
     book(); tap(*at(150, ROW(5) + 16)); pg.click('#kb [data-tab="ABC"]'); w(200)
     ev("NB2.act('tx',' ')"); w(100); tap(*at(300, ROW(12) + 16)); w(200)
     check(f'PAGE-12 a space typed on empty paper, then a tap elsewhere, leaves no invisible note ({doc()["order"]})', doc()['order'] == [])
-    ev("S.tab='Basic'")
+    ev("S.tab='Basic';DATA.tab='Basic'")
 
     # ================= UNDO-01: AT-13 (type, fraction, style, move, insert line, delete; numbering comes with S3) =================
     P = Page(); W0 = P.note(200, 8, 'w=1'); book([P.doc()])

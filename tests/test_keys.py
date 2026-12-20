@@ -25,7 +25,7 @@ with sync_playwright() as p:
     box = lambda sel: pg.locator(sel).first.bounding_box() if pg.locator(sel).count() else None
     boxes = lambda sel: [pg.locator(sel).nth(i).bounding_box() for i in range(pg.locator(sel).count())]
     k = lambda l: (pg.click(f'#kb [aria-label="{l}"]'), w(60))
-    tab = lambda t: (ev(f"document.querySelector('#kb [data-tab=\"{t}\"]').click()"), w(150))
+    tab = lambda t: (w(450), ev(f"document.querySelector('#kb [data-tab=\"{t}\"]').click()"), w(150))   # after a pick, a click with no finger down is swallowed for 400 ms
     doc = lambda: ev('NB2.state.ed.ed.doc')
     rows = lambda: [doc()['blocks'][i]['row'] for i in doc()['order']]
     def flat(row):
@@ -113,7 +113,7 @@ with sync_playwright() as p:
     ev('render()'); w(150); seen.append(focus())                  # the app drawn again
     pg.click('#kb .phint button'); w(100); seen.append(focus())
     check(f'PHONE-03 the phone keyboard keeps the focus through typing, taps on the page and tools, a redraw and Show ({seen})', all(seen))
-    pg.click('.tools [data-do="kb"]'); w(200); ev("S.tab='Basic'")
+    pg.click('.tools [data-do="kb"]'); w(200); ev("S.tab='Basic';DATA.tab='Basic'")
 
     # ================= KEY-06, MATH-10: log =================
     book(); tap(*at(120, 224)); tab('Basic')

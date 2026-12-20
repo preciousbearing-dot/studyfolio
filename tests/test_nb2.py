@@ -62,15 +62,13 @@ with sync_playwright() as p:
     check('a square root with 25 inside', n3['row'][0]['type'] == 'root' and len(n3['row'][0]['rad']) == 2)
     shot('nb2_written')
 
-    # ---- keys the engine cannot do yet are greyed out, not broken
+    # ---- every key can be used now (0.8.3: the keys the engine could not do were taken off until their structures come)
     pg.click('#kb [data-tab="Algebra"]'); w(200)
     off = ev('[...document.querySelectorAll("#kb .k.off")].map(b=>b.getAttribute("aria-label"))')
-    check('matrix and column keys are greyed out', '2×2 matrix' in off and 'column' in off)
-    check('greek letters, ≤ and subscripts are available', ev('[...document.querySelectorAll("#kb .k:not(.off)")].map(b=>b.getAttribute("aria-label"))').count('xₙ') == 1 and '\\le' not in off)
+    check(f'no greyed keys on Algebra ({off})', not off)
+    check('greek letters, ≤ and subscripts are available', ev('[...document.querySelectorAll("#kb .k:not(.off)")].map(b=>b.getAttribute("aria-label"))').count('xₙ') == 1)
     pg.click('#kb [data-tab="Calculus"]'); w(150)
-    before = len(doc()['order'])
-    pg.click('#kb .k.off >> nth=0', force=True); w(100)
-    check('a greyed key does nothing', len(doc()['order']) == before and not errs)
+    check('no greyed keys on Calculus', pg.locator('#kb .k.off').count() == 0)
     pg.click('#kb [data-tab="Basic"]'); w(150)
 
     # ---- fraction formats from holding the fraction key

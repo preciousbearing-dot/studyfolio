@@ -26,7 +26,7 @@ def near(a, b, tol=6):
 def hexrgb(h):
     h = h.lstrip('#'); return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 
-BACK = 'window.Capacitor={Plugins:{App:{addListener(n,cb){if(n==='backButton')window.__back=cb},exitApp(){window.__exited=1}}}};'
+BACK = 'window.Capacitor={Plugins:{App:{addListener(n,cb){if(n=="backButton")window.__back=cb},exitApp(){window.__exited=1}}}};'
 
 with sync_playwright() as p:
     b = p.chromium.launch()

@@ -16,7 +16,7 @@ fails = []
 def check(name, ok, extra=None):
     print(('ok   ' if ok else 'FAIL ') + name + (f'  {extra}' if (extra is not None and not ok) else ''))
     if not ok: fails.append(name)
-BACK = 'window.Capacitor={Plugins:{App:{addListener(n,cb){if(n==='backButton')window.__back=cb},exitApp(){window.__exited=1}}}};'
+BACK = 'window.Capacitor={Plugins:{App:{addListener(n,cb){if(n=="backButton")window.__back=cb},exitApp(){window.__exited=1}}}};'
 RECT = "s=>{const e=document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect();return{l:r.left,t:r.top,r:r.right,b:r.bottom,w:r.width,h:r.height}}"
 
 with sync_playwright() as p:
