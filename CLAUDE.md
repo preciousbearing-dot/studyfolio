@@ -33,7 +33,7 @@ Merged from the Gemini and ChatGPT drafts, with his decisions D-01..D-20 and sta
 - Waiting on Precious: installing the stable update and bringing his old stable notebooks over (if he wants them).
 - Next: S4 part 2 (PHONE-05..07, PHONE-06, EDGE-16, EDGE-18, EDGE-33, GEST-01, GEST-05, A11Y-03, the arrow row's width, size range to 32), in a fresh session, then S5. Each goes to the test app first and to `main` only after his phone check and his word.
 - Cloud sessions may have no Chromium (and browser downloads are switched off): then the browser suites run only in CI.
-- Main CI after the merge: pending.
+- Main CI after the merge (6285900, run 73): all green (tests, emulator, signed release). `apk-latest` is "StudyFolio 0.8.4 (build 73)", published 20 Dec 22:47 Lagos time.
 
 ## Plan, in order (agreed 17 Dec: "build according to your order")
 1. Done: protect his notes (0.4.0).
