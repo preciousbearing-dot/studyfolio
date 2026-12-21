@@ -1,4 +1,4 @@
 {
-  "version": "0.8.5",
-  "notes": "Typing with your phone's own keyboard is steadier: swipe typing, suggestions and autocorrect replace the right letters, an emoji stays whole, and switching tabs in the middle of a word keeps the word. Switching between the maths keys and the phone keyboard no longer makes the page jump. On a very short screen the tools and tabs fold into one row. The arrow keys are wider, and text size now goes up to 32."
+  "version": "0.8.6",
+  "notes": "Saving is safer. If your phone ever runs out of space, a bar at the top says your latest writing is not saved yet, keeps it safe while the app is open, and lets you save a copy straight away. A small dot beside the page number shows saving and saved. Each page now opens where you left it, scrolled the same way, with the cursor where it was, even after closing the app. Notebooks saved by a newer version of the app open read only, so they are never overwritten."
 }

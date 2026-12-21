@@ -25,7 +25,7 @@ const PAGE_H = 1408, MAX_ROW = PAGE_MAX - PITCH, HOLD_MS = 420;
    or underline picked by a tap on its line (NOTE-17) */
 /* numbering (spec 5.8): pend, a step whose number is in the margin, waiting for its first character { x, y, num }; mg, the
    cursor in the margin on line y { y, text, step } (text: the mark being typed; step: the note on that line it numbers) */
-const NB = { ed: null, R: null, bookId: null, pg: -1, pick: null, armMove: null, gesture: null, line: null, h: PAGE_H, borrow: null, chosen: null, part: 'writing', mark: null, laid: null, pend: null, mg: null };
+const NB = { restore: null, ed: null, R: null, bookId: null, pg: -1, pick: null, armMove: null, gesture: null, line: null, h: PAGE_H, borrow: null, chosen: null, part: 'writing', mark: null, laid: null, pend: null, mg: null };
 const lastRow = () => (NB.h || PAGE_H) - PITCH;
 const g$ = s => document.querySelector(s);
 
@@ -181,7 +181,10 @@ function openPage() {
     notice('This page was damaged and was repaired as far as possible. The original is kept.');
   }
   NB.ed = createEditor({ doc: r.doc, x: MARGIN_X, y: TOP, pen: pen() }); syncPen();
-  NB.bookId = bk.id; NB.pg = S.pg; NB.pick = null; NB.armMove = null; NB.line = null; NB.h = PAGE_H; NB.pend = null; NB.mg = null;
+  NB.bookId = bk.id; NB.pg = S.pg;
+  /* back where he was on this page (spec STYLE-02): its cursor, and (once drawn, in follow) its scroll */
+  const sp = spot(); NB.restore = sp && Number.isFinite(sp.t) && sp.t >= 0 ? sp.t : null;
+  const c0 = sp && cursorOk(r.doc, sp.c); if (c0) NB.ed.setCursor(c0); NB.pick = null; NB.armMove = null; NB.line = null; NB.h = PAGE_H; NB.pend = null; NB.mg = null;
   INKH.forget(bk.id + ':' + S.pg);
 }
 function notice(text) {
@@ -192,13 +195,39 @@ function notice(text) {
   t.textContent = text; clearTimeout(t._h); t._h = setTimeout(() => t.remove(), 6000);
 }
 const E = () => NB.ed.ed;
-/* store the page after a change; drawing follows */
-function commit() { const bk = book(); if (bk && bk.pages[NB.pg] !== E().doc) { bk.pages[NB.pg] = E().doc; save(); } }
+/* store the page after a change; drawing follows. Read only (spec SAVE-05): a change is taken back at once and he is told */
+function commit() {
+  const bk = book(); if (!bk || bk.pages[NB.pg] === E().doc) return;
+  if (RO) { NB.ed = createEditor({ doc: bk.pages[NB.pg], x: MARGIN_X, y: TOP, pen: pen() }); syncPen(); NB.pick = null; NB.mark = null; notice(RO_HINT); return; }
+  bk.pages[NB.pg] = E().doc; save();
+}
+/* where he was on each page (spec STYLE-02): { t: the scroll, in page units, c: the cursor }, kept with the notebook by the
+   page's id (bk.spots), so it is saved with the notebook and follows the page wherever it moves */
+function spot(make) {
+  const bk = book(); if (!bk || NB.pg < 0) return null;
+  const pid = syncPids(bk)[NB.pg]; if (pid === undefined) return null;
+  if (!bk.spots || typeof bk.spots !== 'object' || Array.isArray(bk.spots)) { if (!make) return null; bk.spots = {}; }
+  const sp = bk.spots[pid];
+  if (sp && typeof sp === 'object') return sp;
+  return make ? (bk.spots[pid] = {}) : null;
+}
+/* a remembered cursor, if it still fits the page: in a note that is there, or free on the paper */
+function cursorOk(doc, c) {
+  if (!c || typeof c !== 'object') return null;
+  if (isFree(c)) return Number.isFinite(c.x) && Number.isFinite(c.y) && c.x >= 0 && c.x <= PAGE_W && c.y >= TOP && c.y <= MAX_ROW ? freeCursor(c.x, c.y) : null;
+  if (typeof c.block !== 'string' || !doc.blocks[c.block]) return null;
+  const at = locate(doc, c); return at && !at.fell ? c : null;
+}
+function keepSpot() {
+  const st = g$('#stage'); if (!st || !NB.R || NB.restore != null) return;
+  const sp = spot(true); if (sp) sp.t = Math.round(st.scrollTop / NB.R.scale());
+}
 function draw() {
   if (!NB.R) return;
   syncNum();
   NB.R.pick = NB.pick; NB.R.picked = NB.mark;
   NB.R.render(E().doc, E().cursor, E().sel);
+  const sp = spot(true); if (sp) sp.c = E().cursor;
   drawNums();
   sizePage();
   INKH.paint(NB.R.page, NB.R.scale(), NB.bookId + ':' + NB.pg);   /* InkHand, when chosen: pen strokes over the laid-out note */
@@ -235,7 +264,11 @@ function keepCaretInView() {
   else if (r.left < s.left + side) st.scrollLeft -= (s.left + side) - r.left;
 }
 /* the app asks for this after it has drawn the screen again, restored the scroll, or the keyboard changed size */
-export function follow() { if (S.screen === 'book2' && S.kb && NB.R) keepCaretInView(); }
+export function follow() {
+  if (S.screen !== 'book2' || !NB.R) return;
+  if (NB.restore != null) { const st = g$('#stage'), t = NB.restore; NB.restore = null; if (st && !S.kb) st.scrollTop = t * NB.R.scale(); }
+  if (S.kb) keepCaretInView();
+}
 /* a short note at the top of the page, for things he did that did nothing */
 export function hint(text) { notice(text); }
 /* called by the app's render() each time the book2 screen is drawn */
@@ -250,6 +283,7 @@ export function mount() {
   NB.R = createRenderer(page);
   makeBar(page);
   bindTouches(page);
+  g$('#stage')?.addEventListener('scroll', keepSpot, { passive: true });
   if (S.kb) keys();
   draw();
   layoutCheck();
@@ -258,7 +292,7 @@ export function mount() {
 export function cancelGesture() { if (DOT) { clearTimeout(DOT.t); DOT = null; } const gs = NB.gesture; if (!gs) return; clearTimeout(gs.timer); if (gs.curl) gs.curl.end(0, true); if (gs.drag) { NB.R.dragEnd(gs.id); draw(); } NB.gesture = null; }
 export function relayout() { if (S.screen === 'book2' && NB.R) { NB.R.invalidate(); draw(); layoutCheck(); } }
 /* leaving the screen */
-export function leave() { INKH.stop(); if (NB.ed) commit(); if (NB.mg) leaveMargin(); NB.pend = null; NB.ed = null; NB.R = null; NB.pg = -1; NB.pick = null; NB.armMove = null; NB.line = null; NB.mark = null; NB.borrow = null; NB.chosen = null; NB.laid = null; NB.h = PAGE_H; }   /* the page is read again on the next visit */
+export function leave() { INKH.stop(); if (NB.ed) commit(); if (NB.mg) leaveMargin(); NB.pend = null; NB.ed = null; NB.R = null; NB.pg = -1; NB.pick = null; NB.armMove = null; NB.line = null; NB.mark = null; NB.borrow = null; NB.chosen = null; NB.laid = null; NB.h = PAGE_H; NB.restore = null; }   /* the page is read again on the next visit */
 
 /* ---------- keys ---------- */
 
@@ -316,7 +350,7 @@ function settle(prev, only) {
   const doc = E().doc, src = only || doc.order.filter(id => doc.blocks[id] !== prev.blocks[id]);
   if (!src.length) return;
   const plan = pushPlan(doc, boxes(), src);
-  if (plan.blocked) { notice('This page cannot grow any longer, so there is no room below for that.'); return; }
+  if (plan.blocked) { notice('This page is full, so there is no room below for that. Carry on on the next page (›).'); return; }
   if (applyPush(NB.ed, plan)) { commit(); draw(); }
 }
 
@@ -423,7 +457,7 @@ function reflow(full) {
        wrapped pushes what it touches (NOTE-04) */
     if (full) {
       const plan = spreadPlan(E().doc, boxes(), { first: changed });
-      if (plan.blocked) notice('This page cannot grow any longer, so some writing may touch.');
+      if (plan.blocked) notice('This page is full, so some writing may touch. Move a note, or carry on on the next page (›).');
       else if (applyPush(NB.ed, plan)) { commit(); draw(); }
     } else {
       const now = E().doc, src = now.order.filter(id => changed.has(id) && now.blocks[id]);
@@ -603,7 +637,7 @@ function loop(id) {
   const doc = E().doc, b = doc.blocks[id], low = [id, ...NUM.wrapsOf(doc, id)].pop();
   const at = NUM.loopLine(doc, id, underNote(low), y => clearOf(b.x, y, null));
   if (!at) return;
-  if (at.insert && !NB.ed.insertLines(at.y, 1)) { notice('This page cannot grow any longer, so there is no room for another step here.'); return draw(); }
+  if (at.insert && !NB.ed.insertLines(at.y, 1)) { notice('This page is full, so there is no room for another step here. Carry on on the next page (›).'); return draw(); }
   if (at.insert) commit();
   if (at.y > MAX_ROW) { turn(1, true); NB.ed.setCursor(freeCursor(b.x, TOP)); return draw(); }   /* a list does not go on over the page (NUM-11) */
   NB.ed.setCursor(freeCursor(b.x, at.y));
@@ -839,7 +873,7 @@ function lineAct(a) {
   const top = NB.line.top, prev = E().doc; closeLine();
   if (a === 'ins1' || a === 'ins3') {
     const n = a === 'ins1' ? 1 : 3;
-    if (!NB.ed.insertLines(top, n) && prev.order.some(id => prev.blocks[id].y >= top)) notice('This page cannot grow any longer, so no lines can be inserted here.');
+    if (!NB.ed.insertLines(top, n) && prev.order.some(id => prev.blocks[id].y >= top)) notice('This page is full, so no lines can be inserted here. Carry on on the next page (›).');
     commit(); return draw();
   }
   if (a === 'rm' && NB.ed.removeLine(top, boxes())) { commit(); draw(); settle(prev); return; }
