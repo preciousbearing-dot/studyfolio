@@ -649,10 +649,10 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [ ] **UNDO-07** No full copies · MVP · — · Built · auto · C2 UND-08
   - Rule: history holds the immutable versions of the page; nothing is copied per keystroke.
   - Done when: memory stays flat over 1,000 edits.
-- [ ] **UNDO-08** History survives a page turn · Next · S5 · Built · auto · C2 SAV-27
+- [x] **UNDO-08** History survives a page turn · Next · S5 · Built · auto · C2 SAV-27
   - Rule: while a notebook is open, each page keeps its history when you turn away and back.
   - Done when: type on page 1, turn to 2 and back, Undo removes the typing.
-- [ ] **UNDO-09** Page actions recoverable · Next · S5 · Built · auto · C1 HIST-07
+- [x] **UNDO-09** Page actions recoverable · Next · S5 · Built · auto · C1 HIST-07
   - Rule: page add, delete and reorder are undone with Recently deleted (pages) and Undo in the page navigator.
   - Done when: tested.
 
