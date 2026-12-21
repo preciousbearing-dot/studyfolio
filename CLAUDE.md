@@ -33,7 +33,7 @@ Merged from the Gemini and ChatGPT drafts, with his decisions D-01..D-20 and sta
 - Waiting on Precious: his phone check of 0.8.5, 0.8.6 and 0.8.7 (the reports list them); installing the stable 0.8.4 and bringing his old stable notebooks over (if he wants them).
 - Next: S5 part 3, speed (PERF-03, PERF-04, PERF-07, AT-18 stress fixture), in a fresh session. Pages draws little pages lazily and keeps them, but a notebook of hundreds of pages is untested: part 3's stress fixture should open Pages too. 0.8.5 and later go to `main` only after his phone check and his word.
 - Cloud sessions may have no Chromium (and browser downloads are switched off): then the browser suites run only in CI.
-- CI for 0.8.7: run 80 (5ec141c): every suite green but three checks of the new test_pagenav (two compared a field Undo never puts back; one to be split to show which part failed); fixed in the test.
+- CI for 0.8.7: runs 80 and 81: every earlier suite green; the new test_pagenav had slips in the test (it compared a field Undo never puts back; its outside tap was a mouse click, now a touch like the Aa test). Run 82: see below.
 
 ## Plan, in order (agreed 17 Dec: "build according to your order")
 1. Done: protect his notes (0.4.0).

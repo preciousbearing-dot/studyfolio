@@ -188,8 +188,9 @@ with sync_playwright() as p:
 
     # ---- a tap outside closes Pages and writes nothing
     pages_open()
+    check('Pages is open again over the reopened notebook', pnav())
     n = ev('JSON.stringify(book().pages)')
-    pg.click('#page', position={'x': 200, 'y': 200}); w(400)
+    pg.touchscreen.tap(200, 220); w(400)
     check('a tap on the page above closes Pages', not pnav() and not ev('S.pnav'))
     check('... and writes nothing', ev('JSON.stringify(book().pages)') == n)
     check('... and opens no keys', not ev('S.kb'))
