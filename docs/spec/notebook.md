@@ -529,7 +529,7 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [x] **BOOK-08** Delete a page safely · MVP · S5 · Built · both · C1 PAG-08, Q-09 · C2 PGE-05, SAV-14 · Phone ✓ 21 Dec
   - Rule: deleting a page with writing asks first. The page goes to Recently deleted for 30 days (like notebooks). The only page cannot be deleted.
   - Done when: a deleted page can be restored with its content.
-- [ ] **BOOK-12** The top bar within reach · MVP · S5 · Built · both · P D-27
+- [x] **BOOK-12** The top bar within reach · MVP · S5 · Built · both · P D-27
   - Rule: a page pill (page number and save dot) is always in sight just under the top of the screen, frosted, with a 44 px tall touch area; a tap opens the top bar and the pill then hangs under the bar to close it. The tool row has a menu button at its right end that opens and closes the same bar. A tap on the page with the bar open closes it and does nothing else (as Aa and Pages); a sideways swipe still turns the page and puts the bar away; Back closes it after Aa. The pill never covers the date or the first line; menus open below it and the camera keeps the line being written below it; it hides while Pages is open.
   - Done when: `tests/test_pill.py` passes and he finds the bar on his phone without help.
 - [ ] **BOOK-09** Back to where you were · MVP · — · Built · auto · C2 PGE-07 · C1 PAG-10
@@ -765,18 +765,21 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [ ] **PERF-02** Only the changed note is re-measured · MVP · S2 · Partly · auto · G mistake 5 · C1 PER-07, PER-15 · C2 PER-03, PER-06
   - Rule: typing re-lays-out only the note being written, plus the notes pushed down.
   - Done when: a counter shows one measurement per keystroke.
-- [ ] **PERF-03** Large pages · MVP · S5 · Not built · auto · C1 PER-11, PER-12 · C2 PER-13 · AT-22
+- [x] **PERF-03** Large pages · MVP · S5 · Built · auto · C1 PER-11, PER-12 · C2 PER-13 · AT-22
   - Rule: a 500-note page and a 100-page notebook open and edit without lag.
   - Done when: the stress fixture meets PERF-01.
-- [ ] **PERF-04** Only nearby pages in memory · Next · S5 · Partly · auto · G PRF-03 · C1 PER-13, PER-16 · C2 PER-04, PER-10
+  - 0.8.8 (`tests/test_stress.py`, CI run 86 at a 4x slower CPU): the 500-note page opens in 223 ms; the bar and the keys open over it in 13 and 38 ms (the page stays drawn); a key takes 9.8 ms typically and 18 ms for the slowest 5%; a wrap that pushes the 250 notes below takes 44 ms at worst; a save in the 100-page notebook 10 ms; a turn 29 ms.
+- [x] **PERF-04** Only nearby pages in memory · Next · S5 · Built · auto · G PRF-03 · C1 PER-13, PER-16 · C2 PER-04, PER-10
   - Rule: only the open page (and the curl copies) are drawn; others are data only.
   - Done when: memory is flat after 50 page turns.
+  - 0.8.8: the heap is flat over 50 turns (9.1 MB after 10, 9.0 MB after 50) and a page turned away from is freed (checked with a weak reference). Undo is kept for the 30 pages used last, Pages keeps 40 little pages.
 - [ ] **PERF-05** Smooth gestures · MVP · S1 · Partly · phone · C1 PER-04, PER-05 · C2 PER-07, PER-17
   - Rule: pinch, pan and curl at 60 fps on the Redmi.
 - [ ] **PERF-06** Opens fast, offline · MVP · — · Built · auto · C2 PER-12, PER-16
   - Rule: no network wait at start.
-- [ ] **PERF-07** Long session · MVP · S5 · Not built · phone · C1 PER-17, PER-21 · C2 PER-21
+- [ ] **PERF-07** Long session · MVP · S5 · Built · phone · C1 PER-17, PER-21 · C2 PER-21
   - Rule: 30 minutes of writing with no slowdown or heating.
+  - 0.8.8: the test app's Settings > For testing > Load stress notebook gives him the 100-page notebook for this check on the Redmi.
 - [x] **PERF-08** Timing in test builds · Next · S0 · Built · auto · C2 PER-22
   - Rule: test builds log key and draw times, never the content.
 

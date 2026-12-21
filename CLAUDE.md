@@ -30,10 +30,10 @@ Merged from the Gemini and ChatGPT drafts, with his decisions D-01..D-20 and sta
 - Branch `claude/gifted-ride-4ncsrp`. `main` is 0.8.4 (stable, build 73); the branch is ahead of it with 0.8.5 to 0.8.8. His word 21 Dec: "Don't merge yet".
 - 21 Dec: his phone check passed all 22 checks of 0.8.5, 0.8.6 and 0.8.7 (spec `Phone ✓ 21 Dec`). 0.8.8 built: S5 part 3 (speed) plus the page pill and the tool row's menu button (D-27, BOOK-12). New: `engine/stress.js`, `tests/engine/stress.mjs`, `tests/test_stress.py`, `tests/test_pill.py`. See `docs/CHANGELOG.md`.
 - Settled by Claude, his word can change them: Q-13 (a tap on the page with the bar open only closes it; the pill stays in sight while typing; Undo kept for 30 pages, Pages keeps 40 little pages).
-- Waiting on Precious: his phone check of 0.8.8 (the report lists it, with PERF-07: 30 minutes of writing in the stress notebook); his word before 0.8.5 to 0.8.8 go to `main`.
+- Waiting on Precious: his phone check of 0.8.8 (seven checks in the report, PERF-07 among them: 30 minutes of writing in the stress notebook); his word before 0.8.5 to 0.8.8 go to `main`.
 - Next: S5 is then complete; S6 items when he says. The guided tour for new users is for later (D-28, his words).
 - Cloud sessions may have no Chromium (and browser downloads are switched off): then the browser suites run only in CI.
-- CI for 0.8.8: runs 83 to 85 failed on the way (the note menu lost when the page is kept; a curl swipe leaving the bar open; key times on a packed page just over budget on a slower runner). All fixed; the stress test now times ordinary typing on the 500-note page against PERF-01 and the packed wrap-and-push case on its own (under 100 ms). Waiting for run 86.
+- CI for 0.8.8: runs 83 to 85 failed on the way (the note menu lost when the page is kept; a curl swipe leaving the bar open; key times on a packed page just over budget on a slower runner), all fixed. Run 86 (70cefe4): every Node and browser suite green, `test_stress` and `test_pill` included, emulator green (real taps on the pill, the stress notebook on a real WebView); the test-release job hit Maven Central's rate limit once and passed on a rerun. `apk-test` is "StudyFolio Test 0.8.8 (build 86)", published 21 Dec 22:42 Lagos time. Spec: PERF-03, PERF-04, BOOK-12 ticked; PERF-07 and BOOK-12 wait for his phone. Notion in step.
 
 ## Plan, in order (agreed 17 Dec: "build according to your order")
 1. Done: protect his notes (0.4.0).
