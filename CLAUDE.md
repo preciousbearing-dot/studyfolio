@@ -33,7 +33,7 @@ Merged from the Gemini and ChatGPT drafts, with his decisions D-01..D-20 and sta
 - Waiting on Precious: his phone check of 0.8.8 (the report lists it, with PERF-07: 30 minutes of writing in the stress notebook); his word before 0.8.5 to 0.8.8 go to `main`.
 - Next: S5 is then complete; S6 items when he says. The guided tour for new users is for later (D-28, his words).
 - Cloud sessions may have no Chromium (and browser downloads are switched off): then the browser suites run only in CI.
-- CI for 0.8.8: pushed, waiting for the run (this line is updated with the result).
+- CI for 0.8.8: run 83 (584d344) failed: the note menu lived in the frame, so keeping the page lost it (hold menus broke in five suites); the stress test also counted ids as digits and wanted a faster redraw and push-down. Fixed in the next push (the frame is redrawn around the page, push-down checks only nearby notes); waiting for that run.
 
 ## Plan, in order (agreed 17 Dec: "build according to your order")
 1. Done: protect his notes (0.4.0).
