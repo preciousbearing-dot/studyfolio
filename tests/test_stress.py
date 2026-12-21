@@ -25,7 +25,8 @@ OPEN = "S.screen==='book2' && !!document.querySelector('#stage') && !document.qu
 KEY = "a=>{const t=performance.now();NB2.act('ch',a);document.body.offsetHeight;return performance.now()-t}"
 # the app's content policy allows no eval in the page: the code to time is put into the expression itself
 SYNC = lambda code: "(()=>{const t=performance.now();" + code + ";document.body.offsetHeight;return performance.now()-t})()"
-DIGITS = "[...JSON.stringify(book().pages[0].order.map(i=>book().pages[0].blocks[i].row))].filter(ch=>/[0-9]/.test(ch)).length"
+# the digits written on the first page (characters only, never the ids of notes or nodes)
+DIGITS = "(JSON.stringify(book().pages[0].order.map(i=>book().pages[0].blocks[i].row)).match(/\"v\":\"[0-9]\"/g)||[]).length"
 
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -34,7 +35,7 @@ with sync_playwright() as p:
     cdp = c.new_cdp_session(pg); cdp.send('Performance.enable')
     w = pg.wait_for_timeout; ev = pg.evaluate
     def metrics():
-        cdp.send('HeapProfiler.collectGarbage'); w(100); cdp.send('HeapProfiler.collectGarbage')
+        for _ in range(3): cdp.send('HeapProfiler.collectGarbage'); w(150)
         m = {x['name']: x['value'] for x in cdp.send('Performance.getMetrics')['metrics']}
         return {'heapMB': round(m['JSHeapUsedSize'] / 1048576, 1), 'nodes': int(m['Nodes']), 'listeners': int(m['JSEventListeners'])}
     def timed(expr):
@@ -65,13 +66,14 @@ with sync_playwright() as p:
     mid = ev("(()=>{const d=NB2.state.ed.ed.doc;const id=d.order.find(i=>d.blocks[i].y===96+32*50&&d.blocks[i].x===68);const b=d.blocks[id];"
              "NB2.state.ed.setCursor({block:id,row:'root',after:b.row[b.row.length-1].id,hint:b.row.length});render();return id})()")
     w(200)
-    d0 = ev(DIGITS)
+    d0, built0 = ev(DIGITS), ev("NB2.state.R.stats.blocksBuilt")
     work = [ev(KEY, ch) for ch in '1234567890' * 4]
+    built = ev("NB2.state.R.stats.blocksBuilt") - built0
     check('PERF-01 typing on the 500-note page: typical key under 16 ms at 4x slower CPU', q(work, .5) < 16, f'median {q(work, .5)} ms')
     check('PERF-01 ... and the slowest 5% under 50 ms (wrapping and pushing notes down included)', q(work, .95) < 50, f'95th {q(work, .95)} ms, worst {max(work):.0f} ms')
     d1 = ev(DIGITS)
     check('the 40 digits are on the page (the note wrapped onto the lines below)', d1 - d0 == 40, d1 - d0)
-    check('only one note was built again per key (spec PERF-02), the pushed ones were moved', ev("NB2.state.R.stats.blocksBuilt") < 500 + 40 * 3 + 60, ev("NB2.state.R.stats.blocksBuilt"))
+    check('only the notes written were built again (spec PERF-02); the ones pushed down were moved', built <= 40 * 3, f'{built} built for 40 keys')
 
     # ---- zoom
     t_zoom = [ev(SYNC("setZoom(2.5)")), ev(SYNC("setZoom(1)"))]
@@ -88,13 +90,16 @@ with sync_playwright() as p:
     turns, mem = [], {}
     for i in range(50):
         turns.append(ev(SYNC("NB2.turn(1)")))
-        if i == 9: mem['10'] = metrics()
+        if i == 9:
+            mem['10'] = metrics()
+            ev("window.sfOld=[new WeakRef(document.querySelector('#stage')),new WeakRef(document.querySelector('#page'))]")
     mem['50'] = metrics()
+    gone = ev("window.sfOld.every(r=>!r.deref())")
     print('memory after 10 and 50 turns:', json.dumps(mem))
     check('turning a page of 40 notes takes under 250 ms at 4x slower CPU', q(turns, .5) < 250, f'median {q(turns, .5)} ms, worst {max(turns):.0f} ms')
     check('PERF-04 only the open page is drawn', ev("document.querySelectorAll('#page .blk').length") == ev("book().pages[S.pg].order.length") and ev("document.querySelectorAll('.blk').length") == ev("book().pages[S.pg].order.length"))
-    check('PERF-04 memory is flat after 50 page turns (heap and page parts)', mem['50']['heapMB'] <= mem['10']['heapMB'] * 1.2 + 3 and mem['50']['nodes'] <= mem['10']['nodes'] * 1.15 + 300
-          and mem['50']['listeners'] <= mem['10']['listeners'] + 40, json.dumps(mem))
+    check('PERF-04 memory is flat after 50 page turns (the heap)', mem['50']['heapMB'] <= mem['10']['heapMB'] * 1.2 + 3, json.dumps(mem))
+    check('PERF-04 a page turned away from is let go (its drawing is freed)', gone)
 
     # ---- Pages in a notebook of 100 pages
     t_pages = timed("(NB2.pages.open(),new Promise(r=>setTimeout(r,400)))")

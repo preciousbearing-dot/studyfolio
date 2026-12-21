@@ -10,7 +10,16 @@ function render(){
   app.hidden=!open;document.documentElement.toggleAttribute('data-book',open);
   const old=$('#stage'),same=lastScreen===S.screen,top=old&&same?old.scrollTop:0,left=old&&same?old.scrollLeft:0;lastScreen=S.screen;
   const op=$('.pgtools'),pscroll=op?op.scrollTop:0,wasPanel=!!op;
-  app.innerHTML=open?V.book2()+(S.sheet?`<div class="sheet">${SHEETS[S.sheet]()}</div>`:''):'';
+  const sheet=S.sheet?`<div class="sheet">${SHEETS[S.sheet]()}</div>`:'',kw=open&&window.NB2&&NB2.keeps()?$('#app > .work'):null;
+  if(kw){
+    /* the same page still open (keys, bar, Aa, a menu): only the frame around it is drawn again. The page, its scroll and its
+       menu stay where they are, never taken out of the screen, so a page of 500 notes costs nothing here (spec PERF-03) */
+    const t=document.createElement('div');t.innerHTML=V.book2();const nw=t.firstElementChild,ns=nw.querySelector('#stage'),st=$('#stage'),pg=$('#page'),np=ns.querySelector('#page'),bar=$('#nbbar');
+    pg.className=np.className;const d0=pg.querySelector(':scope > .pdate'),d1=np.querySelector(':scope > .pdate');if(d0&&d1)d0.textContent=d1.textContent;
+    for(const c of [...kw.children])if(c!==st&&c!==bar)c.remove();
+    ns.remove();kw.append(...nw.childNodes);if(bar)kw.appendChild(bar);
+    app.querySelectorAll(':scope > .sheet').forEach(e=>e.remove());if(sheet)app.insertAdjacentHTML('beforeend',sheet);
+  }else app.innerHTML=open?V.book2()+sheet:'';
   const np=$('.pgtools');if(np&&wasPanel){np.style.animation='none';np.scrollTop=pscroll}   /* a change made in Aa keeps its place in the panel */
   if(open){if(window.NB2)NB2.mount();$('#stage').scrollTop=top;$('#stage').scrollLeft=left;pinch($('#stage'));if(window.NB2)NB2.follow()}
   if(window.SHELL)SHELL.refresh();

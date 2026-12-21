@@ -191,7 +191,7 @@ function openPage() {
   /* back where he was on this page (spec STYLE-02): its cursor, and (once drawn, in follow) its scroll */
   const sp = spot(); NB.restore = sp && Number.isFinite(sp.t) && sp.t >= 0 ? sp.t : null;
   const c0 = sp && cursorOk(r.doc, sp.c); if (c0) NB.ed.setCursor(c0); NB.pick = null; NB.armMove = null; NB.line = null; NB.h = PAGE_H; NB.pend = null; NB.mg = null;
-  INKH.forget(NB.key);
+  INKH.forget(NB.key); NB.lnhl = null;
 }
 /* the open page's undo history is kept by its id when another page opens (spec UNDO-08) */
 function keepHistory() {
@@ -306,13 +306,14 @@ export function mount() {
   page.style.height = NB.h + 'px';
   fit();                                  /* the app's own: scales the 600-unit page to the phone */
   if (!kept) { NB.R = createRenderer(page); makeBar(page); bindTouches(page); }
+  else if (NB.barEl && !NB.barEl.isConnected) (g$('.work') || page).appendChild(NB.barEl);   /* the note menu lives in the frame */
   /* what the notes were drawn with: another size or writing style draws them all again; the keys opening or closing only
      those holding an empty slot (drawn differently while typing) */
   const look = lookOf(), typing = page.classList.contains('typing');
   if (NB.R.look !== undefined && NB.R.look !== look) NB.R.invalidate();
   else if (NB.R.typing !== undefined && NB.R.typing !== typing) NB.R.invalidateEmpty();
   NB.R.look = look; NB.R.typing = typing;
-  g$('#stage')?.addEventListener('scroll', keepSpot, { passive: true });
+  const st = g$('#stage'); if (st && !st._spot) { st._spot = 1; st.addEventListener('scroll', keepSpot, { passive: true }); }
   if (S.kb) keys();
   draw();
   layoutCheck();
@@ -818,7 +819,7 @@ function makeBar(page) {
     } else if (a === 'move') { NB.armMove = id; notice('Drag the note where you want it.'); return; }
     commit(); draw();
   });
-  (g$('.work') || page).appendChild(bar);                 /* drawn at its own size, not scaled with the page */
+  (g$('.work') || page).appendChild(bar); NB.barEl = bar;                 /* drawn at its own size, not scaled with the page */
   g$('#stage')?.addEventListener('scroll', placeBar, { passive: true });
 }
 const BAR_MAIN = '<button data-a="move">Move</button><button data-a="select">Select</button><button data-a="style">Style</button><button data-a="dup">Duplicate</button><button data-a="del" class="danger">Delete</button>';
@@ -896,9 +897,9 @@ function barLine(bar) {
 /* the held line, highlighted across the page while its menu is open */
 function lineMark() {
   const page = g$('#page'); if (!page) return;
-  let h = page.querySelector('.lnhl');
+  let h = NB.lnhl && NB.lnhl.parentNode === page ? NB.lnhl : null;   /* kept, not looked for in a page of 500 notes */
   if (!NB.line) { if (h) h.remove(); return; }
-  if (!h) { h = document.createElement('div'); h.className = 'lnhl'; h.setAttribute('aria-hidden', 'true'); page.appendChild(h); }
+  if (!h) { h = NB.lnhl = document.createElement('div'); h.className = 'lnhl'; h.setAttribute('aria-hidden', 'true'); page.appendChild(h); }
   h.style.top = NB.line.top + 'px';
 }
 function closeLine() { NB.line = null; const bar = g$('#nbbar'); if (bar && bar.className) barMain(bar); }
@@ -1191,4 +1192,6 @@ export function mode() {
   return { focus, menu: NB.line ? 'line' : NB.pick || NB.armMove || NB.mark ? 'note' : null };
 }
 /* the classic scripts reach this module through window.NB2 */
-window.NB2 = { stressLibrary: () => import('../engine/stress.js').then(m => m.stressLibrary()), pages: { toggle: PN.toggle, back: PN.back, open: PN.open, close: PN.close, get isOpen() { return PN.isOpen(); } }, backMargin, margin, menusOff, mode, get inMargin() { return !!NB.mg; }, pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };
+/* the app's render(): is the page that is drawn still the one to show? Then only the frame around it is drawn again */
+const keeps = () => { const bk = book(); return !!(bk && NB.R && NB.ed && NB.bookId === bk.id && NB.pg === S.pg && NB.R.page.isConnected && g$('#page') === NB.R.page); };
+window.NB2 = { keeps, stressLibrary: () => import('../engine/stress.js').then(m => m.stressLibrary()), pages: { toggle: PN.toggle, back: PN.back, open: PN.open, close: PN.close, get isOpen() { return PN.isOpen(); } }, backMargin, margin, menusOff, mode, get inMargin() { return !!NB.mg; }, pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };

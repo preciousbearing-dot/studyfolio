@@ -86,7 +86,7 @@ export function paint(page, k, pageKey) {
     const chars = read(blk, k);
     for (const c of chars) { c.id = esc(c.id); now.add(c.id); if (was && !was.has(c.id)) fresh.push(c); }
     const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'ih'); svg.setAttribute('aria-hidden', 'true'); blk.appendChild(svg);
-    drawn.set(svg, chars.map(c => c.id));
+    drawn.set(svg, chars.map(c => c.id)); page._ink = true;
     svg.innerHTML = chars.map(groupFor).join('');
     for (const c of chars) c.e.classList.add('ih-g');
   }
@@ -105,6 +105,8 @@ function groupFor(c) {
 }
 const esc = s => String(s).replace(/[^a-zA-Z0-9_)-]/g, '');
 export function clear(page) {
+  if (!page._ink) return stop();          /* nothing was ever inked on this page: no search through it (PERF-02) */
+  page._ink = false;
   page.querySelectorAll('svg.ih').forEach(e => e.remove());
   page.querySelectorAll('.ih-g').forEach(e => e.classList.remove('ih-g'));
   stop();
