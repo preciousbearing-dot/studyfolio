@@ -380,6 +380,16 @@ function settle(prev, only) {
   if (!NB.ed || !NB.R) return;
   const doc = E().doc, src = only || doc.order.filter(id => doc.blocks[id] !== prev.blocks[id]);
   if (!src.length) return;
+  /* first only the notes near what changed (a note's ink reaches a few lines from where it starts): when none of them is
+     touched, nothing is pushed and the rest of the page is not measured, as at most keys on a page of 500 notes (PERF-01).
+     A push itself is always worked out over the whole page */
+  const sb = NB.R.boxes(src); let lo = Infinity, hi = -Infinity;
+  for (const id of src) if (sb[id]) { lo = Math.min(lo, sb[id].t); hi = Math.max(hi, sb[id].b); }
+  if (Number.isFinite(lo)) {
+    const near = doc.order.filter(id => doc.blocks[id].y >= lo - 6 * PITCH && doc.blocks[id].y <= hi + 4 * PITCH);
+    const quick = pushPlan(doc, NB.R.boxes(near), src);
+    if (!quick.blocked && !Object.keys(quick.dy).length) return;
+  }
   const plan = pushPlan(doc, boxes(), src);
   if (plan.blocked) { notice('This page is full, so there is no room below for that. Carry on on the next page (›).'); return; }
   if (applyPush(NB.ed, plan)) { commit(); draw(); }
