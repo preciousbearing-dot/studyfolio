@@ -80,16 +80,16 @@ function openBook(id,pg){
   const b=DATA.books.find(x=>x.id===id);if(!b||!window.NB2)return false;
   exitDisarm();S.bookId=id;S.pg=Math.max(0,Math.min(pg==null?b.last:pg,b.pages.length-1));b.used=Date.now();S.z=1;S.hinted=false;/* zoom is never remembered (spec D-17) */
   if(TABS.includes(DATA.tab)&&DATA.tab!=='Phone')S.tab=DATA.tab;else if(S.tab==='Phone'||S.tab==='Num')S.tab='Basic';   /* the last tab, app-wide (KEY-14) */
-  S.screen='book2';S.sel=null;S.kb=false;S.cur=false;S.sheet=null;S.bars=false;S.panel=false;render();save();return true;
+  S.screen='book2';S.pnav=false;S.sel=null;S.kb=false;S.cur=false;S.sheet=null;S.bars=false;S.panel=false;render();save();return true;
 }
 /* back to the shelf: the shell plays the closing motion into the book's place */
 function closeBook(){
-  if(S.screen!=='book2')return;const b=book(),id=S.bookId;if(b){b.last=S.pg;b.used=Date.now()}if(window.NB2)NB2.leave();S.z=1;S.zoom=false;
+  if(S.screen!=='book2')return;S.pnav=false;const b=book(),id=S.bookId;if(b){b.last=S.pg;b.used=Date.now()}if(window.NB2)NB2.leave();S.z=1;S.zoom=false;
   stopHolds();S.screen='home';S.kb=false;S.cur=false;S.sheet=null;S.bars=false;S.panel=false;render();save();if(window.SHELL)SHELL.closed(id);
 }
 const DO={
-  undo:()=>NB2.undo(),redo:()=>NB2.redo(),prev:()=>NB2.turn(-1),next:()=>NB2.turn(1),closeBook,
-  bars:()=>{S.bars=true;render()},tools:()=>{noteKb();S.panel=!S.panel;if(S.panel&&window.NB2)NB2.menusOff();if(S.panel&&window.NB2&&NB2.inkhand)NB2.inkhand.stop();render()},smaller:()=>setSize(DATA.fs-2),larger:()=>setSize(DATA.fs+2),sizeReset:()=>setSize(18),close:()=>{S.sheet=null;render()},paper:()=>{S.sheet='paper';S.kb=false;render()},
+  undo:()=>NB2.undo(),redo:()=>NB2.redo(),pages:()=>NB2.pages.toggle(),prev:()=>NB2.turn(-1),next:()=>NB2.turn(1),closeBook,
+  bars:()=>{S.bars=true;render()},tools:()=>{noteKb();S.pnav=false;S.panel=!S.panel;if(S.panel&&window.NB2)NB2.menusOff();if(S.panel&&window.NB2&&NB2.inkhand)NB2.inkhand.stop();render()},smaller:()=>setSize(DATA.fs-2),larger:()=>setSize(DATA.fs+2),sizeReset:()=>setSize(18),close:()=>{S.sheet=null;render()},paper:()=>{S.sheet='paper';S.kb=false;render()},
   /* ▾ closes whichever keyboard is open (spec KEY-04, D-06): the cursor stays, shown and still; the page does not move.
      With the keys closed the same place shows ▴, which opens them again (so does a tap on the page) */
   kb:()=>{stopHolds();if(S.kb){S.kb=false;S.cur=true}else{S.kb=true;kbOpened()}S.bars=false;render();save()},

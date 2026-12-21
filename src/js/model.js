@@ -14,10 +14,11 @@ const PAPERS=['ruled','grid','dotted','blank'];
 const FSMIN=14,FSMAX=32;
 
 /* saved */
-const DATA={v:7,books:[],shelves:[],uid:1,theme:'forest',mode:'light',tour:0,hand:"'Kalam'",fs:18,name:'',trash:[],lastExport:0,remindAt:0,
+/* v: the data version. 8 (0.8.7): notebooks keep Recently deleted pages (b.bin), which an older app would not keep */
+const DATA={v:8,books:[],shelves:[],uid:1,theme:'forest',mode:'light',tour:0,hand:"'Kalam'",fs:18,name:'',trash:[],lastExport:0,remindAt:0,
   pen:'',lib:{wall:'classic',wood:'classic',plate:'brass',space:'roomy'},legacy:null};
 /* on screen only: 'home' means the new shell is showing; 'book2' means a notebook page is open */
-const S={screen:'home',bookId:null,pg:0,tab:'Basic',kb:false,tabX:0,sheet:null,bars:false,panel:false,zoom:false,z:1};
+const S={screen:'home',bookId:null,pg:0,tab:'Basic',kb:false,tabX:0,sheet:null,bars:false,panel:false,pnav:false,zoom:false,z:1};
 const book=()=>DATA.books.find(b=>b.id===S.bookId);
 for(const [k,field] of [['pages','pages'],['dates','dates'],['paper','paper']])
   Object.defineProperty(S,k,{get:()=>book()[field],set:v=>{book()[field]=v}});

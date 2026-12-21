@@ -1,4 +1,4 @@
 {
-  "version": "0.8.6",
-  "notes": "Saving is safer. If your phone ever runs out of space, a bar at the top says your latest writing is not saved yet, keeps it safe while the app is open, and lets you save a copy straight away. A small dot beside the page number shows saving and saved. Each page now opens where you left it, scrolled the same way, with the cursor where it was, even after closing the app. Notebooks saved by a newer version of the app open read only, so they are never overwritten."
+  "version": "0.8.7",
+  "notes": "Pages. Tap the page number at the top to see all your pages as small pictures. Tap one to open it. Add a new page right after the one you are on, make a copy of a page, move a page earlier or later (or hold it and drag it), and delete a page. A page with writing asks before it goes, and waits in Recently deleted for 30 days so you can bring it back where it was. Undo there takes back your last page change. Undo on each page now remembers its steps when you turn to another page and come back."
 }

@@ -1,7 +1,7 @@
 'use strict';
 /* Android back button and gesture. It undoes one layer at a time (spec GEST-02):
    on a notebook page: a move or page curl under way ends whole (EDGE-21); then 1. a pop-up (a key's hold strip, a sheet),
-   2. a menu or the selection, 3. the Aa panel, 4. the keyboard (ours, the numbering pad or the phone's: the cursor stays),
+   2. Pages (its question, then Recently deleted, then Pages), a menu or the selection, 3. the Aa panel, 4. the keyboard (ours, the numbering pad or the phone's: the cursor stays),
    5. the cursor (and the top bar), 6. the notebook closes back onto its shelf.
    Elsewhere: the update pop-up, the shell's sheets and panels (or tour slide). On Home it asks for a second press before leaving. */
 const EXIT_WINDOW=2500;
@@ -21,6 +21,7 @@ async function goBack(){
     if(gs&&(gs.held||gs.drag||gs.curl)){NB2.cancelGesture();return}
     if(document.getElementById('fpop')){stopHolds();return}
     if(S.sheet){S.sheet=null;return render()}
+    if(S.pnav&&window.NB2&&NB2.pages.back())return;   /* Pages: its question, Recently deleted, then Pages itself */
     if(window.NB2&&NB2.back())return;
     if(S.panel){S.panel=false;return render()}
     if(window.NB2&&NB2.backMargin())return;

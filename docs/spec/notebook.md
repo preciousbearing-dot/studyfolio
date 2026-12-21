@@ -520,10 +520,10 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [x] **BOOK-06** Every page opens at the normal view · MVP · S1 · Built · auto · P D-17
   - Rule: a page is always reached at 100% (turning happens only at 100%, VIEW-14), showing its remembered scroll position (top if new).
   - Done when: a turn and a turn back both arrive at 100%.
-- [ ] **BOOK-07** Page navigator · Next · S5 · Not built · both · G PAG-03 · C1 PAG-07, PAG-09
+- [ ] **BOOK-07** Page navigator · Next · S5 · Built · both · G PAG-03 · C1 PAG-07, PAG-09
   - Rule: tapping the page pill opens a strip of page thumbnails with Add page (after this one), Duplicate, Reorder (drag) and Delete.
   - Done when: a page can be added in the middle, moved and deleted.
-- [ ] **BOOK-08** Delete a page safely · MVP · S5 · Not built · both · C1 PAG-08, Q-09 · C2 PGE-05, SAV-14
+- [ ] **BOOK-08** Delete a page safely · MVP · S5 · Built · both · C1 PAG-08, Q-09 · C2 PGE-05, SAV-14
   - Rule: deleting a page with writing asks first. The page goes to Recently deleted for 30 days (like notebooks). The only page cannot be deleted.
   - Done when: a deleted page can be restored with its content.
 - [ ] **BOOK-09** Back to where you were · MVP · — · Built · auto · C2 PGE-07 · C1 PAG-10
@@ -649,10 +649,10 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [ ] **UNDO-07** No full copies · MVP · — · Built · auto · C2 UND-08
   - Rule: history holds the immutable versions of the page; nothing is copied per keystroke.
   - Done when: memory stays flat over 1,000 edits.
-- [ ] **UNDO-08** History survives a page turn · Next · S5 · Not built · auto · C2 SAV-27
+- [ ] **UNDO-08** History survives a page turn · Next · S5 · Built · auto · C2 SAV-27
   - Rule: while a notebook is open, each page keeps its history when you turn away and back.
   - Done when: type on page 1, turn to 2 and back, Undo removes the typing.
-- [ ] **UNDO-09** Page actions recoverable · Next · S5 · Not built · auto · C1 HIST-07
+- [ ] **UNDO-09** Page actions recoverable · Next · S5 · Built · auto · C1 HIST-07
   - Rule: page add, delete and reorder are undone with Recently deleted (pages) and Undo in the page navigator.
   - Done when: tested.
 
@@ -990,6 +990,7 @@ Each stage ends with: all its items built, its tests passing, a test release, an
 | Q-09 | GEST-01: does a note's menu close the keyboard, as the line menu does (EDGE-23)? | No: the menu rests over open keys and the next key closes it and writes, as since 0.7 (phone-checked). Aa ends any menu. Settled by Claude, 20 Dec (0.8.5). |
 | Q-10 | S5 in one release or more? | Three, like S2 and S4: part 1 saving (0.8.6: SAVE-03, SAVE-05, SAVE-07, SAVE-09, SAVE-13, STYLE-02, A11Y-05, EDGE-19), part 2 pages (BOOK-07, BOOK-08, UNDO-08, UNDO-09), part 3 speed (PERF-03, PERF-04, PERF-07, AT-18). Settled by Claude, 21 Dec. |
 | Q-11 | Read only (SAVE-05) and the not-saved bar (SAVE-09): may he still type, and can the bar be closed? | Read only: the keys do not open and any change is taken back at once, so nothing is typed that would be lost. The bar cannot be closed while saving fails: Hide folds it into a small pill at the top right that opens it again. Settled by Claude, 21 Dec (0.8.6). |
+| Q-12 | Pages (BOOK-07, BOOK-08, UNDO-09): what does Undo in Pages cover, which page opens after Add and Duplicate, and what happens to an empty page that is deleted? | Undo in Pages takes back the page changes made since Pages was opened (add, duplicate, move, delete, restore), newest first; after it closes, Recently deleted and moving back cover the rest. Add page and Duplicate open the new page, and Pages stays open over the page until a tap outside it, its handle or Back. An empty page is deleted without the question and is not kept in Recently deleted (Undo still brings it back while Pages is open). Recently deleted has Restore only: pages go for good after 30 days, with no "delete now". The data version becomes 8, so an older app opens such a library read only instead of losing deleted pages (SAVE-05). Settled by Claude, 21 Dec (0.8.7). |
 
 ## 12. Where each draft section went
 

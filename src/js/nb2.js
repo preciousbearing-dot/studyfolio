@@ -16,6 +16,7 @@ import { makeCurl } from './pagecurl.js';
 import { pushPlan, applyPush, tapPlace, spreadPlan } from '../engine/settle.js';
 import { pageLength, lineHasWriting } from '../engine/lines.js';
 import * as NUM from '../engine/numbering.js';
+import * as PN from './pagenav.js';
 
 /* the page starts 1408 long and grows by whole lines as writing reaches its foot (spec PAGE-08, D-10): NB.h is its length
    as drawn now; MAX_ROW is the lowest line any page can have */
@@ -25,7 +26,9 @@ const PAGE_H = 1408, MAX_ROW = PAGE_MAX - PITCH, HOLD_MS = 420;
    or underline picked by a tap on its line (NOTE-17) */
 /* numbering (spec 5.8): pend, a step whose number is in the margin, waiting for its first character { x, y, num }; mg, the
    cursor in the margin on line y { y, text, step } (text: the mark being typed; step: the note on that line it numbers) */
-const NB = { restore: null, ed: null, R: null, bookId: null, pg: -1, pick: null, armMove: null, gesture: null, line: null, h: PAGE_H, borrow: null, chosen: null, part: 'writing', mark: null, laid: null, pend: null, mg: null };
+/* key: the open page as '<book id>:<page id>'; hist: each page's undo history while the notebook is open (spec UNDO-08), by
+   that key, with the document it belongs to { doc, h } */
+const NB = { key: null, hist: new Map(), restore: null, ed: null, R: null, bookId: null, pg: -1, pick: null, armMove: null, gesture: null, line: null, h: PAGE_H, borrow: null, chosen: null, part: 'writing', mark: null, laid: null, pend: null, mg: null };
 const lastRow = () => (NB.h || PAGE_H) - PITCH;
 const g$ = s => document.querySelector(s);
 
@@ -180,13 +183,21 @@ function openPage() {
     bk.pages[S.pg] = r.doc; save();
     notice('This page was damaged and was repaired as far as possible. The original is kept.');
   }
+  keepHistory();
   NB.ed = createEditor({ doc: r.doc, x: MARGIN_X, y: TOP, pen: pen() }); syncPen();
-  NB.bookId = bk.id; NB.pg = S.pg;
+  NB.bookId = bk.id; NB.pg = S.pg; NB.key = bk.id + ':' + syncPids(bk)[S.pg];
+  /* the page's history from earlier while the notebook is open, when the page is still what it left (spec UNDO-08) */
+  const was = NB.hist.get(NB.key); if (was && was.doc === r.doc) E().history = was.h;
   /* back where he was on this page (spec STYLE-02): its cursor, and (once drawn, in follow) its scroll */
   const sp = spot(); NB.restore = sp && Number.isFinite(sp.t) && sp.t >= 0 ? sp.t : null;
   const c0 = sp && cursorOk(r.doc, sp.c); if (c0) NB.ed.setCursor(c0); NB.pick = null; NB.armMove = null; NB.line = null; NB.h = PAGE_H; NB.pend = null; NB.mg = null;
-  INKH.forget(bk.id + ':' + S.pg);
+  INKH.forget(NB.key);
 }
+/* the open page's undo history is kept by its id when another page opens (spec UNDO-08) */
+function keepHistory() { if (NB.ed && NB.key) NB.hist.set(NB.key, { doc: E().doc, h: E().history }); }
+/* before the list of pages changes or another page opens from Pages: this page is stored, the margin and a waiting number end */
+function settlePage() { if (NB.ed && NB.pg >= 0) commit(); if (NB.mg) leaveMargin(); if (NB.ed) dropPend(); keepHistory(); }
+PN.init({ settle: settlePage, reopen: () => { NB.pg = -1; }, notice: t => notice(t), ro: () => !!RO });
 function notice(text) {
   let t = g$('#nbnote'); if (!t) { t = document.createElement('div'); t.id = 'nbnote'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
   /* above the keys and tools, never over them (spec KEY-11) */
@@ -197,7 +208,7 @@ function notice(text) {
 const E = () => NB.ed.ed;
 /* store the page after a change; drawing follows. Read only (spec SAVE-05): a change is taken back at once and he is told */
 function commit() {
-  const bk = book(); if (!bk || bk.pages[NB.pg] === E().doc) return;
+  const bk = book(); if (!bk || NB.pg < 0 || NB.pg >= bk.pages.length || bk.pages[NB.pg] === E().doc) return;   /* NB.pg -1: the page list changed, nothing is stored by place */
   if (RO) { NB.ed = createEditor({ doc: bk.pages[NB.pg], x: MARGIN_X, y: TOP, pen: pen() }); syncPen(); NB.pick = null; NB.mark = null; notice(RO_HINT); return; }
   bk.pages[NB.pg] = E().doc; save();
 }
@@ -230,7 +241,7 @@ function draw() {
   const sp = spot(true); if (sp) sp.c = E().cursor;
   drawNums();
   sizePage();
-  INKH.paint(NB.R.page, NB.R.scale(), NB.bookId + ':' + NB.pg);   /* InkHand, when chosen: pen strokes over the laid-out note */
+  INKH.paint(NB.R.page, NB.R.scale(), NB.key);   /* InkHand, when chosen: pen strokes over the laid-out note */
   placeBar();
   syncTools();
   if (S.kb) keepCaretInView();
@@ -287,12 +298,13 @@ export function mount() {
   if (S.kb) keys();
   draw();
   layoutCheck();
+  if (S.pnav) PN.mount();
 }
 /* a second finger came down: whatever the first one started (hold, drag, tap) is called off */
 export function cancelGesture() { if (DOT) { clearTimeout(DOT.t); DOT = null; } const gs = NB.gesture; if (!gs) return; clearTimeout(gs.timer); if (gs.curl) gs.curl.end(0, true); if (gs.drag) { NB.R.dragEnd(gs.id); draw(); } NB.gesture = null; }
 export function relayout() { if (S.screen === 'book2' && NB.R) { NB.R.invalidate(); draw(); layoutCheck(); } }
 /* leaving the screen */
-export function leave() { INKH.stop(); if (NB.ed) commit(); if (NB.mg) leaveMargin(); NB.pend = null; NB.ed = null; NB.R = null; NB.pg = -1; NB.pick = null; NB.armMove = null; NB.line = null; NB.mark = null; NB.borrow = null; NB.chosen = null; NB.laid = null; NB.h = PAGE_H; NB.restore = null; }   /* the page is read again on the next visit */
+export function leave() { INKH.stop(); if (NB.ed) commit(); NB.hist.clear(); NB.key = null; PN.forget(); if (NB.mg) leaveMargin(); NB.pend = null; NB.ed = null; NB.R = null; NB.pg = -1; NB.pick = null; NB.armMove = null; NB.line = null; NB.mark = null; NB.borrow = null; NB.chosen = null; NB.laid = null; NB.h = PAGE_H; NB.restore = null; }   /* the page is read again on the next visit */
 
 /* ---------- keys ---------- */
 
@@ -475,7 +487,7 @@ function layoutCheck() {
     if (!fontWait) { fontWait = true; document.fonts.ready.then(() => { fontWait = false; if (S.screen === 'book2' && NB.R) relayout(); }); }
     return;
   }
-  const key = NB.bookId + ':' + NB.pg, look = lookOf(), was = NB.laid;
+  const key = NB.key, look = lookOf(), was = NB.laid;   /* by the page's id: after a move or delete another page can stand at this place */
   if (was && was.key === key && was.look === look) return;
   NB.laid = { key, look };
   reflow(!!was && was.key === key);
@@ -1149,4 +1161,4 @@ export function mode() {
   return { focus, menu: NB.line ? 'line' : NB.pick || NB.armMove || NB.mark ? 'note' : null };
 }
 /* the classic scripts reach this module through window.NB2 */
-window.NB2 = { backMargin, margin, menusOff, mode, get inMargin() { return !!NB.mg; }, pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };
+window.NB2 = { pages: { toggle: PN.toggle, back: PN.back, open: PN.open, close: PN.close, get isOpen() { return PN.isOpen(); } }, backMargin, margin, menusOff, mode, get inMargin() { return !!NB.mg; }, pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };

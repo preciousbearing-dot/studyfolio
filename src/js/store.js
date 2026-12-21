@@ -5,6 +5,8 @@
    - pages '<book id>:<page id>'  one record per page (0.7.4: keyed by the page's id, b.pids[i], never by its place,
            so pages can later be moved or deleted without renaming records. Pages stored before 0.7.4 keep their
            old key: their ids are '0', '1', ... and new pages get 'p<n>', so no record is rewritten)
+   - Recently deleted pages (0.8.7, spec BOOK-08): a deleted page with writing keeps its record ('<book id>:<page id>') for
+     30 days; the notebook's list b.bin holds { pid, pos, at, date } for each, and the page is read back with the rest
    A save writes the list and only the pages that changed since the last save, all in ONE transaction:
    either everything is written or nothing is, so a save cut short never leaves half a notebook.
    The app before 0.7.0 kept everything in one record of IndexedDB 'studyfolio'. That database is never written to.
@@ -25,9 +27,17 @@ const written=new Map();/* page key -> the JSON last written for it */
 const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const store=(name,mode)=>db.transaction(name,mode).objectStore(name);
 const pageKey=(b,i)=>b.id+':'+b.pids[i];
-/* every notebook has one page id per page, in page order (b.pids). Pages are only ever added or removed at the end
-   today, so ids are kept in step here; moving and deleting pages (later) will change b.pids together with b.pages */
-function newPid(b){let n=b.pids.length;while(b.pids.includes('p'+n))n++;return 'p'+n}
+/* every notebook has one page id per page, in page order (b.pids). The page list (engine/pagelist.js) moves and deletes
+   pages together with their ids; here ids are only added for pages that have none. A new id is never one that a page in
+   Recently deleted still has (b.bin) */
+const BIN_DAYS=30;
+/* the deleted pages as stored, made safe: well-formed entries only, each id once and used by no page (engine/pagelist.js) */
+function cleanBin(bin,pids){if(!Array.isArray(bin))return[];const seen=new Set(pids),out=[];
+  for(const e of bin){if(!e||typeof e!=='object'||typeof e.pid!=='string'||!/^p?\d{1,6}$/.test(e.pid)||seen.has(e.pid))continue;seen.add(e.pid);
+    out.push({pid:e.pid,pos:Number.isFinite(+e.pos)?Math.max(0,+e.pos|0):0,at:Number.isFinite(+e.at)?+e.at:0,date:typeof e.date==='string'?e.date.slice(0,20):''})}
+  return out}
+const binPids=b=>Array.isArray(b.bin)?b.bin.map(e=>e&&e.pid):[];
+function newPid(b){const used=new Set(b.pids.concat(binPids(b)));let n=b.pids.length;while(used.has('p'+n))n++;return 'p'+n}
 const pidsOk=a=>Array.isArray(a)&&a.length>0&&a.every(x=>typeof x==='string'&&/^p?\d{1,6}$/.test(x))&&new Set(a).size===a.length;
 function syncPids(b){
   if(!pidsOk(b.pids))b.pids=b.pages.map((_,i)=>String(i));
@@ -38,7 +48,7 @@ const valid=v=>!!v&&typeof v==='object'&&Array.isArray(v.books);
 function openDb(name,upgrade){return new Promise((ok,no)=>{const o=indexedDB.open(name,1);o.onupgradeneeded=()=>upgrade(o.result);o.onsuccess=()=>ok(o.result);o.onerror=()=>no(o.error);o.onblocked=()=>no(new Error('blocked'))})}
 const allBooks=()=>DATA.books.concat((DATA.trash||[]).map(t=>t.book));
 /* the saved list: every notebook with its page count instead of its pages */
-function metaOf(){const slim=b=>Object.assign({},b,{pages:b.pages.length,pids:syncPids(b).slice()});
+function metaOf(){const slim=b=>Object.assign({},b,{pages:b.pages.length,pids:syncPids(b).slice()},Array.isArray(b.bin)?{bin:b.bin.map(e=>({pid:e.pid,pos:e.pos,at:e.at,date:e.date}))}:{});
   return Object.assign({},DATA,{books:DATA.books.map(slim),trash:(DATA.trash||[]).map(t=>({at:t.at,book:slim(t.book)}))})}
 
 async function load(){
@@ -52,11 +62,17 @@ async function load(){
       const got=new Map();keys.forEach((k,i)=>{got.set(k,vals[i]);written.set(k,JSON.stringify(vals[i]))});
       const fill=b=>{let n=Math.max(1,+b.pages||0);
         /* the list of ids was lost or damaged: rebuild it from the records this notebook has, in their order */
-        if(!pidsOk(b.pids)){const own=[...got.keys()].map(String).filter(k=>k.startsWith(b.id+':')).map(k=>k.slice(String(b.id).length+1)).filter(x=>/^p?\d{1,6}$/.test(x));
+        const bin=cleanBin(b.bin,pidsOk(b.pids)?b.pids:[]),binned=new Set(bin.map(e=>e.pid));
+        if(!pidsOk(b.pids)){const own=[...got.keys()].map(String).filter(k=>k.startsWith(b.id+':')).map(k=>k.slice(String(b.id).length+1)).filter(x=>/^p?\d{1,6}$/.test(x)&&!binned.has(x));
           own.sort((a,c)=>(a[0]==='p')-(c[0]==='p')||parseInt(a.replace('p',''))-parseInt(c.replace('p','')));
           if(own.length){b.pids=own;n=own.length}}
         b.pages=Array.from({length:n},()=>null);syncPids(b);
         b.pages=b.pids.map(pid=>got.get(b.id+':'+pid)||emptyDoc());
+        /* Recently deleted pages: each with its record, for 30 days (spec BOOK-08) */
+        const live=new Set(b.pids),limit=Date.now()-BIN_DAYS*86400000;
+        b.bin=bin.filter(e=>!live.has(e.pid)&&e.at>limit&&got.has(b.id+':'+e.pid)).map(e=>Object.assign(e,{page:got.get(b.id+':'+e.pid)}));
+        if(!b.bin.length)delete b.bin;
+        if(b.spots&&typeof b.spots==='object'&&!Array.isArray(b.spots))for(const k of Object.keys(b.spots))if(!live.has(k)&&!(b.bin||[]).some(e=>e.pid===k))delete b.spots[k];
         if(!Array.isArray(b.dates))b.dates=[];while(b.dates.length<n)b.dates.push(today())};
       /* a library written by a newer StudyFolio (a higher data version) is shown, never written (spec SAVE-05) */
       if(+m.v>DATA.v)RO='newer';
@@ -101,7 +117,9 @@ async function write(){
   backupToday();
   if(SAVE_ST!=='failed')setSave('saving');   /* not saved stays on show until a write has really gone through */
   const meta=JSON.parse(JSON.stringify(metaOf())),live=new Set(),changed=[];
-  for(const b of allBooks()){syncPids(b);b.pages.forEach((p,i)=>{const k=pageKey(b,i),s=JSON.stringify(p);live.add(k);if(written.get(k)!==s)changed.push([k,p,s])})}
+  const keep=(k,p)=>{const s=JSON.stringify(p);live.add(k);if(written.get(k)!==s)changed.push([k,p,s])};
+  for(const b of allBooks()){syncPids(b);b.pages.forEach((p,i)=>keep(pageKey(b,i),p));
+    if(Array.isArray(b.bin))for(const e of b.bin)if(e&&e.page&&!b.pids.includes(e.pid))keep(b.id+':'+e.pid,e.page)}
   const gone=[...written.keys()].filter(k=>!live.has(k));
   if(STORE_TEST.delay)await new Promise(r=>setTimeout(r,STORE_TEST.delay));
   const err=await new Promise(done=>{try{
