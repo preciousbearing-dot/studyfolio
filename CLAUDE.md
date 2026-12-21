@@ -33,7 +33,7 @@ Merged from the Gemini and ChatGPT drafts, with his decisions D-01..D-20 and sta
 - Waiting on Precious: his phone check of 0.8.5 and 0.8.6 (the reports list them); installing the stable 0.8.4 and bringing his old stable notebooks over (if he wants them).
 - Next: S5 part 2, pages (BOOK-07 page navigator from the page pill, BOOK-08 delete a page safely with Recently deleted pages, UNDO-08 history kept per page while the notebook is open, UNDO-09), in a fresh session; then part 3, speed (PERF-03, PERF-04, PERF-07, AT-18 stress fixture). Page ids (`book.pids`) and per-page places (`book.spots`, by page id) are ready for pages that move or go. 0.8.5 and later go to `main` only after his phone check and his word.
 - Cloud sessions may have no Chromium (and browser downloads are switched off): then the browser suites run only in CI.
-- CI for 0.8.6: pending (first push of this session).
+- CI for 0.8.6: run 76 (acc3802) had every old suite green; only the new test_save.py failed (it opened the notebook with the core's openBook, so the shell stayed over the page). Fixed to SHELL.openBook; next run pending.
 
 ## Plan, in order (agreed 17 Dec: "build according to your order")
 1. Done: protect his notes (0.4.0).
