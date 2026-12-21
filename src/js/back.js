@@ -1,8 +1,8 @@
 'use strict';
 /* Android back button and gesture. It undoes one layer at a time (spec GEST-02):
    on a notebook page: a move or page curl under way ends whole (EDGE-21); then 1. a pop-up (a key's hold strip, a sheet),
-   2. Pages (its question, then Recently deleted, then Pages), a menu or the selection, 3. the Aa panel, 4. the keyboard (ours, the numbering pad or the phone's: the cursor stays),
-   5. the cursor (and the top bar), 6. the notebook closes back onto its shelf.
+   2. Pages (its question, then Recently deleted, then Pages), a menu or the selection, 3. the Aa panel, 4. the top bar (0.8.8),
+   5. the keyboard (ours, the numbering pad or the phone's: the cursor stays), 6. the cursor, 7. the notebook closes back onto its shelf.
    Elsewhere: the update pop-up, the shell's sheets and panels (or tour slide). On Home it asks for a second press before leaving. */
 const EXIT_WINDOW=2500;
 let exitUntil=0,exitTimer=null;
@@ -24,9 +24,10 @@ async function goBack(){
     if(S.pnav&&window.NB2&&NB2.pages.back())return;   /* Pages: its question, Recently deleted, then Pages itself */
     if(window.NB2&&NB2.back())return;
     if(S.panel){S.panel=false;return render()}
+    if(S.bars){S.bars=false;return render()}
     if(window.NB2&&NB2.backMargin())return;
     if(S.kb){stopHolds();S.kb=false;S.cur=true;render();return save()}
-    if(S.cur||S.bars){S.cur=false;S.bars=false;return render()}
+    if(S.cur){S.cur=false;return render()}
     return closeBook();
   }
   if(Date.now()<exitUntil){exitDisarm();await flush();return AppPlugin.exitApp()}

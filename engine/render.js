@@ -98,21 +98,6 @@ function nodeEl(n, depth) {
   return w;
 }
 
-/* Put each stacked fraction's bar just above the rule and its denominator just below it. Outer first, because an inner
-   fraction sits inside an outer one that has already moved. vertical-align (not a transform) so the line box grows with it. */
-function settle(root, k) {
-  const fr = root.querySelectorAll('.fr');
-  for (const f of fr) {
-    const row = f.parentElement; const probe = row.querySelector(':scope > .pr');
-    const de = f.querySelector(':scope > .de');
-    f.style.verticalAlign = '0px';
-    const B = probe.getBoundingClientRect().top, T = de.getBoundingClientRect().top;
-    const fs = parseFloat(getComputedStyle(f).fontSize);
-    const gap = -fs * 0.14;                        /* the bar floats about 4 px above the rule, the denominator hangs below it */
-    f.style.verticalAlign = ((T - B) / k - gap).toFixed(2) + 'px';
-  }
-}
-
 /* A structure wider than the whole writing line (a fraction with a 70-digit numerator) cannot wrap inside itself, so it is
    drawn smaller until it fits, but never below 70% (spec EDGE-10). A long expression of several parts wraps between them
    instead (nb2.js). Measured before the fraction bars are placed, set as a font size so everything inside scales with it. */
@@ -130,17 +115,51 @@ function fitWide(dom, b, k) {
     kid.dataset.fit = s.toFixed(3);
   }
 }
+/* The same four steps for many notes at once (a page opening, spec PERF-03): each step reads every note before it writes any,
+   so the browser lays the page out a handful of times, not four times a note. list: [[block, dom], ...]. The results are
+   the same as fitting, settling, placing and marking one note at a time: notes are placed on their own and never affect each other. */
+function fitWideAll(list, k) {
+  const wide = [];
+  for (const [b, dom] of list) {
+    const root = dom.querySelector(':scope > .row'); if (!root) continue;
+    for (const kid of root.children) if (kid.dataset.id && WIDE.has(kid.dataset.t)) { wide.push([b, dom]); break; }
+  }
+  for (const [b, dom] of wide) fitWide(dom, b, k);            /* rare: only notes holding a fraction, root or bracket */
+}
+/* Put each stacked fraction's bar just above the rule and its denominator just below it. Outer first, because an inner
+   fraction sits inside an outer one that has already moved. vertical-align (not a transform) so the line box grows with it. */
+function settleAll(list, k) {
+  const fr = list.map(([, dom]) => [...dom.querySelectorAll('.fr')]);
+  let most = 0; for (const a of fr) most = Math.max(most, a.length);
+  /* outer first: round i handles each note's i-th fraction, after every earlier one has moved */
+  for (let i = 0; i < most; i++) {
+    const now = [];
+    for (const a of fr) if (a[i]) { a[i].style.verticalAlign = '0px'; now.push(a[i]); }
+    const got = now.map(f => {
+      const probe = f.parentElement.querySelector(':scope > .pr'), de = f.querySelector(':scope > .de');
+      return [probe.getBoundingClientRect().top, de.getBoundingClientRect().top, parseFloat(getComputedStyle(f).fontSize)];
+    });
+    now.forEach((f, j) => { const [B, T, fs] = got[j]; f.style.verticalAlign = ((T - B) / k + fs * 0.14).toFixed(2) + 'px'; });
+  }
+}
 /* Where a note's underline goes: just under the blue line of its lowest baseline (a denominator or subscript counts),
    so it sits under the writing, not under the font's empty descent. The box is kept below it, so the line is inside. */
-function marks(dom, k) {
-  const top = dom.getBoundingClientRect().top, h = dom.offsetHeight;
-  let low = 0;
-  for (const p of dom.querySelectorAll('.pr')) low = Math.max(low, (p.getBoundingClientRect().top - top) / k);
-  const fs = parseFloat(getComputedStyle(dom).fontSize) || 18;
-  const ul = low + fs * 0.2;
-  dom.style.setProperty('--ul', ul.toFixed(1) + 'px');
-  dom.style.setProperty('--bb', (-Math.max(4, ul + 5 - h)).toFixed(1) + 'px');
+function marksAll(list, k) {
+  const got = list.map(([, dom]) => {
+    const top = dom.getBoundingClientRect().top, h = dom.offsetHeight;
+    let low = 0;
+    for (const p of dom.querySelectorAll('.pr')) low = Math.max(low, (p.getBoundingClientRect().top - top) / k);
+    return [low, h, parseFloat(getComputedStyle(dom).fontSize) || 18];
+  });
+  list.forEach(([, dom], j) => {
+    const [low, h, fs] = got[j], ul = low + fs * 0.2;
+    dom.style.setProperty('--ul', ul.toFixed(1) + 'px');
+    dom.style.setProperty('--bb', (-Math.max(4, ul + 5 - h)).toFixed(1) + 'px');
+  });
 }
+/* the same note, only on another line: everything the drawing is made from is the same object (blocks are immutable) */
+const movedOnly = (a, b) => a.y !== b.y && a.x === b.x && a.row === b.row && a.look === b.look && Object.keys(a).length === Object.keys(b).length
+  && Object.keys(a).every(key => key === 'y' || a[key] === b[key]);
 /* a note's look as classes (the names are checked when a page is read; anything else is ignored here too) */
 const LOOK_CLASS = { box: 'lk-box', under: 'lk-under' };
 const SAFE_NAME = /^[a-z]{1,12}$/;
@@ -164,15 +183,18 @@ export function createRenderer(page) {
   const scale = () => { const w = page.offsetWidth; k = w ? (page.getBoundingClientRect().width / w) || 1 : 1; return k; };
   R.scale = () => scale();   /* measured now: a zoom since the last drawing changes it (B-17: a zoomed tap landed elsewhere) */
 
-  function place(b, dom) {
-    /* top: baseline on the rule of the row that starts at b.y */
-    dom.style.left = b.x + 'px'; dom.style.top = '0px';
-    /* a box (and the outline of the note being written) keeps 2 clear of the red margin line at 60 (59.3 to 61.3) */
-    dom.style.setProperty('--bl', Math.max(1, Math.min(7, b.x - 66)) + 'px');
-    const probe = dom.querySelector('.pr'); const pr = page.getBoundingClientRect();
-    const base = (probe.getBoundingClientRect().top - pr.top) / k;
-    dom.style.top = (b.y + RULE - base).toFixed(2) + 'px';
+  /* top: baseline on the rule of the row that starts at b.y. All the notes in list at once: every write, then every read */
+  function placeAll(list) {
+    for (const [b, dom] of list) {
+      dom.style.left = b.x + 'px'; dom.style.top = '0px';
+      /* a box (and the outline of the note being written) keeps 2 clear of the red margin line at 60 (59.3 to 61.3) */
+      dom.style.setProperty('--bl', Math.max(1, Math.min(7, b.x - 66)) + 'px');
+    }
+    const pr = page.getBoundingClientRect();
+    const base = list.map(([, dom]) => (dom.querySelector('.pr').getBoundingClientRect().top - pr.top) / k);
+    list.forEach(([b, dom], j) => { dom.style.top = (b.y + RULE - base[j]).toFixed(2) + 'px'; });
   }
+  function lay(list) { fitWideAll(list, k); settleAll(list, k); placeAll(list); marksAll(list, k); }
   /* the numbers in the margin (spec NUM-01..07): right-aligned against the red line, standing on their lines as the writing
      does; a number too wide for the column (a long Roman numeral) is drawn smaller. items: [{ y, text, ink, cls }] */
   const nums = el('div', 'nums');
@@ -202,48 +224,63 @@ export function createRenderer(page) {
     R.lastX = x;
     showCaret(x, y + RULE - fs * 0.82, fs * 1.1, false);
   };
-  R.reset = function () { for (const [, c] of cache) c.el.remove(); cache.clear(); };
+  R.reset = function () { for (const [, c] of cache) c.el.remove(); cache.clear(); flagged = new Set(); lit = []; };
   R.invalidate = function () { for (const [, c] of cache) c.block = null; };
+  /* only the notes holding an empty slot (drawn differently while typing, engine.css): drawn again when the keys open or close */
+  R.invalidateEmpty = function () { for (const [, c] of cache) if (c.el.querySelector('.row.empty')) c.block = null; };
   R.render = function (doc, cursor, sel) {
     R.stats.renders++; scale();
-    const live = new Set(doc.order);
+    const live = new Set(doc.order), fresh = [];
     for (const [id, c] of cache) if (!live.has(id)) { c.el.remove(); cache.delete(id); }
     for (const id of doc.order) {
       const b = doc.blocks[id]; let c = cache.get(id);
+      /* moved down or up only (a push, NOTE-04): the drawing is kept and moved by the same amount, not built again (PERF-03) */
+      if (c && c.block && c.block !== b && movedOnly(c.block, b)) {
+        c.el.style.top = ((parseFloat(c.el.style.top) || 0) + b.y - c.block.y).toFixed(2) + 'px'; c.block = b; continue;
+      }
       if (!c || c.block !== b) {
         const dom = el('div', 'blk' + lookClasses(b.look), { 'data-b': id });
         dom.appendChild(rowEl(b.row, 'root', 0));
         if (c) c.el.replaceWith(dom); else page.appendChild(dom);
         R.stats.blocksBuilt++;
-        fitWide(dom, b, k); settle(dom, k); place(b, dom); marks(dom, k);
-        c = { block: b, el: dom }; cache.set(id, c);
+        c = { block: b, el: dom }; cache.set(id, c); fresh.push([b, dom]);
       }
     }
+    if (fresh.length) lay(fresh);
     R.mark(doc, cursor, sel);
   };
-  /* active slot fill and selection, then the caret */
+  /* active slot fill and selection, then the caret. Only the notes that are or were marked are touched (a page of 500 notes
+     is not walked at every key, spec PERF-02) */
+  let flagged = new Set(), lit = [];
   R.mark = function (doc, cursor, sel) {
     scale();
-    page.querySelectorAll('.on,.selected').forEach(e => e.classList.remove('on', 'selected'));
+    for (const e of lit) e.classList.remove('on', 'selected');
+    lit = [];
+    const want = new Set();
+    if (cursor && typeof cursor.block === 'string') want.add(cursor.block);
+    if (R.pick) want.add(R.pick);
+    if (R.picked) want.add(R.picked.id);
     /* the dashed outline: only once a note has something in it, and only on the note being written; a picked note is outlined solid */
-    for (const [id, c] of cache) {
+    for (const id of new Set([...flagged, ...want])) {
+      const c = cache.get(id); if (!c) continue;
       const b = doc.blocks[id]; c.el.classList.toggle('act', !!cursor && cursor.block === id && !!b && b.row.length > 0); c.el.classList.toggle('pick', R.pick === id);
       c.el.classList.toggle('cur', !!cursor && !isFree(cursor) && cursor.block === id);   /* empty slots show only here (MATH-12) */
       c.el.classList.toggle('mk-box', !!R.picked && R.picked.id === id && R.picked.part === 'box');      /* one line picked for its colour */
       c.el.classList.toggle('mk-under', !!R.picked && R.picked.id === id && R.picked.part === 'under');
     }
+    flagged = want;
     if (isFree(cursor)) return R.caretFree(cursor);
     const loc = locate(doc, cursor); if (!loc) return;
     const dom = cache.get(loc.block.id).el;
     const rowDom = dom.querySelector(`[data-ref="${refKey(loc.ref)}"]`);
-    if (loc.ref !== 'root' && rowDom) rowDom.parentElement.classList.add('on');
+    if (loc.ref !== 'root' && rowDom) { rowDom.parentElement.classList.add('on'); lit.push(rowDom.parentElement); }
     if (sel && cache.has(sel.block)) {
       const sd = cache.get(sel.block).el.querySelector(`[data-ref="${refKey(sel.row)}"]`);
       if (sd) {
         const kids = [...sd.children].filter(c => c.dataset.id);
         const at = id => id === null ? 0 : kids.findIndex(c => c.dataset.id === id) + 1;
         const i = at(sel.a), j = at(sel.b);
-        kids.slice(Math.min(i, j), Math.max(i, j)).forEach(c => c.classList.add('selected'));
+        kids.slice(Math.min(i, j), Math.max(i, j)).forEach(c => { c.classList.add('selected'); lit.push(c); });
       }
     }
     R.caretAt(rowDom, loc);
@@ -288,6 +325,15 @@ export function createRenderer(page) {
   R.box = function (id) {
     const c = cache.get(id); if (!c) return null; const r = c.el.getBoundingClientRect(), p = page.getBoundingClientRect(); scale();
     return { l: (r.left - p.left) / k, r: (r.right - p.left) / k, t: (r.top - p.top) / k, b: (r.bottom - p.top) / k };
+  };
+  /* the boxes of many notes at once: the page is measured once, then one read a note */
+  R.boxes = function (ids) {
+    scale(); const p = page.getBoundingClientRect(), o = {};
+    for (const id of ids) {
+      const c = cache.get(id); if (!c) continue; const r = c.el.getBoundingClientRect();
+      o[id] = { l: (r.left - p.left) / k, r: (r.right - p.left) / k, t: (r.top - p.top) / k, b: (r.bottom - p.top) / k };
+    }
+    return o;
   };
   /* where a note's writing, box and underline are drawn, in page units (engine.css: the box reaches --bl left, 7 right, 5 up
      and --bb down; the underline's 2-unit line is centred on --ul, from 2 left to 2 right of the writing) */

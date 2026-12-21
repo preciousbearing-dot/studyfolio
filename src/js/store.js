@@ -24,6 +24,10 @@ const RO_HINT='These notebooks are read only: they were saved by a newer StudyFo
    and count the page records written */
 const STORE_TEST={delay:0,fail:0,puts:0};
 const written=new Map();/* page key -> the JSON last written for it */
+/* page key -> the page object known to match what is written. Pages are never changed in place (a change makes a new page
+   object), so a page that is still that same object is skipped without turning it into JSON: a save in a notebook of hundreds
+   of pages costs only the pages that changed (spec PERF-03) */
+const same=new Map();
 const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const store=(name,mode)=>db.transaction(name,mode).objectStore(name);
 const pageKey=(b,i)=>b.id+':'+b.pids[i];
@@ -59,7 +63,7 @@ async function load(){
       if(!valid(m))throw new Error('unreadable');
       const st=db.transaction('pages','readonly').objectStore('pages');
       const [keys,vals]=await Promise.all([req(st.getAllKeys()),req(st.getAll())]);
-      const got=new Map();keys.forEach((k,i)=>{got.set(k,vals[i]);written.set(k,JSON.stringify(vals[i]))});
+      const got=new Map();keys.forEach((k,i)=>{got.set(k,vals[i]);written.set(k,JSON.stringify(vals[i]));same.set(k,vals[i])});
       const fill=b=>{let n=Math.max(1,+b.pages||0);
         /* the list of ids was lost or damaged: rebuild it from the records this notebook has, in their order */
         const bin=cleanBin(b.bin,pidsOk(b.pids)?b.pids:[]),binned=new Set(bin.map(e=>e.pid));
@@ -117,7 +121,7 @@ async function write(){
   backupToday();
   if(SAVE_ST!=='failed')setSave('saving');   /* not saved stays on show until a write has really gone through */
   const meta=JSON.parse(JSON.stringify(metaOf())),live=new Set(),changed=[];
-  const keep=(k,p)=>{const s=JSON.stringify(p);live.add(k);if(written.get(k)!==s)changed.push([k,p,s])};
+  const keep=(k,p)=>{live.add(k);if(same.get(k)===p)return;const s=JSON.stringify(p);if(written.get(k)!==s)changed.push([k,p,s]);else same.set(k,p)};
   for(const b of allBooks()){syncPids(b);b.pages.forEach((p,i)=>keep(pageKey(b,i),p));
     if(Array.isArray(b.bin))for(const e of b.bin)if(e&&e.page&&!b.pids.includes(e.pid))keep(b.id+':'+e.pid,e.page)}
   const gone=[...written.keys()].filter(k=>!live.has(k));
@@ -128,7 +132,7 @@ async function write(){
     ms.put(meta,'state');
     changed.forEach(([k,p])=>{ps.put(p,k);STORE_TEST.puts++});
     gone.forEach(k=>ps.delete(k));
-    tx.oncomplete=()=>{changed.forEach(([k,,s])=>written.set(k,s));gone.forEach(k=>written.delete(k));done(null)};
+    tx.oncomplete=()=>{changed.forEach(([k,p,s])=>{written.set(k,s);same.set(k,p)});gone.forEach(k=>{written.delete(k);same.delete(k)});done(null)};
     tx.onabort=()=>done(fake||tx.error||{name:'AbortError'});
     if(STORE_TEST.fail>0){STORE_TEST.fail--;fake={name:'QuotaExceededError'};tx.abort()}
   }catch(e){done(e||{name:'Error'})}});
@@ -143,6 +147,7 @@ const SAVE_SAYS={saved:'All changes saved',saving:'Saving',failed:'Not saved',ro
 function setSave(st){
   const was=SAVE_ST;SAVE_ST=st;
   const d=document.getElementById('savedot');if(d){d.dataset.st=st;d.setAttribute('aria-label',SAVE_SAYS[st])}
+  document.querySelectorAll('.pgpill .sdot').forEach(e=>e.dataset.st=st);   /* the page pill's dot (0.8.8) */
   if(st!==was||st==='failed'||st==='ro')saveBar();
 }
 const BAR_TEXT={

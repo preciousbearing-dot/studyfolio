@@ -279,4 +279,13 @@ const SAFE_API = {
     } catch (e) { SAFE.msg = 'The test notebook is not in this app.'; }
     refresh(); save();
   },
+  /* the stress notebook of the spec (PERF-03, AT-18): 100 pages, the first with 500 notes; made on the phone, never stored */
+  loadStressBook: async () => {
+    try {
+      const r = importText(JSON.stringify(await NB2.stressLibrary()));
+      SAFE.msg = r.error || (r.added.length ? 'The stress notebook is on your shelf.' : 'The stress notebook could not be made.');
+      if (r.added && r.added.length && window.SHELL) { refresh(); save(); return SHELL.openBook(r.added[0].id, 0); }
+    } catch (e) { SAFE.msg = 'The stress notebook could not be made.'; }
+    refresh(); save();
+  },
 };

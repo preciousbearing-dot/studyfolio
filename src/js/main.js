@@ -89,7 +89,7 @@ function closeBook(){
 }
 const DO={
   undo:()=>NB2.undo(),redo:()=>NB2.redo(),pages:()=>NB2.pages.toggle(),prev:()=>NB2.turn(-1),next:()=>NB2.turn(1),closeBook,
-  bars:()=>{S.bars=true;render()},tools:()=>{noteKb();S.pnav=false;S.panel=!S.panel;if(S.panel&&window.NB2)NB2.menusOff();if(S.panel&&window.NB2&&NB2.inkhand)NB2.inkhand.stop();render()},smaller:()=>setSize(DATA.fs-2),larger:()=>setSize(DATA.fs+2),sizeReset:()=>setSize(18),close:()=>{S.sheet=null;render()},paper:()=>{S.sheet='paper';S.kb=false;render()},
+  bars:()=>{S.bars=!S.bars;if(S.bars&&window.NB2)NB2.menusOff();render()},tools:()=>{noteKb();S.pnav=false;S.panel=!S.panel;if(S.panel&&window.NB2)NB2.menusOff();if(S.panel&&window.NB2&&NB2.inkhand)NB2.inkhand.stop();render()},smaller:()=>setSize(DATA.fs-2),larger:()=>setSize(DATA.fs+2),sizeReset:()=>setSize(18),close:()=>{S.sheet=null;render()},paper:()=>{S.sheet='paper';S.kb=false;render()},
   /* ▾ closes whichever keyboard is open (spec KEY-04, D-06): the cursor stays, shown and still; the page does not move.
      With the keys closed the same place shows ▴, which opens them again (so does a tap on the page) */
   kb:()=>{stopHolds();if(S.kb){S.kb=false;S.cur=true}else{S.kb=true;kbOpened()}S.bars=false;render();save()},

@@ -178,6 +178,26 @@ if True:
     adb('shell', 'input', 'keyevent', '4'); time.sleep(1)    # Back: the keyboard closes
     ev("S.tab='Basic';render()")
     k = ev('TIMING.stats()')
+    # 0.8.8: the page pill opens and closes the top bar with a real tap
+    ev("S.kb=false;S.bars=false;S.panel=false;render()"); time.sleep(0.8)
+    r = ev("(()=>{const b=document.querySelector('.work > .pgpill');if(!b)return null;const r=b.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
+    check('0.8.8: the page pill shows at the top of the page', bool(r))
+    if r:
+        tap(*r); time.sleep(0.8); shot('10_pill_opens_bar')
+        check('0.8.8: a tap on the pill opens the top bar', ev('S.bars') and ev("!!document.querySelector('.top.over .pgpill')"))
+        r = ev("(()=>{const r=document.querySelector('.top.over .pgpill').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
+        tap(*r); time.sleep(0.8)
+        check('0.8.8: a tap on the hanging pill closes it', not ev('S.bars'))
+    # the stress notebook on a real WebView (times only: the emulator draws in software)
+    ev('closeBook()'); time.sleep(1.5)
+    t = ev("(async()=>{const t=performance.now();await SAFE_API.loadStressBook();return performance.now()-t})()")
+    until(pg, "S.screen==='book2' && document.querySelectorAll('#page .blk').length===500", 60000); time.sleep(2)
+    shot('11_stress_page')
+    redraw = ev("(()=>{const t=performance.now();S.bars=true;render();document.body.offsetHeight;return performance.now()-t})()")
+    key = ev("(()=>{const t=performance.now();NB2.act('ch','7');document.body.offsetHeight;return performance.now()-t})()")
+    turn = ev("(()=>{DATA.flip='off';const t=performance.now();NB2.turn(1);document.body.offsetHeight;return performance.now()-t})()")
+    lines.append(f'     stress notebook: made and opened {t:.0f} ms, bar on the 500-note page {redraw:.0f} ms, a key {key:.0f} ms, a turn {turn:.0f} ms')
+    check('the stress notebook opens with its 500 notes on the first page', ev('book().pages.length') == 100)
     lines.append(f"     key speed: typical {k['median']} ms, slowest 5% {k['p95']} ms ({k['n']} keys)")
     errs = pg.errors
     check('no page errors', not errs)

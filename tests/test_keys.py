@@ -62,10 +62,10 @@ with sync_playwright() as p:
     book(); tap(*at(120, 224))
     tl = box('.tools'); parts = boxes('.tools > *')
     check(f'KEY-03 the bar never scrolls sideways at 360 px', ev("(()=>{const t=document.querySelector('.tools');return t.scrollWidth<=t.clientWidth+1})()"))
-    check(f'KEY-03 every tool is fully on screen ({len(parts)} parts)', all(b['x'] >= 0 and b['x'] + b['width'] <= 360.5 for b in parts) and len(parts) == 8)
+    check(f'KEY-03 every tool is fully on screen ({len(parts)} parts)', all(b['x'] >= 0 and b['x'] + b['width'] <= 360.5 for b in parts) and len(parts) == 9)
     labels = ev("[...document.querySelectorAll('.tools > button')].map(e=>e.getAttribute('aria-label'))")
-    check(f'KEY-03 ▾ on the left, then Undo, Redo, Box, Underline, Highlight, the inks, Aa on the right ({labels})',
-          labels[:6] == ['Close the keys', 'Undo', 'Redo', 'Box', 'Underline', 'Highlight'] and labels[-1].startswith('Aa') and pg.locator('.tools .dots [data-ink]').count() == 4)
+    check(f'KEY-03 ▾ on the left, then Undo, Redo, Box, Underline, Highlight, the inks, Aa, and the menu on the right (0.8.8) ({labels})',
+          labels[:6] == ['Close the keys', 'Undo', 'Redo', 'Box', 'Underline', 'Highlight'] and labels[-2].startswith('Aa') and labels[-1].startswith('Show the top bar') and pg.locator('.tools .dots [data-ink]').count() == 4)
     check('KEY-03 Paper is no longer in the bar (it is in Aa)', pg.locator('.tools [data-do="paper"]').count() == 0)
     kbx = box('.tools [data-do="kb"]')
     check(f'KEY-04 ▾ is a 44 x 44 target ({kbx})', kbx['width'] >= 43.5 and kbx['height'] >= 43.5)

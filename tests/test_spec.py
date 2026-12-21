@@ -99,7 +99,7 @@ with sync_playwright() as p:
 
     # ---- B-16: the page label sits on the writing (BOOK-03)
     book(testbook[:3]); ev('NB2.turn(1)'); w(250)
-    lab = box('#pglabel.show') or box('.top .pgn')     # the count: in the bar, or for a moment where the bar's count sits
+    lab = box('.work > .pgpill') or box('.top .pgn')   # the count: on the page pill (0.8.8), or in the bar
     ink = boxes('#page .blk') + boxes('#page .pdate')
     check('B-16', 'the page label never covers writing or the date', lab and not any(overlap(lab, b) for b in ink))
 

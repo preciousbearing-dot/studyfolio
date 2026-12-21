@@ -49,8 +49,6 @@ h3{font:600 15px var(--disp);margin:20px 0 10px}
 /* the first 3 lines (96 px) are the free topic area: no ruling there, the blue lines start below it */
 :is(#page,.pgcopy).ruled:after{content:"";position:absolute;left:0;right:0;top:96px;bottom:0;pointer-events:none;background:linear-gradient(transparent 30.8px,var(--line) 30.8px) 0 0/100% 32px repeat-y}
 .pdate{position:absolute;right:14px;top:10px;font:13px var(--hand);opacity:.8;pointer-events:none}
-.pull{position:absolute;top:0;left:50%;transform:translateX(-50%);width:84px;height:18px;z-index:6}
-.pull:after{content:"";position:absolute;left:22px;right:22px;top:6px;height:4px;border-radius:4px;background:#1535;}
 .top.over{position:absolute;left:0;right:0;top:0;z-index:8;background:color-mix(in srgb,var(--bar) 82%,transparent);backdrop-filter:blur(14px);animation:drop .25s ease-out}
 .top.over .ib{min-width:34px}
 @keyframes drop{from{transform:translateY(-100%)}}
@@ -239,8 +237,27 @@ body{--keyboard-zindex:15}
 #flip .cl-fshade,#flip .cl-ushade{position:absolute;left:0;top:0;width:90px;transform-origin:0 0;pointer-events:none}
 #flip .cl-fshade{background:linear-gradient(90deg,#0003 0,#fff7 18%,#0000 45%,#0001 100%);width:140px}
 #flip .cl-ushade{background:linear-gradient(90deg,#0005 0,#0002 18%,#0000 60%);width:70px}
-#pglabel{position:fixed;right:12px;top:22px;transform:translate(0,-8px);z-index:9;padding:3px 10px;border-radius:999px;background:var(--bar);color:var(--onbar);font:600 12px var(--ui);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
-#pglabel.show{opacity:.94;transform:translate(0,0)}
+/* the page pill (0.8.8): always in sight just under the top of the screen (clear of the camera), page number and save dot;
+   a tap opens the top bar. Frosted, so writing under it still shows; its touch area is 44 px tall though it looks small.
+   With the bar open it hangs under the bar as a handle that closes it */
+.pgpill{position:absolute;top:calc(env(safe-area-inset-top,0px) + 6px);left:50%;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:6px;
+ height:28px;padding:0 8px 0 12px;border-radius:999px;border:0;color:var(--onbar);font:600 12.5px var(--ui);white-space:nowrap;
+ background:color-mix(in srgb,var(--bar) 74%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+ box-shadow:0 2px 10px #0003,inset 0 0 0 1px color-mix(in srgb,var(--onbar) 14%,transparent);animation:pillin .22s ease-out;touch-action:manipulation}
+.pgpill:before{content:"";position:absolute;left:-10px;right:-10px;top:-8px;bottom:-8px}
+.pgpill svg{width:16px;height:16px;opacity:.85}
+.pgpill .sdot{flex:none;width:7px;height:7px;border-radius:50%;box-sizing:border-box;background:color-mix(in srgb,var(--onbar) 45%,transparent);transition:background .3s}
+.pgpill .sdot[data-st=saving]{background:none;border:1.5px solid color-mix(in srgb,var(--onbar) 65%,transparent)}
+.pgpill .sdot[data-st=failed]{background:#e0574a}
+.pgpill .sdot[data-st=ro]{width:12px;height:5px;border-radius:3px;background:#c9a227}
+.pgpill.flash{animation:pillflash 1.3s ease-out}
+.top.over .pgpill{top:100%;margin-top:6px;height:24px;padding:0 14px;background:color-mix(in srgb,var(--bar) 82%,transparent);animation:none}
+@keyframes pillin{from{opacity:0;transform:translate(-50%,-6px)}}
+@keyframes pillflash{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--brass) 80%,transparent),0 2px 10px #0003}30%{box-shadow:0 0 0 6px color-mix(in srgb,var(--brass) 35%,transparent),0 2px 10px #0003}100%{box-shadow:0 2px 10px #0003}}
+@media (prefers-reduced-motion:reduce){.pgpill,.pgpill.flash{animation:none}}
+/* the menu button at the right end of the tool row opens the same bar, within the thumb's reach */
+.tools>.mn[aria-expanded=true]{background:color-mix(in srgb,var(--fg) 12%,transparent)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .top .pgn{flex:none;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--onbar) 14%,transparent);font:600 12px var(--ui);color:var(--onbar);white-space:nowrap}
 /* a key that holds related keys: a small mark in its corner; held, they open above it (keyboard.js GROUPS) */
 .k.more{position:relative}
@@ -261,7 +278,7 @@ body{--keyboard-zindex:15}
 .tools>.tb svg{display:block}
 .tools>.aa{font:700 16px var(--ui);letter-spacing:-.02em}
 .tools>.kbx{background:color-mix(in srgb,var(--fg) 8%,transparent)}
-.tools .dots{flex:4.2 1 0;min-width:0;display:flex;align-items:center;justify-content:space-evenly;height:44px}
+.tools .dots{flex:4 1 0;min-width:0;display:flex;align-items:center;justify-content:space-evenly;height:44px}
 .tools .dots .dot{width:24px;height:24px;flex:none}
 /* a tool that is on shows it by shape too, not by colour alone (STYLE-04): a ring inside it */
 .tools button[data-do=lk][aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--fg)}

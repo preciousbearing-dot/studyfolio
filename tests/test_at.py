@@ -146,7 +146,7 @@ with sync_playwright() as p:
 
     # ---- KEY-11: nothing is drawn over the keys (zoom pill, page label, notices)
     book(); tap(200, 300); ev('setZoom(2)'); ev("NB2.hint('test note')"); w(300)
-    over = [s for s in ('#zpill', '#pglabel.show', '#nbnote') if overlap(box(s), box('#kb')) or overlap(box(s), box('.tools'))]
+    over = [s for s in ('#zpill', '.work > .pgpill', '#nbnote') if overlap(box(s), box('#kb')) or overlap(box(s), box('.tools'))]
     check(f'KEY-11 no overlay over the keys or tools {over}', not over)
     ev('setZoom(1)')
 
@@ -245,6 +245,7 @@ with sync_playwright() as p:
     check(f'B-22 a tap on the page above the panel closes it and places no cursor (opened {ok})', ok and shut() and not ev('S.kb') and not ev('NB2.state.ed.cursor'))
     check('B-22 the toolbar stays after the panel closes', pg.locator('.top.over').count() == 1)
     # with the keys open: Aa takes the keys' place; a tap on the page closes it, types nothing, and the keys come back
+    ev('S.bars=false;render()'); w(100)              # (0.8.8: with the bar open, a tap on the page only closes the bar)
     tap(200, 300); n0 = typed(); ok = aa()
     check('D-25 with the keys open, Aa takes their place (no keys under it)', ok and pg.locator('#kb').count() == 0 and ev('S.kb'))
     tap(200, 200)

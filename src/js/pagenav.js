@@ -112,9 +112,18 @@ function drawBin(el, b) {
 const lookKey = () => [DATA.fs, S.hand, S.paper].join('|');
 function paper(key, doc) {
   const lk = lookKey(); let t = TH.get(key);
-  if (!t || t.doc !== doc || t.key !== lk) { const el = document.createElement('span'); el.className = 'pnpaper'; t = { doc, key: lk, el, drawn: false }; TH.set(key, t); }
+  if (!t || t.doc !== doc || t.key !== lk) { const el = document.createElement('span'); el.className = 'pnpaper'; t = { id: key, doc, key: lk, el, drawn: false }; el._t = t; TH.set(key, t); }
   return t.el;
 }
+/* the 40 little pages drawn last are kept, so memory stays flat in a notebook of hundreds of pages (spec PERF-04) */
+const TH_KEEP = 40;
+function keepFew(t) {
+  TH.delete(t.id); TH.set(t.id, t);
+  let n = 0; for (const x of TH.values()) if (x.drawn) n++;
+  for (const [k, x] of TH) { if (n <= TH_KEEP) break; if (x.drawn && x !== t) { TH.delete(k); n--; } }
+}
+/* a little page shows the top 800 of its 1408: only the notes that start there are drawn (PERF-03) */
+const topOf = doc => { const order = doc.order.filter(id => doc.blocks[id] && doc.blocks[id].y < 840); return order.length === doc.order.length ? doc : { ...doc, order }; };
 let IO = null;
 function watch(root) {
   if (!root) return;
@@ -125,15 +134,15 @@ function watch(root) {
   todo.forEach(p => IO.observe(p));
 }
 function drawThumb(el) {
-  const t = [...TH.values()].find(x => x.el === el); if (!t || t.drawn || !el.isConnected) return;
-  t.drawn = true;
+  const t = el._t; if (!t || t.drawn || !el.isConnected) return;
+  t.drawn = true; keepFew(t);
   const pg = document.createElement('div'); pg.className = 'pgcopy eng ' + S.paper; pg.setAttribute('aria-hidden', 'true');
   el.appendChild(pg);
   try {
     const R = createRenderer(pg); R.caret.remove();      /* the notebook page's caret is the only one (ids are unique) */
-    R.render(t.doc, freeCursor(-50, -50), null);
+    R.render(topOf(t.doc), freeCursor(-50, -50), null);
     const lab = NUM.labels(t.doc, null), lines = new Map();
-    for (const id of lab.keys()) { const b = t.doc.blocks[id]; if (b && !lines.has(b.y)) lines.set(b.y, { y: b.y, text: lab.get(id), ink: markInk(b, 'writing'), cls: '' }); }
+    for (const id of lab.keys()) { const b = t.doc.blocks[id]; if (b && b.y < 840 && !lines.has(b.y)) lines.set(b.y, { y: b.y, text: lab.get(id), ink: markInk(b, 'writing'), cls: '' }); }
     if (lines.size) R.nums([...lines.values()]);
   } catch (e) { /* a page that cannot be drawn small still opens: the little page stays plain */ }
 }

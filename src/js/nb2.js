@@ -194,7 +194,13 @@ function openPage() {
   INKH.forget(NB.key);
 }
 /* the open page's undo history is kept by its id when another page opens (spec UNDO-08) */
-function keepHistory() { if (NB.ed && NB.key) NB.hist.set(NB.key, { doc: E().doc, h: E().history }); }
+function keepHistory() {
+  if (!NB.ed || !NB.key) return;
+  NB.hist.delete(NB.key); NB.hist.set(NB.key, { doc: E().doc, h: E().history });
+  /* the 30 pages used last keep their Undo (memory stays flat however many pages are turned, spec PERF-04) */
+  while (NB.hist.size > HIST_PAGES) NB.hist.delete(NB.hist.keys().next().value);
+}
+const HIST_PAGES = 30;
 /* before the list of pages changes or another page opens from Pages: this page is stored, the margin and a waiting number end */
 function settlePage() { if (NB.ed && NB.pg >= 0) commit(); if (NB.mg) leaveMargin(); if (NB.ed) dropPend(); keepHistory(); }
 PN.init({ settle: settlePage, reopen: () => { NB.pg = -1; }, notice: t => notice(t), ro: () => !!RO });
@@ -252,8 +258,7 @@ function draw() {
 function sizePage() {
   const doc = E().doc; let low = PAGE_H;
   for (const id of doc.order) low = Math.max(low, doc.blocks[id].y + PITCH);
-  const bx = {};
-  for (const id of doc.order) if (doc.blocks[id].y + 8 * PITCH >= low) { const b = NB.R.box(id); if (b) bx[id] = b; }
+  const bx = NB.R.boxes(doc.order.filter(id => doc.blocks[id].y + 8 * PITCH >= low));
   const len = pageLength(doc, bx, E().cursor);
   if (len === NB.h) return;
   NB.h = len;
@@ -268,7 +273,7 @@ function keepCaretInView() {
   const r = c.getBoundingClientRect(), s = st.getBoundingClientRect(); if (!r.height) return;
   const line = 32 * (NB.R.scale ? NB.R.scale() : 1), side = 24;
   const cov = g$('.aawrap'), foot = cov ? Math.min(s.bottom, cov.getBoundingClientRect().top) : s.bottom;   /* Aa docked over the page's foot (D-25) */
-  const lo = foot - line, hi = s.top + line * 0.5;
+  const lo = foot - line, hi = Math.max(s.top + line * 0.5, clearTop());
   if (r.bottom > lo) st.scrollTop += r.bottom - lo;
   else if (r.top < hi) st.scrollTop -= hi - r.top;
   if (r.right > s.right - side) st.scrollLeft += r.right - (s.right - side);
@@ -286,14 +291,27 @@ export function hint(text) { notice(text); }
 export function mount() {
   const bk = book(); if (!bk || !Array.isArray(bk.pages)) return;
   if (widen(bk)) { NB.ed = null; save(); }
-  if (NB.bookId !== bk.id || NB.pg !== S.pg || !NB.ed) openPage();
+  const same = NB.bookId === bk.id && NB.pg === S.pg && !!NB.ed;
+  if (!same) openPage();
   if (S.tab === 'Num' && !NB.mg) S.tab = S.numBack || 'Basic';     /* the numbering pad is never remembered (KEY-14) */
-  const page = g$('#page'); if (!page) return;
+  let page = g$('#page'); if (!page) return;
+  /* the same page drawn again (keys, bar, Aa, a menu: the app redraws its frame): the drawn page is kept and put back in
+     the new frame, so a page of 500 notes is not laid out again for a button (spec PERF-03) */
+  const kept = same && NB.R && NB.R.page;
+  if (kept && kept !== page && !kept.isConnected) {
+    kept.className = page.className;
+    const d0 = kept.querySelector(':scope > .pdate'), d1 = page.querySelector(':scope > .pdate'); if (d0 && d1) d0.textContent = d1.textContent;
+    page.replaceWith(kept); page = kept;
+  }
   page.style.height = NB.h + 'px';
   fit();                                  /* the app's own: scales the 600-unit page to the phone */
-  NB.R = createRenderer(page);
-  makeBar(page);
-  bindTouches(page);
+  if (!kept) { NB.R = createRenderer(page); makeBar(page); bindTouches(page); }
+  /* what the notes were drawn with: another size or writing style draws them all again; the keys opening or closing only
+     those holding an empty slot (drawn differently while typing) */
+  const look = lookOf(), typing = page.classList.contains('typing');
+  if (NB.R.look !== undefined && NB.R.look !== look) NB.R.invalidate();
+  else if (NB.R.typing !== undefined && NB.R.typing !== typing) NB.R.invalidateEmpty();
+  NB.R.look = look; NB.R.typing = typing;
   g$('#stage')?.addEventListener('scroll', keepSpot, { passive: true });
   if (S.kb) keys();
   draw();
@@ -355,7 +373,7 @@ export function act(code, arg) {
 /* ---------- writing never overlaps writing (spec NOTE-04): what grew pushes what it touches down ---------- */
 
 /* the drawn box of every note, in page units */
-function boxes() { const o = {}; for (const id of E().doc.order) { const b = NB.R.box(id); if (b) o[id] = b; } return o; }
+function boxes() { return NB.R.boxes(E().doc.order); }
 /* after a change: the notes that changed or are new push any writing they now touch down, in the same undo step */
 function settle(prev, only) {
   if (!NB.ed || !NB.R) return;
@@ -392,9 +410,13 @@ function breakAt(id, edge = EDGE) {
    work, D-20). edge: where the break goes; trig: the right side of the box past which it wraps */
 function edgeOf(id, box, b, bx) {
   let edge = EDGE, trig = EDGE;
-  for (const o of E().doc.order) {
-    if (o === id) continue;
-    const q = bx ? bx[o] : NB.R.box(o); if (!q || q.l <= box.l + 8) continue;
+  const doc = E().doc;
+  /* only notes that start near this line can reach into it (a note reaches at most a few lines above or below where it
+     starts): on a page of 500 notes the others are not measured at every key (spec PERF-02) */
+  const near = doc.order.filter(o => o !== id && doc.blocks[o].y >= b.y - 6 * PITCH && doc.blocks[o].y <= b.y + 3 * PITCH);
+  const got = bx || NB.R.boxes(near);
+  for (const o of near) {
+    const q = got[o]; if (!q || q.l <= box.l + 8) continue;
     if (Math.min(q.b, b.y + PITCH) - Math.max(q.t, b.y) > 10 && q.l - 6 < edge) { edge = q.l - 6; trig = q.l - 2; }
   }
   return { edge, trig };
@@ -755,13 +777,19 @@ function startCurl(d, gs) {
   };
   return cl;
 }
-/* "3 / 4" for a moment, top right where the bar's count sits (never over the writing, spec BOOK-03), so a turn to an empty page is never a surprise */
+/* after a turn the page pill (always in sight at the top, never over the date, spec BOOK-03) shows the new number and glows for
+   a moment, so a turn to an empty page is never a surprise; a screen reader hears "Page 3 of 4" */
 function pageLabel(n, total) {
-  if (S.bars) return;                                   /* the bar already shows "2 / 5" */
-  let t = g$('#pglabel'); if (!t) { t = document.createElement('div'); t.id = 'pglabel'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
-  const st = g$('#stage'); t.style.top = (st ? st.getBoundingClientRect().top : 0) + 22 + 'px';   /* under the date, above the first line */
-  t.textContent = `${n} / ${total}`; t.setAttribute('aria-label', `Page ${n} of ${total}`); t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
-  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 1300);
+  const p = g$('.work > .pgpill'), t = p && p.querySelector('.pgp-n');
+  if (t) { t.textContent = `${n} / ${total}`; p.classList.remove('flash'); void p.offsetWidth; p.classList.add('flash'); clearTimeout(p._h); p._h = setTimeout(() => p.classList.remove('flash'), 1300); }
+  let l = g$('#pglive'); if (!l) { l = document.createElement('div'); l.id = 'pglive'; l.className = 'sr'; l.setAttribute('role', 'status'); document.body.appendChild(l); }
+  l.textContent = `Page ${n} of ${total}`;
+}
+/* the screen line under which the page is clear: under the page pill, or under the top bar when it is open (0.8.8). The
+   camera keeps the cursor below it and menus open below it */
+function clearTop() {
+  const e = g$('.top.over') || g$('.work > .pgpill'); if (!e) return -Infinity;
+  const r = e.getBoundingClientRect(); return r.height ? r.bottom + 4 : -Infinity;
 }
 
 /* ---------- press and hold on a note: Move, Select, Duplicate, Delete ---------- */
@@ -852,7 +880,7 @@ function put(bar, b, centre) {
   const v = seen(), host = (bar.offsetParent || document.body).getBoundingClientRect(), pr = g$('#page').getBoundingClientRect(), k = NB.R.scale();
   const n = { l: pr.left + b.l * k, r: pr.left + b.r * k, t: pr.top + b.t * k, b: pr.top + b.b * k };
   const w = bar.offsetWidth, h = bar.offsetHeight, M = 8;
-  const L = v ? v.l : 0, R = v ? v.r : innerWidth, T = v ? v.t : 0, B = v ? v.b : innerHeight;
+  const L = v ? v.l : 0, R = v ? v.r : innerWidth, T = Math.max(v ? v.t : 0, clearTop() - M), B = v ? v.b : innerHeight;
   const x = Math.max(L + M, Math.min(R - M - w, centre ? (L + R - w) / 2 : n.l));
   let y = n.t - h - 10;
   if (y < T + M) y = n.b + 10 <= B - M - h ? n.b + 10 : Math.max(T + M, Math.min(B - M - h, n.t - h - 10));
@@ -1046,7 +1074,7 @@ function bindTouches(page) {
     }
     if (cancelled) return;
     /* a sideways swipe turns the page */
-    if (gs.cancel) { if (Math.abs(dx) > 70 && Math.abs(dx) > 1.6 * Math.abs(dy) && !S.zoom) turn(dx < 0 ? 1 : -1); return; }
+    if (gs.cancel) { if (Math.abs(dx) > 70 && Math.abs(dx) > 1.6 * Math.abs(dy) && !S.zoom) { const was = S.bars, at = S.pg; S.bars = false; turn(dx < 0 ? 1 : -1); if (was && S.pg === at) render(); } return; }
     tap(gs.tap, ev.clientX, ev.clientY);
   };
   page.addEventListener('pointerup', ev => finish(ev, false));
@@ -1091,7 +1119,9 @@ function under(target, cx, cy) {
   return e;
 }
 function tap(target, cx, cy) {
-  S.bars = false; window.phoneReset?.();
+  /* the top bar open (0.8.8): a tap on the page closes it and does nothing else, as for Aa and Pages */
+  if (S.bars) { S.bars = false; return render(); }
+  window.phoneReset?.();
   /* with a note held, a tap right on its box edge or underline picks just that line, for its colour (NOTE-17). Only then:
      on any other note, a tap there goes into the writing (NOTE-02) */
   if (NB.pick && !NB.armMove) {
@@ -1161,4 +1191,4 @@ export function mode() {
   return { focus, menu: NB.line ? 'line' : NB.pick || NB.armMove || NB.mark ? 'note' : null };
 }
 /* the classic scripts reach this module through window.NB2 */
-window.NB2 = { pages: { toggle: PN.toggle, back: PN.back, open: PN.open, close: PN.close, get isOpen() { return PN.isOpen(); } }, backMargin, margin, menusOff, mode, get inMargin() { return !!NB.mg; }, pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };
+window.NB2 = { stressLibrary: () => import('../engine/stress.js').then(m => m.stressLibrary()), pages: { toggle: PN.toggle, back: PN.back, open: PN.open, close: PN.close, get isOpen() { return PN.isOpen(); } }, backMargin, margin, menusOff, mode, get inMargin() { return !!NB.mg; }, pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };

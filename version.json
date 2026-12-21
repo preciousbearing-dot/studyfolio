@@ -1,4 +1,4 @@
 {
-  "version": "0.8.7",
-  "notes": "Pages. Tap the page number at the top to see all your pages as small pictures. Tap one to open it. Add a new page right after the one you are on, make a copy of a page, move a page earlier or later (or hold it and drag it), and delete a page. A page with writing asks before it goes, and waits in Recently deleted for 30 days so you can bring it back where it was. Undo there takes back your last page change. Undo on each page now remembers its steps when you turn to another page and come back."
+  "version": "0.8.8",
+  "notes": "The top bar is easy to reach. A small pill at the top of the page shows the page number and whether your work is saved: tap it to open the top bar, and tap it again (it hangs under the bar) to close it. The new menu button at the right end of the tool row, by your thumb, opens the same bar. A tap on the page or Back also closes it. Tap the page number in the bar to see all your pages. Big notebooks are faster: a page full of writing no longer draws itself again when you open the keys or the bar, pushed-down writing moves without being drawn again, and saving only writes the pages you changed."
 }

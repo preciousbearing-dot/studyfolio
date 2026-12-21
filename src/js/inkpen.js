@@ -68,6 +68,7 @@ function read(blk, k) {
 /* ---------- drawing the page ---------- */
 
 const seen = new Map();   /* page key -> node ids already on the page, so only new ones are written live */
+const drawn = new WeakMap();   /* a note's ink layer -> the node ids it holds */
 let armedUntil = 0;
 /* the keyboard calls this just before it changes the note: what appears next is written by the hand */
 export function arm() { armedUntil = performance.now() + 600; }
@@ -81,10 +82,11 @@ export function paint(page, k, pageKey) {
   for (const blk of page.querySelectorAll('.blk')) {
     /* drawn already: the renderer makes a new element for a note that changed */
     const old = blk.querySelector(':scope > svg.ih');
-    if (old) { old.querySelectorAll('g[data-n]').forEach(g => now.add(g.getAttribute('data-n'))); continue; }
+    if (old) { for (const n of drawn.get(old) || []) now.add(n); continue; }   /* its ids, kept when it was drawn (PERF-02) */
     const chars = read(blk, k);
     for (const c of chars) { c.id = esc(c.id); now.add(c.id); if (was && !was.has(c.id)) fresh.push(c); }
     const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'ih'); svg.setAttribute('aria-hidden', 'true'); blk.appendChild(svg);
+    drawn.set(svg, chars.map(c => c.id));
     svg.innerHTML = chars.map(groupFor).join('');
     for (const c of chars) c.e.classList.add('ih-g');
   }
