@@ -169,12 +169,12 @@ with sync_playwright() as p:
 
     # ---- UNDO-08: each page keeps its Undo while the notebook is open
     ev(f"SHELL.openBook({bid},0)"); until(pg, OPEN); w(400)
-    P0 = "JSON.stringify(book().pages[0])"
+    P0 = "JSON.stringify([book().pages[0].order,book().pages[0].blocks])"   # Undo keeps nextId moving on: compare the writing
     before = ev(P0)
     ev("NB2.act('tx','z')"); w(100)
     check('typed on page 1', ev(P0) != before)
     ev('NB2.turn(1)'); w(700); ev('NB2.turn(-1)'); w(700)
-    check('turned away and back', ev('S.pg') == 0)
+    check('turned away and back, and the page still has its Undo', ev('S.pg') == 0 and ev('NB2.state.ed.ed.history.undo.length') > 0)
     ev('NB2.undo()'); w(150)
     check('Undo still takes back the typing after a turn away and back', ev(P0) == before)
     ev('NB2.redo()'); w(150)
@@ -190,7 +190,9 @@ with sync_playwright() as p:
     pages_open()
     n = ev('JSON.stringify(book().pages)')
     pg.click('#page', position={'x': 200, 'y': 200}); w(400)
-    check('a tap on the page above closes Pages and does nothing else', not pnav() and ev('JSON.stringify(book().pages)') == n and not ev('S.kb'))
+    check('a tap on the page above closes Pages', not pnav() and not ev('S.pnav'))
+    check('... and writes nothing', ev('JSON.stringify(book().pages)') == n)
+    check('... and opens no keys', not ev('S.kb'))
     pages_open(); ev('goBack()'); w(250)
     check('Back closes Pages', not pnav())
     pages_open(); ev("DO.tools()"); w(300)
