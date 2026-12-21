@@ -23,6 +23,7 @@ BOOK = lambda i, title, n: {'id': i, 'title': title, 'engine': 2, 'pages': n, 'd
 PUT = """([m,p])=>new Promise(ok=>{const o=indexedDB.open('studyfolio2');o.onupgradeneeded=()=>{o.result.createObjectStore('meta');o.result.createObjectStore('pages')};
   o.onsuccess=()=>{const tx=o.result.transaction(['meta','pages'],'readwrite');tx.objectStore('meta').put(m,'state');const ps=tx.objectStore('pages');ps.clear();
   for(const [k,d] of p)ps.put(d,k);tx.oncomplete=()=>{o.result.close();ok()}}})"""
+OPEN = "S.screen==='book2' && !!document.querySelector('#stage') && !document.querySelector('#shell .sh-fly')"
 RAW = """k=>new Promise(ok=>{const o=indexedDB.open('studyfolio2');o.onsuccess=()=>{const s=o.result.transaction(['meta','pages']);
   const r=k==='state'?s.objectStore('meta').get('state'):k==='keys'?s.objectStore('pages').getAllKeys():s.objectStore('pages').get(k);
   r.onsuccess=()=>{o.result.close();ok(JSON.parse(JSON.stringify(r.result===undefined?null:r.result)))}}})"""
@@ -81,7 +82,7 @@ with sync_playwright() as p:
 
     # ---- SAVE-09 + A11Y-05: a full phone
     ev("STORE_TEST.fail=50")
-    ev(f"SHELL.openBook({bid},0)"); w(900)
+    ev(f"SHELL.openBook({bid},0)"); until(pg, OPEN); w(300)
     pg.click('#page', position={'x': 120, 'y': 330}); w(250)
     pg.click('#kb [aria-label="9"]'); w(30)
     ev('flush()'); w(150)
@@ -131,7 +132,7 @@ with sync_playwright() as p:
     ev("NB2.turn(-1)"); w(400)
     ev("S.z=2"); ev("closeBook()"); w(1300); ev('flush()'); w(200)
     pg.reload(); w(500); enter(pg)
-    ev(f"SHELL.openBook({bid})"); w(900)
+    ev(f"SHELL.openBook({bid})"); until(pg, OPEN); w(300)
     check('after a restart the page opens where it was left', abs(ev("document.querySelector('#stage').scrollTop") - top1) <= 2)
     check('with the cursor where it was', ev("NB2.state.ed.ed.cursor") == cur1)
     check('zoom is not remembered (D-17)', ev("S.z") == 1)
@@ -142,7 +143,7 @@ with sync_playwright() as p:
 
     # ---- EDGE-19: five forced restarts in the middle of a save
     for i in range(5):
-        ev(f"SHELL.openBook({bid},0)"); w(700)
+        ev(f"SHELL.openBook({bid},0)"); until(pg, OPEN); w(300)
         pg.click('#page', position={'x': 120, 'y': 420 + 20 * i}); w(200)
         pg.click('#kb [aria-label="1"]'); w(20)
         ev("(flush(),1)")
@@ -179,7 +180,7 @@ with sync_playwright() as p:
     bar = lambda: pg.inner_text('#savebar') if pg.locator('#savebar').count() else ''
     check('a newer library opens read only, and the bar says so and what to do', 'Read only' in bar() and 'Update the app' in bar() and 'Check for an update' in bar())
     check('its notebooks are there to read', ev("DATA.books.length") == 1 and ev("DATA.books[0].pages[0].blocks.b1.row[0].v") == 'f')
-    ev("SHELL.openBook(9,0)"); w(900)
+    ev("SHELL.openBook(9,0)"); until(pg, OPEN); w(300)
     pg.click('#page', position={'x': 120, 'y': 300}); w(300)
     check('a tap does not open the keys, and says why', not ev("S.kb") and 'read only' in (pg.inner_text('#nbnote') if pg.locator('#nbnote').count() else '').lower())
     ev("NB2.act('tx','q')"); w(100)
