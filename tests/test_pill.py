@@ -126,6 +126,9 @@ with sync_playwright() as p:
     ev('S.bars=true;render()'); w(150)
     pg.mouse.move(60, 450); pg.mouse.down(); pg.mouse.move(160, 455, steps=6); pg.mouse.move(260, 455, steps=4); pg.mouse.up(); w(300)
     check('a swipe with the bar open still turns the page, and closes the bar', ev('S.pg') == 0 and not ev('S.bars'))
+    ev("DATA.flip='curl';S.bars=true;render()"); w(150)
+    pg.mouse.move(320, 450); pg.mouse.down(); pg.mouse.move(220, 455, steps=6); pg.mouse.move(80, 455, steps=6); pg.mouse.up(); w(700)
+    check('... and so does a swipe that curls the page over', ev('S.pg') == 1 and not ev('S.bars') and pg.locator('.top.over').count() == 0)
 
     # ---- dark
     ev("document.documentElement.setAttribute('data-dark','');render()"); w(200)

@@ -753,6 +753,7 @@ function startCurl(d, gs) {
   if (to >= bk.pages.length) { if (!hasWriting(bk.pages[S.pg])) return null; bk.pages.push(createDoc()); bk.dates.push(today()); pushed = true; }
   if (NB.ed) commit();
   const old = pageSnap(); if (!old) return null;
+  S.bars = false;                                   /* a swipe on the page puts the top bar away (0.8.8) */
   S.pg = to; bk.last = to; NB.pg = -1; render();
   const now = pageSnap(); if (!now) return null;
   const corner = gs.y0 - now.st.top < now.st.height / 2 ? 'top' : 'bottom';
