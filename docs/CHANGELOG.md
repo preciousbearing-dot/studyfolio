@@ -13,6 +13,7 @@ Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` o
 - EDGE-19: five forced restarts in the middle of a save leave no notebook or page twice, and every stored page record belongs to a page (tested).
 - Tests: `tests/test_save.py` (new, in CI): a write held back 500 ms against a newer one, duplicate saves, the save dot, a full phone (bar, Hide, Save a copy downloads the unsaved writing, Try again), per-page scroll and cursor across turns and a restart, five restarts, two notebooks with one id, a library from a newer app. Test hooks: `STORE_TEST` (delay, fail, puts). `tests/engine/persist.mjs`: two notes with one id.
 - No Chromium in this cloud session: the Node suites ran here; the browser suites run in CI.
+- CI: runs 76 to 78 failed only on slips in the new test itself (opening a notebook with the core's openBook instead of the shell's; a text match that hit the bar's paragraph; not waiting for the 1.15 s opening flight). Every earlier suite was green each time. Run 79 (5b34562) all green, emulator included; test app 0.8.6 build 79. Spec SAVE-03, SAVE-05, SAVE-07, SAVE-13, STYLE-02, A11Y-05, EDGE-19 ticked; SAVE-09 is a phone check. Notion: the seven Built.
 
 ## 0.8.5 (20 December 2026): stage S4 part 2, typing with any phone keyboard (test app only)
 - His word, 20 Dec: "Start S4 part 2". Built: PHONE-05, PHONE-06, PHONE-07, EDGE-16, EDGE-18, EDGE-33, GEST-01, GEST-05, A11Y-03, KEY-15's arrow row, text size up to 32.

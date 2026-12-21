@@ -665,7 +665,7 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [x] **STYLE-06** The Aa panel closes easily · MVP · S2 · Built · both · P · Phone ✓ 19 Dec; docked (0.8.4) Phone ✓ 20 Dec
   - Rule: a tap anywhere outside the panel, a swipe down on it (a swipe up until 0.8.4, when it moved to the foot, D-25), its handle, or Back closes it; the tap that closes it does nothing else (no cursor, no key). With the phone keyboard, Aa closes Gboard while it is open and Gboard comes back when Aa closes (B-26).
   - Done when: each of the three closes it, and the page and cursor are unchanged.
-- [ ] **STYLE-02** Settings remembered, with clear scope · MVP · S5 · Built · auto · G SET-02 · C1 SET-09, SET-11 · C2 PGE-08, SET-01..02
+- [x] **STYLE-02** Settings remembered, with clear scope · MVP · S5 · Built · auto · G SET-02 · C1 SET-09, SET-11 · C2 PGE-08, SET-01..02
   - Rule: style, size, InkHand speed and page turn are app-wide; scroll and cursor are per page; zoom is not stored (D-17).
   - Done when: after a restart, each comes back at its scope.
 - [x] **STYLE-03** Reset · Next · S4 · Built · auto · C1 SET-05 · C2 SET-07 · Phone ✓ 20 Dec
@@ -739,7 +739,7 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
   - 0.8.5: what is chosen or on shows a ring, a tick, a line or a weight as well as its colour (tools, inks, tabs, Aa, the shell's chips, covers and papers; `test_phone.py`).
 - [ ] **A11Y-04** Animations optional · MVP · — · Built · auto · C1 ACC-12, SET-10 · C2 ACC-07, ACC-15 · G ACC-03
   - Rule: curl, InkHand and flights can be turned off, and Reduce motion turns them off.
-- [ ] **A11Y-05** Plain-language errors · MVP · S5 · Built · auto · C2 ACC-08 · C1 SAV-18
+- [x] **A11Y-05** Plain-language errors · MVP · S5 · Built · auto · C2 ACC-08 · C1 SAV-18
   - Rule: every failure says what happened and what to do, and keeps the work.
 - [ ] **A11Y-06** Destructive actions are clear · MVP · — · Built · auto · C2 ACC-11
   - Rule: delete is red, confirmed when it matters, and recoverable.
@@ -781,15 +781,15 @@ Already built and kept: IndexedDB per page, daily copies (7), Recently deleted (
   - Rule: 200 ms after the last change; at once on a page turn, when the notebook closes and when the app is hidden.
 - [ ] **SAVE-02** All or nothing · MVP · — · Built · auto · C1 SAV-06, SAV-23 · C2 SAV-07
   - Rule: one transaction per save.
-- [ ] **SAVE-03** Newest save wins · MVP · S5 · Built · auto · C2 SAV-26, EDGE-54, EDGE-60
+- [x] **SAVE-03** Newest save wins · MVP · S5 · Built · auto · C2 SAV-26, EDGE-54, EDGE-60
   - Rule: an older save can never finish after a newer one and overwrite it; duplicate saves change nothing.
   - Done when: an artificially delayed write test keeps the newest.
 - [ ] **SAVE-04** Version marks · MVP · — · Built · auto · C1 SAV-20 · C2 SAV-08
-- [ ] **SAVE-05** Newer data opened read-only · MVP · S5 · Built · auto · C1 SAV-25 · C2 EDGE-35
+- [x] **SAVE-05** Newer data opened read-only · MVP · S5 · Built · auto · C1 SAV-25 · C2 EDGE-35
   - Rule: data written by a newer app version is opened read-only, with a message; it is never overwritten.
 - [ ] **SAVE-06** Damaged page isolated · MVP · — · Built · auto · C2 SAV-10, SAV-25, EDGE-34, EDGE-62 · C1 EDGE-62
   - Rule: it is repaired as far as possible, the original kept, the student told, and other pages unaffected.
-- [ ] **SAVE-07** Duplicate IDs repaired · MVP · S5 · Built · auto · C2 EDGE-36
+- [x] **SAVE-07** Duplicate IDs repaired · MVP · S5 · Built · auto · C2 EDGE-36
   - Rule: `cleanDoc` gives repeated IDs new ones without merging content.
 - [ ] **SAVE-08** Cursor reference repaired · MVP · — · Built · auto · C2 EDGE-37
 - [ ] **SAVE-09** Storage full · MVP · S5 · Built · both · C1 SAV-26, EDGE-57 · C2 SAV-20, EDGE-32, EDGE-33
@@ -798,7 +798,7 @@ Already built and kept: IndexedDB per page, daily copies (7), Recently deleted (
 - [ ] **SAVE-11** Copies and restore · MVP · — · Built · both · C2 SAV-11..13, SAV-21, SAV-29
 - [ ] **SAVE-12** Private · MVP · — · Built · auto · C2 SAV-18, SAV-22 · D-16
   - Rule: no keys in the app; nothing is sent anywhere without the student's action.
-- [ ] **SAVE-13** Save status · Next · S5 · Built · auto · C1 SAV-07 · C2 SAV-05
+- [x] **SAVE-13** Save status · Next · S5 · Built · auto · C1 SAV-07 · C2 SAV-05
   - Rule: a small dot in the bar shows saving, saved, or failed.
 - [ ] **SAVE-14** Checksums · Later · S6 · Not built · auto · C2 SAV-09
 - [ ] **SAVE-15** AI never overwrites work · MVP (rule for later features) · — · — · — · C2 SAV-16
@@ -828,7 +828,7 @@ Each of these rules has a test. Cases already covered above are not repeated her
 - [ ] **EDGE-17** Copy and paste from other apps keeps the notebook open · Next · S6 · Not built · phone · C1 EDGE-53
 - [ ] **EDGE-18** Unexpected keyboard height (floating or split): the camera uses the real visible area · Next · S4 · Built · phone · C1 EDGE-54, EDGE-55 · C2 PHN-08
   - 0.8.5: the larger of Android's report and the browser's visible area is used, and every change re-applies the camera. A floating keyboard is reported by neither (Android gives it no inset), so it can still cover the page.
-- [ ] **EDGE-19** Five forced restarts: no duplicate notebooks or pages · MVP · S5 · Built · auto · C1 EDGE-61
+- [x] **EDGE-19** Five forced restarts: no duplicate notebooks or pages · MVP · S5 · Built · auto · C1 EDGE-61
 - [ ] **EDGE-20** Unknown command rejected with nothing changed · MVP · — · Built · auto · C2 EDGE-61
 - [x] **EDGE-21** Back during a move or curl ends it whole (put back, or finished) · MVP · S4 · Built · auto · C1 EDGE-29, EDGE-30
 - [x] **EDGE-22** The opening tap lands on the margin: it opens the numbering pad and types nothing · MVP · S3 · Built · auto · Phone ✓ 20 Dec
