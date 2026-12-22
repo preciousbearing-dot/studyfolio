@@ -34,7 +34,7 @@ Merged from the Gemini and ChatGPT drafts, with his decisions D-01..D-20 and sta
 - Next (his plan, 22 Dec, spec section 10): S6 session 1 in a fresh session: (1) select, copy, cut and paste with handles and paste from other apps; (2) matrices 3x3 and calculus forms with the greyed vector and segment marks; (3) typing maths with Gboard; plus STYLE-07, the Page row in Aa (Match app / Light / Dark, one setting for all notebooks, any theme; only the page follows it; light page keeps real ink colours), D-31. Then session 2: page looks (paper styles joining the same Page row, rough work, page titles), landscape, screen-reader names. Each to the test app first, to `main` after his phone check and his word. Guided tour later (D-28).
 - Cloud sessions may have no Chromium (and browser downloads are switched off): then the browser suites run only in CI.
 - A push whose newest commit says `[skip ci]` runs no CI at all, code commits included: end a code push with a commit without it (or start the run by hand: workflow_dispatch).
-- Main CI after the merge: running (to be filled in).
+- Main CI after the merge (1fd4f87, run 89): tests and emulator green; the signed release hit Maven Central's rate limit (429) once and passed on a rerun. `apk-latest` is "StudyFolio 0.8.9 (build 89)", published 22 Dec 08:57 Lagos time. README and the Notion StudyFolio page brought up to this state.
 
 ## Plan, in order (agreed 17 Dec: "build according to your order")
 1. Done: protect his notes (0.4.0).
