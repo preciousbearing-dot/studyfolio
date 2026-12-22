@@ -28,7 +28,7 @@ with sync_playwright() as p:
     pg.goto(URL); enter(pg)
     box = lambda sel: pg.locator(sel).first.bounding_box() if pg.locator(sel).count() else None
     boxes = lambda sel: [pg.locator(sel).nth(i).bounding_box() for i in range(pg.locator(sel).count())]
-    k = lambda l: (pg.click(f'#kb [aria-label="{l}"]'), w(60))
+    k = lambda l: (pg.click(f'#kb [data-k="{l}"]'), w(60))
     tab = lambda t: (w(450), ev(f"document.querySelector('#kb [data-tab=\"{t}\"],.tools [data-tab=\"{t}\"]').click()"), w(150))
     doc = lambda: ev('NB2.state.ed.ed.doc')
     def flat(row):
@@ -67,11 +67,11 @@ with sync_playwright() as p:
     # ================= KEY-15, A11Y-01: the arrow row =================
     book(); tap(*at(120, 224))
     nav = boxes('#kb .row.nav .k')
-    arrows = [b for b, l in zip(nav, ev("[...document.querySelectorAll('#kb .row.nav .k')].map(e=>e.getAttribute('aria-label'))")) if l in ('◀', '▲', '▼', '▶', '⌫')]
+    arrows = [b for b, l in zip(nav, ev("[...document.querySelectorAll('#kb .row.nav .k')].map(e=>e.dataset.k)")) if l in ('◀', '▲', '▼', '▶', '⌫')]
     check(f'KEY-15 the arrow row: ◀ ▲ ▼ ▶ and ⌫ at least 40 px wide at 360 ({[round(b["width"]) for b in nav]})', len(arrows) == 5 and all(b['width'] >= 39.5 for b in arrows))
     check('KEY-15 the arrow row fits the screen, every key 44 px tall', all(b['x'] >= 0 and b['x'] + b['width'] <= 360.5 and b['height'] >= 43.5 for b in nav))
-    nl = box('#kb [aria-label="↵ next line"]')
-    check(f'KEY-15 next line still says so and is the widest key of the row ({nl["width"]:.0f} px)', nl['width'] >= max(b['width'] for b in nav) - .5 and 'next line' in pg.locator('#kb [aria-label="↵ next line"]').inner_text())
+    nl = box('#kb [data-k="↵ next line"]')
+    check(f'KEY-15 next line still says so and is the widest key of the row ({nl["width"]:.0f} px)', nl['width'] >= max(b['width'] for b in nav) - .5 and 'next line' in pg.locator('#kb [data-k="↵ next line"]').inner_text())
     k('7'); k('◀'); k('8'); k('▶'); k('↵ next line'); k('9')
     check(f'KEY-15 the narrower keys still work ({text()})', text() == ['87', '9'])
     tab('ABC')

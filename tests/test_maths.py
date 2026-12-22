@@ -33,12 +33,12 @@ with sync_playwright() as p:
     def at(x, y): ev(f"NB2.state.ed.setCursor({{free:true,x:{x},y:{y}}})"); w(50)
     def tab(t): ev(f"S.tab={t!r};render()"); w(250)
     def key(label):
-        return pg.locator(f'#kb .k[aria-label="{label}"]').first
+        return pg.locator(f'#kb .k[data-k="{label}"]').first
     def press(label):
         k = key(label).bounding_box(); pg.mouse.click(k['x'] + k['width'] / 2, k['y'] + k['height'] / 2); w(250)
     def hold_pick(label, item):
         k = key(label).bounding_box(); pg.mouse.move(k['x'] + k['width'] / 2, k['y'] + k['height'] / 2); pg.mouse.down(); w(450)
-        it = pg.locator(f'#fpop .k[aria-label="{item}"]').first.bounding_box()
+        it = pg.locator(f'#fpop .k[data-k="{item}"]').first.bounding_box()
         pg.mouse.move(it['x'] + it['width'] / 2, it['y'] + it['height'] / 2, steps=4); pg.mouse.up(); w(300)
     rect = lambda sel: ev(f"(()=>{{const e=document.querySelector({sel!r});if(!e)return null;const r=e.getBoundingClientRect();return {{x:r.left,y:r.top,w:r.width,h:r.height,b:r.bottom,r:r.right}}}})()")
     blkrect = lambda i, sel: ev(f"(()=>{{const e=document.querySelectorAll('#page .blk')[{i}].querySelector({sel!r});const r=e.getBoundingClientRect();return {{x:r.left,y:r.top,w:r.width,h:r.height,b:r.bottom,r:r.right}}}})()")
@@ -52,7 +52,7 @@ with sync_playwright() as p:
     # ---- none of the maths keys is greyed any more
     off = []
     for t in ['Basic', 'Algebra', 'Geometry & trig', 'Sets & stats', 'Calculus']:
-        tab(t); off += ev("[...document.querySelectorAll('#kb .k.off,#kb .k:disabled')].map(k=>k.getAttribute('aria-label'))")
+        tab(t); off += ev("[...document.querySelectorAll('#kb .k.off,#kb .k:disabled')].map(k=>k.dataset.k)")
     check('no key is greyed out in any maths tab', off == [], off)
 
     # ---- a 3 x 3 matrix from the Algebra tab's hold strip (MATH-16)

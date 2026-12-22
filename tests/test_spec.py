@@ -34,7 +34,7 @@ with sync_playwright() as p:
     pg.goto(URL); enter(pg)
     box = lambda sel: pg.locator(sel).first.bounding_box() if pg.locator(sel).count() else None
     boxes = lambda sel: [pg.locator(sel).nth(i).bounding_box() for i in range(pg.locator(sel).count())]
-    k = lambda l: (pg.click(f'#kb [aria-label="{l}"]'), w(60))
+    k = lambda l: (pg.click(f'#kb [data-k="{l}"]'), w(60))
     def touch(kind, pts): cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': pts})
     def swipe(x0, y0, x1, y1, steps=10):
         touch('touchStart', [{'x': x0, 'y': y0}])
@@ -156,7 +156,7 @@ with sync_playwright() as p:
     check('B-05', 'every tool is on screen without scrolling', ev("(()=>{const t=document.querySelector('.tools');return t.scrollWidth<=t.clientWidth+1})()"))
 
     # ---- B-06: the x² hold strip runs off the right edge and covers the tabs (KEY-08)
-    xb = box('#kb [aria-label="x²"]'); pg.mouse.move(xb['x'] + 10, xb['y'] + 10); pg.mouse.down(); w(600)
+    xb = box('#kb [data-k="x²"]'); pg.mouse.move(xb['x'] + 10, xb['y'] + 10); pg.mouse.down(); w(600)
     fp = box('#fpop'); pg.mouse.up(); w(100); ev("closePop()")
     check('B-06', 'the x² strip is on screen and clear of the tabs', fp and fp['x'] >= 0 and fp['x'] + fp['width'] <= 360 and not overlap(fp, box('#tabs')))
 

@@ -13,7 +13,7 @@ const PAPER_NAMES={ruled:'Ruled',grid:'Squared',graph:'Graph',dotted:'Dotted',bl
 /* the Page row (spec STYLE-07, PAGE-14): the page's light or dark, a thin divider, then its paper, each with a small swatch; one
    row that slides sideways. Under it, for this page: the rough-work line (PAGE-15) and its title (PAGE-13) */
 const pageRow=()=>{const at=sheetOf(book(),S.pg);
- return `<div class="chips pgrow">${Object.keys(PAGE_LOOKS).map(x=>`<button class="chip ${x===pageLookNow()?'on':''}" data-set="pagelook" data-v="${x}">${PAGE_LOOKS[x]}</button>`).join('')}<i class="chsep" aria-hidden="true"></i>${PAPERS.map(x=>`<button class="chip pap ${x===at.paper?'on':''}" data-set="paper" data-v="${x}" aria-label="${PAPER_NAMES[x]} paper"><i class="psw ${x}" aria-hidden="true"></i>${PAPER_NAMES[x]}</button>`).join('')}</div>`
+ return `<div class="chips pgrow">${Object.keys(PAGE_LOOKS).map(x=>`<button class="chip ${x===pageLookNow()?'on':''}" data-set="pagelook" data-v="${x}" aria-pressed="${x===pageLookNow()}">${PAGE_LOOKS[x]}</button>`).join('')}<i class="chsep" aria-hidden="true"></i>${PAPERS.map(x=>`<button class="chip pap ${x===at.paper?'on':''}" data-set="paper" data-v="${x}" aria-pressed="${x===at.paper}" aria-label="${PAPER_NAMES[x]} paper"><i class="psw ${x}" aria-hidden="true"></i>${PAPER_NAMES[x]}</button>`).join('')}</div>`
  +`<div class="chips pgrow2"><button class="chip" data-do="title">${at.title?'Change the title':'Add a title'}</button><button class="chip ${at.rough?'on':''}" data-do="rough" aria-pressed="${at.rough}">Rough-work line</button>${mixedPaper(book())||at.paper!==book().paper?`<button class="chip" data-do="paperAll">${PAPER_NAMES[at.paper]} on every page</button>`:''}</div>`
  +`<p class="hint">Light or dark is for every notebook. Paper, title and rough work are for this page.</p>`};
 /* what stands on the page besides the writing: the date, its title and the rough-work line. The title and the line are apart from
@@ -26,7 +26,7 @@ const titleSize=t=>Math.round(Math.max(15,Math.min(27,518/([...t].length*.54))))
 function headSync(to,from){if(!to||!from||to===from)return;const Q=':scope > .pdate,:scope > .ptitle,:scope > .rgh',a=[...to.querySelectorAll(Q)],b=[...from.querySelectorAll(Q)];
  if(a.map(e=>e.outerHTML).join('')===b.map(e=>e.outerHTML).join(''))return;a.forEach(e=>e.remove());to.prepend(...b)}
 const sizer=()=>`<div class="szrow"><button data-do="smaller" aria-label="Smaller text">A−</button><b>${DATA.fs}</b><button data-do="larger" aria-label="Larger text">A+</button><button class="rs" data-do="sizeReset">Reset</button></div>`;
-const chips=(list,val,key,names)=>`<div class="chips">${list.map(x=>`<button class="chip ${String(x)===String(val)?'on':''}" data-set="${key}" data-v="${x}">${names?names[x]:x}</button>`).join('')}</div>`;
+const chips=(list,val,key,names)=>`<div class="chips">${list.map(x=>`<button class="chip ${String(x)===String(val)?'on':''}" data-set="${key}" data-v="${x}" aria-pressed="${String(x)===String(val)}">${names?names[x]:x}</button>`).join('')}</div>`;
 /* InkHand's writing speed (spec INK-05): Off writes each character at once, with no hand */
 const SPEEDS={off:'Off',normal:'Normal',fast:'Fast'};
 const speedNow=()=>{const v=DATA.ink&&DATA.ink.speed;return SPEEDS[v]?v:'normal'};
@@ -113,7 +113,7 @@ addEventListener('wheel',e=>{if(e.target.closest&&e.target.closest('#stage'))PIL
 document.addEventListener('scroll',e=>{if(e.target&&e.target.id==='stage'&&PILL_DRAG>Date.now()&&!PILL_ON)pillShow();else if(e.target&&e.target.id==='stage'&&PILL_DRAG>Date.now()){clearTimeout(PILL_T);PILL_T=setTimeout(pillOff,PILL_MS)}},{passive:true,capture:true});
 const V={
 home:()=>'',
-book2:()=>`<div class="screen work"><div id="stage"><div id="fit"><div id="page" class="${S.paper} eng ${S.kb?'typing':S.cur?'rest':''}" aria-label="Notebook page. Tap to write.">${pageHead()}</div></div></div>
+book2:()=>`<div class="screen work${S.kb||S.panel||S.pnav?' side':''}"><div id="stage"><div id="fit"><div id="page" class="${S.paper} eng ${S.kb?'typing':S.cur?'rest':''}" aria-label="Notebook page. Tap to write.">${pageHead()}</div></div></div>
 ${S.bars?`<div class="top over"><button class="ib" data-do="closeBook" aria-label="Back to the shelf">${ICON_BACK}</button><h2>${esc(book().title)}</h2><span id="savedot" class="sdot" data-st="${SAVE_ST}" role="img" aria-label="${SAVE_SAYS[SAVE_ST]}"></span><button class="pgn" data-do="pages" aria-label="Page ${S.pg+1} of ${total(book())}. ${S.pnav?'Close Pages':'Show all pages'}" aria-expanded="${!!S.pnav}">${S.pg+1} / ${total(book())}</button><button class="ib" data-do="tools" aria-label="Page tools: writing style and size" aria-expanded="${S.panel}">Aa</button><button class="ib" data-do="prev" aria-label="Previous page">‹</button><button class="ib" data-do="next" aria-label="Next page">›</button></div>`:S.pnav?'':pill()}
 ${S.pnav?'<div class="pnwrap"><div id="pnav" class="pnav" role="dialog" aria-label="Pages"></div></div>':S.panel?`<div class="aawrap">${toolBar()}${toolsPanel()}</div>`:`${S.bars||S.kb?toolBar():''}${S.kb?'<div id="kb"></div>':''}`}</div>`,
 };

@@ -25,13 +25,13 @@ with sync_playwright() as p:
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     shot = lambda n: shots and pg.screenshot(path=f'{shots}/{n}.png')
     def T(kind, pts): cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': pts})
-    k = lambda l: (pg.click(f'#kb [aria-label="{l}"]'), w(25))
+    k = lambda l: (pg.click(f'#kb [data-k="{l}"]'), w(25))
     keys = lambda *ls: [k(l) for l in ls]
     doc = lambda: ev('NB2.state.ed.ed.doc')
     text = lambda: [''.join(n.get('v', '') for n in doc()['blocks'][i]['row']) for i in doc()['order']]
     snap = lambda: Image.open(io.BytesIO(pg.screenshot())).convert('RGB')
     def hold_key(label):
-        r = pg.locator(f'#kb [aria-label="{label}"]').bounding_box(); pg.mouse.move(r['x'] + 10, r['y'] + 10); pg.mouse.down(); w(600); pg.mouse.up(); w(80)
+        r = pg.locator(f'#kb [data-k="{label}"]').bounding_box(); pg.mouse.move(r['x'] + 10, r['y'] + 10); pg.mouse.down(); w(600); pg.mouse.up(); w(80)
     pg.goto(URL); w(500); enter(pg)
     pg.click('#shell .sh-plus'); w(400); pg.click('#shell >> text=New notebook'); w(500); pg.click('#shell >> text=Place on the'); w(1800)
 
@@ -156,17 +156,17 @@ with sync_playwright() as p:
     # ---- held keys: related keys, marked in the corner
     pg.click('#page', position={'x': 60, 'y': 700}); w(200)
     pg.evaluate("document.querySelector('#kb .tscroll').scrollLeft=0"); pg.click('#kb [data-tab="Basic"]'); w(150)
-    marked = ev("[...document.querySelectorAll('#kb .k.more')].map(b=>b.getAttribute('aria-label'))")
+    marked = ev("[...document.querySelectorAll('#kb .k.more')].map(b=>b.dataset.k)")
     check(f'keys with related keys are marked ({len(marked)})', all(x in marked for x in ['x', 'y', '√', 'x²', '=', '÷', '×', '−', '( )', '.']))
     mark = ev("getComputedStyle(document.querySelector('#kb .k.more'),'::after').content")
     check('the mark is drawn in the key\'s corner', mark not in ('none', 'normal'))
     hold_key('x')
-    check('holding x shows more letters', pg.locator('#fpop .k').count() >= 12 and pg.locator('#fpop [aria-label="m"]').count() == 1)
+    check('holding x shows more letters', pg.locator('#fpop .k').count() >= 12 and pg.locator('#fpop [data-k="m"]').count() == 1)
     shot('write_hold_x')
-    pg.click('#fpop [aria-label="m"]'); w(100)
-    hold_key('√'); pg.click('#fpop [aria-label="∛"]'); w(30); k('8'); k('▶')   # a quick next key is not lost
-    hold_key('='); pg.click('#fpop [aria-label="≠"]'); w(100)
-    hold_key('x²'); pg.click('#fpop [aria-label="x³"]'); w(100)
+    pg.click('#fpop [data-k="m"]'); w(100)
+    hold_key('√'); pg.click('#fpop [data-k="∛"]'); w(30); k('8'); k('▶')   # a quick next key is not lost
+    hold_key('='); pg.click('#fpop [data-k="≠"]'); w(100)
+    hold_key('x²'); pg.click('#fpop [data-k="x³"]'); w(100)
     row = doc()['blocks'][doc()['order'][-1]]['row']
     check('a letter, a cube root, ≠ and a cube came from held keys', row[0]['v'] == 'm' and row[1]['type'] == 'root' and row[1]['index'][0]['v'] == '3' and row[1]['rad'][0]['v'] == '8' and row[2]['v'] == '≠' and row[-1].get('sup', [{}])[0].get('v') == '3')
     check('a tap on a marked key still types the key itself', (k('x'), doc()['blocks'][doc()['order'][-1]]['row'][-1].get('v'))[1] == 'x')

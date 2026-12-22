@@ -52,7 +52,7 @@ with sync_playwright() as p:
         r = box('#page'); s = kk(); return r['x'] + x * s, r['y'] + y * s
     def tap(x, y): pg.touchscreen.tap(x, y); w(350)
     def margin(n): tap(*at(30, ROW(n) + 18))
-    def k(label): pg.click(f'#kb [aria-label="{label}"]'); w(90)
+    def k(label): pg.click(f'#kb [data-k="{label}"]'); w(90)
     doc = lambda: ev('NB2.state.ed.ed.doc')
     blk = lambda bid: doc()['blocks'][bid]
     def nums():
@@ -80,7 +80,7 @@ with sync_playwright() as p:
           ev('S.kb') and ev("S.tab") == 'Num' and pg.locator('#kb.numpad').count() == 1 and not doc()['order'] and ev('NB2.inMargin'))
     cr = caret()
     check(f'NUM-01 the cursor stands in the margin on line 4 ({cr and round(cr["x"])} < red line {round(red())}, line {caret_line()})', cr and cr['x'] < red() and caret_line() == 4)
-    labels = [ev(f"!!document.querySelector('#kb [aria-label=\"{l}\"]')") for l in [*'0123456789', '.', ')', '(', 'a', 'b', 'c', 'i', 'v', 'x', '⌫', 'Write', 'Close the keys', 'Quick 1.', 'Quick 1)', 'Quick (a)', 'Quick (i)', 'Quick bullet']]
+    labels = [ev(f"!!document.querySelector('#kb [data-k=\"{l}\"]')") for l in [*'0123456789', '.', ')', '(', 'a', 'b', 'c', 'i', 'v', 'x', '⌫', 'Write', 'Close the keys', 'Quick 1.', 'Quick 1)', 'Quick (a)', 'Quick (i)', 'Quick bullet']]
     check(f'NUM-02 the pad has 0-9 . ) ( a b c i v x ⌫ → Write ▾ and the quick keys 1. 1) (a) (i) • ({labels.count(False)} missing)', all(labels))
     k('1'); k('2')
     check(f'NUM-01 the mark being typed shows in the margin {texts()}', texts() == [(4, '12')])

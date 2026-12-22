@@ -61,6 +61,24 @@ const NUMPAD=[[qk('1.','Quick 1.'),qk('1)','Quick 1)'),qk('(a)','Quick (a)'),qk(
  [...'12345'].map(x=>mk(x)).concat(mk('.')),[...'67890'].map(x=>mk(x)).concat(mk(')')),
  [mk('('),cap('a'),cap('b'),cap('c'),mk('i'),mk('v'),mk('x')]];
 const NUMEND=()=>[{label:'▾',f:1,aria:'Close the keys',run:()=>{S.kb=false;S.cur=true;render()}},{label:'⌫',f:1,run:()=>NB2.margin('del')},{label:'→ Write',f:1,aria:'Write',run:()=>NB2.margin('write')}];
+/* what a screen reader says for a key (spec A11Y-08): words, never a bare sign ("minus", "x squared", "square root"). By the
+   key's own label, else by the character it writes. data-k keeps the label itself, for CSS and the tests */
+const SAY={'÷':'Divided by','×':'Times','−':'Minus','+':'Plus','=':'Equals','.':'Point',',':'Comma',';':'Semicolon',':':'Colon','?':'Question mark','!':'Factorial','·':'Dot, times','±':'Plus or minus','∓':'Minus or plus','/':'Slash','%':'Percent','-':'Hyphen','(':'Open bracket',')':'Close bracket',
+ 'a⁄b':'Stacked fraction',Stacked:'Stacked fraction',Slanted:'Slanted fraction','√':'Square root','∛':'Cube root','ⁿ√':'Nth root','x²':'Squared','x³':'Cubed','xⁿ':'Power','x⁻¹':'To the power minus 1','xₙ':'Subscript','x₀':'Subscript 0','( )':'Round brackets','[ ]':'Square brackets','{ }':'Curly brackets','| |':'Absolute value','|x|':'Absolute value',
+ 'log':'Log','log₁₀':'Log base 10','log₂':'Log base 2','log base b':'Log base b','ln':'Natural log','eˣ':'e to the power','10ˣ':'10 to the power',
+ '2 × 2':'Matrix, 2 by 2','3 × 3':'Matrix, 3 by 3','Column':'Column matrix, 2 rows','Column of 3':'Column matrix, 3 rows','Square brackets':'Matrix, 2 by 2, square brackets','Determinant':'Determinant, 2 by 2','3 × 3 determinant':'Determinant, 3 by 3',
+ '<':'Less than','>':'Greater than','≤':'Less than or equal to','≥':'Greater than or equal to','≠':'Not equal to','≈':'Approximately equal to','≡':'Identical to, or congruent','∝':'Proportional to','∴':'Therefore','∵':'Because','⇒':'Implies','⇔':'If and only if','⟺':'If and only if','∞':'Infinity','→':'Arrow, tends to','↦':'Maps to','°':'Degrees','′':'Prime, minutes','″':'Double prime, seconds',
+ 'Σ':'Sigma, sum','Π':'Capital pi, product','f(x)':'f of x','g(x)':'g of x','f⁻¹(x)':'f inverse of x','f∘g':'f composed with g','f′(x)':'f prime of x',
+ 'sin':'Sine','cos':'Cosine','tan':'Tangent','sin⁻¹':'Inverse sine','cos⁻¹':'Inverse cosine','tan⁻¹':'Inverse tangent','sec':'Secant','cosec':'Cosecant','cot':'Cotangent',
+ 'θ':'Theta','π':'Pi','α':'Alpha','β':'Beta','γ':'Gamma','λ':'Lambda','μ':'Mu','φ':'Phi','ϕ':'Phi','ω':'Omega','Δ':'Capital delta','σ':'Sigma, standard deviation','σ²':'Sigma squared, variance','ξ':'Xi, universal set',
+ '∠':'Angle','△':'Triangle','⊥':'Perpendicular to','∥':'Parallel to','≅':'Congruent to','∼':'Similar to','~':'Similar to','⊙':'Circle','⌒':'Arc sign',
+ '∈':'Is a member of','∉':'Is not a member of','⊂':'Is a subset of','⊆':'Is a subset of or equal to','⊄':'Is not a subset of','⊃':'Contains','⊇':'Contains or equals','∪':'Union','∩':'Intersection','∅':'Empty set','A′':'A complement','B′':'B complement','n(A)':'Number in a set','x\u0304':'x bar, mean','Σf':'Sum of f','Σfx':'Sum of f x','ⁿPᵣ':'n P r, permutations','ⁿCᵣ':'n C r, combinations','P(A)':'Probability','P(A|B)':'Probability of A given B','P(A′)':'Probability of not A','ℕ':'Natural numbers','ℤ':'Integers','ℚ':'Rational numbers','ℝ':'Real numbers','∧':'And','∨':'Or','¬':'Not','∀':'For all','∃':'There exists',
+ 'dy/dx':'dy by dx','d/dx':'d by dx','d²y/dx²':'Second derivative, d 2 y by d x squared','∂y/∂x':'Partial derivative','∫':'Integral','∫ₐᵇ':'Integral with limits','lim':'Limit','lim x→0':'Limit as x tends to 0','lim x→∞':'Limit as x tends to infinity','δx':'Small change in x','Δx':'Change in x','Δy':'Change in y','+c':'Plus c, constant',
+ '◀':'Cursor left','▶':'Cursor right','▲':'Cursor up','▼':'Cursor down','⌫':'Delete','⇧':'Capital letters','space':'Space','↵ next line':'Next line','▾':'Close the keys','→ Write':'Write'};
+/* on the ABC tab ! ? and . are punctuation, not maths */
+const SAYTX={'!':'Exclamation mark','.':'Full stop','-':'Hyphen'};
+const keyName=k=>k.aria||k.label||(k.code==='ch'&&NB2.chars(k.arg))||k.name||k.tex;
+const sayKey=(k,abc)=>{const l=String(keyName(k)).trim(),w=(abc&&SAYTX[l])||SAY[l]||l;return (/^[A-Z]$/.test(l)?'Capital '+l:w)};
 const TABS=['Basic','Algebra','Geometry & trig','Sets & stats','Calculus','ABC','Phone'];
 function keys(){const kb=$('#kb');if(!kb)return phoneSync();const t=TABS;
  let rows;if(S.tab==='ABC'){rows=['qwertyuiop','asdfghjkl','zxcvbnm'].map(r=>[...r].map(x=>{const v=S.shift?x.toUpperCase():x;return{label:v,run:()=>{S.shift=false;act('tx',v)}}}));rows[2].unshift({label:'⇧',f:1,run:()=>{S.shift=!S.shift;keys()}});rows[2].push(del());
@@ -77,7 +95,7 @@ function keys(){const kb=$('#kb');if(!kb)return phoneSync();const t=TABS;
   if(S.short){if(!tt){tt=document.createElement('span');tt.className='ttabs';tl.appendChild(tt)}tt.innerHTML=(S.tab==='Num'?tb('Num','1. Numbering'):'')+t.map(x=>tb(x)).join('')+(S.tab==='Phone'?'<button type="button" class="pshow" aria-label="Show the phone keyboard">⌨ Show</button>':'');
    const ps=tt.querySelector('.pshow');if(ps)ps.onclick=()=>phoneFocus(true)}
   else if(tt)tt.remove()}
- rows.forEach(r=>{const d=document.createElement('div');d.className='row'+(r.nav?' nav':'');r.forEach(k=>{const b=document.createElement('button');b.className='k'+(k.f?' f':'')+(k.pop?' more':'');if(k.tex)b.innerHTML=K(k.tex);else if(k.html)b.innerHTML=k.html;else b.textContent=k.label;b.setAttribute('aria-label',k.aria||k.label||(k.code==='ch'&&NB2.chars(k.arg))||k.tex);if(k.label==='→ Write')b.style.flex=2.4;if(k.code&&!NB2.can(k.code,k.arg)){b.disabled=true;b.classList.add('off');b.title='Not in the new engine yet'}hold(b,k);d.appendChild(b)});kb.appendChild(d)});
+ rows.forEach(r=>{const d=document.createElement('div');d.className='row'+(r.nav?' nav':'');r.forEach(k=>{const b=document.createElement('button');b.className='k'+(k.f?' f':'')+(k.pop?' more':'');if(k.tex)b.innerHTML=K(k.tex);else if(k.html)b.innerHTML=k.html;else b.textContent=k.label;b.dataset.k=keyName(k);b.setAttribute('aria-label',sayKey(k,S.tab==='ABC')+(k.pop?'. Hold for more':''));if(k.label==='⇧')b.setAttribute('aria-pressed',!!S.shift);if(k.label==='→ Write')b.style.flex=2.4;if(k.code&&!NB2.can(k.code,k.arg)){b.disabled=true;b.classList.add('off');b.title='Not in the new engine yet'}hold(b,k);d.appendChild(b)});kb.appendChild(d)});
  const ph=kb.querySelector('.phint .pshow');if(ph)ph.onclick=()=>phoneFocus(true);
  /* Make maths (spec TYPE-12): x^2, sqrt(16), 1/2 typed with the phone keyboard become structures */
  const mm=kb.querySelector('.phint .mkm');if(mm)mm.onclick=()=>{if(B2())NB2.makeMaths()};
@@ -92,7 +110,7 @@ function tabInView(kb){const sc=kb.querySelector('.tscroll');if(!sc)return;sc.sc
 /* swipe the keys left or right to change tab (the space bar keeps its own slide, which moves the cursor) */
 let SWIPED=0,swp=null;
 function swipeTabs(kb,t){
- kb.onpointerdown=e=>{swp=e.target.closest('.row')&&!e.target.closest('[aria-label="space"]')?{x:e.clientX,y:e.clientY}:null};
+ kb.onpointerdown=e=>{swp=e.target.closest('.row')&&!e.target.closest('[data-k="space"]')?{x:e.clientX,y:e.clientY}:null};
  kb.onpointercancel=()=>{swp=null};
  kb.onpointerup=e=>{const s=swp;swp=null;if(!s||S.tab==='Num')return;const dx=e.clientX-s.x,dy=e.clientY-s.y;
   if(Math.abs(dx)<56||Math.abs(dx)<1.8*Math.abs(dy))return;
@@ -112,13 +130,15 @@ function pick(o){closePop();swallow();o.run()}
    second row when it is wider than the screen */
 function showPop(b,opts){closePop();const p=document.createElement('div');p.id='fpop';
  opts=opts.filter(o=>!o.code||NB2.can(o.code,o.arg));if(opts.length>6)p.classList.add('grid');
- opts.forEach(o=>{const x=document.createElement('button');x.className='k f';x.innerHTML=(o.tex?K(o.tex):'<span></span>')+(o.name?`<small>${o.name}</small>`:'');if(!o.tex)x.firstChild.textContent=o.label;x.setAttribute('aria-label',o.name||o.aria||o.label||(o.code==='ch'&&NB2.chars(o.arg))||o.tex);x._o=o;
+ opts.forEach(o=>{const x=document.createElement('button');x.className='k f';x.innerHTML=(o.tex?K(o.tex):'<span></span>')+(o.name?`<small>${o.name}</small>`:'');if(!o.tex)x.firstChild.textContent=o.label;x.dataset.k=o.name||keyName(o);x.setAttribute('aria-label',o.name?SAY[o.name]||o.name:sayKey(o));x._o=o;
   x.onpointerdown=e=>{e.preventDefault();e.stopPropagation()};
   x.onpointerup=e=>{e.preventDefault();e.stopPropagation();pick(o)};p.appendChild(x)});
  const M=8;p.style.maxWidth=(innerWidth-2*M)+'px';document.body.appendChild(p);
  const r=b.getBoundingClientRect(),w=p.offsetWidth,ht=p.offsetHeight,tabs=document.getElementById('tabs'),tr=tabs?tabs.getBoundingClientRect():null;
  let top=r.top-ht-8;if(tr&&top<tr.bottom&&top+ht>tr.top-2)top=tr.top-ht-8;   /* it would cover the tab strip: above it instead */
- p.style.left=Math.max(M,Math.min(innerWidth-w-M,r.left+r.width/2-w/2))+'px';p.style.top=Math.max(M,top)+'px';
+ /* the keys beside the page (EDGE-30) and no room above: over the page instead, level with the key */
+ const lv=typeof beside==='function'&&beside()&&r.top-ht-8<M;if(lv)top=Math.min(innerHeight-ht-M,r.top+r.height/2-ht/2);
+ p.style.left=lv?Math.max(M,Math.min(r.left-w-M,innerWidth-w-M))+'px':Math.max(M,Math.min(innerWidth-w-M,r.left+r.width/2-w/2))+'px';p.style.top=Math.max(M,top)+'px';
  /* a touch outside only closes the pop-up; it is not passed on to whatever is underneath */
  setTimeout(()=>{if(!document.getElementById('fpop'))return;POPOFF=e=>{if(e.target.closest&&e.target.closest('#fpop'))return;e.preventDefault();e.stopPropagation();closePop();swallow()};document.addEventListener('pointerdown',POPOFF,true)},0)}
 /* a key acts only when the finger came down on it (spec CUR-02): the tap that opens the keyboard must never type the key

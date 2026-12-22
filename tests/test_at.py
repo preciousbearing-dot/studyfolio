@@ -28,7 +28,7 @@ with sync_playwright() as p:
     pg.goto(URL); enter(pg)
     box = lambda sel: pg.locator(sel).first.bounding_box() if pg.locator(sel).count() else None
     boxes = lambda sel: [pg.locator(sel).nth(i).bounding_box() for i in range(pg.locator(sel).count())]
-    k = lambda l: (pg.click(f'#kb [aria-label="{l}"]'), w(60))
+    k = lambda l: (pg.click(f'#kb [data-k="{l}"]'), w(60))
     def touch(kind, pts): cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': pts})
     def swipe(x0, y0, x1, y1, steps=10):
         touch('touchStart', [{'x': x0, 'y': y0}])
@@ -249,8 +249,8 @@ with sync_playwright() as p:
     tap(200, 300); n0 = typed(); ok = aa()
     check('D-25 with the keys open, Aa takes their place (no keys under it)', ok and pg.locator('#kb').count() == 0 and ev('S.kb'))
     tap(200, 200)
-    check(f'B-22 a tap outside the docked panel closes it, types nothing, and the keys are back (opened {ok})', ok and shut() and typed() == n0 and ev('S.kb') and pg.locator('#kb [aria-label="7"]').count() == 1)
-    pg.click('#kb [aria-label="7"]'); w(120)
+    check(f'B-22 a tap outside the docked panel closes it, types nothing, and the keys are back (opened {ok})', ok and shut() and typed() == n0 and ev('S.kb') and pg.locator('#kb [data-k="7"]').count() == 1)
+    pg.click('#kb [data-k="7"]'); w(120)
     check('B-22 the next tap on a key types again', typed() == n0 + 1)
     # a swipe down on the panel (from its top)
     ok = aa(); pb = box('.pgtools'); cx = pb['x'] + pb['width'] / 2; y0 = pb['y'] + 30
@@ -342,7 +342,7 @@ with sync_playwright() as p:
     # ---- AT-03 (MATH-03, MATH-04, MATH-12): 3 a/b 4; 6 mixed 5 ▶ 2; close and reopen the keys: no placeholders
     book(); tap(*at(70, 160)); tab('Basic')
     k('3'); k('a⁄b'); k('4'); k('▶'); k('6')
-    hold_at(box('#kb [aria-label="a⁄b"]')); fb = box('#fpop [aria-label="Mixed number"]'); pg.mouse.move(fb['x'] + 20, fb['y'] + 20, steps=3); pg.mouse.up(); w(150)
+    hold_at(box('#kb [data-k="a⁄b"]')); fb = box('#fpop [data-k="Mixed number"]'); pg.mouse.move(fb['x'] + 20, fb['y'] + 20, steps=3); pg.mouse.up(); w(150)
     k('5'); k('▶'); k('2')
     t3 = texts()
     dotted = lambda: ev("[...document.querySelectorAll('#page .row.empty')].filter(e=>getComputedStyle(e).borderStyle!=='none'&&e.getBoundingClientRect().width>0).length")
@@ -356,10 +356,10 @@ with sync_playwright() as p:
     NAV = {'◀', '▲', '▼', '▶', 'space', '↵ next line', '⌫', '⇧'}
     silent, offscreen, greyed, count = [], [], [], 0
     for t in ['Basic', 'Algebra', 'Geometry & trig', 'Sets & stats', 'Calculus', 'ABC']:
-        tab(t); greyed += [(t, x) for x in ev("[...document.querySelectorAll('#kb .k.off')].map(b=>b.getAttribute('aria-label'))")]
+        tab(t); greyed += [(t, x) for x in ev("[...document.querySelectorAll('#kb .k.off')].map(b=>b.dataset.k)")]
         ks = pg.locator('#kb .row .k'); n = ks.count()
         for i in range(n):
-            lab = ks.nth(i).get_attribute('aria-label')
+            lab = ks.nth(i).get_attribute('data-k')
             if lab in NAV or 'off' in (ks.nth(i).get_attribute('class') or ''): continue
             fresh(); kb_ = ks.nth(i).bounding_box(); pg.mouse.click(kb_['x'] + kb_['width'] / 2, kb_['y'] + kb_['height'] / 2); w(40); count += 1
             if not doc()['order']: silent.append((t, lab))
@@ -368,7 +368,7 @@ with sync_playwright() as p:
             if not (fp and fp['x'] >= 7.5 and fp['x'] + fp['width'] <= 352.5 and fp['y'] >= 0 and not (fp['y'] < tb['y'] + tb['height'] and tb['y'] < fp['y'] + fp['height'])): offscreen.append((t, lab))
             pg.mouse.up(); w(60); ev('closePop()')
             for j in range(m):
-                fresh(); hold_at(kb_, 420); o = pg.locator('#fpop .k').nth(j); ob = o.bounding_box(); ol = o.get_attribute('aria-label')
+                fresh(); hold_at(kb_, 420); o = pg.locator('#fpop .k').nth(j); ob = o.bounding_box(); ol = o.get_attribute('data-k')
                 pg.mouse.move(ob['x'] + ob['width'] / 2, ob['y'] + ob['height'] / 2, steps=2); pg.mouse.up(); w(60); count += 1
                 if not doc()['order']: silent.append((t, lab + ' > ' + ol))
         ks = None
@@ -377,11 +377,11 @@ with sync_playwright() as p:
 
     # ---- AT-19 (GEST-04): leaving the app mid-hold, mid-move and mid-curl: nothing stuck, nothing changed
     book(testbook[:2]); tap(*at(300, 500)); tab('Basic'); fresh()
-    hold_at(box('#kb [aria-label="x²"]'), 450); had = pg.locator('#fpop').count()
+    hold_at(box('#kb [data-k="x²"]'), 450); had = pg.locator('#fpop').count()
     hide_app(); w(100); gone = pg.locator('#fpop').count() == 0; pg.mouse.up(); w(100); hide_app(False)
     check(f'AT-19 leaving the app while a key\'s strip is open closes it, and nothing is typed', had == 1 and gone and not doc()['order'])
     for ch in '123456789': k(ch)
-    hold_at(box('#kb [aria-label="⌫"]'), 550); hide_app(); n1 = len(texts()[0]); w(500); n2 = len(texts()[0]); pg.mouse.up(); w(100); hide_app(False)
+    hold_at(box('#kb [data-k="⌫"]'), 550); hide_app(); n1 = len(texts()[0]); w(500); n2 = len(texts()[0]); pg.mouse.up(); w(100); hide_app(False)
     check(f'AT-19 leaving the app while ⌫ repeats stops it at once ({n1} then {n2})', n1 == n2 and n1 < 9)
     ev("S.kb=false;render()"); w(200)
     ids0 = {b: (v['x'], v['y']) for b, v in doc()['blocks'].items()}
@@ -400,7 +400,7 @@ with sync_playwright() as p:
     book(testbook[:2]); tap(*at(300, 500)); tab('Basic')
     ys = lambda: [b['y'] for b in boxes('#page .blk')[:4]]
     steps = []
-    y0 = ys(); hold_at(box('#kb [aria-label="x²"]'), 450); pg.mouse.up(); w(50)
+    y0 = ys(); hold_at(box('#kb [data-k="x²"]'), 450); pg.mouse.up(); w(50)
     ev('goBack()'); w(150); steps.append(('pop-up', pg.locator('#fpop').count() == 0 and ev('S.kb')))
     nb = boxes('#page .blk')[0]; touch('touchStart', [{'x': nb['x'] + 6, 'y': nb['y'] + 8}]); w(600); touch('touchEnd', []); w(200)
     ok = pg.locator('#nbbar').is_visible(); ev('goBack()'); w(150); steps.append(('menu', ok and pg.locator('#nbbar').is_hidden() and ev('S.kb')))

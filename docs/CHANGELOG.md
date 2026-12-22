@@ -2,6 +2,14 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.9.2 (22 December 2026): S6 session 2, part 2: landscape and screen-reader names (test app only)
+- EDGE-30, EDGE-31: an open notebook turns with the phone (new native plugin `StudyFolioScreenPlugin.java`, `native.js` NativeScreen; it follows Android's auto-rotate); the shelves and every other screen stay upright. On its side (`main.js` wide, set as `data-wide`) the page fills the width with the keys closed; keys, Aa and Pages stand in a column beside it (`app.css`, last section), the page keeps its full height, and the top bar, the pill and short notes are over the page only. Strips with no room above the key open over the page.
+- The place on the page is kept through a turn, and when the column opens or closes (`main.js` fitPlace): the cursor's line keeps its height on the screen, else the top line stays at the top; a tapped line stays under the finger. A hold, drag or curl under way ends whole.
+- A notebook closed on its side fades back to the shelf instead of flying (the screen is turning at that moment).
+- A11Y-08: every key and strip has a spoken name in words (`keyboard.js` SAY, sayKey), "Hold for more" where there is a strip, "Capital A", pressed states on Aa's choices and the capitals key. `data-k` now holds the key's own label; CSS and the tests find keys by it.
+- Tests: `tests/test_land.py`, `tests/test_names.py` (new, in CI); `tools/emulator_check.py` turns the emulator with a notebook open and back.
+- Choices (spec Q-17).
+
 ## 0.9.1 (22 December 2026): S6 session 2, part 1: page looks (test app only)
 - PAGE-14: five papers, Ruled, Squared, Graph, Dotted and Plain, in Aa's Page row after Match app / Light / Dark (one line that slides sideways, with a small picture of each). Each page has its own (`book.looks[pageId]`, `model.js` sheetOf, setSheet, paperAll); a page without one has the notebook's paper, so older notebooks look as they did. "Graph on every page" shows while pages differ. Squared and graph lines line up with the writing lines, with the red margin. New notebook offers the five too.
 - PAGE-13: a page title, kept apart from the writing (never in `blocks`, so line 1 and undo are untouched), at most 60 characters, cleaned as plain text. A small sheet with the phone keyboard (Save, Remove, Back or a tap outside leaves it). A tap on the title opens it. With a title the header is reserved: a tap, ▲ or a drop there goes to line 1. A page with only a title counts as used.
@@ -10,6 +18,7 @@ Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` o
 - Bugs found by the new test before release: a finger's tap on the title opened the sheet and the same tap's click closed it (it now opens on the click); Add a title failed on a helper that was not reachable.
 - Tests: `tests/test_paper.py` (new, in CI), `tests/engine/pagelist.mjs` (looks through every page operation).
 - Choices (spec Q-16).
+- CI run 93 (b5564c1): every suite and the emulator green; test app 0.9.1 published (`apk-test` build 93).
 
 ## 0.9.0 (22 December 2026): S6 session 1: the page's own light or dark; select, copy, cut and paste; matrices, lim and Σ with limits, vector and segment marks; maths typed with Gboard (test app only)
 - His word, 22 Dec: "Merge, page in session 1" (D-30, D-31); S6 session 1 is items 1 to 3 plus the Page choice. Built in two parts and released together as one test release: the first push of part 1 failed four browser checks in CI (a tap on the cursor handle under the writing taken as a tap on the writing's word, and two old dark-mode tests that set only the app's dark), fixed before part 2 went in.

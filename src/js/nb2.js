@@ -220,7 +220,9 @@ PN.init({ settle: settlePage, reopen: () => { NB.pg = -1; }, notice: t => notice
 function notice(text) {
   let t = g$('#nbnote'); if (!t) { t = document.createElement('div'); t.id = 'nbnote'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
   /* above the keys and tools, never over them (spec KEY-11) */
-  const low = [g$('#kb'), g$('.tools')].filter(Boolean).map(e => e.getBoundingClientRect().top);
+  const side = window.beside?.();   /* the keys beside the page (EDGE-30): over the page only */
+  const low = side ? [] : [g$('#kb'), g$('.tools')].filter(Boolean).map(e => e.getBoundingClientRect().top);
+  t.style.right = side ? innerWidth - g$('#stage').getBoundingClientRect().right + 16 + 'px' : '';
   t.style.bottom = (low.length ? innerHeight - Math.min(...low) + 12 : 16) + 'px';
   t.textContent = text; clearTimeout(t._h); t._h = setTimeout(() => t.remove(), 6000);
 }
@@ -287,7 +289,7 @@ function keepCaretInView() {
   const st = g$('#stage'), c = NB.R && NB.R.caret; if (!st || !c || !c.isConnected) return;
   const r = c.getBoundingClientRect(), s = st.getBoundingClientRect(); if (!r.height) return;
   const line = 32 * (NB.R.scale ? NB.R.scale() : 1), side = 24;
-  const cov = g$('.aawrap'), foot = cov ? Math.min(s.bottom, cov.getBoundingClientRect().top) : s.bottom;   /* Aa docked over the page's foot (D-25) */
+  const cov = window.beside?.() ? null : g$('.aawrap'), foot = cov ? Math.min(s.bottom, cov.getBoundingClientRect().top) : s.bottom;   /* Aa docked over the page's foot (D-25) */
   const lo = foot - line, hi = Math.max(s.top + line * 0.5, clearTop());
   if (r.bottom > lo) st.scrollTop += r.bottom - lo;
   else if (r.top < hi) st.scrollTop -= hi - r.top;
@@ -1137,7 +1139,7 @@ function dropAt(id, dx, dy) {
 function seen() {
   const st = g$('#stage'), pg_ = g$('#page'); if (!st || !pg_) return null;
   const s = st.getBoundingClientRect(), p = pg_.getBoundingClientRect();
-  const low = Math.min(s.bottom, ...[g$('#kb'), g$('.tools')].filter(Boolean).map(e => e.getBoundingClientRect().top));
+  const low = window.beside?.() ? s.bottom : Math.min(s.bottom, ...[g$('#kb'), g$('.tools')].filter(Boolean).map(e => e.getBoundingClientRect().top));
   return { l: Math.max(s.left, p.left), r: Math.min(s.right, p.right), t: Math.max(s.top, p.top), b: Math.min(low, p.bottom) };
 }
 const onPaper = (x, y) => { const v = seen(); return !!v && x >= v.l && x <= v.r && y >= v.t && y <= v.b; };
@@ -1185,7 +1187,8 @@ function tap(target, cx, cy) {
   /* the second of two quick taps on a note selects the word under it (CUR-12) */
   if (doubleTap(c)) { if (!S.kb) { S.kb = true; window.kbOpened?.(); return render(); } return draw(); }
   NB.ed.setCursor(c); cursorHandle(!isFree(c));
-  if (!S.kb) { S.kb = true; window.kbOpened?.(); return render(); }
+  /* the keys opening beside the page make it narrower: what was tapped stays under the finger (EDGE-30) */
+  if (!S.kb) { const st = g$('#stage'); S.at = { u: py, y: cy - st.getBoundingClientRect().top }; S.kb = true; window.kbOpened?.(); render(); S.at = null; return; }
   draw();
 }
 

@@ -37,7 +37,7 @@ with sync_playwright() as p:
     pg.click('#shell .sh-plus'); w(400); pg.click('#shell >> text=New notebook'); w(500)
     pg.fill('#shell [aria-label="Name of the notebook"]', 'Pages')
     pg.click('#shell >> text=Place on the'); w(1800); until(pg, OPEN)
-    k = lambda l: (pg.click(f'#kb [aria-label="{l}"]'), w(50))
+    k = lambda l: (pg.click(f'#kb [data-k="{l}"]'), w(50))
     pg.click('#page', position={'x': 140, 'y': 150}); w(300)
     ev("NB2.act('tx','a')"); w(100)
     pnav = lambda: pg.locator('#pnav').count() == 1 and pg.locator('#pnav').is_visible()

@@ -25,7 +25,7 @@ with sync_playwright() as p:
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(URL); w(500)
     shot = lambda n: shots and pg.screenshot(path=f'{shots}/{n}.png')
-    k = lambda l: (pg.click(f'#kb [aria-label="{l}"]'), w(60))
+    k = lambda l: (pg.click(f'#kb [data-k="{l}"]'), w(60))
     keys = lambda *ls: [k(l) for l in ls]
     doc = lambda: ev('NB2.state.ed.ed.doc')
     def touch(kind, pts): cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': pts})
@@ -64,19 +64,19 @@ with sync_playwright() as p:
 
     # ---- every key can be used now (0.8.3: the keys the engine could not do were taken off until their structures come)
     pg.click('#kb [data-tab="Algebra"]'); w(200)
-    off = ev('[...document.querySelectorAll("#kb .k.off")].map(b=>b.getAttribute("aria-label"))')
+    off = ev('[...document.querySelectorAll("#kb .k.off")].map(b=>b.dataset.k)')
     check(f'no greyed keys on Algebra ({off})', not off)
-    check('greek letters, ≤ and subscripts are available', ev('[...document.querySelectorAll("#kb .k:not(.off)")].map(b=>b.getAttribute("aria-label"))').count('xₙ') == 1)
+    check('greek letters, ≤ and subscripts are available', ev('[...document.querySelectorAll("#kb .k:not(.off)")].map(b=>b.dataset.k)').count('xₙ') == 1)
     pg.click('#kb [data-tab="Calculus"]'); w(150)
     check('no greyed keys on Calculus', pg.locator('#kb .k.off').count() == 0)
     pg.click('#kb [data-tab="Basic"]'); w(150)
 
     # ---- fraction formats from holding the fraction key
     pg.click('#page', position={'x': 60, 'y': 600}); w(200)
-    fk = pg.locator('#kb [aria-label="a⁄b"]').bounding_box()
+    fk = pg.locator('#kb [data-k="a⁄b"]').bounding_box()
     pg.mouse.move(fk['x'] + 10, fk['y'] + 10); pg.mouse.down(); w(600)
     check('holding the fraction key offers the three formats, and % (KEY-05)', pg.locator('#fpop button').count() == 4)
-    pg.click('#fpop [aria-label="Slanted"]'); w(200); keys('3', '▶', '4')
+    pg.click('#fpop [data-k="Slanted"]'); w(200); keys('3', '▶', '4')
     d = doc(); sl = d['blocks'][d['order'][-1]]
     check('the slanted format writes a slanted fraction', sl['row'][0]['type'] == 'frac' and sl['row'][0]['form'] == 'slanted')
     k('⌫'); k('⌫'); k('⌫'); k('⌫')
@@ -270,9 +270,9 @@ with sync_playwright() as p:
     def walk_under(label, fmt, rows):
         ev("NB2.state.ed.setCursor({free:true,x:78,y:%d})" % (416 if fmt == 'Slanted' else 608))
         keys('3', '×')
-        fk = pg.locator('#kb [aria-label="a⁄b"]').bounding_box()
+        fk = pg.locator('#kb [data-k="a⁄b"]').bounding_box()
         pg.mouse.move(fk['x'] + 10, fk['y'] + 10); pg.mouse.down(); w(600)
-        pg.click(f'#fpop [aria-label="{fmt}"]'); w(200); keys('4', '▶', '3')
+        pg.click(f'#fpop [data-k="{fmt}"]'); w(200); keys('4', '▶', '3')
         d = doc(); note = d['blocks'][d['order'][-1]]; below = note['y'] + 32 * rows
         k('▼')
         c = cur()

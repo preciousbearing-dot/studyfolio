@@ -4,7 +4,13 @@
    The shell opens a notebook with openBook(id) and is told when it closes (SHELL.closed). */
 const app=$('#app');
 let lastScreen='';
+/* Landscape (spec EDGE-30): the phone on its side, a short and wide window. Not judged by "orientation": Gboard makes an upright
+   page wider than it is tall. The page then stands on the left and the keys, Aa or Pages in a column beside it (app.css data-wide) */
+function wide(){return innerWidth>=560&&innerHeight<=540}
+/* is a column beside the page now? */
+function beside(){return wide()&&!!(S.kb||S.panel||S.pnav)}
 function render(){
+  document.documentElement.toggleAttribute('data-wide',wide());
   if(window.SHELL)SHELL.applyTheme();app.style.setProperty('--hand',S.hand+',cursive');app.style.setProperty('--hw',S.hand+",'KaTeX_Math','KaTeX_Main',cursive");app.style.setProperty('--fs',DATA.fs+'px');app.dataset.ws='std';
   const open=S.screen==='book2'&&!!book();if(S.screen==='book2'&&!open)S.screen='home';
   app.hidden=!open;document.documentElement.toggleAttribute('data-book',open);
@@ -16,13 +22,14 @@ function render(){
        menu stay where they are, never taken out of the screen, so a page of 500 notes costs nothing here (spec PERF-03) */
     const t=document.createElement('div');t.innerHTML=V.book2();const nw=t.firstElementChild,ns=nw.querySelector('#stage'),st=$('#stage'),pg=$('#page'),np=ns.querySelector('#page'),bar=$('#nbbar');
     pg.className=np.className;headSync(pg,np);
+    kw.className=nw.className;
     const su=$('#selui');   /* the selection's bar and handles (nb2.js) stay too */
     for(const c of [...kw.children])if(c!==st&&c!==bar&&c!==su)c.remove();
     ns.remove();kw.append(...nw.childNodes);if(bar)kw.appendChild(bar);if(su)kw.appendChild(su);
     app.querySelectorAll(':scope > .sheet,:scope > .shscrim').forEach(e=>e.remove());if(sheet)app.insertAdjacentHTML('beforeend',sheet);
   }else app.innerHTML=open?V.book2()+sheet:'';
   const np=$('.pgtools');if(np&&wasPanel){np.style.animation='none';np.scrollTop=pscroll;[...np.querySelectorAll('.chips')].forEach((e,i)=>{if(prow[i])e.scrollLeft=prow[i]})}   /* a change made in Aa keeps its place in the panel */
-  if(open){if(window.NB2)NB2.mount();$('#stage').scrollTop=top;$('#stage').scrollLeft=left;pinch($('#stage'));if(window.NB2)NB2.follow();pillAfter()}
+  if(open){const n=FITN;if($('#stage')!==old)$('#stage')._top=top;if(window.NB2)NB2.mount();fit();$('#stage')._top=undefined;if(FITN===n){$('#stage').scrollTop=top;$('#stage').scrollLeft=left}pinch($('#stage'));if(window.NB2)NB2.follow();pillAfter()}
   if(window.SHELL)SHELL.refresh();
   phoneSync();   /* keyboard.js: the phone keyboard is open only on the Phone tab with the keys open (PHONE-03) */
   noteKb();
@@ -34,17 +41,29 @@ const PW=600,ZMIN=1,ZMAX=5;
 let STMIN=Infinity;
 /* keyboard.js, before it draws other keys: the room past the page's foot grows first by the height of the keys going away, so the
    page cannot be pulled down while the new keys are laid out; fit() then sets it exactly */
-function fitKeep(){const st=$('#stage'),f=$('#fit'),kb=$('#kb');if(!st||!f||!S.kb||!kb)return;STMIN=Math.min(STMIN,st.clientHeight);
+function fitKeep(){const st=$('#stage'),f=$('#fit'),kb=$('#kb');if(!st||!f||!S.kb||!kb||wide())return;STMIN=Math.min(STMIN,st.clientHeight);
  f.style.marginBottom=(parseFloat(f.style.marginBottom)||0)+kb.offsetHeight+'px'}
-function fit(){const st=$('#stage');if(!st)return;const w=st.clientWidth,k=w/PW*S.z,f=$('#fit');
+/* the page's width on the screen changed (the phone was turned, or its column opened or closed beside it): the writing is drawn
+   larger or smaller, and he must not lose his place (spec EDGE-30). The cursor's line keeps its height on the screen when it was
+   in sight; else the line at the top stays the line at the top. FITW: the width and scale last drawn. NB2.tap leaves S.at, the
+   point just tapped, which then stays under the finger */
+let FITW=null,FITN=0;
+function fitPlace(st,k){const was=FITW;FITW={w:st.clientWidth,k,h:st.clientHeight,p:S.bookId+':'+S.pg};
+ if(!was||was.w===FITW.w||was.p!==FITW.p||!was.w)return null;
+ const t=st._top??st.scrollTop,l=st.scrollLeft,c=$('#caret'),pg=$('#page');let u=t/was.k,off=0;st._top=undefined;FITN++;
+ if(S.at){u=S.at.u;off=S.at.y}
+ else if(c&&pg&&(pg.classList.contains('typing')||pg.classList.contains('rest'))){const r=c.getBoundingClientRect(),p=pg.getBoundingClientRect(),s=p.width/PW||k,cu=(r.top+r.height/2-p.top)/s,y=cu*was.k-t;if(r.height&&y>=0&&y<=was.h){u=cu;off=Math.min(y,FITW.h/2)}}
+ return{top:Math.max(0,u*k-Math.min(off,FITW.h-24)),left:l*k/was.k}}
+function fit(){const st=$('#stage');if(!st)return;const w=st.clientWidth,k=w/PW*S.z,f=$('#fit'),to=fitPlace(st,k);
  $('#page').style.transform=`scale(${k})`;f.style.width=PW*k+'px';f.style.height=(window.NB2?NB2.pageH():H)*k+'px';f.style.marginLeft='';
  /* while typing, two lines of room past the paper's foot, so the last line can sit above the keys (spec VIEW-09); otherwise
     12 units, so the ink of the last line (a descender, the padding under it) can still be scrolled into view */
- const cov=$('.aawrap'),sh=st.clientHeight;
+ const cov=beside()?null:$('.aawrap'),sh=st.clientHeight;if(to)STMIN=Infinity;
  /* while the keys are open the page's room past its foot never shrinks (spec PHONE-06): when a smaller keyboard takes the place
     of a bigger one the browser would otherwise pull the page down to its new end, and pull it again when the next one opens */
  if(!S.kb||!B2())STMIN=Infinity;else STMIN=Math.min(STMIN,sh);const keep=S.kb&&isFinite(STMIN)?Math.max(0,sh-STMIN):0;
  f.style.marginBottom=(S.kb?64:12)*k+(cov?cov.offsetHeight:0)+keep+'px';
+ if(to){st.scrollTop=to.top;st.scrollLeft=to.left}
  S.zoom=Math.abs(S.z-1)>.001;st.classList.toggle('zoom',S.zoom);zoomPill()}
 /* while zoomed: how far, and Fit to go back (also in the page tools) */
 const st0=()=>$('#stage');
@@ -90,13 +109,15 @@ function openBook(id,pg){
   const b=DATA.books.find(x=>x.id===id);if(!b||!window.NB2)return false;
   exitDisarm();S.bookId=id;S.pg=Math.max(0,Math.min(pg==null?b.last:pg,b.pages.length-1));b.used=Date.now();S.z=1;S.hinted=false;/* zoom is never remembered (spec D-17) */
   if(TABS.includes(DATA.tab)&&DATA.tab!=='Phone')S.tab=DATA.tab;else if(S.tab==='Phone'||S.tab==='Num')S.tab='Basic';   /* the last tab, app-wide (KEY-14) */
-  S.screen='book2';S.pnav=false;S.sel=null;S.kb=false;S.cur=false;S.sheet=null;S.bars=false;S.panel=false;pillReset();render();pillShow();save();return true;   /* the pill shows for a moment (D-29) */
+  turnable(true);S.screen='book2';S.pnav=false;S.sel=null;S.kb=false;S.cur=false;S.sheet=null;S.bars=false;S.panel=false;pillReset();render();pillShow();save();return true;   /* the pill shows for a moment (D-29) */
 }
 /* back to the shelf: the shell plays the closing motion into the book's place */
 function closeBook(){
-  if(S.screen!=='book2')return;S.pnav=false;const b=book(),id=S.bookId;if(b){b.last=S.pg;b.used=Date.now()}if(window.NB2)NB2.leave();S.z=1;S.zoom=false;
+  if(S.screen!=='book2')return;turnable(false);FITW=null;S.pnav=false;const b=book(),id=S.bookId;if(b){b.last=S.pg;b.used=Date.now()}if(window.NB2)NB2.leave();S.z=1;S.zoom=false;
   stopHolds();pillReset();S.screen='home';S.kb=false;S.cur=false;S.sheet=null;S.bars=false;S.panel=false;render();save();if(window.SHELL)SHELL.closed(id);
 }
+/* the phone may be turned while a notebook is open (Android's own auto-rotate decides); the shelves are upright only */
+function turnable(on){if(NativeScreen)try{const p=NativeScreen.turnable({on});if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 const DO={
   undo:()=>NB2.undo(),redo:()=>NB2.redo(),pages:()=>NB2.pages.toggle(),prev:()=>NB2.turn(-1),next:()=>NB2.turn(1),closeBook,
   bars:()=>{S.bars=!S.bars;if(S.bars&&window.NB2)NB2.menusOff();render()},tools:()=>{noteKb();S.pnav=false;S.panel=!S.panel;if(S.panel&&window.NB2)NB2.menusOff();if(S.panel&&window.NB2&&NB2.inkhand)NB2.inkhand.stop();render()},smaller:()=>setSize(DATA.fs-2),larger:()=>setSize(DATA.fs+2),sizeReset:()=>setSize(18),close:()=>{S.sheet=null;render()},
@@ -151,7 +172,7 @@ addEventListener('click',e=>{if(Date.now()-PANEL_SHUT<700){PANEL_SHUT=0;e.stopPr
    key area to the foot of the screen, so with the Phone tab it holds Gboard too. FULLH: the tallest the window has been at
    this width (no keyboard). Before any keyboard was seen, 40% of the screen. */
 const FULLH={};let KBAREA=0;
-function noteKb(){const w=innerWidth;FULLH[w]=Math.max(FULLH[w]||0,innerHeight);
+function noteKb(){const w=innerWidth;FULLH[w]=Math.max(FULLH[w]||0,innerHeight);if(wide())return;   /* beside the page the column's height is the screen's (EDGE-30) */
  if(!B2()||!S.kb||S.panel)return;const kb=$('#kb');if(!kb)return;const h=Math.round(FULLH[w]-kb.getBoundingClientRect().top);
  if(S.tab==='Phone'&&h<180)return;   /* Gboard not up yet: keep the last height */
  if(h>120)KBAREA=h}
@@ -159,7 +180,11 @@ function dockH(){const full=FULLH[innerWidth]||innerHeight;return Math.round(Mat
 let NOTEKB=0;
 /* the phone keyboard opening or closing resizes the app: the page is fitted again, and the camera follows the cursor
    once the keyboard has its real height (spec VIEW-09) */
-addEventListener('resize',()=>{fit();camSettle();if(B2())NB2.follow();clearTimeout(NOTEKB);NOTEKB=setTimeout(noteKb,350);shortCheck()});
+addEventListener('resize',()=>{
+  if(B2()&&document.documentElement.hasAttribute('data-wide')!==wide())turned();
+  fit();camSettle();if(B2())NB2.follow();clearTimeout(NOTEKB);NOTEKB=setTimeout(noteKb,350);shortCheck()});
+/* the phone was turned: anything held or half-drawn ends whole; the page, its cursor, the keys and what is open stay (EDGE-30) */
+function turned(){stopHolds();NB2.cancelGesture();S.short=false;render();if(S.kb)keys()}
 /* Swapping our keys and the phone keyboard (spec PHONE-06, PHONE-07): one closes and the other opens, and for a moment both or
    neither take room. The camera waits until the swap has settled (no change of size for 160 ms, at most 900 ms after the tap)
    and then moves the page once, only if the cursor's line would be covered, and only as far as it must */
@@ -179,7 +204,8 @@ function liftForKeyboard(){
    the bar and the tab strip become one row, which scrolls sideways. Judged on the room the usual two rows would leave, so the
    choice does not flip back and forth when the row it saves is given to the page */
 let TABH=0;
-function shortCheck(){if(!B2()||!S.kb||S.panel){if(S.short&&!S.kb){S.short=false}return}
+function shortCheck(){if(wide()){if(S.short){S.short=false;keys()}return}   /* the keys are beside the page, not under it */
+ if(!B2()||!S.kb||S.panel){if(S.short&&!S.kb){S.short=false}return}
  const st=$('#stage'),tb=$('#kb #tabs');if(!st)return;if(tb&&!S.short&&tb.offsetHeight)TABH=tb.offsetHeight;
  const full=FULLH[innerWidth]||innerHeight,room=st.getBoundingClientRect().height-(S.short?(TABH||36):0);
  const want=room<full*.3;if(want===!!S.short)return;S.short=want;keys();fit();if(B2()&&!camHeld())NB2.follow()}

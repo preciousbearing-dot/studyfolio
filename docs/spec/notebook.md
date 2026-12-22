@@ -774,8 +774,9 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
   - Rule: delete is red, confirmed when it matters, and recoverable.
 - [ ] **A11Y-07** Holds are deliberate · MVP · — · Built · auto · C2 ACC-14
   - Rule: a quick tap never opens a hold menu.
-- [ ] **A11Y-08** Screen-reader names · Later · S6 · Partly · phone · G ACC-02 · C1 ACC-09, ACC-14 · C2 ACC-05
+- [x] **A11Y-08** Screen-reader names · Later · S6 · Built · phone · G ACC-02 · C1 ACC-09, ACC-14 · C2 ACC-05
   - Rule: keys and tools have spoken names ("stacked fraction", "close keyboard").
+  - 0.9.2: every key and strip says words (`keyboard.js` SAY: "Minus", "Square root", "Is a subset of"; "Hold for more" on a key with a strip), as do the tools, the bar, Aa, Pages, the menus and the shell's screens; what is chosen or on says so. `data-k` keeps a key's own label for CSS and tests. Test: `test_names.py`. The writing on the page is not read out as maths yet.
 - [ ] **A11Y-09** System text size · Later · S6 · Not built · phone · C1 ACC-08 · C2 ACC-06, EDGE-49
 - [ ] **A11Y-10** External keyboard · Later · S6 · Not built · phone · C1 ACC-10, ACC-15 · C2 ACC-13
 
@@ -876,8 +877,10 @@ Each of these rules has a test. Cases already covered above are not repeated her
 - [x] **EDGE-28** Old 0.7.3 notebook with notes past 586: re-wrapped on first open, as one step that can be undone · MVP · S2 · Built · auto · Phone ✓ 20 Dec
 - [x] **EDGE-29** Fit while a selection is active keeps the selection · Next · S6 · Built · auto · C2 EDGE-18
   - 0.9.0: tested in `test_select.py`.
-- [ ] **EDGE-30** Landscape: page and cursor kept (portrait-locked in MVP) · Next · S6 · Not built · phone · R-12 · G LAY-05 · C1 EDGE-16..23 · C2 EDGE-30, PER-18
-- [ ] **EDGE-31** Lock to portrait in MVP · MVP · S1 · Partly · phone · R-12
+- [x] **EDGE-30** Landscape: page and cursor kept (portrait-locked in MVP) · Next · S6 · Built · phone · R-12 · G LAY-05 · C1 EDGE-16..23 · C2 EDGE-30, PER-18
+  - 0.9.2: an open notebook turns with the phone when Android's auto-rotate is on (`StudyFolioScreenPlugin`); every other screen is upright. On its side (`main.js` wide: at least 560 wide and at most 540 high) the page has the whole width with the keys closed; the keys, Aa and Pages stand in a column beside it. The page, cursor, tab and open panel stay; the cursor's line keeps its place on the screen if it was in sight, else the line at the top stays at the top; a tapped line stays under the finger when the keys open. Test: `test_land.py`, and a real rotation in the CI emulator.
+- [x] **EDGE-31** Lock to portrait in MVP · MVP · S1 · Built · phone · R-12
+  - 0.9.2: the manifest keeps the app upright; only an open notebook may turn (EDGE-30).
 - [ ] **EDGE-32** Gesture bar and system bars never cover keys · MVP · S4 · Partly · phone · C2 KEY-08, EDGE-48
 - [x] **EDGE-33** Very short screen (keyboard + bar leave < 30%): the bar collapses to one row · Next · S4 · Built · auto · C2 EDGE-47, PHN-10 · Phone ✓ 21 Dec
   - 0.8.5: the tab strip folds into the tool bar, one row that scrolls sideways with ▾ fixed at its left; judged on the room the usual two rows would leave, so it never flips back and forth.
@@ -1032,6 +1035,7 @@ Each stage ends with: all its items built, its tests passing, a test release, an
 | Q-14 | Selection and the clipboard (0.9.0): how long is a double tap, how much may one paste hold, what is the selection bar's Style, and where is Paste when nothing is selected? | Two taps on one note within 400 ms. At most 3000 characters a paste, a long line put in 120 at a time and wrapped as it goes, one undo step. Style on the selection is its colour (four inks; box, underline and highlight stay whole-note in the hold menu). Paste is in the selection bar, in a bar that a tap on the cursor handle opens (Paste, Select, Select all), and in the line menu of a held empty line. The cursor handle shows after a tap into writing and goes after 5 s or at the next key. More than 24 characters arriving at once from the phone keyboard counts as a paste. Settled by Claude, 22 Dec. |
 | Q-15 | Matrices and the phone keyboard's maths (0.9.0, part 2): how big can a matrix be, where are the keys, and what does Make maths take? | Up to 3 × 3 (WAEC uses 2 × 2 and 3 × 3), with round or square brackets or determinant bars; the matrix key sits in Algebra's last row in place of % (% is still in the a/b and . strips). The vector, segment and arc keys take the place of ′ and ″ on Geometry's second row (both are still in the ° strip). Make maths takes the selection, or else the word just typed back to the last space, so a sentence around it stays text. Settled by Claude, 22 Dec. |
 | Q-16 | Page looks (0.9.1): which papers, what is a new page's paper, where do the title and the rough-work line live, and are they undo steps? | Five papers: Ruled, Squared, Graph, Dotted, Plain. A choice is for the open page; a new page takes the notebook's own paper; one button sets it for every page. The title sits in the header (at most 60 characters), typed in a small sheet with the phone keyboard; a page with a title counts as used. The rough-work line is at two thirds of the page (x = 400), broken and faint, only a picture. None of them is an undo step: each is switched back where it was switched on. In Aa the Page section comes before Page turn. Settled by Claude, 22 Dec. |
+| Q-17 | The phone on its side (0.9.2): where do the keys go, what turns, and what does the page do? | The keys go beside the page, not under it: under it they would leave about three lines. Only an open notebook turns; Home, Library and the rest stay upright. It follows Android's auto-rotate, with no setting of its own. With the keys closed the writing fills the width (larger); when they open the page is narrower and the tapped line stays under the finger. Tablets keep the upright layout for now. Settled by Claude, 22 Dec. |
 
 ## 12. Where each draft section went
 
