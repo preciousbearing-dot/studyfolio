@@ -40,8 +40,8 @@ h3{font:600 15px var(--disp);margin:20px 0 10px}
 .work #stage{position:relative;flex:1;inset:auto;min-height:0}
 #fit{position:relative;overflow:hidden}
 :is(#page,.pgcopy){width:600px;height:1408px;position:absolute;transform-origin:0 0;background-color:var(--paper);color:var(--ink)}
-/* dark mode: the dark ink colours (navy, black) would vanish on the night page, so they are written in light ink */
-:root[data-dark] :is(#page,.pgcopy) .blk[style*="rgb(31, 43, 87)"],:root[data-dark] :is(#page,.pgcopy) .blk[style*="rgb(29, 29, 29)"]{color:var(--ink)!important}
+/* a dark page (the app in dark mode, or Page: Dark in Aa, STYLE-07; data-pdark): the dark ink colours (navy, black) would vanish on the night page, so they are written in light ink */
+:root[data-pdark] :is(#page,.pgcopy) .blk[style*="rgb(31, 43, 87)"],:root[data-pdark] :is(#page,.pgcopy) .blk[style*="rgb(29, 29, 29)"]{color:var(--ink)!important}
 :is(#page,.pgcopy):before{content:"";position:absolute;inset:0;pointer-events:none}
 :is(#page,.pgcopy).ruled:before{background:linear-gradient(90deg,transparent 59.3px,var(--margin) 59.3px,var(--margin) 61.3px,transparent 61.3px)}
 :is(#page,.pgcopy).grid:before{top:96px;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:16px 16px;opacity:.7}
@@ -169,7 +169,7 @@ body{--keyboard-zindex:15}
 :is(#page,.pgcopy) .blk{z-index:1}
 :is(#page,.pgcopy) .blk.grabbed{z-index:5}
 /* press-and-hold fraction key: pop-up of formats */
-#fpop{position:fixed;z-index:80;display:flex;gap:6px;padding:6px;background:var(--paper,#fff);border:1px solid var(--line,#ccd);border-radius:14px;box-shadow:0 8px 24px #0005}
+#fpop{position:fixed;z-index:80;display:flex;gap:6px;padding:6px;background:var(--card,#fff);border:1px solid color-mix(in srgb,var(--fg) 14%,transparent);border-radius:14px;box-shadow:0 8px 24px #0005}
 #fpop .k{min-width:66px;height:52px;flex-direction:column;gap:2px}#fpop .k small{font:10px var(--ui);opacity:.7}
 /* an empty note is only the blinking cursor line: the dashed box appears with the first character */
 .blk.sel.emp{outline:none}
@@ -203,6 +203,21 @@ body{--keyboard-zindex:15}
 #nbbar .nbs-part{padding:5px 10px;font-size:12px;border:1px solid color-mix(in srgb,var(--onbar) 30%,transparent)}
 #nbbar.mark .nbs-row span{min-width:0}
 #nbbar .sw.none{background:linear-gradient(135deg,transparent 45%,#ffb4a8 45% 55%,transparent 55%)}
+/* the selection (nb2.js, spec CUR-10, CUR-12): a bar over it (Cut, Copy, Paste, Delete, its colour) and a teardrop handle at each
+   end; after a tap into writing, one handle under the cursor. The handles' touch area is larger than the drop */
+#selui{position:absolute;inset:0;z-index:8;pointer-events:none}#selui>*{pointer-events:auto}
+#selbar{position:absolute;z-index:9;display:flex;flex-direction:column;gap:2px;padding:4px 6px;background:var(--bar);border-radius:16px;box-shadow:0 4px 12px #0004;font:13px var(--ui);max-width:calc(100vw - 16px)}
+#selbar[hidden]{display:none}
+#selbar .sb-row{display:flex;align-items:center;gap:2px;justify-content:center}
+#selbar button{color:var(--onbar);padding:7px 11px;border-radius:999px}
+#selbar button.danger{color:#ffb4a8}
+#selbar button:disabled{opacity:.4;cursor:default}
+#selbar .sb-row span{color:var(--onbar);opacity:.75;font-size:12px;margin-right:4px}
+#selbar .sw{width:26px;height:26px;padding:0;margin:0 3px;border-radius:50%;border:2px solid color-mix(in srgb,var(--onbar) 35%,transparent)}
+#selbar .sw[aria-pressed=true]{border-color:var(--onbar);box-shadow:0 0 0 2px var(--bar),0 0 0 4px var(--onbar)}
+.sfh{position:absolute;z-index:8;width:40px;height:40px;margin-left:-20px;padding:0;display:none;touch-action:none;-webkit-user-select:none;user-select:none}
+.sfh.on{display:block}
+.sfh:after{content:"";position:absolute;left:12px;top:5px;width:16px;height:16px;background:var(--brass);border-radius:0 50% 50% 50%;transform:rotate(45deg);box-shadow:0 1px 3px #0005}
 .sw.hl-yellow{background:#f6dc5a}.sw.hl-green{background:#8fdc8a}.sw.hl-pink{background:#f59ac0}.sw.hl-blue{background:#8cc8f5}
 .sw.ink-blue,.dot.ink-blue{background:#1f2b57}.sw.ink-black,.dot.ink-black{background:#1d1d1d}.sw.ink-red,.dot.ink-red{background:#b3262e}.sw.ink-green,.dot.ink-green{background:#17663f}
 .tools .dot{width:28px;height:28px;align-self:center;border:2px solid transparent}

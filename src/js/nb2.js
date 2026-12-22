@@ -17,6 +17,7 @@ import { pushPlan, applyPush, tapPlace, spreadPlan } from '../engine/settle.js';
 import { pageLength, lineHasWriting } from '../engine/lines.js';
 import * as NUM from '../engine/numbering.js';
 import * as PN from './pagenav.js';
+import { selNodes, selEnds, wordAt, toText, fromText, cleanNodes } from '../engine/clip.js';
 
 /* the page starts 1408 long and grows by whole lines as writing reaches its foot (spec PAGE-08, D-10): NB.h is its length
    as drawn now; MAX_ROW is the lowest line any page can have */
@@ -249,6 +250,7 @@ function draw() {
   sizePage();
   INKH.paint(NB.R.page, NB.R.scale(), NB.key);   /* InkHand, when chosen: pen strokes over the laid-out note */
   placeBar();
+  placeSel();
   syncTools();
   if (S.kb) keepCaretInView();
   window.TIMING?.drawn();
@@ -323,7 +325,7 @@ export function mount() {
 export function cancelGesture() { if (DOT) { clearTimeout(DOT.t); DOT = null; } const gs = NB.gesture; if (!gs) return; clearTimeout(gs.timer); if (gs.curl) gs.curl.end(0, true); if (gs.drag) { NB.R.dragEnd(gs.id); draw(); } NB.gesture = null; }
 export function relayout() { if (S.screen === 'book2' && NB.R) { NB.R.invalidate(); draw(); layoutCheck(); } }
 /* leaving the screen */
-export function leave() { INKH.stop(); if (NB.ed) commit(); NB.hist.clear(); NB.key = null; PN.forget(); if (NB.mg) leaveMargin(); NB.pend = null; NB.ed = null; NB.R = null; NB.pg = -1; NB.pick = null; NB.armMove = null; NB.line = null; NB.mark = null; NB.borrow = null; NB.chosen = null; NB.laid = null; NB.h = PAGE_H; NB.restore = null; }   /* the page is read again on the next visit */
+export function leave() { hideSel(); SEL.show = false; SEL.cur = false; SEL.drag = null; NB.lastTap = null; INKH.stop(); if (NB.ed) commit(); NB.hist.clear(); NB.key = null; PN.forget(); if (NB.mg) leaveMargin(); NB.pend = null; NB.ed = null; NB.R = null; NB.pg = -1; NB.pick = null; NB.armMove = null; NB.line = null; NB.mark = null; NB.borrow = null; NB.chosen = null; NB.laid = null; NB.h = PAGE_H; NB.restore = null; }   /* the page is read again on the next visit */
 
 /* ---------- keys ---------- */
 
@@ -341,6 +343,7 @@ function wordBack() {
 export function act(code, arg) {
   if (!NB.ed) return;
   if (NB.mg) { if (code === 'del') return margin('del'); leaveMargin(); keys(); }
+  if (SEL.show || SEL.cur) cursorHandle(false);
   const e = NB.ed, prev = E().doc, was = E().cursor; NB.pick = null; NB.mark = null; syncPen();
   if (code === 'left' || code === 'right' || code === 'up' || code === 'down') { dropPend(); e.step(code, { ...NB.R.ctx(E().doc), last: lastRow }); window.phoneReset?.(); return draw(); }
   /* a space on empty paper starts no note (an invisible note would be left behind, spec PAGE-12): the cursor moves on a little */
@@ -358,7 +361,7 @@ export function act(code, arg) {
   } else if (code === 'sq' || code === 'sb') { e.script(code === 'sq' ? 'sup' : 'sub'); typeAll(e, arg); e.move('right'); }
   else if (code === 'del' || code === 'delword') {
     /* a word or term at a time (⌫ held, spec TYPE-03): the spaces before the cursor, then back to the last space */
-    if (code === 'delword' && !NB.pend) for (let n = wordBack() - 1; n > 0; n--) e.backspace();
+    if (code === 'delword' && !NB.pend && !E().sel) for (let n = wordBack() - 1; n > 0; n--) e.backspace();
     /* ⌫ on a waiting step takes its number off (NUM-05); a numbered step emptied by ⌫ keeps its number, waiting (as the
        loop leaves it), so what is typed next is that step again */
     if (NB.pend) { dropPend(); return draw(); }
@@ -532,6 +535,7 @@ function quiet() { if (NB.mg) { leaveMargin(); keys(); } dropPend(); }
 /* the next line: under the note being written (below its lowest part), at the same left edge */
 export function nextLine() {
   if (!NB.ed) return;
+  cursorHandle(false);
   if (NB.mg) return margin('write');                       /* in the margin, next line is → Write (KEY-10) */
   if (NB.pend) { dropPend(); return draw(); }               /* next line on an empty step ends the list (NUM-05, D-13) */
   const c0 = E().cursor, st = !isFree(c0) && NUM.stepOf(E().doc, c0.block);
@@ -825,8 +829,7 @@ function makeBar(page) {
     if (a === 'del') { NB.ed.deleteBlock(id); NB.pick = null; }
     else if (a === 'dup') { NB.ed.duplicateBlock(id); NB.pick = E().cursor.block; }
     else if (a === 'select') {
-      const b = E().doc.blocks[id], c0 = cursorAt(id, 'root', b.row, 0), c1 = cursorAt(id, 'root', b.row, b.row.length);
-      NB.ed.setCursor(c1); NB.ed.select(c0, c1); NB.pick = null;
+      NB.ed.selectNote(id); NB.pick = null; cursorHandle(false);
       if (!S.kb) { S.kb = true; window.kbOpened?.(); commit(); return render(); }
     } else if (a === 'move') { NB.armMove = id; notice('Drag the note where you want it.'); return; }
     commit(); draw();
@@ -904,7 +907,7 @@ function put(bar, b, centre) {
 
 function barLine(bar) {
   bar.className = 'line';
-  bar.innerHTML = '<button data-a="ins1">Insert 1 line</button><button data-a="ins3">Insert 3 lines</button><button data-a="rm">Remove line</button>';
+  bar.innerHTML = '<button data-a="ins1">Insert 1 line</button><button data-a="ins3">Insert 3 lines</button><button data-a="rm">Remove line</button><button data-a="paste">Paste</button>';
 }
 /* the held line, highlighted across the page while its menu is open */
 function lineMark() {
@@ -916,14 +919,16 @@ function lineMark() {
 }
 function closeLine() { NB.line = null; const bar = g$('#nbbar'); if (bar && bar.className) barMain(bar); }
 /* the hold has lasted: the menu for that line. The keyboard closes (EDGE-23), so the menu and the page are what he sees */
-function openLine(top) {
+function openLine(top, x) {
   navigator.vibrate && navigator.vibrate(12);
-  NB.pick = null; NB.armMove = null; NB.line = { top };
+  NB.pick = null; NB.armMove = null; NB.line = { top, x: Number.isFinite(x) ? x : MARGIN_X }; cursorHandle(false);
   /* the cursor stays where it was, shown and still, so closing the menu goes back to it without a keyboard (GEST-05) */
   if (S.kb) { S.kb = false; S.cur = true; render(); save(); } else draw();
 }
 function lineAct(a) {
-  const top = NB.line.top, prev = E().doc; closeLine();
+  const top = NB.line.top, lx = NB.line.x, prev = E().doc; closeLine();
+  /* Paste on a held line: what was copied goes in there, where the finger was (TYPE-10) */
+  if (a === 'paste') { NB.ed.setCursor(freeCursor(Math.round(Math.max(MARGIN_X, Math.min(WRITE_R - 40, lx))), top)); draw(); return doPaste(); }
   if (a === 'ins1' || a === 'ins3') {
     const n = a === 'ins1' ? 1 : 3;
     if (!NB.ed.insertLines(top, n) && prev.order.some(id => prev.blocks[id].y >= top)) notice('This page is full, so no lines can be inserted here. Carry on on the next page (›).');
@@ -1020,6 +1025,7 @@ addEventListener('contextmenu', ev => { if (dotAt(ev.target)) ev.preventDefault(
 export function back() {
   if (NB.line) { closeLine(); draw(); return true; }
   if (NB.pick || NB.armMove || NB.mark) { const bar = g$('#nbbar'); if (bar && bar.className) barMain(bar); NB.pick = null; NB.armMove = null; NB.mark = null; draw(); return true; }
+  if (SEL.cur) { SEL.cur = false; draw(); return true; }                      /* the cursor's Paste bar */
   if (NB.ed && E().sel) { NB.ed.setCursor(E().cursor); draw(); return true; }   /* a selection: the cursor stays where it was */
   return false; }
 /* Back with the numbering pad open: the margin closes, the keys of the tab before it come back */
@@ -1046,7 +1052,7 @@ function bindTouches(page) {
       /* an empty spot of a line (no note under the finger): held still, it opens that line's menu (LINE-02) */
       const y = (ev.clientY - page.getBoundingClientRect().top) / k();
       if (y >= TOP && y < NB.h) gs.timer = setTimeout(() => {
-        if (NB.gesture === gs && !gs.cancel) { gs.held = true; gs.line = true; openLine(rowTop(y)); }
+        if (NB.gesture === gs && !gs.cancel) { gs.held = true; gs.line = true; openLine(rowTop(y), (ev.clientX - page.getBoundingClientRect().left) / k()); }
       }, HOLD_MS);
     }
   });
@@ -1156,7 +1162,9 @@ function tap(target, cx, cy) {
     if (b) c = p.end ? cursorAt(b.id, 'root', b.row, b.row.length) : p.start ? cursorAt(b.id, 'root', b.row, 0) : NB.R.ctx(E().doc).enter(b.id, { x });
     else c = freeCursor(p.x, p.y);
   }
-  NB.ed.setCursor(c);
+  /* the second of two quick taps on a note selects the word under it (CUR-12) */
+  if (doubleTap(c)) { if (!S.kb) { S.kb = true; window.kbOpened?.(); return render(); } return draw(); }
+  NB.ed.setCursor(c); cursorHandle(!isFree(c));
   if (!S.kb) { S.kb = true; window.kbOpened?.(); return render(); }
   draw();
 }
@@ -1180,6 +1188,227 @@ function markAt(held, x, y) {
     }
   }
   return best && { id: best.id, part: best.part };
+}
+
+/* ---------- selection, handles and the clipboard (spec CUR-10, CUR-12..14, TYPE-10, TYPE-11, EDGE-14, EDGE-17, EDGE-29) ----------
+   A double tap on a word or number selects it; the note's hold menu Select takes the whole note. A selection shows a handle at
+   each end, to drag over more or less (character by character, a fraction or root taken whole), and a bar over it: Cut, Copy,
+   Paste, Delete and its colour. Typing replaces it; a tap elsewhere ends it. After a tap into writing a handle under the
+   cursor moves it exactly; a tap on that handle offers Paste and Select. Copy keeps what was copied two ways: as plain text on
+   the phone's clipboard (other apps can paste it) and as maths here, so a fraction pasted in a notebook is still a fraction. */
+let CLIP = null;                 /* { text, nodes }: the last thing copied or cut here */
+const DBL_MS = 400, HDL_MS = 5000;
+const SEL = { ui: null, bar: null, a: null, b: null, c: null, cur: false, show: false, t: 0, drag: null, mode: '' };
+function selUI() {
+  if (SEL.ui) { if (!SEL.ui.isConnected) (g$('.work') || document.body).appendChild(SEL.ui); return SEL.ui; }
+  const ui = document.createElement('div'); ui.id = 'selui';
+  ui.innerHTML = '<div id="selbar" role="toolbar" aria-label="Selection" hidden></div>'
+    + '<button class="sfh" data-h="a" aria-label="Start of the selection: drag to change it" tabindex="-1"></button>'
+    + '<button class="sfh" data-h="b" aria-label="End of the selection: drag to change it" tabindex="-1"></button>'
+    + '<button class="sfh" data-h="c" aria-label="The cursor: drag to move it, tap for Paste" tabindex="-1"></button>';
+  SEL.ui = ui; SEL.bar = ui.querySelector('#selbar');
+  [SEL.a, SEL.b, SEL.c] = ['a', 'b', 'c'].map(h => ui.querySelector(`[data-h="${h}"]`));
+  for (const t of ['pointerdown', 'pointerup', 'click']) SEL.bar.addEventListener(t, ev => { ev.stopPropagation(); if (t === 'pointerdown') ev.preventDefault(); });
+  SEL.bar.addEventListener('click', ev => { const b = ev.target.closest('button'); if (b && !b.disabled) selAct(b.dataset.a, b.dataset.v); });
+  for (const h of [SEL.a, SEL.b, SEL.c]) bindHandle(h);
+  (g$('.work') || document.body).appendChild(ui);
+  return ui;
+}
+const SEL_BAR = '<div class="sb-row"><button data-a="cut">Cut</button><button data-a="copy">Copy</button><button data-a="paste">Paste</button><button data-a="del" class="danger">Delete</button></div>'
+  + '<div class="sb-row"><span>Colour</span>' + INKS.map(c => `<button data-a="ink" data-v="${c}" class="sw ink-${c}" aria-label="${c[0].toUpperCase() + c.slice(1)}"></button>`).join('') + '</div>';
+const CUR_BAR = '<div class="sb-row"><button data-a="paste">Paste</button><button data-a="word">Select</button><button data-a="all">Select all</button></div>';
+/* the selected characters on screen, first and last (they stand side by side in one row) */
+const selEls = () => [...NB.R.page.querySelectorAll('.selected')];
+function hideSel() {
+  if (!SEL.ui) return;
+  SEL.bar.hidden = true; SEL.mode = '';
+  for (const h of [SEL.a, SEL.b, SEL.c]) h.classList.remove('on');
+}
+/* where a handle stands: its tip at (x, y) on the screen, if that is on the part of the paper he can see */
+function putHandle(h, x, y, host) {
+  const v = seen(), ok = v && x >= v.l - 2 && x <= v.r + 2 && y >= v.t && y <= v.b - 6;
+  h.classList.toggle('on', !!ok);
+  if (ok) { h.style.left = (x - host.left) + 'px'; h.style.top = (y - host.top) + 'px'; }
+}
+function placeSel() {
+  if (!NB.R || !NB.ed) return;
+  const quiet = !!(NB.pick || NB.line || NB.mark || NB.armMove || S.panel || S.pnav || NB.mg);
+  const sel = E().sel, cur = E().cursor;
+  if (quiet || (!sel && !(SEL.show && !isFree(cur)))) { hideSel(); return; }
+  const ui = selUI(), host = (ui.offsetParent || g$('.work') || document.body).getBoundingClientRect();
+  const pr = NB.R.page.getBoundingClientRect(), k = NB.R.scale();
+  let box;
+  if (sel) {
+    const els = selEls(); if (!els.length) { hideSel(); return; }
+    const f = els[0].getBoundingClientRect(), l = els[els.length - 1].getBoundingClientRect();
+    let t = Infinity, b = -Infinity; for (const e of els) { const r = e.getBoundingClientRect(); t = Math.min(t, r.top); b = Math.max(b, r.bottom); }
+    if (!SEL.drag || SEL.drag.h !== 'a') putHandle(SEL.a, f.left, f.bottom, host);
+    if (!SEL.drag || SEL.drag.h !== 'b') putHandle(SEL.b, l.right, l.bottom, host);
+    SEL.c.classList.remove('on');
+    box = { l: (f.left - pr.left) / k, r: (l.right - pr.left) / k, t: (t - pr.top) / k, b: (b - pr.top) / k };
+    if (SEL.mode !== 'sel') { SEL.bar.innerHTML = SEL_BAR; SEL.mode = 'sel'; }
+    const own = markInk(E().doc.blocks[sel.block], 'writing'), inks = new Set(selNodes(E().doc, sel).map(n => n.ink || own));
+    SEL.bar.querySelectorAll('[data-a="ink"]').forEach(x => x.setAttribute('aria-pressed', inks.size === 1 && inks.has(x.dataset.v)));
+  } else {
+    SEL.a.classList.remove('on'); SEL.b.classList.remove('on');
+    const r = NB.R.caret.getBoundingClientRect();
+    if (!SEL.drag) putHandle(SEL.c, r.left + r.width / 2, r.bottom, host);
+    box = { l: (r.left - pr.left) / k - 4, r: (r.right - pr.left) / k + 4, t: (r.top - pr.top) / k, b: (r.bottom - pr.top) / k };
+    if (SEL.cur && SEL.mode !== 'cur') { SEL.bar.innerHTML = CUR_BAR; SEL.mode = 'cur'; }
+  }
+  const showBar = !SEL.drag && (sel || SEL.cur);
+  SEL.bar.hidden = !showBar;
+  if (showBar) {
+    SEL.bar.querySelectorAll('[data-a="word"],[data-a="all"]').forEach(x => { x.disabled = !(x.dataset.a === 'all' ? !isFree(cur) && E().doc.blocks[cur.block]?.row.length : !isFree(cur) && wordAt(E().doc, cur)); });
+    put(SEL.bar, box, false);
+  }
+}
+/* the cursor handle shows after a tap into writing and goes after a while, or at the next key */
+function cursorHandle(on) {
+  SEL.show = on; SEL.cur = false; clearTimeout(SEL.t);
+  if (on) SEL.t = setTimeout(() => { if (!SEL.drag && !SEL.cur) { SEL.show = false; placeSel(); } }, HDL_MS);
+}
+/* the cursor that a point on the screen means, in note `only` when given (null: no writing there) */
+function cursorAtPoint(x, y, only) {
+  const blk = e => e.closest && e.closest('#page .blk');
+  let t = document.elementsFromPoint(x, y).find(e => blk(e) && (!only || blk(e).dataset.b === only));
+  if (!t && only) {   /* off the note: the nearest point on it */
+    const d = NB.R.page.querySelector(`.blk[data-b="${only}"]`); if (!d) return null;
+    const r = d.querySelector(':scope > .row').getBoundingClientRect();
+    x = Math.max(r.left + 1, Math.min(r.right - 1, x)); y = Math.max(r.top + 2, Math.min(r.bottom - 2, y));
+    t = document.elementsFromPoint(x, y).find(e => blk(e) && blk(e).dataset.b === only);
+  }
+  if (!t) return null;
+  let u = under(t, x, y);
+  /* between two characters (the air round a sign): the nearer one decides */
+  if (u && u.matches && u.matches('.row[data-ref]')) {
+    let best = null, bd = Infinity;
+    for (const kid of u.children) { if (!kid.dataset.id) continue; const r = kid.getBoundingClientRect(), d = Math.abs((r.left + r.right) / 2 - x); if (d < bd) { bd = d; best = kid; } }
+    if (best) u = best;
+  }
+  const c = NB.R.hit(u, x);
+  return c && cursorOk(E().doc, c);
+}
+function bindHandle(h) {
+  h.style.touchAction = 'none';
+  h.addEventListener('pointerdown', ev => {
+    ev.preventDefault(); ev.stopPropagation();
+    try { h.setPointerCapture(ev.pointerId); } catch (e) { /* a test's synthetic pointer */ }
+    const which = h.dataset.h, r = h.getBoundingClientRect(), tipX = r.left + r.width / 2, tipY = parseFloat(h.style.top) + (h.offsetParent || document.body).getBoundingClientRect().top;
+    /* the point on the text that this handle stands for: a little above its tip, in the middle of the line */
+    const lineH = NB.R.caret.getBoundingClientRect().height || 20;
+    let fixed = null;
+    if (which !== 'c' && E().sel) { const en = selEnds(E().doc, E().sel); fixed = which === 'a' ? en.end : en.start; }
+    SEL.drag = { h: which, dx: tipX - ev.clientX, dy: tipY - lineH / 2 - ev.clientY, x0: ev.clientX, y0: ev.clientY, moved: false, fixed, block: E().sel ? E().sel.block : null };
+    clearTimeout(SEL.t);
+  });
+  h.addEventListener('pointermove', ev => {
+    const d = SEL.drag; if (!d || d.h !== h.dataset.h) return;
+    ev.preventDefault();
+    if (!d.moved && Math.hypot(ev.clientX - d.x0, ev.clientY - d.y0) < 4) return;
+    d.moved = true;
+    const host = (h.offsetParent || document.body).getBoundingClientRect();
+    h.style.left = (ev.clientX + d.dx - host.left) + 'px'; h.style.top = (ev.clientY + d.dy + (NB.R.caret.getBoundingClientRect().height || 20) / 2 - host.top) + 'px';
+    const c = cursorAtPoint(ev.clientX + d.dx, ev.clientY + d.dy, d.block);
+    if (!c) return;
+    if (d.h === 'c') { if (JSON.stringify(c) !== JSON.stringify(E().cursor)) { NB.ed.setCursor(c); window.phoneReset?.(); syncPen(); draw(); } return; }
+    if (NB.ed.selectSpan(d.fixed, c)) draw();
+  });
+  const end = ev => {
+    const d = SEL.drag; if (!d || d.h !== h.dataset.h) return;
+    SEL.drag = null;
+    if (!d.moved && d.h === 'c' && ev.type === 'pointerup') { SEL.cur = !SEL.cur; clearTimeout(SEL.t); }
+    else if (d.h === 'c') cursorHandle(true);
+    draw();
+  };
+  h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
+  h.addEventListener('contextmenu', ev => ev.preventDefault());
+}
+/* the phone's clipboard: Android's own (native.js), else the browser's */
+async function clipWrite(text) {
+  if (typeof NativeClip !== 'undefined' && NativeClip) return NativeClip.write({ text });
+  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+  throw new Error('no clipboard');
+}
+async function clipRead() {
+  if (typeof NativeClip !== 'undefined' && NativeClip) { const r = await NativeClip.read(); return r && typeof r.text === 'string' ? r.text : ''; }
+  if (navigator.clipboard && navigator.clipboard.readText) return navigator.clipboard.readText();
+  throw new Error('no clipboard');
+}
+/* copy (and cut): kept here as maths and put on the phone's clipboard as text. If the phone's clipboard refuses it, a cut
+   takes nothing away (TYPE-11) */
+async function copySel(cut) {
+  const sel = E().sel; if (!sel) return;
+  const nodes = JSON.parse(JSON.stringify(selNodes(E().doc, sel))), text = toText(nodes);
+  CLIP = { text, nodes };
+  let ok = true; try { await clipWrite(text); } catch (e) { ok = false; }
+  if (!cut) { notice(ok ? 'Copied.' : 'Copied here, but the phone\'s clipboard did not take it, so other apps cannot paste it.'); NB.ed.setCursor(E().cursor); return draw(); }
+  if (!ok) { notice('The phone\'s clipboard did not take it, so nothing was cut. It is copied for pasting in your notebooks.'); return draw(); }
+  if (!NB.ed || JSON.stringify(E().sel) !== JSON.stringify(sel)) return draw();   /* the selection changed meanwhile */
+  NB.ed.backspace(); commit(); notice('Cut.'); draw();
+}
+/* paste: text from another app as plain characters, or what was copied here as maths (it is the same text) */
+async function doPaste() {
+  let text = null; try { text = await clipRead(); } catch (e) { text = null; }
+  if (!NB.ed) return;
+  if (CLIP && (!text || text === CLIP.text)) { const n = cleanNodes(CLIP.nodes); if (n && n.length) return pasteLines([n], false); }
+  if (!text || !text.trim()) { notice(text === null ? 'There is nothing to paste here yet. Copy something first.' : 'The phone\'s clipboard is empty.'); return draw(); }
+  pasteText(text);
+}
+/* text pasted from outside (the Paste button, or a paste into the phone keyboard): cleaned, at most PASTE_MAX characters */
+export function pasteText(text) {
+  if (!NB.ed) return;
+  const r = fromText(text);
+  if (!r.chars) return;
+  const left = pasteLines(r.lines, r.cut);
+  if (left) notice('Only what fits on this page was pasted. The page cannot grow any longer.');
+  else if (r.cut) notice(`Only the first ${r.chars} characters were pasted. Paste the rest in another go.`);
+}
+/* lines of nodes at the cursor, each further line under the last, as one undo step. A long line goes in a piece at a time,
+   each piece wrapped at once, so the page never lays out more than a line or two at a time (EDGE-14). Returns how many
+   lines did not fit on the page */
+const PIECE = 120;
+function pasteLines(lines, cut) {
+  quiet(); NB.pick = null; NB.mark = null; syncPen(); cursorHandle(false);
+  const prev = E().doc; let left = 0;
+  NB.ed.batch('paste', () => {
+    for (let i = 0; i < lines.length; i++) {
+      if (i) {
+        const c = E().cursor; let x, y;
+        if (isFree(c)) { x = c.x; y = c.y < TOP ? TOP : c.y + PITCH; } else { const b = E().doc.blocks[c.block]; x = b.x; y = underNote(b.id); }
+        y = clearOf(x, y, isFree(c) ? null : c.block);
+        if (y > MAX_ROW) { left = lines.length - i; break; }
+        NB.ed.setCursor(freeCursor(x, y));
+      }
+      for (let j = 0; j < lines[i].length; j += PIECE) { if (!NB.ed.paste(lines[i].slice(j, j + PIECE))) break; commit(); draw(); wrap(); }
+    }
+  });
+  commit(); draw(); settle(prev);
+  if (S.kb && S.tab === 'Phone') window.phoneReset?.();
+  return left;
+}
+function selAct(a, v) {
+  if (!NB.ed) return;
+  if (a === 'copy') return copySel(false);
+  if (a === 'cut') return copySel(true);
+  if (a === 'paste') { SEL.cur = false; return doPaste(); }
+  if (a === 'del') { NB.ed.backspace(); commit(); return draw(); }
+  if (a === 'ink') { NB.ed.inkSel(v); commit(); return draw(); }
+  if (a === 'word' || a === 'all') {
+    const c = E().cursor; if (isFree(c)) return;
+    SEL.cur = false; SEL.show = false;
+    if (a === 'word' ? NB.ed.selectWord(c) : NB.ed.selectNote(c.block)) return draw();
+  }
+}
+/* a double tap selects the word under it (CUR-12): the second tap of two on one note, quickly */
+function doubleTap(c) {
+  const now = Date.now(), last = NB.lastTap;
+  NB.lastTap = isFree(c) ? null : { t: now, block: c.block };
+  if (!last || isFree(c) || now - last.t > DBL_MS || last.block !== c.block) return false;
+  NB.lastTap = null;
+  if (!NB.ed.selectWord(c)) return false;
+  cursorHandle(false);
+  return true;
 }
 
 /* One input mode at a time (spec GEST-01). The places input can go: our keys, the numbering pad, the phone keyboard, a line's
@@ -1206,4 +1435,4 @@ export function mode() {
 /* the classic scripts reach this module through window.NB2 */
 /* the app's render(): is the page that is drawn still the one to show? Then only the frame around it is drawn again */
 const keeps = () => { const bk = book(); return !!(bk && NB.R && NB.ed && NB.bookId === bk.id && NB.pg === S.pg && NB.R.page.isConnected && g$('#page') === NB.R.page); };
-window.NB2 = { keeps, stressLibrary: () => import('../engine/stress.js').then(m => m.stressLibrary()), pages: { toggle: PN.toggle, back: PN.back, open: PN.open, close: PN.close, get isOpen() { return PN.isOpen(); } }, backMargin, margin, menusOff, mode, get inMargin() { return !!NB.mg; }, pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };
+window.NB2 = { keeps, pasteText, texts: () => (NB.ed ? E().doc.order.map(id => toText(E().doc.blocks[id].row)) : []), clip: { copy: () => copySel(false), cut: () => copySel(true), paste: () => doPaste(), get last() { return CLIP; }, set last(v) { CLIP = v; } }, stressLibrary: () => import('../engine/stress.js').then(m => m.stressLibrary()), pages: { toggle: PN.toggle, back: PN.back, open: PN.open, close: PN.close, get isOpen() { return PN.isOpen(); } }, backMargin, margin, menusOff, mode, get inMargin() { return !!NB.mg; }, pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };

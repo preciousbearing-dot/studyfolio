@@ -143,6 +143,7 @@ function hold(b,k){let t,iv,pt,popped=false,sx=null,slid=false,rpt=false,down=fa
    The box lives outside the app's drawing (spec PHONE-03): the page and the keys are drawn again often, and a text box that is
    taken away loses the focus, which closes Gboard. Taps on the page, the tools and the keys never take the focus from it. */
 const PH={ta:null,prev:' ',comp:false,busy:false};
+const PHONE_PASTE=24;   /* more characters than this arriving at once is a paste, not typing (a swiped word is shorter) */
 function phoneBox(){let ta=document.getElementById('phonein');if(ta)return PH.ta=ta;ta=document.createElement('textarea');ta.id='phonein';
  Object.assign(ta,{value:' ',spellcheck:true});ta.setAttribute('autocapitalize','sentences');ta.setAttribute('autocorrect','on');ta.setAttribute('autocomplete','off');ta.setAttribute('aria-label','Type with the phone keyboard');ta.setAttribute('enterkeyhint','enter');
  document.body.appendChild(ta);PH.ta=ta;PH.prev=' ';ta.addEventListener('input',phoneInput);
@@ -172,7 +173,10 @@ function phoneInput(){const ta=PH.ta;if(!ta||PH.busy)return;
  const gone=[...prev.slice(p)].length,added=cur.slice(p);
  /* busy: a new line inside what arrived starts the box afresh (nb2.js calls phoneReset), which must not read the box again
     halfway through */
- let line=false;PH.busy=true;try{for(let i=0;i<gone;i++)act('del');for(const ch of added){if(ch==='\n'){nextLine();line=true;continue}act('tx',ch)}}finally{PH.busy=false}
+ /* a paste into the phone keyboard (its clipboard, or Paste in a long press): many characters at once, or several lines, go in
+    as one paste (spec TYPE-10, EDGE-14, EDGE-17): one undo step, cleaned, wrapped a piece at a time */
+ const big=[...added].length>PHONE_PASTE||(/\n/.test(added)&&added.replace(/\n/g,'').length>0);
+ let line=false;PH.busy=true;try{for(let i=0;i<gone;i++)act('del');if(big&&B2()){NB2.pasteText(added);line=true}else for(const ch of added){if(ch==='\n'){nextLine();line=true;continue}act('tx',ch)}}finally{PH.busy=false}
  PH.prev=ta.value;   /* what the box holds now: a new line may have started it afresh already */
  if(line||!cur.length)phoneReset();       /* a new line, or the space at the front was taken: start afresh */
 }
@@ -188,4 +192,4 @@ function kbOpened(){KBOPEN=Date.now();   /* nb2.js: the keyboard is about to app
  if(RO){S.kb=false;if(window.NB2)NB2.hint(RO_HINT)}}   /* read only (spec SAVE-05): the keys never open, so nothing is typed that would be lost */
 /* a finger on the page, the tools or the keys must never take the focus from the phone keyboard's box (PHONE-03): the
    mouse-down that would move the focus is cancelled; taps and holds still work (they are pointer events) */
-document.addEventListener('mousedown',e=>{const t=e.target;if(t&&t.closest&&t.closest('#page,.tools,#kb,#nbbar,#fpop')&&t.id!=='phonein')e.preventDefault()},true);
+document.addEventListener('mousedown',e=>{const t=e.target;if(t&&t.closest&&t.closest('#page,.tools,#kb,#nbbar,#fpop,#selui')&&t.id!=='phonein')e.preventDefault()},true);

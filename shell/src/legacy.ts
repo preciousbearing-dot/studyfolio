@@ -49,6 +49,8 @@ export interface SavedData {
   theme?: string;
   /** 'light' | 'dark' | 'auto' (added in 0.6.0). */
   mode?: string;
+  /** The page's own light or dark, apart from the app (STYLE-07, 0.9.0): 'app' | 'light' | 'dark'. */
+  pagelook?: string;
   /** 1 once the welcome tour has been finished or skipped (added in 0.6.0). */
   tour?: number;
   /** The writing font, for example "'Kalam'". */

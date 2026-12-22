@@ -26,7 +26,7 @@ export function makeSelection(doc, a, b) {
   if (la.idx === lb.idx) return null;
   return { block: la.block.id, row: la.ref, a: la.idx > 0 ? la.row[la.idx - 1].id : null, b: lb.idx > 0 ? lb.row[lb.idx - 1].id : null };
 }
-function selRange(doc, sel) {
+export function selRange(doc, sel) {
   if (!sel) return null;
   const block = doc.blocks[sel.block]; if (!block) return null;
   const row = getRow(block.row, sel.row); if (!row) return null;
@@ -35,7 +35,7 @@ function selRange(doc, sel) {
   if ((sel.a !== null && i === 0) || (sel.b !== null && j === 0)) return null;
   return { block, row, ref: sel.row, from: Math.min(i, j), to: Math.max(i, j) };
 }
-function deleteSelection(doc, sel) {
+export function deleteSelection(doc, sel) {
   const r = selRange(doc, sel); if (!r) return null;
   const row = editRow(r.block.row, r.ref, x => x.slice(0, r.from).concat(x.slice(r.to)));
   const d = withRow(doc, r.block.id, row);

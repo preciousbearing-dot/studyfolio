@@ -1,6 +1,7 @@
 /* The editor: state plus history, and one entry point for every key. */
 import { createDoc, freeCursor, isFree, locate, sameCursor } from './doc.js';
 import * as C from './commands.js';
+import * as CL from './clip.js';
 import { move as navMove } from './nav.js';
 import * as B from './blocks.js';
 import * as LN from './lines.js';
@@ -164,6 +165,19 @@ export function createEditor(opts = {}) {
       ed.cursor = t; return true;
     },
     select(a, b) { ed.sel = C.makeSelection(ed.doc, a, b); return !!ed.sel; },
+    /* selection and the clipboard (spec CUR-12..14, TYPE-10, TYPE-11) */
+    selectSpan(a, b) { const s = CL.spanSelection(ed.doc, a, b); if (!s) return false; breakGroup(ed.history); ed.sel = s; return true; },
+    selectWord(c) { const s = CL.wordAt(ed.doc, c || ed.cursor); if (!s) return false; breakGroup(ed.history); ed.sel = s; ed.cursor = CL.selEnds(ed.doc, s).end; return true; },
+    selectNote(id) { const s = CL.selectAllOf(ed.doc, id); if (!s) return false; breakGroup(ed.history); ed.sel = s; ed.cursor = CL.selEnds(ed.doc, s).end; return true; },
+    setSel(s) { ed.sel = s || null; },
+    /* nodes in place of the selection, or at the cursor: one undo step */
+    paste: nodes => run('paste', (d, c, s) => CL.pasteNodes(d, c, s, nodes)),
+    /* the selection in one ink; the selection stays on the same nodes (CUR-14) */
+    inkSel(ink) {
+      const s = ed.sel; if (!s) return false;
+      const b = ed.doc.blocks[s.block], ok = run('ink', (d, c) => CL.inkSelection(d, c, s, ink, B.markInk(b, 'writing')));
+      ed.sel = s; return ok;
+    },
     setCursor(c) { breakGroup(ed.history); ed.cursor = c; ed.sel = null; },
     undo() { const r = hUndo(ed.history, ed.doc); if (!r) return false; apply(r); return true; },
     redo() { const r = hRedo(ed.history, ed.doc); if (!r) return false; apply(r); return true; },

@@ -16,8 +16,9 @@ function render(){
        menu stay where they are, never taken out of the screen, so a page of 500 notes costs nothing here (spec PERF-03) */
     const t=document.createElement('div');t.innerHTML=V.book2();const nw=t.firstElementChild,ns=nw.querySelector('#stage'),st=$('#stage'),pg=$('#page'),np=ns.querySelector('#page'),bar=$('#nbbar');
     pg.className=np.className;const d0=pg.querySelector(':scope > .pdate'),d1=np.querySelector(':scope > .pdate');if(d0&&d1)d0.textContent=d1.textContent;
-    for(const c of [...kw.children])if(c!==st&&c!==bar)c.remove();
-    ns.remove();kw.append(...nw.childNodes);if(bar)kw.appendChild(bar);
+    const su=$('#selui');   /* the selection's bar and handles (nb2.js) stay too */
+    for(const c of [...kw.children])if(c!==st&&c!==bar&&c!==su)c.remove();
+    ns.remove();kw.append(...nw.childNodes);if(bar)kw.appendChild(bar);if(su)kw.appendChild(su);
     app.querySelectorAll(':scope > .sheet').forEach(e=>e.remove());if(sheet)app.insertAdjacentHTML('beforeend',sheet);
   }else app.innerHTML=open?V.book2()+sheet:'';
   const np=$('.pgtools');if(np&&wasPanel){np.style.animation='none';np.scrollTop=pscroll}   /* a change made in Aa keeps its place in the panel */
@@ -108,11 +109,12 @@ app.addEventListener('click',e=>{
   if(d.ink)return NB2.ink(d.ink);
   if(d.do)return DO[d.do](d.arg);
   if(d.set==='writing')setWriting(d.v);else if(d.set==='paper'&&PAPERS.includes(d.v))S.paper=d.v;else if(d.set==='flip')DATA.flip=d.v==='off'?'off':'curl';
+  else if(d.set==='pagelook'&&PAGE_LOOKS[d.v])DATA.pagelook=d.v;
   else if(d.set==='speed'&&SPEEDS[d.v]){if(window.NB2)NB2.inkhand.prefs();DATA.ink=Object.assign({},DATA.ink,{speed:d.v})}
   render();save()});
-/* Reset the look (spec STYLE-03): writing style, InkHand speed, text size, page turn and zoom back to how they came; the
+/* Reset the look (spec STYLE-03): writing style, InkHand speed, text size, page turn, the page's light or dark and zoom back to how they came; the
    writing itself is never touched */
-function lookReset(){S.hand="'Kalam'";DATA.ink=Object.assign({},DATA.ink,{on:0,speed:'normal'});DATA.fs=18;DATA.flip='curl';S.z=1;render();save()}
+function lookReset(){S.hand="'Kalam'";DATA.ink=Object.assign({},DATA.ink,{on:0,speed:'normal'});DATA.fs=18;DATA.flip='curl';DATA.pagelook='app';S.z=1;render();save()}
 /* leaving the app (Home, a call, the screen going off; spec GEST-04): any key held, strip, hold, move or page curl ends
    whole, so nothing is stuck when he comes back, and the work is saved at once */
 function interrupt(){phoneAway();stopHolds();if(window.NB2&&B2())NB2.cancelGesture();if(typeof flush==='function')flush()}

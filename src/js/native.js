@@ -3,3 +3,5 @@
 const nativePlugin=name=>{const c=window.Capacitor;if(!c)return null;try{return(c.Plugins&&c.Plugins[name])||(c.registerPlugin?c.registerPlugin(name):null)}catch(e){return null}};
 const AppPlugin=nativePlugin('App');
 const Updater=nativePlugin('StudyFolioUpdate');
+/* the phone's clipboard (spec TYPE-10, TYPE-11): read() gives { text }, write({ text }) */
+const NativeClip=nativePlugin('StudyFolioClipboard');
