@@ -473,7 +473,7 @@ body{--keyboard-zindex:15}
 /* Landscape (spec EDGE-30): a phone on its side (main.js wide). With the keys closed the page has the whole width; the keys, Aa
    and Pages stand in a column beside it, so the page keeps its full height. The page's column has the bar, the pill and the
    notes over it; nothing is laid out by hand anywhere else */
-:root[data-wide]{--col:clamp(286px,46vw,400px)}
+:root[data-wide]{--col:clamp(322px,46vw,400px)}
 :root[data-wide][data-book] #app{max-width:none}
 :root[data-wide] .work{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
 :root[data-wide] .work.side{display:grid;grid-template-columns:minmax(0,1fr) var(--col);grid-template-rows:auto minmax(0,1fr)}
@@ -498,3 +498,10 @@ body{--keyboard-zindex:15}
 /* the strip beside a camera at the side of the screen is paper too, and the bar's buttons keep clear of it */
 :root[data-wide] .work{background:var(--paper)}
 :root[data-wide] .work:not(.side)>.top.over{padding-left:calc(12px + env(safe-area-inset-left,0px));padding-right:calc(12px + env(safe-area-inset-right,0px))}
+/* the column is narrower than an upright phone: the tools and the last row of keys take a little less each, so nothing touches */
+:root[data-wide] .work.side .tools>.kbx{width:36px}
+:root[data-wide] .work.side .tools .dots .dot{width:18px;height:18px}
+:root[data-wide] .work.side .tools .dot[aria-pressed=true]{box-shadow:0 0 0 1.5px var(--card),0 0 0 3px var(--fg)}
+:root[data-wide] #kb .row.nav .k{min-width:0}
+:root[data-wide] #kb .row.nav .k[data-k=space]{flex:1.7 1 0;font-size:14px}
+:root[data-wide] #kb .row.nav .k[data-k="↵ next line"]{flex:1.9 1 0}

@@ -2,6 +2,9 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.9.3 (22 December 2026): the column beside the page on a small phone (test app only)
+- Seen in the CI emulator's pictures of 0.9.2 (640 wide on its side): the ink dots ran into the highlighter and Aa, and "space" and "next line" spilled out of their keys. The column is at least 322 wide now, with smaller inks and a better shared last row (`app.css`). `test_land.py` measures both on three phone sizes.
+
 ## 0.9.2 (22 December 2026): S6 session 2, part 2: landscape and screen-reader names (test app only)
 - EDGE-30, EDGE-31: an open notebook turns with the phone (new native plugin `StudyFolioScreenPlugin.java`, `native.js` NativeScreen; it follows Android's auto-rotate); the shelves and every other screen stay upright. On its side (`main.js` wide, set as `data-wide`) the page fills the width with the keys closed; keys, Aa and Pages stand in a column beside it (`app.css`, last section), the page keeps its full height, and the top bar, the pill and short notes are over the page only. Strips with no room above the key open over the page.
 - The place on the page is kept through a turn, and when the column opens or closes (`main.js` fitPlace): the cursor's line keeps its height on the screen, else the top line stays at the top; a tapped line stays under the finger. A hold, drag or curl under way ends whole.
@@ -9,6 +12,7 @@ Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` o
 - A11Y-08: every key and strip has a spoken name in words (`keyboard.js` SAY, sayKey), "Hold for more" where there is a strip, "Capital A", pressed states on Aa's choices and the capitals key. `data-k` now holds the key's own label; CSS and the tests find keys by it.
 - Tests: `tests/test_land.py`, `tests/test_names.py` (new, in CI); `tools/emulator_check.py` turns the emulator with a notebook open and back.
 - Choices (spec Q-17).
+- CI run 94 (705b185): every suite green; the emulator turned an open notebook on its side and back; test app 0.9.2 published (build 94).
 
 ## 0.9.1 (22 December 2026): S6 session 2, part 1: page looks (test app only)
 - PAGE-14: five papers, Ruled, Squared, Graph, Dotted and Plain, in Aa's Page row after Match app / Light / Dark (one line that slides sideways, with a small picture of each). Each page has its own (`book.looks[pageId]`, `model.js` sheetOf, setSheet, paperAll); a page without one has the notebook's paper, so older notebooks look as they did. "Graph on every page" shows while pages differ. Squared and graph lines line up with the writing lines, with the red margin. New notebook offers the five too.

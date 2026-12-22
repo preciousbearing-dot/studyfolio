@@ -50,7 +50,12 @@ with sync_playwright() as p:
             ev(f"pickTab({json.dumps(t)})"); w(60)
             small = ev("[...document.querySelectorAll('#kb .k')].map(e=>{const r=e.getBoundingClientRect();return [e.dataset.k,Math.round(r.width),Math.round(r.height),r.bottom<=innerHeight&&r.right<=innerWidth]}).filter(x=>x[1]<24||x[2]<34||!x[3])")
             check(f'{W}x{H} {t}: every key on the screen, tall enough to hit', small == [], small)
+            over = ev("[...document.querySelectorAll('#kb .k')].filter(e=>{const g=document.createRange();g.selectNodeContents(e);const a=g.getBoundingClientRect(),r=e.getBoundingClientRect();return a.left<r.left-1||a.right>r.right+1}).map(e=>e.dataset.k)")
+            check(f'{W}x{H} {t}: nothing spills out of its key', over == [], over)
         ev("pickTab('Basic')"); w(60)
+        # the tools: the drawn sign of each (its icon or word), the pressed ink with its ring; none touches the next
+        t_ = ev("[...document.querySelectorAll('.work>.tools>.tb,.work>.tools .dot')].map(e=>{const g=document.createRange();g.selectNodeContents(e);let r=e.matches('.dot')?e.getBoundingClientRect():(e.querySelector('svg')||g).getBoundingClientRect();const p=e.matches('.dot[aria-pressed=true]')?3:0;return [r.left-p,r.right+p]}).sort((a,b)=>a[0]-b[0])")
+        check(f'{W}x{H} the tools and inks do not touch each other', all(a[1] <= b2[0] + .5 for a, b2 in zip(t_, t_[1:])), t_)
         turn(360, 760)
         check(f'{W}x{H} and back upright: the same page and cursor, in sight above the keys', doc() == d0 and cur() == c0 and shows() and rect('#stage')['b'] <= rect('#kb')['t'] + 1)
 
