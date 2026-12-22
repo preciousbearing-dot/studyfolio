@@ -21,7 +21,7 @@ function render(){
     app.querySelectorAll(':scope > .sheet').forEach(e=>e.remove());if(sheet)app.insertAdjacentHTML('beforeend',sheet);
   }else app.innerHTML=open?V.book2()+sheet:'';
   const np=$('.pgtools');if(np&&wasPanel){np.style.animation='none';np.scrollTop=pscroll}   /* a change made in Aa keeps its place in the panel */
-  if(open){if(window.NB2)NB2.mount();$('#stage').scrollTop=top;$('#stage').scrollLeft=left;pinch($('#stage'));if(window.NB2)NB2.follow()}
+  if(open){if(window.NB2)NB2.mount();$('#stage').scrollTop=top;$('#stage').scrollLeft=left;pinch($('#stage'));if(window.NB2)NB2.follow();pillAfter()}
   if(window.SHELL)SHELL.refresh();
   phoneSync();   /* keyboard.js: the phone keyboard is open only on the Phone tab with the keys open (PHONE-03) */
   noteKb();
@@ -89,12 +89,12 @@ function openBook(id,pg){
   const b=DATA.books.find(x=>x.id===id);if(!b||!window.NB2)return false;
   exitDisarm();S.bookId=id;S.pg=Math.max(0,Math.min(pg==null?b.last:pg,b.pages.length-1));b.used=Date.now();S.z=1;S.hinted=false;/* zoom is never remembered (spec D-17) */
   if(TABS.includes(DATA.tab)&&DATA.tab!=='Phone')S.tab=DATA.tab;else if(S.tab==='Phone'||S.tab==='Num')S.tab='Basic';   /* the last tab, app-wide (KEY-14) */
-  S.screen='book2';S.pnav=false;S.sel=null;S.kb=false;S.cur=false;S.sheet=null;S.bars=false;S.panel=false;render();save();return true;
+  S.screen='book2';S.pnav=false;S.sel=null;S.kb=false;S.cur=false;S.sheet=null;S.bars=false;S.panel=false;pillReset();render();pillShow();save();return true;   /* the pill shows for a moment (D-29) */
 }
 /* back to the shelf: the shell plays the closing motion into the book's place */
 function closeBook(){
   if(S.screen!=='book2')return;S.pnav=false;const b=book(),id=S.bookId;if(b){b.last=S.pg;b.used=Date.now()}if(window.NB2)NB2.leave();S.z=1;S.zoom=false;
-  stopHolds();S.screen='home';S.kb=false;S.cur=false;S.sheet=null;S.bars=false;S.panel=false;render();save();if(window.SHELL)SHELL.closed(id);
+  stopHolds();pillReset();S.screen='home';S.kb=false;S.cur=false;S.sheet=null;S.bars=false;S.panel=false;render();save();if(window.SHELL)SHELL.closed(id);
 }
 const DO={
   undo:()=>NB2.undo(),redo:()=>NB2.redo(),pages:()=>NB2.pages.toggle(),prev:()=>NB2.turn(-1),next:()=>NB2.turn(1),closeBook,

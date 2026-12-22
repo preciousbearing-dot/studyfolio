@@ -28,16 +28,72 @@ const IC={
  hl:svg('<path d="M14.5 4.5l5 5L11 18H6v-5z"/><path d="M4 21h16" stroke="#e2b930" stroke-width="3.2"/>'),
  menu:svg('<path d="M4 7h16M4 12h16M4 17h16"/>')};
 const toolBar=()=>`<div class="tools" role="toolbar" aria-label="Writing tools">${S.kb?`<button class="tb kbx" data-do="kb" aria-label="Close the keys">${IC.down}</button>`:`<button class="tb kbx" data-do="kb" aria-label="Show the keys">${IC.up}</button>`}<button class="tb" data-do="undo" aria-label="Undo">${IC.undo}</button><button class="tb" data-do="redo" aria-label="Redo">${IC.redo}</button><button class="tb" data-do="lk" data-arg="box" aria-pressed="false" aria-label="Box">${IC.box}</button><button class="tb" data-do="lk" data-arg="under" aria-pressed="false" aria-label="Underline">${IC.under}</button><button class="tb hlb" data-do="lk" data-arg="hl" aria-pressed="false" aria-label="Highlight">${IC.hl}</button><span class="dots">${INK_DOTS}</span><button class="tb aa" data-do="tools" aria-label="Aa Style: writing, size, zoom, paper" aria-expanded="${S.panel}">Aa</button><button class="tb mn" data-do="bars" aria-label="${S.bars?'Hide the top bar':'Show the top bar: back to the shelf, pages, page turn'}" aria-expanded="${!!S.bars}">${IC.menu}</button></div>`;
-/* the page pill (0.8.8, his 21 Dec report: the top bar was hard to reach and new users could not know it was there): always
-   in sight just under the top of the screen, with the page number and the save dot. A tap opens the top bar; with the bar
-   open it hangs under the bar as a handle that closes it. The page number inside the bar opens Pages (BOOK-07) */
-const PILL_DOWN=svg('<path d="M7 10l5 5 5-5"/>'),PILL_UP=svg('<path d="M7 14l5-5 5 5"/>');
-const pill=()=>S.bars?`<button class="pgpill up" data-do="bars" aria-label="Hide the top bar" aria-expanded="true">${PILL_UP}</button>`
- :`<button class="pgpill" data-do="bars" aria-label="Page ${S.pg+1} of ${total(book())}. Show the top bar" aria-expanded="false"><span class="pgp-n">${S.pg+1} / ${total(book())}</span><span class="sdot" data-st="${SAVE_ST}" aria-hidden="true"></span>${PILL_DOWN}</button>`;
+/* the page pill (0.8.9, D-29, his 22 Dec report: the 0.8.8 pill sat on his first line, too big, taking the attention from the
+   page). Small and soft, at the top right under the date: the page number and the save dot, nothing else. It shows for a
+   moment when a notebook opens, a page turns, he scrolls the page or the keys close, then fades (PILL_MS); it never shows on
+   a tap or a key, which would make it flicker while he writes. If the cursor or any writing is under it, it goes at once. A failed save keeps
+   it in sight with its red dot until saving works. While it shows, a tap opens the top bar; hidden, taps go to the page.
+   The menu button in the tool row opens the bar at any time */
+const PILL_MS=2600;
+let PILL_ON=false,PILL_T=0,PILL_W=0,PILL_DRAG=0,PILL_TOUCH=null,PILL_KB=false;
+const pill=()=>`<button class="pgpill${PILL_ON?' on':''}" data-do="bars" aria-label="Page ${S.pg+1} of ${total(book())}. Show the top bar" aria-expanded="false" tabindex="${PILL_ON?0:-1}"><span class="pgp-n">${S.pg+1} / ${total(book())}</span><span class="sdot" data-st="${SAVE_ST}" aria-hidden="true"></span></button>`;
+const pillEl=()=>$('.work > .pgpill');
+const pillKeep=()=>typeof SAVE_ST!=='undefined'&&SAVE_ST==='failed';
+/* under the date when the date would be under it (the page at its top), else just under the top of the screen */
+function pillPlace(p){
+  p.style.top='';const r=p.getBoundingClientRect(),d=$('#page .pdate'),w=p.offsetParent;if(!d||!w||!r.height)return;
+  const dr=d.getBoundingClientRect();
+  if(dr.bottom>r.top-2&&dr.top<r.bottom+2&&dr.left<r.right&&dr.right>r.left)p.style.top=dr.bottom+3-w.getBoundingClientRect().top+'px';
+}
+/* is the cursor or any writing under it (with a little room round it)? */
+function pillCovers(p){
+  const r=p.getBoundingClientRect();if(!r.height)return false;
+  const L=r.left-4,R=r.right+4,T=r.top-4,B=r.bottom+4,hit=e=>{const b=e.getBoundingClientRect();return b.width+b.height>0&&b.left<R&&b.right>L&&b.top<B&&b.bottom>T};
+  const c=$('#caret');if(c&&getComputedStyle(c).display!=='none'&&getComputedStyle(c).visibility!=='hidden'&&hit(c))return true;
+  /* only notes whose top (in page units, from their style) is near the pill are measured, so a page of 500 costs little */
+  const pg=$('#page');if(!pg)return false;const pr=pg.getBoundingClientRect(),k=pr.width/600||1,y0=(T-pr.top)/k-400,y1=(B-pr.top)/k+2;
+  for(const e of pg.querySelectorAll(':scope > .blk')){const y=parseFloat(e.style.top);if(y<y0||y>y1)continue;if(hit(e))return true}
+  return false;
+}
+function pillShow(){
+  if(!B2()||S.pnav)return;   /* with the bar open it shows once the bar closes, if its moment is not over */PILL_ON=true;clearTimeout(PILL_T);PILL_T=setTimeout(pillOff,PILL_MS);
+  const p=pillEl();if(p){p.classList.remove('gone');pillPlace(p);p.classList.add('on');p.tabIndex=0}
+  pillWatch();
+}
+function pillOff(){clearTimeout(PILL_T);if(pillKeep())return pillWatch();PILL_ON=false;const p=pillEl();if(p){p.classList.remove('on','gone');p.tabIndex=-1}pillWatch()}
+/* while it shows (or a failed save keeps it), look every 120 ms whether the cursor or writing has come under it */
+function pillWatch(){
+  const want=PILL_ON||pillKeep();
+  if(want&&!PILL_W)PILL_W=setInterval(pillTick,120);else if(!want&&PILL_W){clearInterval(PILL_W);PILL_W=0}
+  if(want)pillTick();
+}
+function pillTick(){
+  if(!B2()){clearInterval(PILL_W);PILL_W=0;return}
+  const p=pillEl();if(!p)return;
+  if(pillKeep()&&!PILL_ON){PILL_ON=true;pillPlace(p);p.classList.add('on');p.tabIndex=0}
+  if(!PILL_ON)return;
+  const under=pillCovers(p);p.classList.toggle('gone',under);p.tabIndex=under?-1:0;
+  if(under&&!pillKeep()){PILL_ON=false;clearTimeout(PILL_T);p.classList.remove('on');pillWatch()}
+}
+/* after the frame is drawn again: the new pill takes the place and state of the old one */
+function pillAfter(){
+  const kb=!!S.kb,closed=PILL_KB&&!kb;PILL_KB=kb;
+  if(closed&&!S.bars&&!S.pnav&&!S.panel)return pillShow();   /* the keys just closed: he may want the bar, so it shows */
+  const p=pillEl();if(p&&PILL_ON)pillPlace(p);pillWatch()}
+/* the notebook closes: nothing carries over to the next one */
+function pillReset(){PILL_ON=false;PILL_KB=false;clearTimeout(PILL_T);pillWatch()}
+/* the save dot changed: a failed save keeps the pill in sight; once saving works again it fades as usual */
+function pillSave(st,was){if(st==='failed')pillWatch();else if(was==='failed'&&PILL_ON){clearTimeout(PILL_T);PILL_T=setTimeout(pillOff,PILL_MS)}}
+/* his own scrolling of the page (a drag, its glide after, or a wheel) shows it; the camera following the cursor does not */
+addEventListener('touchstart',e=>{const t=e.touches[0];PILL_TOUCH=e.touches.length===1&&e.target.closest&&e.target.closest('#stage')?{x:t.clientX,y:t.clientY}:null},{passive:true,capture:true});
+addEventListener('touchmove',e=>{const t=e.touches[0];if(PILL_TOUCH&&t&&Math.abs(t.clientY-PILL_TOUCH.y)>10)PILL_DRAG=Date.now()+60000},{passive:true,capture:true});
+for(const t of ['touchend','touchcancel'])addEventListener(t,()=>{if(PILL_DRAG>Date.now())PILL_DRAG=Date.now()+1500;PILL_TOUCH=null},{passive:true,capture:true});
+addEventListener('wheel',e=>{if(e.target.closest&&e.target.closest('#stage'))PILL_DRAG=Date.now()+400},{passive:true,capture:true});
+document.addEventListener('scroll',e=>{if(e.target&&e.target.id==='stage'&&PILL_DRAG>Date.now()&&!PILL_ON)pillShow();else if(e.target&&e.target.id==='stage'&&PILL_DRAG>Date.now()){clearTimeout(PILL_T);PILL_T=setTimeout(pillOff,PILL_MS)}},{passive:true,capture:true});
 const V={
 home:()=>'',
 book2:()=>`<div class="screen work"><div id="stage"><div id="fit"><div id="page" class="${S.paper} eng ${S.kb?'typing':S.cur?'rest':''}" aria-label="Notebook page. Tap to write."><div class="pdate">Date: ${esc(S.dates[S.pg]||today())}</div></div></div></div>
-${S.bars?`<div class="top over"><button class="ib" data-do="closeBook" aria-label="Back to the shelf">${ICON_BACK}</button><h2>${esc(book().title)}</h2><span id="savedot" class="sdot" data-st="${SAVE_ST}" role="img" aria-label="${SAVE_SAYS[SAVE_ST]}"></span><button class="pgn" data-do="pages" aria-label="Page ${S.pg+1} of ${total(book())}. ${S.pnav?'Close Pages':'Show all pages'}" aria-expanded="${!!S.pnav}">${S.pg+1} / ${total(book())}</button><button class="ib" data-do="tools" aria-label="Page tools: writing style and size" aria-expanded="${S.panel}">Aa</button><button class="ib" data-do="prev" aria-label="Previous page">‹</button><button class="ib" data-do="next" aria-label="Next page">›</button>${S.pnav?'':pill()}</div>`:pill()}
+${S.bars?`<div class="top over"><button class="ib" data-do="closeBook" aria-label="Back to the shelf">${ICON_BACK}</button><h2>${esc(book().title)}</h2><span id="savedot" class="sdot" data-st="${SAVE_ST}" role="img" aria-label="${SAVE_SAYS[SAVE_ST]}"></span><button class="pgn" data-do="pages" aria-label="Page ${S.pg+1} of ${total(book())}. ${S.pnav?'Close Pages':'Show all pages'}" aria-expanded="${!!S.pnav}">${S.pg+1} / ${total(book())}</button><button class="ib" data-do="tools" aria-label="Page tools: writing style and size" aria-expanded="${S.panel}">Aa</button><button class="ib" data-do="prev" aria-label="Previous page">‹</button><button class="ib" data-do="next" aria-label="Next page">›</button></div>`:S.pnav?'':pill()}
 ${S.pnav?'<div class="pnwrap"><div id="pnav" class="pnav" role="dialog" aria-label="Pages"></div></div>':S.panel?`<div class="aawrap">${toolBar()}${toolsPanel()}</div>`:`${S.bars||S.kb?toolBar():''}${S.kb?'<div id="kb"></div>':''}`}</div>`,
 };
 const SHEETS={

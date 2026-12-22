@@ -1,4 +1,4 @@
 {
-  "version": "0.8.8",
-  "notes": "The top bar is easy to reach. A small pill at the top of the page shows the page number and whether your work is saved: tap it to open the top bar, and tap it again (it hangs under the bar) to close it. The new menu button at the right end of the tool row, by your thumb, opens the same bar. A tap on the page or Back also closes it. Tap the page number in the bar to see all your pages. Big notebooks are faster: a page full of writing no longer draws itself again when you open the keys or the bar, pushed-down writing moves without being drawn again, and saving only writes the pages you changed."
+  "version": "0.8.9",
+  "notes": "The page pill is smaller and out of your way. It now sits in the top right corner under the date, shows only the page number and the save dot, and appears for a moment when you open a notebook, turn a page, scroll the page or close the keys, then fades. If your cursor or writing is under it, it disappears at once. If saving ever fails, it stays with a red dot until saving works. Tap it while it shows to open the top bar, or use the menu button at the right end of the tool row at any time."
 }

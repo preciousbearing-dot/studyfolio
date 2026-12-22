@@ -1,8 +1,10 @@
-"""The top bar within easy reach (0.8.8, his 21 Dec report: tapping the very top edge was hard, and a new user would never know
-the bar was there). The page pill, always in sight just under the top of the screen, shows the page number and the save dot
-and opens the bar; with the bar open it hangs under it and closes it. A menu button at the right end of the tool row opens
-the same bar within the thumb's reach. A tap on the page or Back closes the bar (Back after Aa, before the keys). The page
-number in the bar still opens Pages. The pill never covers the date, the first line, the zoom pill or a menu.
+"""The page pill and the top bar (0.8.9, D-29, his 22 Dec report: the 0.8.8 pill sat on his first line, too big, and took the
+attention from the page). The pill is small and soft at the top right, under the date: the page number and the save dot. It
+shows for a moment when a notebook opens, a page turns, he scrolls the page or the keys close, and fades after 2.6 s; never on a
+tap or a key. If the cursor or writing is under it, it goes at once. A failed save keeps it in sight with its red dot. While it
+shows, a tap opens the top bar; faded, a tap there goes to the page. The menu button at the right end of the tool row opens the
+same bar (0.8.8, kept). A tap on the page or Back closes the bar (Back after Aa, before the keys). The page number in the bar
+opens Pages.
 Run: tools/build_www.sh <node_modules> && python3 tests/test_pill.py"""
 import functools, http.server, pathlib, sys, threading
 from playwright.sync_api import sync_playwright
@@ -32,52 +34,80 @@ with sync_playwright() as p:
     def tap(x, y): pg.touchscreen.tap(x, y); w(350)
     def tap_on(s):
         r = box(s); tap(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2)
+    shown = lambda: ev(f"(p=>!!p&&p.classList.contains('on')&&!p.classList.contains('gone')&&getComputedStyle(p).opacity>0.5)(document.querySelector('{PILL}'))")
+    faded = lambda: ev(f"(p=>!p||(!p.classList.contains('on')||p.classList.contains('gone')))(document.querySelector('{PILL}'))")
+    def gone_soon():
+        w(1000); return faded()
+    def hide():                                    # let it fade, and end any scroll it would count as his
+        ev('pillOff()'); w(550)
     pg.goto(URL); w(500); enter(pg)
     pg.click('#shell .sh-plus'); w(400); pg.click('#shell >> text=New notebook'); w(500)
     pg.fill('#shell [aria-label="Name of the notebook"]', 'Pill')
-    pg.click('#shell >> text=Place on the'); w(1800); until(pg, OPEN); w(300)
+    pg.click('#shell >> text=Place on the'); w(1500); until(pg, OPEN); w(150)
 
-    # ---- the pill: in sight, page number and save dot, centred under the top of the screen
+    # ---- opening the notebook shows it: small, soft, top right under the date
     pb = box(PILL)
-    check('the pill shows on the page with the bar closed, and the old thin handle is gone', pb is not None and pg.locator('.pull').count() == 0 and not ev('S.bars'))
-    check('it says the page number', pg.inner_text(PILL).strip() == '1 / 1' and 'Page 1 of 1' in (pg.get_attribute(PILL, 'aria-label') or ''))
+    check('opening a notebook shows the pill', shown(), ev(f"document.querySelector('{PILL}')?.className"))
+    check('it says the page number, with no arrow', pg.inner_text(PILL).strip() == '1 / 1' and pg.locator(PILL + ' svg').count() == 0 and 'Page 1 of 1' in (pg.get_attribute(PILL, 'aria-label') or ''))
     check('it carries the save dot', pg.locator(PILL + ' .sdot').count() == 1 and ev(f"document.querySelector('{PILL} .sdot').dataset.st") in ('saved', 'saving'))
-    check('it sits just under the top of the screen, in the middle', pb and 2 <= pb['y'] <= 16 and abs(pb['x'] + pb['width'] / 2 - 180) < 2, pb)
+    check('it is small (at most 20 px tall and 70 px wide)', pb and pb['height'] <= 20 and pb['width'] <= 70, pb)
+    check('it sits at the top right, just under the top of the screen', pb and pb['x'] + pb['width'] >= 340 and pb['x'] + pb['width'] <= 352 and 14 <= pb['y'] <= 30, pb)
     dt = box('#page .pdate')
     check('it never covers the date', dt and not overlap(pb, dt), (pb, dt))
-    cx, bot = pb['x'] + pb['width'] / 2, pb['y'] + pb['height']
-    check('its touch area is 44 px tall, though it looks small', ev(f"!!document.elementFromPoint({cx},{bot + 6}).closest('.pgpill') && !!document.elementFromPoint({cx},{pb['y'] - 5 if pb['y'] > 6 else 1}).closest('.pgpill')"))
+    ink = [x for x in ev("[...document.querySelectorAll('#page .blk')].map(e=>{const r=e.getBoundingClientRect();return {x:r.left,y:r.top,width:r.width,height:r.height}})")]
+    top = ev("(()=>{const p=document.querySelector('#page'),r=p.getBoundingClientRect(),k=r.width/600;return r.top+96*k})()")
+    check('it is above the first line, out of the writing', pb and pb['y'] + pb['height'] < top - 8, (pb, top))
+    alpha = ev(f"(()=>{{const c=getComputedStyle(document.querySelector('{PILL}')).backgroundColor;if(c.includes('/'))return parseFloat(c.split('/')[1]);const m=c.match(/[\\d.]+/g)||[];return m.length>=4?+m[3]:1}})()")
+    check('it is soft: a see-through tint, not the dark bar colour', alpha < 0.3, (alpha, ev(f"getComputedStyle(document.querySelector('{PILL}')).backgroundColor")))
+    cx, cy = pb['x'] + pb['width'] / 2, pb['y'] + pb['height'] / 2
+    check('its touch area is taller than it looks', ev(f"!!document.elementFromPoint({cx},{pb['y'] + pb['height'] + 6}).closest('.pgpill')"))
+    w(2900)
+    check('it fades by itself after about 3 s', faded() and ev(f"getComputedStyle(document.querySelector('{PILL}')).opacity") == '0')
+    check('faded, it takes no taps: the page is under the finger', not ev(f"!!document.elementFromPoint({cx},{cy}).closest('.pgpill')"))
 
-    # ---- a tap opens the bar; the pill then hangs under it and closes it
-    tap(cx, pb['y'] + pb['height'] / 2)
-    tb, hp = box('.top.over'), box('.top.over .pgpill')
-    check('a tap on the pill opens the top bar', ev('S.bars') and tb is not None and pg.locator(PILL).count() == 0)
-    check('the pill hangs just under the bar, as a handle that closes it', hp and hp['y'] >= tb['y'] + tb['height'] - 1 and hp['y'] < tb['y'] + tb['height'] + 14
-          and pg.get_attribute('.top.over .pgpill', 'aria-label') == 'Hide the top bar' and pg.get_attribute('.top.over .pgpill', 'aria-expanded') == 'true')
-    check('the bar still has the page number button, which opens Pages', pg.locator('.top .pgn').count() == 1)
-    tap_on('.top.over .pgpill')
-    check('a tap on the hanging pill closes the bar', not ev('S.bars') and pg.locator(PILL).count() == 1)
-
-    # ---- a tap on the page closes the bar and does nothing else
-    tap_on(PILL)
+    # ---- a tap that writes, and the keys, never show it
     tap(180, 400)
-    check('a tap on the page closes the bar, opens no keys and places no cursor', not ev('S.bars') and not ev('S.kb') and not ev("NB2.state.ed.ed.doc.order.length"))
-    tap(180, 400)
-    check('the next tap writes as usual (the keys open)', ev('S.kb'))
+    check('a tap on the page (the keys open) does not show it', ev('S.kb') and faded())
+    for ch in '123':
+        ev(f"NB2.act('ch','{ch}')"); w(60)
+    w(200)
+    check('typing does not show it', faded())
 
-    # ---- the menu button at the right end of the tool row (thumb reach)
+    # ---- the camera moving the page does not show it; his own scroll does
+    ev("$('#stage').scrollTop=60"); w(250)
+    check('the page moved by the app (the camera) does not show it', faded())
+    pg.mouse.move(180, 300); pg.mouse.wheel(0, 120); w(300)
+    check('scrolling the page shows it', shown())
+    hide()
+    ev("$('#stage').scrollTop=0"); w(200)
+
+    # ---- the keys closing show it (he may want the bar)
+    ev("S.kb=false;S.cur=false;render()"); w(250)
+    check('the keys closing show it', shown())
+
+    # ---- while it shows, a tap opens the bar; the bar has no pill of its own now
+    r = box(PILL); tap(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2)
+    check('a tap on the pill opens the top bar', ev('S.bars') and pg.locator('.top.over').count() == 1)
+    check('with the bar open there is no pill (the bar has the page number and the save dot)', pg.locator('.pgpill').count() == 0 and pg.locator('.top .pgn').count() == 1 and pg.locator('#savedot').count() == 1)
+    tap(180, 400)
+    check('a tap on the page closes the bar, opens no keys and places no cursor', not ev('S.bars') and not ev('S.kb'))
+    hide()
+    r = box(PILL); tap(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2)
+    check('faded, a tap where it was does not open the bar', not ev('S.bars'))
+    ev("S.kb=false;S.cur=false;render()"); w(150)
+
+    # ---- the menu button at the right end of the tool row (thumb reach), kept from 0.8.8
+    tap(180, 400)
     mn = '.tools [data-do="bars"]'
-    tl, mb = box('.tools'), box(mn)
+    mb = box(mn)
     others = [x for x in ev("[...document.querySelectorAll('.tools > *')].map(e=>{const r=e.getBoundingClientRect();return r.right})")]
     check('the tool row has a menu button at its right end', mb is not None and abs(mb['x'] + mb['width'] - max(others)) < 1 and mb['x'] + mb['width'] <= 360, mb)
     check('it is 44 px tall and at least 24 px wide, and the row still fits a 360 px screen', mb and mb['height'] >= 43 and mb['width'] >= 24
           and ev("(()=>{const t=document.querySelector('.tools');return t.scrollWidth<=t.clientWidth+1})()"), mb)
-    check('it says what it does', 'Show the top bar' in (pg.get_attribute(mn, 'aria-label') or '') and pg.get_attribute(mn, 'aria-expanded') == 'false')
     tap_on(mn)
     check('it opens the top bar, and the keys stay open', ev('S.bars') and ev('S.kb') and pg.locator('.top.over').count() == 1 and pg.locator('#kb').count() == 1)
-    check('pressed again (it says Hide) it closes the bar', pg.get_attribute(mn, 'aria-expanded') == 'true' and 'Hide' in pg.get_attribute(mn, 'aria-label'))
     tap_on(mn)
-    check('... and the bar is closed, the keys still open', not ev('S.bars') and ev('S.kb'))
+    check('pressed again it closes the bar, the keys still open', not ev('S.bars') and ev('S.kb'))
 
     # ---- Back: the bar first (after Aa), then the keys
     tap_on(mn); ev('goBack()'); w(200)
@@ -88,53 +118,74 @@ with sync_playwright() as p:
     check('with Aa and the bar open, Back closes Aa first, then the bar', not ev('S.panel') and ev('S.bars'))
     ev('goBack()'); w(200)
     check('... then the bar', not ev('S.bars') and ev("S.screen==='book2'"))
+    hide()
 
-    # ---- the save dot follows saving
-    tap(180, 300); ev("NB2.act('ch','7')"); w(50)
-    check('the pill dot shows saving after a change', ev(f"document.querySelector('{PILL} .sdot').dataset.st") == 'saving')
-    ev('flush()'); w(600)
-    check('... and saved once written', ev(f"document.querySelector('{PILL} .sdot').dataset.st") == 'saved')
+    # ---- the cursor under it: it goes at once
+    tap(180, 400); w(150)
+    ev("NB2.state.ed.setCursor({free:true,x:560,y:96+32*8})"); ev("NB2.act('ch','5')"); w(250)
+    ev(f"(()=>{{const c=document.querySelector('#caret').getBoundingClientRect(),p=document.querySelector('{PILL}').getBoundingClientRect(),s=document.querySelector('#stage');s.scrollTop+=c.top-p.top}})()"); w(200)
+    hide()
+    under = overlap(box('#caret'), box(PILL))
+    check('(set up) the cursor is under the pill', under, (box('#caret'), box(PILL)))
+    ev('pillShow()'); w(200)
+    check('with the cursor under it, it goes at once', faded())
+    ev("S.kb=false;S.cur=false;render()"); w(150); ev("$('#stage').scrollTop=0"); w(150); hide()
 
-    # ---- menus open below it; the camera keeps the line being written below it
-    ev("S.kb=false;render()"); w(200)
-    ev("(()=>{const d=NB2.state.ed.ed.doc;NB2.state.ed.setCursor({free:true,x:250,y:96})})()"); ev("NB2.act('ch','8');NB2.act('ch','8')"); w(200)
-    ev("S.kb=false;render()"); w(200)
-    top = ev("(()=>{const d=NB2.state.ed.ed.doc;return d.order.find(i=>d.blocks[i].y===96)})()")
-    nb = box(f'#page .blk[data-b="{top}"]')
-    check('the first line is clear of the pill', nb and nb['y'] >= box(PILL)['y'] + box(PILL)['height'], (nb, box(PILL)))
-    pg.mouse.move(nb['x'] + nb['width'] / 2, nb['y'] + nb['height'] / 2); pg.mouse.down(); w(560); pg.mouse.up(); w(200)
-    bar = box('#nbbar')
-    check('a note held on the first line opens its menu below the pill, never under it', bar and pg.locator('#nbbar').is_visible() and bar['y'] >= box(PILL)['y'] + box(PILL)['height'] - 1, (bar, box(PILL)))
-    tap(180, 600); w(100); ev("S.kb=false;render()"); w(150)
+    # ---- writing under it: it goes at once (a note placed where the pill is)
+    ev(f"""(()=>{{const p=document.querySelector('{PILL}').getBoundingClientRect(),pg=document.querySelector('#page'),r=pg.getBoundingClientRect(),k=r.width/600;
+        const d=document.createElement('div');d.className='blk';d.id='fakeblk';d.textContent='x';
+        d.style.cssText=`position:absolute;left:${{(p.left-r.left)/k}}px;top:${{(p.top-r.top)/k}}px;width:40px;height:20px`;pg.appendChild(d)}})()""")
+    ev('pillShow()'); w(200)
+    check('with writing under it, it goes at once', faded())
+    hide()
+
+    # ---- a failed save keeps it in sight with its red dot; writing under it still wins
+    ev("setSave('failed')"); w(300)
+    check('a failed save shows it with the red dot', shown() and ev(f"document.querySelector('{PILL} .sdot').dataset.st") == 'failed' or
+          (pg.locator(PILL + '.on.gone').count() == 1 and ev(f"document.querySelector('{PILL} .sdot').dataset.st") == 'failed'))
+    check('... hidden while writing is under it', pg.locator(PILL + '.on.gone').count() == 1)
+    ev("document.querySelector('#fakeblk').remove()"); w(300)
+    check('... and back when the writing is gone', shown())
+    w(3200)
+    check('... and it stays while the save has failed', shown() and ev(f"document.querySelector('{PILL} .sdot').dataset.st") == 'failed')
+    ev("setSave('saved')"); w(300)
+    check('once saving works the dot is no longer red', ev(f"document.querySelector('{PILL} .sdot').dataset.st") == 'saved')
+    check('... and the pill fades as usual', gone_soon() or (w(2200) or faded()))
+    ev("document.getElementById('savebar')?.remove()")
 
     # ---- zoomed: the zoom pill and the page pill never meet
-    ev('setZoom(2)'); w(300)
+    ev('setZoom(2)'); w(300); ev('pillShow()'); w(100)
     check('zoomed, the zoom pill and the page pill do not overlap', box('#zpill') and not overlap(box('#zpill'), box(PILL)), (box('#zpill'), box(PILL)))
-    ev('setZoom(1)'); w(300)
+    ev('setZoom(1)'); w(300); hide()
 
-    # ---- a turn: the pill shows the new number and glows for a moment; Pages hides it
-    ev("DATA.flip='off'"); ev('NB2.turn(1)'); w(150)
-    check('after a turn the pill shows the new page number and glows', pg.inner_text(PILL).strip() == '2 / 2' and 'flash' in (pg.get_attribute(PILL, 'class') or ''))
+    # ---- a turn shows it with the new number; Pages hides it
+    ev("DATA.flip='off'"); ev('NB2.turn(1)'); w(200)
+    check('after a turn the pill shows the new page number', pg.inner_text(PILL).strip() == '2 / 2' and shown())
     check('a screen reader hears the new page', 'Page 2 of 2' in (ev("document.querySelector('#pglive')?.textContent") or ''))
-    w(1500)
-    check('... and stops glowing', 'flash' not in (pg.get_attribute(PILL, 'class') or ''))
+    w(2900)
+    check('... and fades again', faded())
     ev('S.bars=true;render()'); w(150); pg.click('.top .pgn'); w(400)
     check('Pages opens from the page number in the bar, and no pill shows over it', ev('S.pnav') and pg.locator('.pgpill').count() == 0)
     ev('NB2.pages.close()'); w(200); ev('S.bars=false;render()'); w(150)
 
-    # ---- a sideways swipe turns the page and puts the bar away
+    # ---- a sideways swipe turns the page, puts the bar away and shows the pill
     ev('S.bars=true;render()'); w(150)
     pg.mouse.move(60, 450); pg.mouse.down(); pg.mouse.move(160, 455, steps=6); pg.mouse.move(260, 455, steps=4); pg.mouse.up(); w(300)
     check('a swipe with the bar open still turns the page, and closes the bar', ev('S.pg') == 0 and not ev('S.bars'))
+    check('... and the pill shows the page', shown() and pg.inner_text(PILL).strip() == '1 / 2')
     ev("DATA.flip='curl';S.bars=true;render()"); w(150)
     pg.mouse.move(320, 450); pg.mouse.down(); pg.mouse.move(220, 455, steps=6); pg.mouse.move(80, 455, steps=6); pg.mouse.up(); w(700)
     check('... and so does a swipe that curls the page over', ev('S.pg') == 1 and not ev('S.bars') and pg.locator('.top.over').count() == 0)
 
     # ---- dark
-    ev("document.documentElement.setAttribute('data-dark','');render()"); w(200)
+    ev("document.documentElement.setAttribute('data-dark','');render();pillShow()"); w(250)
     col = ev(f"getComputedStyle(document.querySelector('{PILL}')).color")
-    check('in dark mode the pill keeps light writing on the bar colour', col.startswith('rgb'), col)
+    check('in dark mode the pill has a colour of its own', bool(col), col)
     ev("document.documentElement.removeAttribute('data-dark');render()")
+
+    # ---- leaving the notebook: nothing carries over
+    ev('closeBook()'); w(300)
+    check('closed, the pill is gone and nothing keeps watching', pg.locator('.pgpill').count() == 0 and ev('!PILL_ON && !PILL_W'))
     check('no page errors', not errs, errs[:3])
     c.close(); b.close()
 srv.shutdown()

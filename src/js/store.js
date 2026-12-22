@@ -148,6 +148,7 @@ function setSave(st){
   const was=SAVE_ST;SAVE_ST=st;
   const d=document.getElementById('savedot');if(d){d.dataset.st=st;d.setAttribute('aria-label',SAVE_SAYS[st])}
   document.querySelectorAll('.pgpill .sdot').forEach(e=>e.dataset.st=st);   /* the page pill's dot (0.8.8) */
+  if(typeof pillSave==='function')pillSave(st,was);   /* a failed save keeps the pill in sight (0.8.9, D-29) */
   if(st!==was||st==='failed'||st==='ro')saveBar();
 }
 const BAR_TEXT={

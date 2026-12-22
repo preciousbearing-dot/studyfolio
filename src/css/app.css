@@ -237,24 +237,21 @@ body{--keyboard-zindex:15}
 #flip .cl-fshade,#flip .cl-ushade{position:absolute;left:0;top:0;width:90px;transform-origin:0 0;pointer-events:none}
 #flip .cl-fshade{background:linear-gradient(90deg,#0003 0,#fff7 18%,#0000 45%,#0001 100%);width:140px}
 #flip .cl-ushade{background:linear-gradient(90deg,#0005 0,#0002 18%,#0000 60%);width:70px}
-/* the page pill (0.8.8): always in sight just under the top of the screen (clear of the camera), page number and save dot;
-   a tap opens the top bar. Frosted, so writing under it still shows; its touch area is 44 px tall though it looks small.
-   With the bar open it hangs under the bar as a handle that closes it */
-.pgpill{position:absolute;top:calc(env(safe-area-inset-top,0px) + 6px);left:50%;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:6px;
- height:28px;padding:0 8px 0 12px;border-radius:999px;border:0;color:var(--onbar);font:600 12.5px var(--ui);white-space:nowrap;
- background:color-mix(in srgb,var(--bar) 74%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
- box-shadow:0 2px 10px #0003,inset 0 0 0 1px color-mix(in srgb,var(--onbar) 14%,transparent);animation:pillin .22s ease-out;touch-action:manipulation}
-.pgpill:before{content:"";position:absolute;left:-10px;right:-10px;top:-8px;bottom:-8px}
-.pgpill svg{width:16px;height:16px;opacity:.85}
-.pgpill .sdot{flex:none;width:7px;height:7px;border-radius:50%;box-sizing:border-box;background:color-mix(in srgb,var(--onbar) 45%,transparent);transition:background .3s}
-.pgpill .sdot[data-st=saving]{background:none;border:1.5px solid color-mix(in srgb,var(--onbar) 65%,transparent)}
-.pgpill .sdot[data-st=failed]{background:#e0574a}
-.pgpill .sdot[data-st=ro]{width:12px;height:5px;border-radius:3px;background:#c9a227}
-.pgpill.flash{animation:pillflash 1.3s ease-out}
-.top.over .pgpill{top:100%;margin-top:6px;height:24px;padding:0 14px;background:color-mix(in srgb,var(--bar) 82%,transparent);animation:none}
-@keyframes pillin{from{opacity:0;transform:translate(-50%,-6px)}}
-@keyframes pillflash{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--brass) 80%,transparent),0 2px 10px #0003}30%{box-shadow:0 0 0 6px color-mix(in srgb,var(--brass) 35%,transparent),0 2px 10px #0003}100%{box-shadow:0 2px 10px #0003}}
-@media (prefers-reduced-motion:reduce){.pgpill,.pgpill.flash{animation:none}}
+/* the page pill (0.8.9, D-29): small and soft at the top right, just under the date (clear of a centred camera); the page number and the save dot. Hidden
+   (and not in the way of a tap) until a notebook opens, a page turns or he scrolls; then it shows and fades after 2.6 s.
+   .gone: the cursor or writing came under it, so it goes at once. Its touch area is 38 px tall though it looks small */
+.pgpill{position:absolute;top:20px;right:10px;z-index:7;display:flex;align-items:center;gap:5px;
+ height:18px;padding:0 7px;border-radius:999px;border:0;color:color-mix(in srgb,var(--fg) 62%,transparent);font:600 10.5px/1 var(--ui);white-space:nowrap;
+ background:color-mix(in srgb,var(--fg) 7%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+ opacity:0;pointer-events:none;transition:opacity .45s ease;touch-action:manipulation}
+.pgpill.on{opacity:1;pointer-events:auto;transition:opacity .18s ease}
+.pgpill.on.gone,.pgpill.gone{opacity:0;pointer-events:none;transition:opacity .12s ease}
+.pgpill:before{content:"";position:absolute;left:-8px;right:-6px;top:-10px;bottom:-10px}
+.pgpill .sdot{flex:none;width:6px;height:6px;border-radius:50%;box-sizing:border-box;background:color-mix(in srgb,var(--fg) 30%,transparent);transition:background .3s}
+.pgpill .sdot[data-st=saving]{background:none;border:1.2px solid color-mix(in srgb,var(--fg) 45%,transparent)}
+.pgpill .sdot[data-st=failed]{width:7px;height:7px;background:#d6453a}
+.pgpill .sdot[data-st=ro]{width:10px;height:4px;border-radius:2px;background:#c9a227}
+@media (prefers-reduced-motion:reduce){.pgpill,.pgpill.on,.pgpill.gone{transition:none}}
 /* the menu button at the right end of the tool row opens the same bar, within the thumb's reach */
 .tools>.mn[aria-expanded=true]{background:color-mix(in srgb,var(--fg) 12%,transparent)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

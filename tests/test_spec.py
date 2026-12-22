@@ -99,9 +99,11 @@ with sync_playwright() as p:
 
     # ---- B-16: the page label sits on the writing (BOOK-03)
     book(testbook[:3]); ev('NB2.turn(1)'); w(250)
-    lab = box('.work > .pgpill') or box('.top .pgn')   # the count: on the page pill (0.8.8), or in the bar
+    # the count: on the page pill while it shows (0.8.9: it goes at once when writing is under it), or in the bar
+    vis = ev("(p=>!!p&&p.classList.contains('on')&&!p.classList.contains('gone'))(document.querySelector('.work > .pgpill'))")
+    lab = box('.work > .pgpill') if vis else box('.top .pgn')
     ink = boxes('#page .blk') + boxes('#page .pdate')
-    check('B-16', 'the page label never covers writing or the date', lab and not any(overlap(lab, b) for b in ink))
+    check('B-16', 'the page label never covers writing or the date', (lab is None and not vis) or (lab and not any(overlap(lab, b) for b in ink)))
 
     # ---- B-04: the zoom pill covers writing and then keys (VIEW-11)
     book(testbook[:1]); tap(*at(60, 104)); ev('setZoom(2)'); w(400)

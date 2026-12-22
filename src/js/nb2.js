@@ -789,18 +789,19 @@ function startCurl(d, gs) {
   };
   return cl;
 }
-/* after a turn the page pill (always in sight at the top, never over the date, spec BOOK-03) shows the new number and glows for
-   a moment, so a turn to an empty page is never a surprise; a screen reader hears "Page 3 of 4" */
+/* after a turn the page pill (D-29) shows the new number for a moment, at the top right under the date, and fades; a screen
+   reader hears "Page 3 of 4" */
 function pageLabel(n, total) {
   const p = g$('.work > .pgpill'), t = p && p.querySelector('.pgp-n');
-  if (t) { t.textContent = `${n} / ${total}`; p.classList.remove('flash'); void p.offsetWidth; p.classList.add('flash'); clearTimeout(p._h); p._h = setTimeout(() => p.classList.remove('flash'), 1300); }
+  if (t) { t.textContent = `${n} / ${total}`; p.setAttribute('aria-label', `Page ${n} of ${total}. Show the top bar`); }
+  if (typeof pillShow === 'function') pillShow();
   let l = g$('#pglive'); if (!l) { l = document.createElement('div'); l.id = 'pglive'; l.className = 'sr'; l.setAttribute('role', 'status'); document.body.appendChild(l); }
   l.textContent = `Page ${n} of ${total}`;
 }
-/* the screen line under which the page is clear: under the page pill, or under the top bar when it is open (0.8.8). The
-   camera keeps the cursor below it and menus open below it */
+/* the screen line under which the page is clear: under the top bar when it is open. The camera keeps the cursor below it and
+   menus open below it. The page pill is not counted (0.8.9): it gets out of the way of the cursor and the writing instead */
 function clearTop() {
-  const e = g$('.top.over') || g$('.work > .pgpill'); if (!e) return -Infinity;
+  const e = g$('.top.over'); if (!e) return -Infinity;
   const r = e.getBoundingClientRect(); return r.height ? r.bottom + 4 : -Infinity;
 }
 

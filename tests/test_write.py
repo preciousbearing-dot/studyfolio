@@ -134,7 +134,7 @@ with sync_playwright() as p:
     check('let go early, the page lies back down (same page, no extra page)', ev('S.pg') == 0 and ev('DATA.books.find(b=>b.id===S.bookId).pages.length') == n0 and pg.locator('#flip').count() == 0)
     pg.mouse.move(340, 640); pg.mouse.down(); pg.mouse.move(250, 620, steps=5); pg.mouse.move(120, 600, steps=5); pg.mouse.up(); w(80)
     check('dragged far, the page turns over', ev('S.pg') == 1 and pg.locator('#flip .cl-flap').count() == 1)
-    check('the new page number shows (the page pill, glowing)', pg.locator('.work > .pgpill.flash').count() == 1 and pg.locator('.work > .pgpill').inner_text().strip() == '2 / 2')
+    check('the new page number shows (the page pill, for a moment)', pg.locator('.work > .pgpill.on').count() == 1 and pg.locator('.work > .pgpill').inner_text().strip() == '2 / 2')
     w(500)
     check('the turn ends cleanly (nothing left over the page)', pg.locator('#flip').count() == 0)
     check('the old page is not left drawn twice', ev("document.querySelectorAll('.pgcopy').length") == 0)
@@ -150,7 +150,7 @@ with sync_playwright() as p:
     pg.mouse.move(340, 640); pg.mouse.down(); pg.mouse.move(250, 620, steps=5); pg.mouse.move(150, 620, steps=5); w(40)
     check('with Page turn off, a swipe shows no curl', pg.locator('#flip').count() == 0)
     pg.mouse.up(); w(100)
-    check('... and still turns the page, with its number', ev('S.pg') == 1 and pg.locator('.work > .pgpill.flash').count() == 1 and pg.locator('.work > .pgpill').inner_text().strip() == '2 / 2' and ev('DATA.flip') == 'off')
+    check('... and still turns the page, with its number', ev('S.pg') == 1 and pg.locator('.work > .pgpill.on').count() == 1 and pg.locator('.work > .pgpill').inner_text().strip() == '2 / 2' and ev('DATA.flip') == 'off')
     ev("DATA.flip='curl';NB2.turn(-1)"); w(800)
 
     # ---- held keys: related keys, marked in the corner

@@ -178,16 +178,20 @@ if True:
     adb('shell', 'input', 'keyevent', '4'); time.sleep(1)    # Back: the keyboard closes
     ev("S.tab='Basic';render()")
     k = ev('TIMING.stats()')
-    # 0.8.8: the page pill opens and closes the top bar with a real tap
-    ev("S.kb=false;S.bars=false;S.panel=false;render()"); time.sleep(0.8)
+    # 0.8.9: the page pill (small, top right) shows when the keys close, and a real tap on it opens the top bar
+    ev("S.kb=false;S.bars=false;S.panel=false;S.cur=false;render()"); time.sleep(0.4)
+    vis = "(p=>!!p&&p.classList.contains('on')&&!p.classList.contains('gone'))(document.querySelector('.work > .pgpill'))"
+    if not ev(vis):                                           # writing under it: move the page and show it again
+        ev("$('#stage').scrollTop+=300;pillShow()"); time.sleep(0.3)
     r = ev("(()=>{const b=document.querySelector('.work > .pgpill');if(!b)return null;const r=b.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
-    check('0.8.8: the page pill shows at the top of the page', bool(r))
-    if r:
-        tap(*r); time.sleep(0.8); shot('10_pill_opens_bar')
-        check('0.8.8: a tap on the pill opens the top bar', ev('S.bars') and ev("!!document.querySelector('.top.over .pgpill')"))
-        r = ev("(()=>{const r=document.querySelector('.top.over .pgpill').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
-        tap(*r); time.sleep(0.8)
-        check('0.8.8: a tap on the hanging pill closes it', not ev('S.bars'))
+    check('0.8.9: the page pill shows at the top right', bool(r) and ev(vis) and r[0] > ev('innerWidth') * 0.7)
+    if r and ev(vis):
+        shot('10_pill_top_right')
+        tap(*r); time.sleep(0.8); shot('10b_pill_opens_bar')
+        check('0.8.9: a tap on the pill opens the top bar', ev('S.bars'))
+        ev("S.bars=false;render()"); time.sleep(0.3)
+        time.sleep(3.2)
+        check('0.8.9: the pill fades by itself', not ev(vis))
     # the stress notebook on a real WebView (times only: the emulator draws in software)
     ev('closeBook()'); time.sleep(1.5)
     t = ev("(async()=>{const t=performance.now();await SAFE_API.loadStressBook();return performance.now()-t})()")
