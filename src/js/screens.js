@@ -49,9 +49,10 @@ function pillPlace(p){
 function pillCovers(p){
   const r=p.getBoundingClientRect();if(!r.height)return false;
   const L=r.left-4,R=r.right+4,T=r.top-4,B=r.bottom+4,hit=e=>{const b=e.getBoundingClientRect();return b.width+b.height>0&&b.left<R&&b.right>L&&b.top<B&&b.bottom>T};
-  const c=$('#caret');if(c&&getComputedStyle(c).display!=='none'&&getComputedStyle(c).visibility!=='hidden'&&hit(c))return true;
-  /* only notes whose top (in page units, from their style) is near the pill are measured, so a page of 500 costs little */
-  const pg=$('#page');if(!pg)return false;const pr=pg.getBoundingClientRect(),k=pr.width/600||1,y0=(T-pr.top)/k-400,y1=(B-pr.top)/k+2;
+  /* the cursor shows while typing or resting (the page's class says so, with no style lookup); only notes whose top (in page
+     units, from their style) is near the pill are measured, so a page of 500 costs little */
+  const pg=$('#page');if(!pg)return false;
+  const c=$('#caret');if(c&&(pg.classList.contains('typing')||pg.classList.contains('rest'))&&hit(c))return true;const pr=pg.getBoundingClientRect(),k=pr.width/600||1,y0=(T-pr.top)/k-400,y1=(B-pr.top)/k+2;
   for(const e of pg.querySelectorAll(':scope > .blk')){const y=parseFloat(e.style.top);if(y<y0||y>y1)continue;if(hit(e))return true}
   return false;
 }
