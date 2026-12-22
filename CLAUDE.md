@@ -34,7 +34,7 @@ Merged from the Gemini and ChatGPT drafts, with his decisions D-01..D-20 and sta
 - Next (his plan, 22 Dec): after the merge, S6 in two sessions: items 1 to 3 (select, copy and paste; matrices and calculus forms; maths through Gboard), then 4 and 5 (page looks, landscape, screen-reader names). Do not start S6 before the merge. The guided tour is for later (D-28).
 - Cloud sessions may have no Chromium (and browser downloads are switched off): then the browser suites run only in CI.
 - A push whose newest commit says `[skip ci]` runs no CI at all, code commits included: end a code push with a commit without it (or start the run by hand: workflow_dispatch).
-- CI for 0.8.9: run 87 (started by hand, the push's last commit had `[skip ci]`): every suite green, test_pill included, except test_stress, whose wrap-and-push key took 102 ms once against its 100 ms budget (median 12.9 ms). The pill's check every 120 ms while it shows was made cheaper (no style lookup for the cursor) and CI run again: see the next line.
+- CI for 0.8.9: run 87 (started by hand, the push's last commit had `[skip ci]`): every suite green, test_pill included, except test_stress (a wrap-and-push key 102 ms once, budget 100). The pill's watch was made cheaper (95a5f45). Run 88: first try missed PERF-01's 16 ms median on a slow runner (everything 35% slower, the notebook's making too, before any pill); the rerun of the failed job was all green (median key 5.6 ms, worst push 30 ms), emulator green with real taps on the new pill, `apk-test` is "StudyFolio Test 0.8.9 (build 88)", published 22 Dec 07:42 Lagos time. Spec BOOK-12 and BOOK-03 updated; Notion BOOK-12 in step.
 
 ## Plan, in order (agreed 17 Dec: "build according to your order")
 1. Done: protect his notes (0.4.0).

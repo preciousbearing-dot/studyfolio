@@ -10,6 +10,7 @@ Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` o
 - Kept from 0.8.8: the menu button in the tool row, the closing rules, the speed work.
 - Tests: `tests/test_pill.py` rewritten (opening shows it, size and place, under the date and above the first line, fades by itself, takes no taps faded, not shown by a tap, keys or the camera, shown by his scroll and by the keys closing, tap opens the bar, cursor and writing under it, a failed save, zoom, turn, Pages, swipes, closing, dark); `test_write`, `test_spec` (B-16) and `tools/emulator_check.py` follow the new pill.
 - No Chromium in this cloud session: the Node suites ran here; the browser suites and the emulator run in CI.
+- CI: run 87 all green but one stress timing (102 ms against 100); the pill's watch made cheaper. Run 88: a slow runner missed a timing on the first try; the rerun was all green, emulator included. Test app 0.8.9 build 88.
 
 ## 0.8.8 (21 December 2026): stage S5 part 3, speed with big notebooks; the top bar within reach (test app only)
 - His word, 21 Dec: "Don't merge yet. Start S5 part 3 and include the pill build and the thumb button along with it as 0.8.8". His 21 Dec phone check: all 22 checks of 0.8.5, 0.8.6 and 0.8.7 passed (spec items marked `Phone ✓ 21 Dec`; PHONE-05, PHONE-07, EDGE-16, EDGE-18, SAVE-09, BOOK-07, BOOK-08 ticked). Not merged to `main`.
