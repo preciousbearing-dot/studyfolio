@@ -259,22 +259,22 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
 - [ ] **CUR-09** Up and down by line · Next · S6 · Partly · auto · C2 CUR-06 · C1 —
   - Rule: up and down keep the preferred x where possible, and land in the nearest note on that line or at a free point.
   - Done when: moving through lines of uneven length returns to the starting x.
-- [ ] **CUR-10** Cursor handle · Next · S6 · Built · phone · G CUR-02 · C1 CUR-09, ACC-07 · C2 SEL-02
+- [x] **CUR-10** Cursor handle · Next · S6 · Built · phone · G CUR-02 · C1 CUR-09, ACC-07 · C2 SEL-02
   - Rule: a teardrop handle under the cursor can be dragged character by character, into and out of slots, without scrolling or dragging the note.
   - Done when: dragging it lands between `6` and `+` in `8 × 6 + 3` first time.
   - 0.9.0: after a tap into writing a teardrop handle stands under the cursor for 5 s (gone at the next key); dragging it moves the cursor to the character under a point just above the finger, in any note, never scrolling or moving a note; a tap on it offers Paste, Select, Select all. Test: `test_select.py`.
 - [x] **CUR-11** Cursor kept through keyboard changes · MVP · S1 · Built · both · C1 CUR-10, KEY-18, PHONE-09, PHONE-10 · C2 KEY-03, PHN-04, PHN-05
   - Rule: closing, reopening or switching keyboards (including Phone) keeps the cursor exactly.
   - Done when: type `2x`, switch to Phone, type ` plus`, switch to Basic, type `3`; the result is `2x plus3` in one note.
-- [ ] **CUR-12** Select a word or range · Next · S6 · Built · both · G CUR-06 · C1 CUR-13, EDIT-12 · C2 SEL-01, SEL-04
+- [x] **CUR-12** Select a word or range · Next · S6 · Built · both · G CUR-06 · C1 CUR-13, EDIT-12 · C2 SEL-01, SEL-04
   - Rule: double-tap selects a word or number, with handles and a bar (Cut, Copy, Paste, Delete, Style) that stays on screen. A tap elsewhere collapses the selection.
   - Done when: double-tapping `965855` selects it all, and typing replaces exactly it.
   - 0.9.0: double tap = two taps on one note within 400 ms; a word is the run of nodes between spaces in that row (a fraction or root inside it counts). The bar is Cut, Copy, Paste, Delete and a Colour row (Style is the colour, for the selection; a box or highlight stays whole-note in the hold menu). Handles at both ends. Test: `test_select.py`, `tests/engine/clip.mjs`.
-- [ ] **CUR-13** Selection across maths · Next · S6 · Built · auto · C1 CUR-14, MATH-18 · C2 SEL-03
+- [x] **CUR-13** Selection across maths · Next · S6 · Built · auto · C1 CUR-14, MATH-18 · C2 SEL-03
   - Rule: a selection that touches a structure takes the whole structure, never half of it.
   - Done when: selecting from inside a fraction's top to the text after it selects the whole fraction and the text.
   - 0.9.0: `engine/clip.js` spanSelection lifts both ends to the deepest row holding both; an end inside a structure takes the whole structure.
-- [ ] **CUR-14** Selection kept on re-draw · MVP · S6 · Built · auto · C1 CUR-12
+- [x] **CUR-14** Selection kept on re-draw · MVP · S6 · Built · auto · C1 CUR-12
   - Rule: a selection stays on the same content through re-draws and look changes.
   - Done when: selecting, then changing ink colour, keeps the same range.
   - 0.9.0: the selection's colour (bar) keeps the same range; a redraw, Fit and a look change keep it.
@@ -309,15 +309,15 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
 - [x] **TYPE-09** Operator spacing · Next · S4 · Built · auto · G TYP-06 · C1 MATH-10
   - Rule: binary operators get a thin gap on each side; a minus at the start of a term (−5) stays tight.
   - Done when: `8×6+3=51` and `−5` draw as specified (pixel gaps).
-- [ ] **TYPE-10** Paste · Next · S6 · Built · auto · C1 EDIT-13 · C2 TYP-09, EDGE-44
+- [x] **TYPE-10** Paste · Next · S6 · Built · auto · C1 EDIT-13 · C2 TYP-09, EDGE-44
   - Rule: pasted content enters at the cursor as plain characters, cleaned, as one undo step. Nothing from the clipboard becomes LaTeX or HTML.
   - Done when: pasting `<script>` or `\href` shows those characters as plain text.
   - 0.9.0: Paste (selection bar, the cursor handle's bar, the line menu) reads the phone's clipboard (Android's, through the app's own StudyFolioClipboard plugin); what was copied here comes back as maths, anything else as plain characters, cleaned (`engine/clip.js` fromText). Several lines become notes under each other. One undo step.
-- [ ] **TYPE-11** Copy and cut · Next · S6 · Built · both · C2 TYP-10, EDGE-43
+- [x] **TYPE-11** Copy and cut · Next · S6 · Built · both · C2 TYP-10, EDGE-43
   - Rule: copy and cut work on the selection with the Android clipboard. If the clipboard fails, the content stays.
   - Done when: copying, then pasting in another app, gives readable text.
   - 0.9.0: Copy and Cut put plain text on the phone's clipboard (x², √16, (x+1)/2) and keep the maths for pasting here. If the phone's clipboard refuses, a cut takes nothing away.
-- [ ] **TYPE-12** Typing maths with the phone keyboard · Later · S6 · Built · auto · C1 MATH-15, Q-06
+- [x] **TYPE-12** Typing maths with the phone keyboard · Later · S6 · Built · auto · C1 MATH-15, Q-06
   - Rule: in Phone mode, `x^2`, `sqrt(16)`, `1/2` and `log(10)` can be turned into structures with a "Make maths" chip. If conversion fails, the original text stays.
   - Done when: each example becomes the right structure.
   - 0.9.0 (part 2): on the Phone tab a **Make maths** chip shows in the tab strip when the word just typed (back to the last space), or the selection, has ^ _ / √ ( ) sqrt cbrt <= >= != +- -> pi theta inf. A tap puts the structures in its place as one undo step (`engine/mathify.js`): x^2, x^(n+1), x_1, sqrt(16), cbrt(27), 1/2, (x+1)/2, 2x/3, 1/2^3, log(10), log_2(8), * as ×, <= as ≤, pi as π. Anything that does not read as maths (an unmatched bracket, a sign with nothing after it) stays as typed, and he is told. Tests: `tests/engine/maths.mjs`, `test_maths.py`.
@@ -369,11 +369,11 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
 - [x] **MATH-15** Sets and statistics · MVP · S4 · Built · auto · C1 MATH-14 · C2 MAT-13 · Phone ✓ 20 Dec
   - Rule: ∈ ∉ ⊂ ⊆ ∪ ∩ ∅ ξ A′ n(A), x̄ σ Σ, ⁿPᵣ ⁿCᵣ, P(A) are available (KEY-05).
   - Done when: `n(A ∪ B) = 12` and `x̄ = Σfx/Σf` can be written.
-- [ ] **MATH-16** Matrices · Next · S6 · Built · auto · G MTH-09 · C1 MATH-12 · C2 MAT-10
+- [x] **MATH-16** Matrices · Next · S6 · Built · auto · G MTH-09 · C1 MATH-12 · C2 MAT-10
   - Rule: 2×2, 3×3 and columns are grids of cells; ▶ goes cell by cell and leaves after the last.
   - Done when: a 3×3 matrix can be filled and reopened.
   - 0.9.0 (part 2): a `matrix` node (`engine/registry.js`): rows and columns 1 to 3, cells m<row><col>, bracket ( [ or | (determinant). Algebra tab: the matrix key (2 × 2), held: 3 × 3, a column of 2 or 3, square brackets, 2 × 2 and 3 × 3 determinants. Drawn as a grid centred on its line, the brackets stretched to its height; a tall one pushes what is under it down. Copied as text (1 2; 3 4). Tests: `tests/engine/maths.mjs`, `test_maths.py`.
-- [ ] **MATH-17** Limits, derivatives, integrals · Next · S6 · Built · auto · C2 MAT-11, MAT-14
+- [x] **MATH-17** Limits, derivatives, integrals · Next · S6 · Built · auto · C2 MAT-11, MAT-14
   - Rule: lim with an "approaches" slot; d/dx, dy/dx and d²y/dx²; ∫ with limits.
   - Done when: each can be written and reopened.
   - 0.9.0 (part 2): lim is a `bigop` with its approaches slot under it (lim, lim x→0, lim x→∞ on the Calculus tab); Σ and Π with limits under and over (the Σ key's strip on Algebra). d/dx, dy/dx, d²y/dx², ∂y/∂x and ∫ₐᵇ were already structures (fractions and scripts). The marks over letters that were greyed before 0.8.3 are back as an `accent` node: vector →AB, line segment AB with a bar, arc ⌒AB (Geometry tab; letters just typed go under the mark). Tests: `tests/engine/maths.mjs`, `test_maths.py`.
@@ -592,7 +592,7 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [ ] **KEY-09** Keys fire once, fast · MVP · S4 · Built · both · G KEY-07 · C1 KEY-14, EDGE-01 · C2 KEY-13, EDGE-08, EDGE-09, PER-19
   - Rule: a key reacts on press (highlight within 16 ms) and types once; no 300 ms delay; quick two-thumb typing loses nothing.
   - Done when: `1234567890` tapped within one second types all ten, in order.
-- [ ] **KEY-10** next line by context · MVP · S3 · Built · auto · R-11 · C1 KEY-16, §22.7
+- [x] **KEY-10** next line by context · MVP · S3 · Built · auto · R-11 · C1 KEY-16, §22.7
   - Rule: in a plain note, next line aligns a new note below (LINE-05). In a numbered step it is the loop (NUM-04). On an empty numbered step it ends the list (NUM-05). In a matrix cell it goes to the next row. In the margin it acts as → Write.
   - 0.8.1: every case but the matrix cell is built and tested (`test_num.py`); the matrix cell comes with matrices.
   - Done when: each case is tested.
@@ -698,7 +698,7 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [ ] **STYLE-05** Fonts honest and licensed · MVP · — · Built · auto · C1 SET-02 · C2 Q-19, PER-14, EDGE-29
   - Rule: only fonts shipped in the app (offline, open licence) are offered. If one fails to load, Standard is used and the page re-wraps.
   - Done when: fonts are bundled; a missing-font test still draws text.
-- [ ] **STYLE-07** Page light or dark, apart from the app · Next · S6 · Built · both · P D-31
+- [x] **STYLE-07** Page light or dark, apart from the app · Next · S6 · Built · both · P D-31
   - Rule: Aa has a Page row: Match app (default), Light, Dark. One setting for all notebooks, remembered (STYLE-02). With any theme and either app mode, only the page (paper, rules, margin, writing, InkHand) follows it; the keys, bars, Aa, Pages and every other screen follow the app. On a light page the inks keep their real colours; on a dark page they are drawn lighter (NOTE-15). The change shows live behind Aa and never moves or re-wraps the writing.
   - Done when: in each theme, dark app with a light page and light app with a dark page are drawn as chosen (pixels), the keys and bars keep the app's mode, a navy note on a light page in a dark app keeps its navy, and the choice comes back after a restart.
   - 0.9.0: the shell's theme draws the page's own variables (paper, ink, lines, margin) by DATA.pagelook and marks the page dark with `data-pdark`; the page's dark CSS (lighter inks, highlights, InkHand) goes by that, the rest of the app by `data-dark`. Reset the look puts it back to Match app. Test: `test_look.py`.
@@ -850,14 +850,14 @@ Each of these rules has a test. Cases already covered above are not repeated her
 - [x] **EDGE-09** Long expression wraps over lines and stays editable · MVP · S2 · Built · auto · C1 EDGE-35 · C2 EDGE-03 · Phone ✓ 20 Dec
 - [x] **EDGE-10** A structure wider than a line wraps between its parts; a single fraction wider than the line scales down to fit, with a floor of 70% · MVP · S2 · Built · auto · C2 EDGE-03 · Phone ✓ 20 Dec
 - [ ] **EDGE-11** A note taller than the space above the keyboard: the camera shows its cursor line · MVP · S1 · Partly · auto · C1 EDGE-47
-- [ ] **EDGE-12** Unknown Unicode shows as text; emoji count as one character · Next · S6 · Built · auto · C1 EDGE-38 · C2 EDGE-46
+- [x] **EDGE-12** Unknown Unicode shows as text; emoji count as one character · Next · S6 · Built · auto · C1 EDGE-38 · C2 EDGE-46
   - 0.9.0: pasted text is split into characters by grapheme, so an emoji with its skin tone or joiners is one character.
 - [x] **EDGE-13** Largest and smallest text sizes keep everything readable and re-wrapped · MVP · S2 · Built · auto · C1 EDGE-39, EDGE-40 · Phone ✓ 20 Dec
-- [ ] **EDGE-14** Big paste is handled in chunks without a freeze · Next · S6 · Built · auto · C1 EDGE-41
+- [x] **EDGE-14** Big paste is handled in chunks without a freeze · Next · S6 · Built · auto · C1 EDGE-41
   - 0.9.0: at most 3000 characters a paste (he is told when more was left out); a long line goes in 120 characters at a time, each wrapped at once, as one undo step.
 - [x] **EDGE-15** Toolbars never make the top or bottom lines unreachable · MVP · S1 · Built · auto · C1 EDGE-46
 - [x] **EDGE-16** Switching Android keyboards in settings keeps the session · Next · S4 · Built · phone · C1 EDGE-51 · Phone ✓ 21 Dec
-- [ ] **EDGE-17** Copy and paste from other apps keeps the notebook open · Next · S6 · Built · phone · C1 EDGE-53
+- [x] **EDGE-17** Copy and paste from other apps keeps the notebook open · Next · S6 · Built · phone · C1 EDGE-53
   - 0.9.0: a paste into the phone keyboard (its clipboard, or Paste in a long press: more than 24 characters at once, or several lines) goes in as one paste; reading the clipboard never leaves the notebook.
 - [x] **EDGE-18** Unexpected keyboard height (floating or split): the camera uses the real visible area · Next · S4 · Built · phone · C1 EDGE-54, EDGE-55 · C2 PHN-08 · Phone ✓ 21 Dec
   - 0.8.5: the larger of Android's report and the browser's visible area is used, and every change re-applies the camera. A floating keyboard is reported by neither (Android gives it no inset), so it can still cover the page.
@@ -871,7 +871,7 @@ Each of these rules has a test. Cases already covered above are not repeated her
 - [x] **EDGE-26** The margin holds a number of up to 3 characters plus its point or brackets (`12.`, `123.`, `(iv)`, `(iii)`); a key that cannot make a mark is refused with a small shake · MVP · S3 · Built · auto · Phone ✓ 20 Dec
 - [x] **EDGE-27** A note moved into the margin column snaps right of the red line · MVP · S2 · Built · auto
 - [x] **EDGE-28** Old 0.7.3 notebook with notes past 586: re-wrapped on first open, as one step that can be undone · MVP · S2 · Built · auto · Phone ✓ 20 Dec
-- [ ] **EDGE-29** Fit while a selection is active keeps the selection · Next · S6 · Built · auto · C2 EDGE-18
+- [x] **EDGE-29** Fit while a selection is active keeps the selection · Next · S6 · Built · auto · C2 EDGE-18
   - 0.9.0: tested in `test_select.py`.
 - [ ] **EDGE-30** Landscape: page and cursor kept (portrait-locked in MVP) · Next · S6 · Not built · phone · R-12 · G LAY-05 · C1 EDGE-16..23 · C2 EDGE-30, PER-18
 - [ ] **EDGE-31** Lock to portrait in MVP · MVP · S1 · Partly · phone · R-12
