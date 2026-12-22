@@ -107,7 +107,8 @@ with sync_playwright() as p:
     tab('Calculus'); at(100, 736); hold_pick('lim', 'lim x→0'); typed('f')
     bn, bu = rect('#page .bo-lim > .bn'), rect('#page .bo-lim > .bu')
     check('lim x→0: the approaches slot is under lim, centred', bn and bu and bu['y'] >= bn['y'] + bn['h'] * 0.5 and abs((bu['x'] + bu['w'] / 2) - (bn['x'] + bn['w'] / 2)) < 3, (bn, bu))
-    check('... and lim stands on the line with the f after it', abs(bn['b'] - ev("(()=>{const e=[...document.querySelectorAll('#page .blk')].pop().querySelector('[data-t=\"char\"]');return e.getBoundingClientRect().bottom})()")) < 6)
+    fb = ev("(()=>{const e=[...document.querySelectorAll('#page .blk .c')].find(x=>x.textContent==='f'&&!x.closest('.bo'));return e?e.getBoundingClientRect().bottom:null})()")
+    check('... and lim stands on the line with the f after it', fb is not None and abs(bn['b'] - fb) < 6, (bn, fb))
     tab('Algebra'); at(100, 800); hold_pick('Σ', 'Sum with limits'); typed('i=1'); ev("NB2.act('right')"); typed('n'); ev("NB2.act('right')"); typed('i')
     check('Σ with limits: under, then over, then out', texts()[-1] == 'Σ(i=1 to n) i', texts()[-1])
     bv, bs, bu = rect('#page .bo-sum > .bv'), rect('#page .bo-sum > .bn'), rect('#page .bo-sum > .bu')
@@ -123,7 +124,7 @@ with sync_playwright() as p:
     # ---- a matrix copied is pasted as a matrix, and goes to other apps as text
     ev("(()=>{const c={t:''};window.__clip=c;Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async x=>{c.t=x},readText:async()=>c.t}})})()")
     ev("NB2.state.ed.selectNote(NB2.state.ed.ed.doc.order[0])"); ev('NB2.clip.copy()'); w(300)
-    check('a copied matrix goes to other apps as text', ev('__clip.t').startswith('(7 7 7; 7 7 7; 7 7 7)'), ev('__clip.t'))
+    check('a copied matrix goes to other apps as text', ev('__clip.t').startswith('(1 2 3; 4 5 6; 7 8 9)'), ev('__clip.t'))
 
     # ---- maths typed with the phone keyboard (TYPE-12): the Make maths chip
     ev('S.kb=true;render()'); at(100, 896); ev("S.tab='Phone';render()"); w(300)

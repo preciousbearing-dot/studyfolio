@@ -34,7 +34,7 @@ Merged from the Gemini and ChatGPT drafts, with his decisions D-01..D-20 and sta
 - Waiting on Precious: installing the stable 0.8.9 update; phone checks of 0.9.0 once it is out.
 - Cloud sessions may have no Chromium (and browser downloads are switched off): then the browser suites run only in CI.
 - A push whose newest commit says `[skip ci]` runs no CI at all, code commits included: end a code push with a commit without it (or start the run by hand: workflow_dispatch).
-- CI for 0.9.0 (second push): pending.
+- CI run 91 (9947407): all suites green but test_select (a quick second tap near the cursor handle went to the handle, whose finger-up was lost) and two test_maths expectations. Fixed: the handles are plain elements (not buttons, which a phone's touch snaps onto) and follow the finger's moves and lifting at the window. CI for the third push: pending.
 
 ## Plan, in order (agreed 17 Dec: "build according to your order")
 1. Done: protect his notes (0.4.0).

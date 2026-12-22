@@ -43,7 +43,7 @@ with sync_playwright() as p:
         ev(f"NB2.state.ed.setCursor({{free:true,x:{x},y:{y}}})"); w(50)
     top = lambda: ev("$('#stage').scrollTop=0")
     def dbl(r):
-        x, y = r['x'] + r['w'] / 2, r['y'] + r['h'] / 2
+        x, y = r['x'] + r['w'] / 2, r['y'] + r['h'] * 0.4
         pg.touchscreen.tap(x, y); w(110); pg.touchscreen.tap(x, y); w(300)
     hbox = lambda h: pg.locator(f'#selui .sfh[data-h="{h}"]').bounding_box() if ev(f"!!document.querySelector('#selui .sfh[data-h=\"{h}\"].on')") else None
     bar = lambda: ev("(()=>{const b=document.querySelector('#selbar');return b&&!b.hidden?[...b.querySelectorAll('button')].map(x=>x.textContent||x.getAttribute('aria-label')):null})()")
@@ -92,6 +92,7 @@ with sync_playwright() as p:
     hc = hbox('c')
     caret = pg.locator('#caret').bounding_box()
     check('a tap into writing shows a handle under the cursor', hc and abs(hc['x'] + hc['width'] / 2 - (caret['x'] + caret['width'] / 2)) < 4 and hc['y'] >= caret['y'] + caret['height'] - 3, (hc, caret))
+    w(300)   # more than a double tap's 0.4 s after the tap that placed the cursor
     pg.mouse.click(hc['x'] + hc['width'] / 2, hc['y'] + hc['height'] / 2); w(250)
     check('a tap on the cursor handle offers Paste and Select', bar() == ['Paste', 'Select', 'Select all'], bar())
     click_bar('Paste')

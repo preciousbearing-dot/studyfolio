@@ -1215,9 +1215,9 @@ function selUI() {
   if (SEL.ui) { if (!SEL.ui.isConnected) (g$('.work') || document.body).appendChild(SEL.ui); return SEL.ui; }
   const ui = document.createElement('div'); ui.id = 'selui';
   ui.innerHTML = '<div id="selbar" role="toolbar" aria-label="Selection" hidden></div>'
-    + '<button class="sfh" data-h="a" aria-label="Start of the selection: drag to change it" tabindex="-1"></button>'
-    + '<button class="sfh" data-h="b" aria-label="End of the selection: drag to change it" tabindex="-1"></button>'
-    + '<button class="sfh" data-h="c" aria-label="The cursor: drag to move it, tap for Paste" tabindex="-1"></button>';
+    + '<div class="sfh" data-h="a" role="button" aria-label="Start of the selection: drag to change it"></div>'
+    + '<div class="sfh" data-h="b" role="button" aria-label="End of the selection: drag to change it"></div>'
+    + '<div class="sfh" data-h="c" role="button" aria-label="The cursor: drag to move it, tap for Paste"></div>';
   SEL.ui = ui; SEL.bar = ui.querySelector('#selbar');
   [SEL.a, SEL.b, SEL.c] = ['a', 'b', 'c'].map(h => ui.querySelector(`[data-h="${h}"]`));
   for (const t of ['pointerdown', 'pointerup', 'click']) SEL.bar.addEventListener(t, ev => { ev.stopPropagation(); if (t === 'pointerdown') ev.preventDefault(); });
@@ -1311,11 +1311,14 @@ function bindHandle(h) {
     const lineH = NB.R.caret.getBoundingClientRect().height || 20;
     let fixed = null;
     if (which !== 'c' && E().sel) { const en = selEnds(E().doc, E().sel); fixed = which === 'a' ? en.end : en.start; }
-    SEL.drag = { h: which, dx: tipX - ev.clientX, dy: tipY - lineH / 2 - ev.clientY, x0: ev.clientX, y0: ev.clientY, moved: false, fixed, block: E().sel ? E().sel.block : null };
+    SEL.drag = { h: which, el: h, pid: ev.pointerId, dx: tipX - ev.clientX, dy: tipY - lineH / 2 - ev.clientY, x0: ev.clientX, y0: ev.clientY, moved: false, fixed, block: E().sel ? E().sel.block : null };
     clearTimeout(SEL.t);
   });
-  h.addEventListener('pointermove', ev => {
-    const d = SEL.drag; if (!d || d.h !== h.dataset.h) return;
+  h.addEventListener('contextmenu', ev => ev.preventDefault());
+}
+/* the finger's moves and its lifting are followed wherever they go (a touch may be let go off the handle) */
+addEventListener('pointermove', ev => {
+    const d = SEL.drag; if (!d || d.pid !== ev.pointerId || !NB.R) return; const h = d.el;
     ev.preventDefault();
     if (!d.moved && Math.hypot(ev.clientX - d.x0, ev.clientY - d.y0) < 4) return;
     d.moved = true;
@@ -1325,10 +1328,10 @@ function bindHandle(h) {
     if (!c) return;
     if (d.h === 'c') { if (JSON.stringify(c) !== JSON.stringify(E().cursor)) { NB.ed.setCursor(c); window.phoneReset?.(); syncPen(); draw(); } return; }
     if (NB.ed.selectSpan(d.fixed, c)) draw();
-  });
-  const end = ev => {
-    const d = SEL.drag; if (!d || d.h !== h.dataset.h) return;
-    SEL.drag = null;
+}, true);
+function handleUp(ev) {
+    const d = SEL.drag; if (!d || d.pid !== ev.pointerId) return;
+    SEL.drag = null; if (!NB.ed) return;
     if (!d.moved && d.h === 'c' && ev.type === 'pointerup') {
       /* the second tap of a double tap that lands on the handle (it sits just under the writing): the word, as on the text */
       const last = NB.lastTap, c = E().cursor;
@@ -1337,10 +1340,8 @@ function bindHandle(h) {
     }
     else if (d.h === 'c') cursorHandle(true);
     draw();
-  };
-  h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
-  h.addEventListener('contextmenu', ev => ev.preventDefault());
 }
+addEventListener('pointerup', handleUp, true); addEventListener('pointercancel', handleUp, true);
 /* the phone's clipboard: Android's own (native.js), else the browser's */
 async function clipWrite(text) {
   if (typeof NativeClip !== 'undefined' && NativeClip) return NativeClip.write({ text });
