@@ -238,6 +238,19 @@ if True:
     check('0.9.5: rough paper is over the page and has the cursor', ev("!!S.rg&&NB2.rough.on"))
     ev("NB2.roughClose()"); time.sleep(0.8)
     check('0.9.5: closed, the page is there again', ev("!S.rg&&!NB2.rough.on"))
+    # the calculator (tools.md T2) in both designs, its keys pressed by real taps
+    for skin in ('slip', 'dial'):
+        ev("window._c=0;DATA.calc={...(DATA.calc||{}),skin:'%s',mode:'sci',x:1,y:1};S.kb=false;render();(async()=>{await DESK.act('calc');window._c=1})()" % skin)
+        for _ in range(20):
+            time.sleep(0.5)
+            if ev("window._c===1&&S.calc==='open'"): break
+        ev("CALC.press('C')")
+        for k in ('root', '5', 'sq', '+', '7', 'sq', '='):
+            r = ev(f"(()=>{{const b=document.querySelector('#calc [data-k=\"{k}\"]').getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]}})()"); tap(*r); time.sleep(0.15)
+        time.sleep(0.4); shot(f'16_calc_{skin}')
+        got = ev("(r=>r&&r.main.nodes[0].type+' '+(r.main.nodes[0].rad||[]).map(n=>n.v).join('')+' '+r.sub.nodes.map(n=>n.v).join(''))(CALC.result())")
+        check(f'0.9.6: the calculator ({skin}) with real key taps [{got}]', got == 'root 74 8.602')
+        ev("CALC.fold()"); time.sleep(0.4); shot(f'16b_calc_{skin}_folded'); ev("CALC.close()"); ev("window.CALC&&(CALC.state.mode='sci')"); time.sleep(0.3)
     # the phone turned on its side with a notebook open (EDGE-30), as Android's own rotation does it
     if os.environ.get('SF_TURN', '1') == '1':
         ev("S.bars=false;S.tab='Basic';S.kb=true;render();keys()"); time.sleep(0.5)

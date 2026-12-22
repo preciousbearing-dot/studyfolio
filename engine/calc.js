@@ -199,6 +199,16 @@ export function calcRow(row, o = {}) {
   } catch (e) { if (e instanceof Bad) return { error: e.message, unfinished: e.unfinished }; if (e instanceof RangeError) return { error: BIG, unfinished: false }; throw e; }
 }
 
+/* a value as plain data, to be kept (the last answer, CALC-08), and read back with every part checked; null when it is not one */
+export const pack = v => (v ? { n: v.n, x: v.x ? [...v.x].map(([k, [p, q]]) => [k, String(p), String(q)]) : null } : null);
+export function unpack(o) {
+  try {
+    if (!o || !Number.isFinite(o.n)) return null; if (!o.x) return { n: o.n, x: null };
+    if (!Array.isArray(o.x) || o.x.length > TERMS) return null; const m = new Map();
+    for (const [k, p, q] of o.x) { if (!/^[1-9]\d{0,14},-?\d{1,3}$/.test(k) || !/^-?\d{1,330}$/.test(p) || !/^[1-9]\d{0,329}$/.test(q)) return null; m.set(k, [BigInt(p), BigInt(q)]); }
+    const v = fromMap(m); return Number.isFinite(v.n) && Math.abs(v.n - o.n) <= 1e-6 * Math.max(1, Math.abs(o.n)) ? v : null;
+  } catch (e) { return null; }
+}
 function evalRow(row, ctx, depth) {
   if (!Array.isArray(row) || depth > DEPTH || (ctx.count += row.length) > MAXROW) bad('That sum is too long for the calculator');
   const T = tokens(row, ctx, depth); if (!T.length) unfinished();

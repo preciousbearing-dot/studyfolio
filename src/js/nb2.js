@@ -19,6 +19,7 @@ import * as NUM from '../engine/numbering.js';
 import * as PN from './pagenav.js';
 import { selNodes, selEnds, wordAt, toText, fromText, cleanNodes } from '../engine/clip.js';
 import { tableOf, hasTable } from '../engine/table.js';
+import { tableCell } from '../engine/registry.js';
 import { mathify, looksLikeMaths } from '../engine/mathify.js';
 
 /* the page starts 1408 long and grows by whole lines as writing reaches its foot (spec PAGE-08, D-10): NB.h is its length
@@ -272,6 +273,7 @@ function draw() {
   placeSel();
   syncMathChip();
   syncTools();
+  if (S.calc) window.CALC?.drawn();
   if (S.kb) keepCaretInView();
   window.TIMING?.drawn();
 }
@@ -1200,7 +1202,7 @@ function tap(target, cx, cy) {
   if (NB.pick || NB.armMove || NB.line || NB.mark) { NB.pick = null; NB.armMove = null; NB.mark = null; closeLine(); return draw(); }
   /* left of the red line, on a line: the margin (NUM-01) */
   const pr = g$('#page').getBoundingClientRect(), px = (cx - pr.left) / NB.R.scale(), py = (cy - pr.top) / NB.R.scale();
-  if (px < RED && py >= TOP && py < NB.h) return enterMargin(rowTop(py));
+  if (px < RED && py >= TOP && py < NB.h && !calcUp()) return enterMargin(rowTop(py));
   /* anywhere else ends the margin and the loop (NUM-05) */
   if (NB.mg) { leaveMargin(); if (S.kb) keys(); }
   dropPend();
@@ -1213,9 +1215,11 @@ function tap(target, cx, cy) {
     else c = titled() && p.y < TOP ? freeCursor(Math.max(MARGIN_X, p.x), TOP) : freeCursor(p.x, p.y);
   }
   /* the second of two quick taps on a note selects the word under it (CUR-12) */
-  if (doubleTap(c)) { if (!S.kb) { S.kb = true; window.kbOpened?.(); return render(); } return draw(); }
+  if (!calcUp() && doubleTap(c)) { if (!S.kb) { S.kb = true; window.kbOpened?.(); return render(); } return draw(); }
   if (!isFree(E().cursor) && E().cursor.block !== c.block) { leaveTable(); if (!isFree(c) && !cursorOk(E().doc, c)) c = freeCursor(MARGIN_X, TOP); }
-  NB.ed.setCursor(c); cursorHandle(!isFree(c));
+  NB.ed.setCursor(c); cursorHandle(!isFree(c) && !calcUp());
+  /* the calculator's card is open: the tap says which line it means, and the keys stay away (CALC-12) */
+  if (calcUp()) { S.cur = true; NB.R.page.classList.add('rest'); draw(); return CALC.tapped(); }
   /* the keys opening beside the page make it narrower: what was tapped stays under the finger (EDGE-30) */
   if (!S.kb) { const st = g$('#stage'); S.at = { u: py, y: cy - st.getBoundingClientRect().top }; S.kb = true; window.kbOpened?.(); render(); S.at = null; return; }
   draw();
@@ -1607,6 +1611,64 @@ function toPage(move) {
 }
 window.addEventListener('scroll', ev => { if (RG.other && ev.target === RG.other.st) { clearTimeout(RG.t); RG.t = setTimeout(() => { if (RG.other) INKH.refresh(RG.other.R.page); }, 90); } }, { passive: true, capture: true });
 
+/* ---------- the calculator's place on the paper (spec tools.md CALC-12, CALC-13; the card is calc.js) ---------- */
+/* engine/pagesum.js, handed over by calc.js: neither is loaded before the calculator is first opened (DESK-08) */
+let PSUM = null;
+const calcUp = () => S.calc === 'open' && !S.panel && !S.pnav && !S.kb;
+/* the last part of a line that was wrapped, from any part of it, and its first */
+function chain(id) {
+  const doc = E().doc, ids = [id];
+  for (let g = 0; g < 80; g++) { const b = doc.blocks[ids[0]]; if (b.cont !== true) break; let p = null; for (const o of doc.order) { const q = doc.blocks[o]; if (o !== b.id && q.x === b.x && q.y < b.y && (!p || q.y > p.y)) p = q; } if (!p) break; ids.unshift(p.id); }
+  for (let g = 0; g < 80; g++) { const b = doc.blocks[ids[ids.length - 1]]; let n = null; for (const o of doc.order) { const q = doc.blocks[o]; if (o !== b.id && q.x === b.x && q.y > b.y && (!n || q.y < n.y)) n = q; } if (!n || n.cont !== true) break; ids.push(n.id); }
+  return ids;
+}
+/* where an answer goes: after an = that ends the line, else into the empty box or slot with the cursor, else on the next line
+   as "= answer", its = under the one above. { kind, cursor, lead: it brings its own =, box: page units } */
+function calcPlace(need = 60) {
+  if (!NB.ed || !NB.R || NB.mg) return null;
+  const doc = E().doc, c = E().cursor, k = NB.R.scale(), pr = NB.R.page.getBoundingClientRect(), fs = DATA.fs;
+  const rel = r => ({ l: (r.left - pr.left) / k, r: (r.right - pr.left) / k, t: (r.top - pr.top) / k, b: (r.bottom - pr.top) / k });
+  const rowEl = (id, ref) => NB.R.page.querySelector(`.blk[data-b="${id}"] [data-ref="${ref === 'root' ? 'root' : ref.owner + ':' + ref.slot}"]`);
+  const after = (id, ref, row) => { const e = rowEl(id, ref), last = e && e.lastElementChild; if (!last) return null; const q = rel(last.getBoundingClientRect()); return { kind: 'after', lead: false, cursor: cursorAt(id, ref, row, row.length), box: { l: q.r + 2, t: q.t, w: need, h: q.b - q.t } }; };
+  const next = (x, y, self, lead) => { y = clearOf(x, y, self); return { kind: 'line', lead, full: y > MAX_ROW, cursor: freeCursor(x, y), box: { l: x + 4, t: y + 4, w: need, h: PITCH - 4 } }; };
+  if (isFree(c)) {
+    const y = Math.max(TOP, c.y), above = Object.values(boxes()).some(b => b.b > y - PITCH + 12 && b.t < y - 8);
+    return next(c.x, y, null, above);
+  }
+  const loc = locate(doc, c); if (!loc) return null;
+  const t = tableOf(doc, c), slot = t && { owner: t.node.id, slot: tableCell(t.r, t.c) }, cell = t && t.node[slot.slot];
+  if (loc.ref !== 'root' && loc.row.every(n => n.type === 'space')) {
+    const e = rowEl(loc.block.id, loc.ref); if (!e) return null;
+    const q = rel((e.parentElement.classList.contains('td') ? e.parentElement : e).getBoundingClientRect());
+    return { kind: 'slot', lead: false, cursor: cursorAt(loc.block.id, loc.ref, loc.row, loc.row.length), box: { l: q.l, t: q.t, w: Math.max(12, q.r - q.l), h: q.b - q.t } };
+  }
+  if (t && PSUM.waits(cell)) return after(loc.block.id, slot, cell);
+  const ids = chain(loc.block.id), tail = doc.blocks[ids[ids.length - 1]], head = doc.blocks[ids[0]];
+  if (PSUM.waits(tail.row)) return after(tail.id, 'root', tail.row);
+  let x = head.x; const eq = !t && head.row.find(n => n.type === 'char' && n.v === '='), e = eq && NB.R.page.querySelector(`.blk[data-b="${head.id}"] [data-id="${eq.id}"]`);
+  if (e) x = Math.max(MARGIN_X, Math.min(rel(e.getBoundingClientRect()).l - 0.22 * fs, Math.max(head.x, WRITE_R - need - 1.6 * fs)));
+  return next(Math.round(x), underNote(tail.id), tail.id, true);
+}
+/* the answer onto the page, as real writing and one undo step */
+function calcPut(nodes, rounded, need) {
+  if (!NB.ed) return false;
+  if (RO) { notice(RO_HINT); return false; }
+  quiet(); NB.pick = null; NB.mark = null; syncPen(); cursorHandle(false);
+  const p = calcPlace(need), add = cleanNodes(nodes); if (!p || !add || !add.length) return false;
+  if (p.full) { notice('This page is full. Go to the next page (›) and put it there.'); return false; }
+  const prev = E().doc, body = p.lead || (rounded && p.kind === 'line') ? [{ type: 'char', v: rounded ? '≈' : '=', mode: 'math' }, ...add] : add; let ok = false;
+  NB.ed.batch('paste', () => { NB.ed.setCursor(p.cursor); ok = NB.ed.paste(body); if (ok) { commit(); draw(); wrap(); } });
+  commit(); draw(); settle(prev);
+  return ok && E().doc !== prev;
+}
+/* the line the cursor is on; near: on an empty line, the writing just above it will do */
+const calcRead = (opts, near) => {
+  let c = E().cursor; if (near && isFree(c)) { const b = E().doc.order.map(i => E().doc.blocks[i]).filter(q => q.y < c.y && q.y >= c.y - 3 * PITCH && !hasTable(q.row)).sort((p, q) => q.y - p.y || q.x - p.x)[0]; if (b) c = cursorAt(b.id, 'root', b.row, b.row.length); }
+  const o = { ...opts, where: S.rg ? 'your rough paper' : 'your page' }; return PSUM.readTable(E().doc, c, o) || (isFree(c) ? null : PSUM.readLine(E().doc, c.block, o));
+};
+const calcAt = c => { if (NB.ed && (isFree(c) || cursorOk(E().doc, c))) { NB.ed.setCursor(c); draw(); } };
+const calcAgain = (ids, opts) => { const id = ids.find(i => E().doc.blocks[i]); return id ? PSUM.readLine(E().doc, id, { ...opts, where: S.rg ? 'your rough paper' : 'your page' }) : null; };
+
 /* ---------- working tables (spec tools.md, TAB): engine/table.js is the table, here is where it goes on the paper ---------- */
 /* a table under what he is writing, or on the empty line where the cursor stands, its first box ready */
 export function addTable(kind, opts) {
@@ -1661,4 +1723,4 @@ export function mode() {
 /* the classic scripts reach this module through window.NB2 */
 /* the app's render(): is the page that is drawn still the one to show? Then only the frame around it is drawn again */
 const keeps = () => { const bk = book(); return !!(bk && NB.R && NB.ed && NB.bookId === bk.id && NB.pg === S.pg && NB.R.page.isConnected && g$('#page') === NB.R.page); };
-window.NB2 = { keeps, wake, otherFit, roughOpen, roughClose, addTable, rough: RG, headWriting, pasteText, makeMaths, texts: () => (NB.ed ? E().doc.order.map(id => toText(E().doc.blocks[id].row)) : []), clip: { copy: () => copySel(false), cut: () => copySel(true), paste: () => doPaste(), get last() { return CLIP; }, set last(v) { CLIP = v; } }, stressLibrary: () => import('../engine/stress.js').then(m => m.stressLibrary()), pages: { toggle: PN.toggle, back: PN.back, open: PN.open, close: PN.close, get isOpen() { return PN.isOpen(); } }, backMargin, margin, menusOff, mode, get inMargin() { return !!NB.mg; }, pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };
+window.NB2 = { calc: { place: calcPlace, put: calcPut, read: calcRead, use: m => { PSUM = m; }, again: calcAgain, at: calcAt, doc: () => (NB.ed ? E().doc : null), page: () => NB.R && NB.R.page, key: () => NB.key }, keeps, wake, otherFit, roughOpen, roughClose, addTable, rough: RG, headWriting, pasteText, makeMaths, texts: () => (NB.ed ? E().doc.order.map(id => toText(E().doc.blocks[id].row)) : []), clip: { copy: () => copySel(false), cut: () => copySel(true), paste: () => doPaste(), get last() { return CLIP; }, set last(v) { CLIP = v; } }, stressLibrary: () => import('../engine/stress.js').then(m => m.stressLibrary()), pages: { toggle: PN.toggle, back: PN.back, open: PN.open, close: PN.close, get isOpen() { return PN.isOpen(); } }, backMargin, margin, menusOff, mode, get inMargin() { return !!NB.mg; }, pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };

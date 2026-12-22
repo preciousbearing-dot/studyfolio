@@ -1,0 +1,116 @@
+/* The calculator (src/js/calc.js). What both designs share, then The Slip (.cx-slip), then The Night Dial (.cx-dial).
+   Loaded with the calculator, when it is first opened. */
+.cx{position:absolute;z-index:8;width:332px;color:var(--cf);font-family:var(--ui);transform:scale(var(--s,1));transform-origin:0 0;user-select:none;-webkit-user-select:none;touch-action:none}
+.cx[hidden],.cx [hidden]{display:none!important}
+.cx.in{animation:cxin .2s cubic-bezier(.2,.8,.2,1)}@keyframes cxin{from{opacity:0;translate:0 14px}}
+.cx button{border:0;margin:0;padding:0;background:none;color:inherit;font-family:var(--ui);touch-action:none;min-width:0;border-radius:0}
+.cx button:focus-visible{outline:2px solid var(--ca);outline-offset:-2px}
+.cx.cx-moving{cursor:grabbing}
+.cx-head{display:flex;align-items:center;cursor:grab}.cx-head u{flex:1;text-decoration:none}
+.cx-i{display:grid;place-items:center;width:40px;height:44px;flex:none}
+.cx-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.cx-eng{position:absolute;left:0;top:0;width:600px;height:1px;transform-origin:0 0;line-height:1.25;color:inherit;pointer-events:none}
+.cx-eng .blk .c.t{font-family:inherit;font-size:1em}
+.cx-eng .caret{position:absolute;left:0;top:0;width:2px;margin:0;background:var(--ca);border-radius:1px;vertical-align:baseline;animation:blink 1.05s steps(1,end) infinite}
+.cx-eng .blk.act{outline:0}.cx-eng .on{background:color-mix(in srgb,var(--ca) 24%,transparent)}
+.cx-done .cx-eng .on{background:none}
+.cx-eng .blk.cur .row.empty{border-color:currentColor}
+.cx-top{display:flex;align-items:stretch}
+.cx-sum{position:relative;flex:1;min-width:0;overflow:hidden;height:60px}.cx-sum .cx-eng{pointer-events:auto}
+.cx-sum.more{-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px);mask-image:linear-gradient(90deg,transparent,#000 14px)}
+.cx-low{display:flex;align-items:center;gap:8px}
+.cx-tags{display:flex;align-items:center;gap:6px;flex:none}
+.cx .cx-tag{height:32px;padding:0 10px;border-radius:99px;font-size:12.5px;font-weight:600;background:var(--ct);color:var(--ctf);position:relative}
+.cx .cx-tag:after{content:"";position:absolute;inset:-6px 0}
+.cx .cx-next{background:var(--ca);color:var(--cof)}
+.cx .cx-ans{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:10px;white-space:nowrap;overflow:hidden;color:inherit;opacity:1}
+.cx-big,.cx-sub,.cx-ft{position:relative;display:flex;align-items:center;flex:none}.cx-big>span,.cx-sub>span,.cx-n,.cx-v,.cx-ft>span,.cx-h>span{position:relative;display:block;flex:none;overflow:hidden}
+.cx-big>span,.cx-line,.cx-fill{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.cx-about:before{content:"≈";margin-right:.22em}.cx-sub.cx-equal:before{content:"=";margin-right:.3em}
+.cx-ans.live .cx-big{opacity:.62}
+.cx-err{white-space:normal;text-align:right;font-size:14px;line-height:1.25;font-weight:500}.cx-err:empty{display:none}
+.cx-line,.cx-fill{position:relative;max-width:100%}
+.cx-opts,.cx-chips{display:flex;flex-wrap:wrap;gap:7px}.cx-opts p{flex-basis:100%;margin:0;font-size:13.5px}
+.cx .cx-opts button{height:36px;padding:0 13px;border-radius:99px;font-size:13.5px;font-weight:600;background:var(--ct);color:var(--ctf)}
+.cx .cx-opts button[aria-pressed=true]{background:var(--ca);color:var(--cof)}
+.cx .cx-chips button{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 13px;border-radius:99px;background:var(--ct);color:var(--ctf);font-size:13px}
+.cx-chips small{font-size:12px;opacity:.82}.cx-chips button[aria-pressed=false]{opacity:.55;text-decoration:line-through}
+.cx-chips button[aria-pressed=false] .cx-v:after{content:"";position:absolute;left:0;right:0;top:50%;border-top:1.5px solid currentColor}
+.cx-why{font-size:14px;line-height:1.4}.cx-why.only{padding:26px 10px;text-align:center}
+.cx-from{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:600}
+.cx-puts{display:flex;gap:8px}
+.cx .cx-pb{flex:1;height:44px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:600;overflow:hidden}
+.cx-foot{display:flex;align-items:center;justify-content:space-between;font-size:13px}.cx .cx-t{height:44px;padding:0 12px;font-size:13.5px;font-weight:600;color:var(--ca)}.cx .cx-t:disabled{opacity:.4}
+.cx-pad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}.cx-basic .cx-pad{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cx .cx-k{display:grid;place-items:center;font-size:15px;font-weight:500;line-height:1;transition:filter .12s,background .12s}.cx .cx-k.down{filter:brightness(1.35);transition:none}
+.cx-ab{display:inline-flex;flex-direction:column;align-items:center;font-size:.8em;line-height:1.05}.cx-ab i{font-style:normal;padding:0 3px}.cx-ab i:first-child{border-bottom:1.5px solid currentColor}
+.cx-pop{position:absolute;z-index:3;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+.cx-pop p{margin:0;padding:18px;font-size:14px;text-align:center}
+.cx-ph{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 4px 0 14px;font:600 13px var(--ui);background:inherit}
+.cx .cx-h{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:4px 14px;touch-action:pan-y}
+.cx .cx-w{display:block;width:100%;height:44px;font-size:13.5px;font-weight:600;touch-action:pan-y}
+.cx-fold{width:auto}.cx-strip{display:flex;align-items:center;cursor:grab}.cx-strip .cx-i{width:44px}
+.cx-ft{max-width:200px;white-space:nowrap}
+/* on its side: the sum and the answer on the left, the keys on the right */
+.cx-side{display:grid;grid-template-columns:270px 330px;grid-template-rows:auto auto 1fr;width:600px;align-content:start}
+.cx-side>.cx-head{grid-area:1/1/2/3}.cx-side>.cx-paper{grid-area:2/1}.cx-side>.cx-puts{grid-area:3/1;align-self:start}.cx-side>.cx-pad{grid-area:2/2/4/3}
+/* the place on the page that waits for the answer */
+.cxglow{position:absolute;z-index:2;box-sizing:border-box;border:1.6px dashed var(--brass);border-radius:6px;background:color-mix(in srgb,var(--brass) 20%,transparent);pointer-events:none;animation:cxglow 1.8s ease-in-out infinite alternate}
+@keyframes cxglow{to{background:color-mix(in srgb,var(--brass) 34%,transparent)}}
+#page.eng.rest #caret{z-index:5}
+
+/* ---------- The Slip: a piece of his own paper let into a card of the app's colour, keys engraved by hairlines ---------- */
+.cx-slip{--cb:#153C32;--cf:#F6F1E7;--ca:#D3B47A;--cof:#10251E;--ct:#F4E7C8;--ctf:#4A3810;--hl:rgba(246,241,231,.13);border-radius:20px;overflow:hidden;background:var(--cb);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ca) 38%,transparent),0 2px 4px rgba(16,37,30,.25),0 26px 44px -16px rgba(16,37,30,.6)}
+:root[data-theme=midnight] .cx-slip{--cb:#14223A;--ca:#D6B472;--cof:#0A111E}:root[data-theme=cocoa] .cx-slip{--cb:#4A2A1E;--ca:#E2A27A;--cof:#17100C}:root[data-theme=pure] .cx-slip{--cb:#161616;--cf:#fff;--ca:#F0E3C4;--cof:#161616}
+:root[data-pdark] .cx-slip{--ct:#3a3322;--ctf:#f0dcae}
+.cx-slip .cx-head{height:46px;padding:0 2px 0 5px}.cx-slip .cx-tab{height:44px;padding:0 8px;font-size:13px;font-weight:600;color:color-mix(in srgb,var(--cf) 74%,var(--cb))}
+.cx-slip .cx-tab span{display:block;padding:4px 0 3px;border-bottom:2px solid transparent}.cx-slip .cx-tab[aria-pressed=true]{color:var(--cf)}.cx-slip .cx-tab[aria-pressed=true] span{border-color:var(--ca)}
+.cx-slip .cx-head .cx-i,.cx-slip .cx-strip .cx-i{color:color-mix(in srgb,var(--cf) 84%,var(--cb))}.cx-slip .cx-head .cx-i{width:38px}
+.cx-slip .cx-paper{margin:0 10px;border-radius:10px;background:var(--paper);color:var(--ink);font-family:var(--hand);position:relative;overflow:hidden;box-shadow:0 1px 0 rgba(0,0,0,.35),0 6px 14px -8px rgba(0,0,0,.6)}
+.cx-slip:not(.cx-smart) .cx-paper{background-image:linear-gradient(var(--line),var(--line)),linear-gradient(var(--line),var(--line));background-size:100% 1px;background-repeat:no-repeat;background-position:0 44px,0 99px}
+.cx-slip .cx-paper .cx-i{color:var(--mute)}.cx-slip .cx-paper .cx-eng .caret{background:#b0843a}
+.cx-slip .cx-low{height:50px;padding:0 12px 0 10px}.cx-slip .cx-ans{height:50px}.cx-slip .cx-big{font-weight:700;font-size:32px}.cx-slip .cx-sub{color:var(--mute);font-size:16px}
+.cx-slip .cx-ans,.cx-slip .cx-puts .cx-n{font-family:var(--hand)}.cx-slip .cx-err{font-family:var(--ui);color:#B3282D}:root[data-pdark] .cx-slip .cx-err{color:#ff9a94}
+.cx-slip .cx-puts{padding:9px 10px 10px;min-height:63px;box-sizing:border-box}
+.cx-slip .cx-pb{border-radius:10px;color:var(--cf);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cf) 35%,transparent)}.cx-slip .cx-pb.cx-main{background:var(--cf);color:var(--cb);box-shadow:none}
+.cx-slip .cx-k{height:44px;border-top:1px solid var(--hl);border-left:1px solid var(--hl);background:rgba(0,0,0,.14);color:color-mix(in srgb,var(--cf) 90%,var(--cb))}
+.cx-slip.cx-basic .cx-k{height:48px;font-size:17px}.cx-slip .cx-k.k-n{background:none;color:var(--cf);font-size:20px}.cx-slip.cx-basic .cx-k.k-n{font-size:22px}
+.cx-slip .cx-k.k-op{color:var(--ca)}.cx-slip .cx-k.k-eq{background:var(--ca);color:var(--cof)}.cx-slip .cx-k.k-on{background:color-mix(in srgb,var(--ca) 34%,transparent);color:#fff}
+.cx-slip .cx-pad{overflow:hidden}.cx-slip .cx-pad .cx-k:nth-child(6n+1){border-left-color:transparent}.cx-slip.cx-basic .cx-pad .cx-k:nth-child(6n+1){border-left-color:var(--hl)}.cx-slip.cx-basic .cx-pad .cx-k:nth-child(4n+1){border-left-color:transparent}
+.cx-slip.cx-smart .cx-paper{padding:4px 14px 8px}.cx-slip .cx-from{color:var(--mute);font-family:var(--ui);min-height:44px}.cx-slip .cx-from .cx-i{margin-right:-10px}
+.cx-slip.cx-smart .cx-paper>:not(.cx-from):not([hidden]){margin-bottom:9px}.cx-slip.cx-smart .cx-low{padding:0;border-top:1px solid var(--line);margin:0!important}
+.cx-slip .cx-why{font-family:var(--ui);color:var(--fg)}:root[data-pdark] .cx-slip .cx-why{color:#eee8dc}.cx-slip .cx-opts p{font-family:var(--ui);color:var(--mute)}
+.cx-slip .cx-foot{border-top:1px solid var(--hl);padding:0 4px 0 14px;height:48px;color:color-mix(in srgb,var(--cf) 84%,var(--cb))}
+.cx-slip .cx-pop{left:10px;right:10px;top:46px;height:176px;border-radius:10px;background:var(--paper);color:var(--ink);box-shadow:0 10px 24px -8px rgba(0,0,0,.6);font-family:var(--hand)}
+.cx-slip .cx-pop p{font-family:var(--ui);color:var(--mute)}.cx-slip .cx-ph{color:var(--mute)}.cx-slip .cx-h{font-family:var(--hand);color:var(--ink);border-bottom:1px solid var(--line)}.cx-slip .cx-w{color:#B3282D}:root[data-pdark] .cx-slip .cx-w{color:#ff9a94}
+.cx-slip.cx-fold{border-radius:16px}.cx-slip .cx-strip{height:52px;padding:0 4px 0 7px}
+.cx-slip .cx-ft{height:40px;min-width:52px;justify-content:center;padding:0 13px;border-radius:9px;background:var(--paper);color:var(--ink);font:700 19px var(--hand)}.cx-slip .cx-strip .cx-go{color:var(--ca)}
+.cx-slip.cx-side .cx-k{height:44px}.cx-slip.cx-side .cx-paper{margin-bottom:0}
+
+/* ---------- The Night Dial: near-black, round keys in three tones, orange only for the signs, one large quiet number ---------- */
+.cx-dial{--cf:#fff;--ca:#FF9500;--cof:#1C1200;--ct:#3d3d3d;--ctf:#fff;--rim:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.12);--mu:#B8B8B8;border-radius:32px;background:#1E1E1E;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.24),0 0 0 .5px #000,0 22px 44px -8px rgba(0,0,0,.55)}
+.cx-dial.cx-basic:not(.cx-fold){width:268px}
+.cx-dial .cx-head{height:56px;padding:0 9px 0 9px}.cx-dial .cx-head .cx-x,.cx-dial .cx-head .cx-f{width:34px}.cx-dial .cx-head .cx-i>i{width:15px;height:15px;border-radius:50%;background:#FF5F5A}.cx-dial .cx-head .cx-f>i{background:#FBCB1E}
+.cx-dial .cx-clock,.cx-dial .cx-modes,.cx-dial .cx-round,.cx-dial .cx-strip .cx-go{border-radius:22px;background:linear-gradient(#2A2A2A,#191919);box-shadow:inset 0 0 0 1px rgba(255,255,255,.13),inset 0 1px 0 rgba(255,255,255,.1)}
+.cx-dial .cx-clock{width:54px;margin-right:8px}.cx-dial .cx-modes{width:44px}
+.cx-dial .cx-top{padding:0 6px 0 16px}.cx-dial .cx-sum{height:46px;color:var(--mu)}.cx-dial .cx-del{color:var(--mu);height:46px;width:44px}
+.cx-dial .cx-low{height:58px;padding:0 20px 6px 14px}.cx-dial .cx-ans{height:56px}.cx-dial .cx-big{font-size:40px;letter-spacing:-.01em}.cx-dial .cx-big.cx-about:before{font-size:.6em}.cx-dial .cx-sub{font-size:15px;color:var(--mu)}.cx-dial .cx-err{color:#FF9A94}
+.cx-dial .cx-round{width:44px;height:44px;display:grid;place-items:center;color:var(--ca);flex:none}.cx-dial span.cx-round{visibility:hidden;width:0;margin-right:-6px}.cx-dial .cx-round span{display:none}
+.cx-dial .cx-pad{gap:6px;padding:0 13px 14px}.cx-dial.cx-basic .cx-pad{gap:8px;padding:0 14px 14px}
+.cx-dial .cx-k{aspect-ratio:1;border-radius:50%;background:#353535;color:#fff;font-weight:400;font-size:13.5px;box-shadow:var(--rim)}
+.cx-dial .cx-k.k-n{background:#4A4A4A;font-size:21px;font-weight:500}.cx-dial.cx-basic .cx-k.k-n{font-size:24px}.cx-dial.cx-basic .cx-k.k-fn{background:#4A4A4A;font-size:19px}.cx-dial .cx-k.k-g{background:#6B6B6B;font-size:18px}.cx-dial.cx-basic .cx-k.k-g{font-size:21px}
+.cx-dial .cx-k.k-op,.cx-dial .cx-k.k-eq{background:var(--ca);color:#fff}.cx-dial .cx-k.k-on{background:#fff;color:#1E1E1E}
+.cx-dial.cx-smart .cx-paper{padding:0 18px 8px;display:flex;flex-direction:column;gap:11px}.cx-dial .cx-from{color:var(--mu);font-weight:400}.cx-dial .cx-fill{color:#CFCFCF}.cx-dial .cx-opts p{color:var(--mu)}
+.cx-dial.cx-smart .cx-low{padding:0}.cx-dial .cx-puts{padding:0 16px;gap:9px}.cx-dial .cx-pb{height:50px;border-radius:25px;font-size:16px;background:#4A4A4A;color:#fff;box-shadow:var(--rim)}.cx-dial .cx-pb.cx-main{background:var(--ca);color:var(--cof)}
+.cx-dial .cx-foot{padding:4px 8px 8px 18px;color:var(--mu)}
+.cx-dial .cx-pop{left:9px;right:9px;top:54px;max-height:250px;padding:5px 0;border-radius:18px;background:#2C2C2C;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 18px 34px -8px #000}
+.cx-dial .cx-pop[data-v=hist]{padding:0}.cx-dial .cx-ph{color:var(--mu)}.cx-dial .cx-pop[data-v=menu]{left:auto;width:216px}.cx-dial .cx-pop p{color:var(--mu)}
+.cx-dial .cx-m{width:100%;height:50px;padding:0 14px 0 10px;display:flex;align-items:center;gap:8px;text-align:left}.cx-dial .cx-m svg{color:var(--ca);visibility:hidden}.cx-dial .cx-m[aria-pressed=true] svg{visibility:visible}
+.cx-dial .cx-m span{display:flex;flex-direction:column;gap:1px;font-size:15px;font-weight:500}.cx-dial .cx-m small{font-size:12px;font-weight:400;color:var(--mu)}
+.cx-dial .cx-h>span:first-child{color:var(--mu)}.cx-dial .cx-w{color:#FF9A94}
+.cx-dial.cx-fold{border-radius:28px}.cx-dial .cx-strip{height:56px;gap:2px;padding:0 6px 0 20px}.cx-dial .cx-strip .cx-i{border-radius:50%}.cx-dial .cx-strip .cx-go{color:var(--ca)}.cx-dial .cx-ft{font-size:20px;margin-right:10px}
+.cx-dial.cx-side,.cx-dial.cx-side.cx-basic{width:560px;grid-template-columns:270px 290px}.cx-dial.cx-side .cx-pad{padding:0 13px 10px 4px;gap:5px}.cx-dial.cx-side.cx-basic .cx-pad{padding:0 13px 10px 4px;gap:6px}.cx-dial.cx-side .cx-head{height:48px}
+.cx-dial.cx-side .cx-k{aspect-ratio:auto;height:42px;border-radius:21px}.cx-dial.cx-side.cx-basic .cx-k{height:48px;border-radius:24px}
+@media (prefers-reduced-motion:reduce){.cx.in,.cxglow{animation:none}.cx-eng .caret{animation:none}}

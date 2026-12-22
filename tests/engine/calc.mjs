@@ -1,5 +1,5 @@
 /* The calculator's arithmetic (spec tools.md CALC-02 to CALC-04, CALC-11), on the notebook's own nodes. */
-import { calcRow } from '../../engine/calc.js';
+import { calcRow, pack, unpack } from '../../engine/calc.js';
 import { check, eq, finish } from './dsl.mjs';
 
 /* a small notation for rows: F[a|b] a fraction, M[w|a|b] mixed, R[x] or R[n|x] a root, (x) brackets, |x| written A[x], ^{x}, _{x} */
@@ -87,4 +87,13 @@ for (let i = 0; i < 6000; i++) {
 }
 check('6000 random sums agree with ordinary arithmetic (' + tried + ' with an answer)', !wrong.length && tried > 3000, wrong.slice(0, 5).join(' ; '));
 check('a sum is quick (slowest ' + slow + ' ms)', slow < 200);
+/* the last answer is kept between openings: written, read back and used, it gives the very same answer */
+const off = [];
+for (const s of ['F[1|3]', 'R[39]', 'π', '2^{100}', '1.5', 'R[2]+R[3]+π', '0', '-F[7|12]', 'R[3|5]', '10^{300}', '1÷7', 'sin 1']) {
+  const r = calcRow(row(s)); if (r.error) { off.push(s + ' ' + r.error); continue; }
+  const u = unpack(JSON.parse(JSON.stringify(pack(r.value)))), a = u && calcRow([{ type: 'char', v: 'Ans', mode: 'math' }], { ans: u }), b = calcRow([{ type: 'char', v: 'Ans', mode: 'math' }], { ans: r.value });
+  if (!a || a.error || text(a.exact || a.approx) !== text(b.exact || b.approx) || a.value.n !== b.value.n) off.push(s);
+}
+check('an answer kept and read back is the same answer', !off.length, off.join(' ; '));
+check('anything else is not taken for an answer', [null, 5, {}, { n: 'x' }, { n: 1, x: [['__proto__', '1', '1']] }, { n: 1, x: [['1,0', '1', '0']] }, { n: 1, x: [['1,0', '2', '1']] }, { n: Infinity, x: null }, { n: 1, x: 7 }].every(v => unpack(v) === null));
 finish();

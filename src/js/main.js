@@ -24,13 +24,14 @@ function render(){
     pg.className=np.className;headSync(pg,np);
     kw.className=nw.className;
     const su=$('#selui');   /* the selection's bar and handles (nb2.js) stay too */
-    for(const c of [...kw.children])if(c!==st&&c!==bar&&c!==su&&c.id!=='rough'&&!c.classList.contains('pgst'))c.remove();
+    for(const c of [...kw.children])if(c!==st&&c!==bar&&c!==su&&c.id!=='rough'&&c.id!=='calc'&&!c.classList.contains('pgst'))c.remove();
     ns.remove();kw.append(...nw.childNodes);if(bar)kw.appendChild(bar);if(su)kw.appendChild(su);
     app.querySelectorAll(':scope > .sheet,:scope > .shscrim').forEach(e=>e.remove());if(sheet)app.insertAdjacentHTML('beforeend',sheet);
   }else{if(open&&window.NB2)NB2.roughClose(true);app.innerHTML=open?V.book2()+sheet:''}
   const np=$('.pgtools');if(np&&wasPanel){np.style.animation='none';np.scrollTop=pscroll;[...np.querySelectorAll('.chips')].forEach((e,i)=>{if(prow[i])e.scrollLeft=prow[i]})}   /* a change made in Aa keeps its place in the panel */
   if(open){const n=FITN;if($('#stage')!==old)$('#stage')._top=top;if(window.NB2)NB2.mount();fit();$('#stage')._top=undefined;if(FITN===n){$('#stage').scrollTop=top;$('#stage').scrollLeft=left}pinch($('#stage'));if(window.NB2)NB2.follow();pillAfter()}
   if(window.DESK)DESK.place();
+  if(window.CALC)CALC.mount();
   if(window.SHELL)SHELL.refresh();
   phoneSync();   /* keyboard.js: the phone keyboard is open only on the Phone tab with the keys open (PHONE-03) */
   noteKb();
@@ -67,10 +68,10 @@ function fit(){const st=$('#stage');if(!st)return;if(window.ROUGH)ROUGH.place();
  /* while the keys are open the page's room past its foot never shrinks (spec PHONE-06): when a smaller keyboard takes the place
     of a bigger one the browser would otherwise pull the page down to its new end, and pull it again when the next one opens */
  if(!S.kb||!B2())STMIN=Infinity;else STMIN=Math.min(STMIN,sh);const keep=S.kb&&isFinite(STMIN)?Math.max(0,sh-STMIN):0;
- f.style.marginBottom=(S.kb?64:12)*k+(cov?cov.offsetHeight:0)+keep+'px';
+ f.style.marginBottom=(S.kb?64:12)*k+(cov?cov.offsetHeight:0)+keep+(window.CALC?CALC.cover():0)+'px';
  if(to){st.scrollTop=to.top;st.scrollLeft=to.left}
  if(window.NB2)NB2.inkhand.sharpen();      /* InkHand's pictures are drawn again at the new size (INK-08) */
- S.zoom=Math.abs(S.z-1)>.001;st.classList.toggle('zoom',S.zoom);zoomPill();if(window.NB2)NB2.otherFit();if(window.DESK)DESK.place()}
+ S.zoom=Math.abs(S.z-1)>.001;st.classList.toggle('zoom',S.zoom);zoomPill();if(window.NB2)NB2.otherFit();if(window.DESK)DESK.place();if(window.CALC)CALC.place()}
 /* while zoomed: how far, and Fit to go back (also in the page tools) */
 const st0=()=>$('#stage');
 /* top-left under the bar (spec VIEW-11): over the margin, never over the keys or tools. Bright while zooming and for 1.5 s
@@ -115,12 +116,12 @@ function openBook(id,pg){
   const b=DATA.books.find(x=>x.id===id);if(!b||!window.NB2)return false;
   exitDisarm();S.bookId=id;S.pg=Math.max(0,Math.min(pg==null?b.last:pg,b.pages.length-1));b.used=Date.now();S.z=1;S.hinted=false;/* zoom is never remembered (spec D-17) */
   if(TABS.includes(DATA.tab)&&DATA.tab!=='Phone')S.tab=DATA.tab;else if(S.tab==='Phone'||S.tab==='Num')S.tab='Basic';   /* the last tab, app-wide (KEY-14) */
-  turnable(true);S.screen='book2';S.rg=null;S.desk=false;S.pnav=false;S.sel=null;S.kb=false;S.cur=false;S.sheet=null;S.bars=false;S.panel=false;pillReset();render();pillShow();save();return true;   /* the pill shows for a moment (D-29) */
+  turnable(true);S.screen='book2';S.rg=null;S.desk=false;S.calc=null;S.pnav=false;S.sel=null;S.kb=false;S.cur=false;S.sheet=null;S.bars=false;S.panel=false;pillReset();render();pillShow();save();return true;   /* the pill shows for a moment (D-29) */
 }
 /* back to the shelf: the shell plays the closing motion into the book's place */
 function closeBook(){
   if(S.screen!=='book2')return;turnable(false);FITW=null;S.pnav=false;const b=book(),id=S.bookId;if(b){b.last=S.pg;b.used=Date.now()}if(window.NB2)NB2.leave();S.z=1;S.zoom=false;
-  stopHolds();pillReset();S.screen='home';S.kb=false;S.cur=false;S.sheet=null;S.bars=false;S.panel=false;render();save();if(window.SHELL)SHELL.closed(id);
+  if(window.CALC)CALC.close(true);stopHolds();pillReset();S.screen='home';S.kb=false;S.cur=false;S.sheet=null;S.bars=false;S.panel=false;render();save();if(window.SHELL)SHELL.closed(id);
 }
 /* the phone may be turned while a notebook is open (Android's own auto-rotate decides); the shelves are upright only */
 function turnable(on){if(NativeScreen)try{const p=NativeScreen.turnable({on});if(p&&p.catch)p.catch(()=>{})}catch(e){}}
@@ -157,7 +158,7 @@ app.addEventListener('keydown',e=>{if(e.target.id==='ptin'&&e.key==='Enter'&&!e.
 function lookReset(){S.hand="'Kalam'";DATA.ink=Object.assign({},DATA.ink,{on:0,speed:'normal'});DATA.fs=18;DATA.flip='curl';DATA.pagelook='app';S.z=1;render();save()}
 /* leaving the app (Home, a call, the screen going off; spec GEST-04): any key held, strip, hold, move or page curl ends
    whole, so nothing is stuck when he comes back, and the work is saved at once */
-function interrupt(){phoneAway();stopHolds();if(window.NB2&&B2())NB2.cancelGesture();if(typeof flush==='function')flush()}
+function interrupt(){phoneAway();stopHolds();if(window.NB2&&B2())NB2.cancelGesture();if(window.CALC)CALC.keep();if(typeof flush==='function')flush()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt();else phoneBack()});
 if(typeof AppPlugin!=='undefined'&&AppPlugin)AppPlugin.addListener('resume',phoneBack);
 if(typeof AppPlugin!=='undefined'&&AppPlugin)AppPlugin.addListener('pause',interrupt);

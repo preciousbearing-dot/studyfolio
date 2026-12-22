@@ -6,9 +6,10 @@ const g$ = s => document.querySelector(s);
 const svg = d => `<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const IC = {
   rough: svg('<path d="M7 3h12v18H7l-1.5-1.5L7 18l-1.5-1.5L7 15l-1.5-1.5L7 12l-1.5-1.5L7 9 5.5 7.5 7 6z"/><path d="M11 8h5M11 12h5M11 16h3"/>'),
+  calc: svg('<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.500h7M8.500 12h.01M12 12h.01M15.500 12h.01M8.500 16.500h.01M12 16.500h.01M15.500 16.500h.01"/>'),
   tables: svg('<path d="M9 3v18M3 9h18M3 15h18"/><path d="M13 6h4"/>'),
 };
-const TOOLS = [['rough', 'Rough'], ['tables', 'Tables']];
+const TOOLS = [['rough', 'Rough'], ['tables', 'Tables'], ['calc', 'Calculate']];
 const place0 = () => { const d = DATA.desk; return { side: d && d.side === 'l' ? 'l' : 'r', y: d && Number.isFinite(d.y) ? Math.max(0, Math.min(1, d.y)) : 0.5 }; };
 const T = { n: 2, r: 3, c: 3 };            /* the tables sheet's choices, as he left them */
 let HELD = null, opened = 0;
@@ -18,7 +19,7 @@ const DESK = {
     if (S.panel || S.pnav) return '';
     const p = place0();
     const bar = S.desk ? `<button class="dkscrim" data-do="desk" data-arg="close" aria-label="Close the tools"></button><div class="dkbar ${p.side}" role="toolbar" aria-label="Tools">${TOOLS.map(([k, n]) =>
-      `<button data-do="desk" data-arg="${k}"${k === 'rough' ? ` aria-pressed="${!!(window.NB2 && NB2.rough.on)}"` : ''}>${IC[k]}<span>${n}</span></button>`).join('')}</div>` : '';
+      `<button data-do="desk" data-arg="${k}"${k === 'rough' ? ` aria-pressed="${!!(window.NB2 && NB2.rough.on)}"` : k === 'calc' ? ` aria-pressed="${!!S.calc}"` : ''}>${IC[k]}<span>${n}</span></button>`).join('')}</div>` : '';
     return `<button class="dkh ${p.side}${S.kb ? ' soft' : ''}" data-do="desk" data-arg="toggle" aria-label="Open the tools" aria-expanded="${!!S.desk}"><i></i></button>${bar}`;
   },
   /* the middle of the page that shows, above the keys and clear of its ends */
@@ -56,6 +57,12 @@ const DESK = {
       await import('./rough.js');
       if (S.screen !== 'book2') return;
       return NB2.rough.on ? NB2.roughClose() : ROUGH.open();
+    }
+    if (a === 'calc') {
+      S.desk = false; render();
+      try { await import('./calc.js'); await CALC.ready; } catch (e) { return NB2.hint('The calculator could not be opened. Close the app and open it again.'); }
+      if (S.screen === 'book2') CALC.toggle();
+      return;
     }
     if (a === 'tables') { stopHolds(); S.desk = false; S.sheet = 'tables'; return render(); }
     const step = { 'r-': ['r', -1, 1, 12], 'r+': ['r', 1, 1, 12], 'c-': ['c', -1, 1, 6], 'c+': ['c', 1, 1, 6] }[a];

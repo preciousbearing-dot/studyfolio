@@ -2,11 +2,16 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
-## Next release, begun 22 December 2026: the calculator, stage T2
-- `engine/calc.js`, the arithmetic only (CALC-02 to CALC-04): reads the notebook's own nodes; exact fractions, surds, powers of π, sin cos tan at every 15°; everything else only as a rounding. Not used by the app yet, so 0.9.5 is unchanged for him.
-- Settled while building: things side by side hold together before ÷ (12 ÷ 2π is 12/(2π)); a whole number written right before a fraction is a mixed number; sin(30)² is (sin 30)²; % is always ÷ 100.
-- Tests: `tests/engine/calc.mjs` (in CI), with 6000 random sums compared with ordinary arithmetic.
-- The look waits for his choice between two designs (Slip, Dial).
+## 0.9.6 (22 December 2026): the calculator, stage T2 (test app only)
+- One calculator in two designs, The Slip and The Night Dial, chosen in Settings (his decision, TD-11). `src/js/calc.js` holds one state and one set of actions; a design is an order of keys and a part of `src/css/calc.css`. Loaded when first opened, with `engine/calc.js` and `engine/pagesum.js`.
+- Basic, Scientific, Intelligent (CALC-10 to CALC-12). The sum is typed with the notebook's own engine and drawn by its own renderer. Kept in `DATA.calc`: design, mode, degrees, place, sum, last answer, last 50 sums; read back checked. `DATA.v` stays 9.
+- `engine/calc.js`, the arithmetic: exact fractions, surds, powers of π, sin cos tan at every 15°; everything else only as a rounding. 12 ÷ 2π is 12/(2π); a whole number right before a fraction is a mixed number; sin(30)² is (sin 30)²; % is always ÷ 100.
+- `engine/pagesum.js` reads the page: the line with the cursor (wrapped lines joined), the values given above it, ladders (LCM, HCF), long division, rows and columns of a table. It never offers a part of a sum; what it cannot read it says.
+- Into place (CALC-13, `NB2.calc` in `nb2.js`): after an = that waits, in the empty box, or on the next line with its = under the one above. The place glows first, and the page scrolls it clear of the card. One Undo.
+- Settled while building: the card has its own keys; the answer shows while he types, errors only after =; after = a sign goes on from the answer and a number starts a new sum; Next ▸ leaves a fraction, root or power; a rounded answer is written with ≈, except after an = already there; on its side the keys stand beside the sum.
+- Found by the tests and pictures before release: on its side the sum vanished when the mode changed; the = signs stood 4 units apart; a fast tap after moving the card was lost; a rounded answer on an empty line had no ≈.
+- Tests: `tests/test_calc.py` (every check in both designs), `tests/engine/{calc,pagesum}.mjs`, both designs with real taps in `emulator_check.py`.
+- Not verified on his phone: the size and feel of the keys, moving the card, speed.
 
 ## 0.9.5 (22 December 2026): the tools on the desk, stage T1 (test app only)
 - `docs/spec/tools.md` T1 (DESK, RGH, TAB), begun on his word (D-33). PAGE-15's rough-work line is gone; pages that had it keep all their writing.

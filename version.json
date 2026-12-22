@@ -1,4 +1,4 @@
 {
-  "version": "0.9.5",
-  "notes": "The tools arrive. A small handle at the right edge of the page, about the middle, opens them; hold it to move it, to the left side too. Rough: a torn-out page slides in from the right and belongs to the page you are on. Pull its torn edge to any width, tap the page beside it to go on there, add up to ten sheets, and copy or move an answer to the page. Tables: an LCM and HCF ladder, long division and a plain table; next line takes you to the next box. The old rough-work line is gone; nothing written beside it was changed. InkHand's three ways of drawing are in Aa, under InkHand drawing: 1 Original, 2 Picture, 3 Font."
+  "version": "0.9.6",
+  "notes": "The calculator is here, in two designs that work exactly the same: The Slip and The Night Dial. Choose in Settings, under Calculator design. Open it from the handle at the edge of the page: Calculate. Basic is for quick sums, Scientific has roots, trig, powers and logs, and Intelligent reads the line you are on, takes the values you gave above it, and works it out. Answers are exact first, with the decimal beside them. The place where the answer will go glows on the page; one tap puts it there and Undo takes it off. Move the card by its heading, or fold it to a small strip. Your last 50 sums are kept."
 }

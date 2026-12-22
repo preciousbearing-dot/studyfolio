@@ -40,6 +40,7 @@ jobs:
           node tests/engine/maths.mjs
           node tests/engine/tables.mjs
           node tests/engine/calc.mjs
+          node tests/engine/pagesum.mjs
           node tests/engine/stress.mjs
           node tests/engine/fuzz.mjs 10 1000
           node --experimental-strip-types tests/shell/greet.mjs
@@ -49,7 +50,7 @@ jobs:
           python3 -m playwright install --with-deps chromium
           # every suite runs, so one CI run shows every failure; the step fails if any did
           fail=0
-          for t in tests/test_shell.py tests/test_app.py tests/test_nb2.py tests/test_safe.py tests/test_lab.py tests/test_write.py tests/test_pages.py tests/test_spec.py tests/test_at.py tests/test_notes.py tests/test_lines.py tests/test_colours.py tests/test_wrap.py tests/test_num.py tests/test_keys.py tests/test_phone.py tests/test_save.py tests/test_pagenav.py tests/test_stress.py tests/test_pill.py tests/test_look.py tests/test_select.py tests/test_maths.py tests/test_paper.py tests/test_land.py tests/test_names.py tests/test_ink.py tests/test_rough.py tests/test_tables.py; do
+          for t in tests/test_shell.py tests/test_app.py tests/test_nb2.py tests/test_safe.py tests/test_lab.py tests/test_write.py tests/test_pages.py tests/test_spec.py tests/test_at.py tests/test_notes.py tests/test_lines.py tests/test_colours.py tests/test_wrap.py tests/test_num.py tests/test_keys.py tests/test_phone.py tests/test_save.py tests/test_pagenav.py tests/test_stress.py tests/test_pill.py tests/test_look.py tests/test_select.py tests/test_maths.py tests/test_paper.py tests/test_land.py tests/test_names.py tests/test_ink.py tests/test_rough.py tests/test_tables.py tests/test_calc.py; do
             echo "::group::$t"; python3 "$t" || { echo "::error::$t failed"; fail=1; }; echo "::endgroup::"
           done
           exit $fail

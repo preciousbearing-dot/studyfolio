@@ -214,8 +214,8 @@ function phoneReset(){const ta=PH.ta;if(!ta||!ta.isConnected)return;if(document.
    what was typed is kept, and the phone keyboard is asked for again when the Phone tab is still the one open */
 function phoneAway(){if(PH.ta&&document.activeElement===PH.ta)phoneInput()}
 function phoneBack(){if(typeof B2==='function'&&B2()&&S.kb&&S.tab==='Phone'&&!S.panel){const ta=phoneBox();if(document.activeElement!==ta)phoneFocus();else phoneInput()}}
-function kbOpened(){KBOPEN=Date.now();   /* nb2.js: the keyboard is about to appear under the finger */
+function kbOpened(){KBOPEN=Date.now();if(window.CALC)CALC.keysOpened();   /* nb2.js: the keyboard is about to appear under the finger */
  if(RO){S.kb=false;if(window.NB2)NB2.hint(RO_HINT)}}   /* read only (spec SAVE-05): the keys never open, so nothing is typed that would be lost */
 /* a finger on the page, the tools or the keys must never take the focus from the phone keyboard's box (PHONE-03): the
    mouse-down that would move the focus is cancelled; taps and holds still work (they are pointer events) */
-document.addEventListener('mousedown',e=>{const t=e.target;if(t&&t.closest&&t.closest('#page,.tools,#kb,#nbbar,#fpop,#selui')&&t.id!=='phonein')e.preventDefault()},true);
+document.addEventListener('mousedown',e=>{const t=e.target;if(t&&t.closest&&t.closest('#page,.tools,#kb,#nbbar,#fpop,#selui,#calc')&&t.id!=='phonein')e.preventDefault()},true);

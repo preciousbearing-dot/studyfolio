@@ -62,6 +62,8 @@ export interface SavedData {
   hand?: string;
   /** InkHand: pen strokes over the writing (src/js/inkpen.js). on 1 = chosen; the rest is the virtual hand. */
   ink?: { on?: number; skin?: string; hand?: number; size?: number; left?: number; rate?: number; way?: string };
+  /** The calculator (src/js/calc.js); the shell only picks its design (spec tools.md TD-11). */
+  calc?: { skin?: string; [k: string]: unknown };
   fs: number;
   /** The student's first name, for the greetings. */
   name: string;

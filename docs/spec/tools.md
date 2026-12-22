@@ -1,6 +1,6 @@
 # StudyFolio: The Tools on the Desk, Specification
 
-**22 December 2026. Stage T1 is approved to build and built (0.9.5, test app); Precious has seen the design and has not yet read this file in full, so T2 onwards can still change.**
+**22 December 2026. Stages T1 (0.9.5) and T2 (0.9.6) are built, in the test app; Precious has seen the design and has not yet read this file in full, so T3 onwards can still change.**
 Design (21 screens, two of them working): https://claude.ai/artifact/KJELpWEnD24TzBoJ7s68f2
 Made from Precious's vision (22 Dec), `docs/plan-tools.md` and ChatGPT's *Tools: Product and Behaviour Ideas* (213 ideas, read whole; what was taken and what was not is in section 9).
 It follows `notebook.md`: same item format, same rules, and the product contract there (section 1) stands above everything here. Once approved, the code changes to match this file, and this file changes only with his word.
@@ -27,6 +27,8 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
 | TD-06 | Claude's picks from ChatGPT's file (section 9). | P, 22 Dec ("I agree with your picks") |
 | TD-08 | Building starts with the first stage, T1, before he has read the whole file. | P, 22 Dec ("you can start working on ... the first one ... right now") |
 | TD-09 | The calculator has three modes: **Basic** for quick sums, **Scientific** for harder ones he still types himself, **Intelligent**, which works with what is on the page. The answer goes straight to where it belongs. | P, 22 Dec |
+| TD-11 | **Both calculator designs stay**, The Slip and The Night Dial, chosen in Settings. "It's just the design that is different, but the functionality and everything is the same": one calculator, the same keys in each mode, the same answers. | P, 22 Dec |
+| TD-12 | Later, the **whole maths keyboard** gets the same two styles, with a switch between them (KEYS-S1). Not begun; its design comes first. | P, 22 Dec |
 | TD-10 | No teacher is needed for now: Claude checks the constructions, formula sheet and tables, and he tests them himself. | P, 22 Dec |
 | TD-07 | When a rough sheet is full he adds another; a sheet does not grow without end. | Claude's proposal, part of TD-06 |
 
@@ -91,32 +93,35 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
   - Rule: a table is a block: it takes whole lines, stands on them, pushes notes down, moves, copies and undoes like a note. A pasted table never goes inside another note.
 
 ### 3.4 CALC: the calculator
-- [ ] **CALC-01** Floats · MVP · T2 · Not built · both
-  - Rule: a card over the page, moved by its heading, opened and closed in 200 ms. Our keyboard types into it while it is open, so roots, fractions and powers look as they do on the page.
-- [ ] **CALC-10** Three modes · MVP · T2 · Not built · both · TD-09
+- [x] **CALC-01** Floats · MVP · T2 · Built · both
+  - Rule: a card over the page, moved by its heading, opened and closed in 200 ms, folded to a small strip. It has its own keys, so ours close while it is open; roots, fractions and powers look as they do on the page. A tap on the page moves the place, without opening our keys; our keys opening folds it. It keeps its place, mode and sum.
+- [x] **CALC-14** Two designs · MVP · T2 · Built · both · TD-11
+  - Rule: The Slip (his own paper let into a card of the app's colour) and The Night Dial (near-black, round keys, orange signs). Settings > Look and writing > Calculator design. A change to what one does is a change to both; every test runs in both.
+- [ ] **KEYS-S1** The whole keyboard in both styles · Later · after T3 · Not built · both · TD-12
+- [x] **CALC-10** Three modes · MVP · T2 · Built · both · TD-09
   - Rule: Basic, Scientific and Intelligent stand on the card's heading, one tap apart. The sum on the card stays when the mode changes, and the card opens in the mode he left. Each mode only adds to the one before it; the sums and the answers are the same in all three.
-- [ ] **CALC-11** Basic · MVP · T2 · Not built · auto · TD-09
+- [x] **CALC-11** Basic · MVP · T2 · Built · auto · TD-09
   - Rule: big keys: the digits, point, + − × ÷, brackets, %, a fraction key and Ans. Nothing else on the card. Fractions are still exact.
-- [ ] **CALC-12** Intelligent: reads the page · MVP · T2 · Not built · both · TD-09
+- [x] **CALC-12** Intelligent: reads the page · MVP · T2 · Built · both · TD-09
   - Rule: it offers the sum in the line he is on, ready to work out; a tap on any other line, a box of a table or (T3) a side takes that one instead. A letter he has given a value on this page (a = 5) goes in with that value, and the card shows which line it came from; he can take it out. From an LCM ladder it offers the LCM or the HCF; from a plain table, the total or mean of a row or column.
   - Rule: worked out by our own code, offline. It takes nothing without a tap and never writes a step he has not asked for. What it cannot read it says, and leaves the card as it was.
   - Done when: with a = 5 and b = 7 higher up, on the line c = √(a² + b²) one tap shows √74 ≈ 8.602, and one more writes it after the =.
-- [ ] **CALC-13** Into place · MVP · T2 · Not built · both · TD-09
+- [x] **CALC-13** Into place · MVP · T2 · Built · both · TD-09
   - Rule: Put it here places the answer where it belongs: after an = that ends the line, else in the empty box or slot with the cursor, else on the next line as "= answer". The place glows on the page before he taps, so he always sees where it will land. One Undo takes it off.
-- [ ] **CALC-02** Exact first · MVP · T2 · Not built · auto
+- [x] **CALC-02** Exact first · MVP · T2 · Built · auto
   - Rule: whole numbers, fractions, surds (3√5, 2 + √3), powers, and sin, cos and tan of the known angles are exact. The decimal shows beside it with ≈. A result it cannot prove exact is only ever shown as ≈.
   - Done when: 1/3 + 1/6 gives 1/2; √(5² + 7² − 2 × 5 × 7 × cos 60°) gives √39 ≈ 6.245.
-- [ ] **CALC-03** What it covers · MVP · T2 · Not built · auto
+- [x] **CALC-03** What it covers · MVP · T2 · Built · auto
   - Rule: + − × ÷, brackets, powers, roots, π, logs, sin cos tan and inverses, factorial, nCr, nPr, standard form. Degrees by default, always written on the card. It does not solve equations.
-- [ ] **CALC-04** Mistakes · MVP · T2 · Not built · auto
+- [x] **CALC-04** Mistakes · MVP · T2 · Built · auto
   - Rule: dividing by zero, a root of a negative number or an unfinished sum gives a plain sentence and keeps what he typed. Input goes through our own parser, never run as code.
-- [ ] **CALC-05** Put on the page · MVP · T2 · Not built · both
+- [x] **CALC-05** Put on the page · MVP · T2 · Built · both
   - Rule: exact or decimal, his choice, at the cursor, as real maths. Nothing lands by itself.
 - [ ] **CALC-06** Takes a side · MVP · T3 · Not built · both
   - Rule: with the calculator open, a tap on a side or angle puts it in by name (AB = 5 cm). Units go through + and ×; 5 cm + 7 kg is refused with a reason.
 - [ ] **CALC-07** When the side changes · Next · T3 · Not built · auto
   - Rule: an answer already on the page is never changed. If its side changes later, a small mark on the answer offers to update it.
-- [ ] **CALC-08** History · MVP · T2 · Not built · auto
+- [x] **CALC-08** History · MVP · T2 · Built · auto
   - Rule: the last 50, kept after a restart; a tap brings one back.
 - [ ] **CALC-09** Off in tests · Later · with School · Not built · auto
 
