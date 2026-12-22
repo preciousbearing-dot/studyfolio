@@ -25,7 +25,7 @@ with sync_playwright() as p:
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(URL); w(500)
     shot = lambda n: shots and pg.screenshot(path=f'{shots}/{n}.png')
-    k = lambda l: (pg.click(f'#kb [aria-label="{l}"]'), w(60))
+    k = lambda l: (pg.click(f'#kb [data-k="{l}"]'), w(60))
     keys = lambda *ls: [k(l) for l in ls]
     doc = lambda: ev('NB2.state.ed.ed.doc')
     def touch(kind, pts): cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': pts})
@@ -64,19 +64,19 @@ with sync_playwright() as p:
 
     # ---- every key can be used now (0.8.3: the keys the engine could not do were taken off until their structures come)
     pg.click('#kb [data-tab="Algebra"]'); w(200)
-    off = ev('[...document.querySelectorAll("#kb .k.off")].map(b=>b.getAttribute("aria-label"))')
+    off = ev('[...document.querySelectorAll("#kb .k.off")].map(b=>b.dataset.k)')
     check(f'no greyed keys on Algebra ({off})', not off)
-    check('greek letters, ≤ and subscripts are available', ev('[...document.querySelectorAll("#kb .k:not(.off)")].map(b=>b.getAttribute("aria-label"))').count('xₙ') == 1)
+    check('greek letters, ≤ and subscripts are available', ev('[...document.querySelectorAll("#kb .k:not(.off)")].map(b=>b.dataset.k)').count('xₙ') == 1)
     pg.click('#kb [data-tab="Calculus"]'); w(150)
     check('no greyed keys on Calculus', pg.locator('#kb .k.off').count() == 0)
     pg.click('#kb [data-tab="Basic"]'); w(150)
 
     # ---- fraction formats from holding the fraction key
     pg.click('#page', position={'x': 60, 'y': 600}); w(200)
-    fk = pg.locator('#kb [aria-label="a⁄b"]').bounding_box()
+    fk = pg.locator('#kb [data-k="a⁄b"]').bounding_box()
     pg.mouse.move(fk['x'] + 10, fk['y'] + 10); pg.mouse.down(); w(600)
     check('holding the fraction key offers the three formats, and % (KEY-05)', pg.locator('#fpop button').count() == 4)
-    pg.click('#fpop [aria-label="Slanted"]'); w(200); keys('3', '▶', '4')
+    pg.click('#fpop [data-k="Slanted"]'); w(200); keys('3', '▶', '4')
     d = doc(); sl = d['blocks'][d['order'][-1]]
     check('the slanted format writes a slanted fraction', sl['row'][0]['type'] == 'frac' and sl['row'][0]['form'] == 'slanted')
     k('⌫'); k('⌫'); k('⌫'); k('⌫')
@@ -173,10 +173,10 @@ with sync_playwright() as p:
     pg.click('.tools [data-do="undo"]'); w(150)
     check("one undo takes back one change (the underline's red)", look() == {'under': True, 'hl': 'yellow', 'ink': 'red', 'underInk': 'blue'})
     pg.click('.tools [data-do="redo"]'); w(150)
-    ev("document.documentElement.setAttribute('data-dark','');render()"); w(200)
+    ev("document.documentElement.setAttribute('data-dark','');document.documentElement.setAttribute('data-pdark','');render()"); w(200)   # a dark app, the page matching it (0.9.0: data-pdark)
     col = ev("getComputedStyle(document.querySelectorAll('#page .blk')[1]).color")
     check(f'red ink is lighter in dark mode ({col})', col == 'rgb(255, 138, 138)')
-    ev("document.documentElement.removeAttribute('data-dark');setZoom(1)"); w(150)
+    ev("document.documentElement.removeAttribute('data-dark');document.documentElement.removeAttribute('data-pdark');setZoom(1)"); w(150)
     # the tools bar acts on the note the cursor is in; its ink becomes the pen's
     ev("S.bars=false;S.kb=true;render()"); w(200)
     ev("NB2.state.ed.setCursor({block:'%s',row:'root',after:null,hint:0});render()" % sid); w(150)
@@ -215,6 +215,8 @@ with sync_playwright() as p:
     ev("S.bars=true;S.panel=true;render()"); w(200)
     check('InkHand is a writing style in the page tools', pg.locator('.pgtools [data-set="writing"][data-v="InkHand"]').count() == 1)
     pg.click('.pgtools [data-set="writing"][data-v="InkHand"]'); w(300)
+    # the checks below look at the pen strokes one by one, so they use the first way of drawing; the other two: test_ink.py
+    pg.click('.pgtools [data-set="inkway"][data-v="strokes"]'); w(300)
     ev("S.bars=false;S.panel=false;render()"); w(400)
     drawn = ev("document.querySelectorAll('#page svg.ih g').length"); hidden = ev("document.querySelectorAll('#page .ih-g').length")
     check(f'every character is drawn as pen strokes ({drawn} drawn, {hidden} printed glyphs hidden)', ev('DATA.ink.on') == 1 and drawn > 20 and drawn == hidden)
@@ -270,9 +272,9 @@ with sync_playwright() as p:
     def walk_under(label, fmt, rows):
         ev("NB2.state.ed.setCursor({free:true,x:78,y:%d})" % (416 if fmt == 'Slanted' else 608))
         keys('3', '×')
-        fk = pg.locator('#kb [aria-label="a⁄b"]').bounding_box()
+        fk = pg.locator('#kb [data-k="a⁄b"]').bounding_box()
         pg.mouse.move(fk['x'] + 10, fk['y'] + 10); pg.mouse.down(); w(600)
-        pg.click(f'#fpop [aria-label="{fmt}"]'); w(200); keys('4', '▶', '3')
+        pg.click(f'#fpop [data-k="{fmt}"]'); w(200); keys('4', '▶', '3')
         d = doc(); note = d['blocks'][d['order'][-1]]; below = note['y'] + 32 * rows
         k('▼')
         c = cur()

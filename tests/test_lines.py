@@ -48,7 +48,7 @@ with sync_playwright() as p:
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(URL); enter(pg)
     box = lambda sel: pg.locator(sel).first.bounding_box() if pg.locator(sel).count() else None
-    k = lambda l: (pg.click(f'#kb [aria-label="{l}"]'), w(60))
+    k = lambda l: (pg.click(f'#kb [data-k="{l}"]'), w(60))
     def touch(kind, pts): cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': pts})
     def book(pages=None, title='Lines'):
         if ev("S.screen==='book2'"): ev('closeBook()'); w(900)
@@ -105,7 +105,7 @@ with sync_playwright() as p:
     check('LINE-02 a hold on an empty spot of a line opens the line menu', ok)
     check('LINE-02 ... without opening the keyboard, typing or moving anything', not ev('S.kb') and pg.locator('#kb').count() == 0 and doc() == d0)
     labels = [pg.locator('#nbbar.line button').nth(i).inner_text() for i in range(pg.locator('#nbbar.line button').count())]
-    check(f'LINE-02 the menu offers Insert 1 line, Insert 3 lines, Remove line ({labels})', labels == ['Insert 1 line', 'Insert 3 lines', 'Remove line'])
+    check(f'LINE-02 the menu offers Insert 1 line, Insert 3 lines, Remove line (and Paste, 0.9.0) ({labels})', labels == ['Insert 1 line', 'Insert 3 lines', 'Remove line', 'Paste'])
     check('LINE-02 Remove line is greyed on a line that has writing', pg.locator('#nbbar.line [data-a="rm"]').is_disabled())
     hl = box('#page .lnhl'); s = kk(); r = box('#page')
     check(f'LINE-02 the held line is highlighted across the page ({hl})', hl and abs(hl['y'] - (r['y'] + ROW(10) * s)) < 3 and abs(hl['height'] - 32 * s) < 3 and hl['width'] >= r['width'] - 2)

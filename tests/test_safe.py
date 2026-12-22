@@ -28,7 +28,7 @@ def new_book(pg, title, write=('3', 'x', '+', '1')):
     pg.fill('#shell [aria-label="Name of the notebook"]', title)
     pg.click('#shell >> text=Place on the'); w(1800)
     pg.click('#page', position={'x': 120, 'y': 150}); w(300)
-    for k in write: pg.click(f'#kb [aria-label="{k}"]')
+    for k in write: pg.click(f'#kb [data-k="{k}"]')
     pg.evaluate('closeBook()'); w(1400)
 
 

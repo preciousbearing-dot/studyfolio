@@ -5,7 +5,7 @@ browser events; the page is read through the WebView's DevTools socket with a sm
 (Playwright cannot attach to an Android WebView: it asks for browser contexts the WebView does not have).
 Usage (with an emulator running and the APK built): python3 tools/emulator_check.py <apk> <app id> <out dir>
 Writes screenshots and summary.txt into <out dir>; exits 1 if a check fails or the app shows an error."""
-import json, pathlib, re, subprocess, sys, time, urllib.request
+import json, os, pathlib, re, subprocess, sys, time, traceback, urllib.request
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / 'tests'))
 from sfenter import enter, until
 import websocket  # pip install websocket-client
@@ -62,31 +62,52 @@ def check(name, ok):
 def shot(name):
     (out / f'{name}.png').write_bytes(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True).stdout)
 
+def died(kind, err, tb):
+    """The run broke off (the app or its page went away): keep what Android says about it."""
+    traceback.print_exception(kind, err, tb)
+    pid = (adb('shell', 'pidof', app, check=False) or '').strip()
+    log = adb('logcat', '-d', '-b', 'all', check=False) or ''
+    (out / 'logcat.txt').write_text(log)
+    (out / 'meminfo.txt').write_text((adb('shell', 'cat', '/proc/meminfo', check=False) or '') + (adb('shell', 'dumpsys', 'meminfo', app, check=False) or ''))
+    shot('99_broke_off')
+    lines.append(f'FAIL the run broke off: {kind.__name__}: {err}; the app is ' + (f'still running (pid {pid})' if pid else 'gone')); print(lines[-1])
+    why = re.compile(r'FATAL|F DEBUG|lowmemorykiller|lmkd|am_kill|am_proc_died|am_crash|am_anr|ANR in|has died|OutOfMemory|Out of memory|renderer|render process|Fatal signal|SIGTRAP|SIGKILL|SIGSEGV', re.I)
+    for l in [l for l in log.splitlines() if why.search(l)][-60:]: print('  | ' + l[:260])
+    (out / 'summary.txt').write_text('\n'.join(lines) + '\n')
+sys.excepthook = died
+
 adb('wait-for-device')
 adb('shell', 'wm', 'size', '720x1280'); adb('shell', 'wm', 'density', '320')
 adb('shell', 'settings', 'put', 'secure', 'show_ime_with_hard_keyboard', '1', check=False)   # the on-screen keyboard shows, as on a phone
+# Android's WebView keeps a link to Google's font provider (Play services). A fresh emulator updates and restarts Play services within
+# its first minutes, and Android then closes every app that holds the link: "am_kill ... depends on provider ... FontsProvider in dying
+# proc" (CI run 95, 22 Dec). It is not ours to prevent, so Play services is off here, and the kill is tested on purpose further down.
+# (and no notices: other Google apps then ask for Play services in a box over the top of the page, where the pill is tapped)
+adb('shell', 'settings', 'put', 'global', 'heads_up_notifications_enabled', '0'); adb('shell', 'cmd', 'notification', 'set_dnd', 'none', check=False)
+adb('shell', 'pm', 'disable-user', '--user', '0', 'com.google.android.gms', check=False)
 adb('install', '-r', apk)
-adb('shell', 'monkey', '-p', app, '-c', 'android.intent.category.LAUNCHER', '1')
-time.sleep(6)
-# the WebView's DevTools socket (debug builds only)
-sock = None
-for _ in range(30):
-    m = re.search(r'@(webview_devtools_remote_\d+)', adb('shell', 'cat', '/proc/net/unix'))
-    if m: sock = m.group(1); break
-    time.sleep(1)
-check('the app starts and its page can be reached', sock is not None)
-if not sock:
+
+def start_app():
+    """starts the app and attaches to its page through the WebView's DevTools socket (debug builds only)"""
+    adb('shell', 'monkey', '-p', app, '-c', 'android.intent.category.LAUNCHER', '1')
+    time.sleep(6)
+    for _ in range(30):
+        pid = adb('shell', 'pidof', app, check=False).strip()
+        if pid and f'@webview_devtools_remote_{pid}' in adb('shell', 'cat', '/proc/net/unix'): break
+        time.sleep(1)
+    else: return None
+    adb('forward', 'tcp:9333', f'localabstract:webview_devtools_remote_{pid}')
+    return app_page(9333)
+
+pg = start_app()
+check('the app starts and its page can be reached', pg is not None)
+if not pg:
     shot('01_start'); (out / 'summary.txt').write_text('\n'.join(lines) + '\n'); sys.exit(1)
-adb('forward', 'tcp:9333', f'localabstract:{sock}')
-for _ in range(20):
-    try: urllib.request.urlopen('http://127.0.0.1:9333/json/version', timeout=2); break
-    except Exception: time.sleep(1)
 
 def tap(x, y):  # css pixels -> screen pixels (density 2)
     adb('shell', 'input', 'tap', str(int(x * 2)), str(int(y * 2))); time.sleep(0.6)
 
 if True:
-    pg = app_page(9333)
     ev = pg.evaluate
     enter(pg, 30000)
     shot('01_home')
@@ -109,7 +130,7 @@ if True:
     check('B-11: the cursor is above the tools and keys', cr and cr[0] <= cr[1])
     # typing with real taps on our keys
     for label in ('3', 'a⁄b', '4'):
-        r = ev(f"(()=>{{const b=document.querySelector('#kb [aria-label=\"{label}\"]').getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]}})()")
+        r = ev(f"(()=>{{const b=document.querySelector('#kb [data-k=\"{label}\"]').getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]}})()")
         tap(*r)
     shot('04_typed')
     check('three key taps wrote 3/4', any(n.get('type') == 'frac' for b in ev("Object.values(NB2.state.ed.ed.doc.blocks)") for n in b['row']))
@@ -192,8 +213,87 @@ if True:
         ev("S.bars=false;render()"); time.sleep(0.3)
         time.sleep(3.2)
         check('0.8.9: the pill fades by itself', not ev(vis))
+    # InkHand's three ways of drawing (INK-08) on a real WebView: compare the pictures with each other
+    ev("S.bars=false;S.kb=false;S.panel=false;window._way=JSON.stringify([DATA.ink||null,S.hand]);document.querySelector('#stage').scrollTop=0")
+    for i, v in enumerate(('strokes', 'picture', 'font')):
+        ev(f"DATA.ink={{...DATA.ink,on:1,way:'{v}'}};render()"); time.sleep(2)
+        n = ev("['svg.ih','canvas.ih','.ihf'].map(q=>document.querySelectorAll('#page '+q).length)")
+        check(f'0.9.4: InkHand is drawn in the way chosen: {v} {n}', n[i] > 0 and sum(n) == n[i])
+        shot(f'14_ink_{i + 1}_{v}')
+    ev("[DATA.ink,S.hand]=JSON.parse(window._way);DATA.ink=DATA.ink||undefined;render()"); time.sleep(0.5)
+    # the tools on the desk (tools.md T1) on a real WebView: the handle by a real tap, a ladder by real keys, rough paper
+    ev("S.bars=false;S.kb=true;S.tab='Basic';render();keys();(()=>{const d=NB2.state.ed.ed.doc,b=Object.values(d.blocks),y=Math.max(...b.map(x=>x.y))+320;NB2.state.ed.setCursor({free:true,x:68,y});render();NB2.follow()})()"); time.sleep(0.8)
+    r = ev("(()=>{const b=document.querySelector('.dkh').getBoundingClientRect();return [b.right-8,b.top+b.height/2]})()")
+    tap(*r); time.sleep(0.6); shot('15_toolbar')
+    check('0.9.5: a tap on the handle opens the toolbar', ev('!!S.desk'))
+    ev("S.desk=false;render();NB2.addTable('ladder',{cols:3})"); time.sleep(0.5)
+    for word in ('12', '18', '30', '2', '6', '9', '15'):
+        for ch in word:
+            r = ev(f"(()=>{{const b=document.querySelector('#kb [data-k=\"{ch}\"]').getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]}})()"); tap(*r)
+        ev('NB2.nextLine()'); time.sleep(0.2)
+    shot('15b_ladder')
+    tbl = ev("(d=>{const t=Object.values(d.blocks).flatMap(b=>b.row).find(n=>n.kind==='ladder');return t&&['t001','t002','t003','t000','t011','t012','t013'].map(k=>t[k].map(n=>n.v).join('')).join(' ')})(NB2.state.ed.ed.doc)")
+    check(f'0.9.5: a ladder filled with real key taps [{tbl}]', tbl == '12 18 30 2 6 9 15')
+    ev("DESK.act('rough')"); time.sleep(1.2); shot('15c_rough')
+    check('0.9.5: rough paper is over the page and has the cursor', ev("!!S.rg&&NB2.rough.on"))
+    # its handle pulled by a real finger with the keys open, there and back (0.9.7)
+    ev("S.kb=true;render();kbOpened()"); time.sleep(0.6)
+    grip = lambda: ev("(r=>[r.left+9,r.top+r.height/2])(document.querySelector('.rg-edge').getBoundingClientRect())")
+    lefts = []
+    for to in (220, 30, 120):
+        x, y = grip(); adb('shell', 'input', 'swipe', *[str(int(v * 2)) for v in (x, y, to, y)], '500'); time.sleep(0.7)
+        lefts.append(ev("[Math.round(document.querySelector('#rough').getBoundingClientRect().left),document.querySelectorAll('.pull,.pulling').length]"))
+    check(f'0.9.7: rough paper pulled narrow, widest and back with the keys open {lefts}', [n for _, n in lefts] == [0, 0, 0] and abs(lefts[0][0] - 211) < 14 and lefts[1][0] == 44 and abs(lefts[2][0] - 111) < 14)
+    shot('15d_rough_pulled')
+    ev("DESK.settings('calc')"); time.sleep(0.6); shot('15e_tool_settings'); ev('goBack()'); time.sleep(0.4)
+    ev("NB2.roughClose()"); time.sleep(0.8)
+    check('0.9.5: closed, the page is there again', ev("!S.rg&&!NB2.rough.on"))
+    # the calculator (tools.md T2) in both designs, its keys pressed by real taps
+    for skin in ('slip', 'dial'):
+        ev("window._c=0;DATA.calc={...(DATA.calc||{}),skin:'%s',mode:'sci',x:1,y:1};S.kb=false;render();(async()=>{await DESK.act('calc');window._c=1})()" % skin)
+        for _ in range(20):
+            time.sleep(0.5)
+            if ev("window._c===1&&S.calc==='open'"): break
+        ev("CALC.press('C')")
+        for cap in ('root', '5', 'sq', '+', '7', 'sq', '='):
+            r = ev(f"(()=>{{const b=document.querySelector('#calc [data-k=\"{cap}\"]').getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]}})()"); tap(*r); time.sleep(0.15)
+        time.sleep(0.4); shot(f'16_calc_{skin}')
+        got = ev("(r=>r&&r.main.nodes[0].type+' '+(r.main.nodes[0].rad||[]).map(n=>n.v).join('')+' '+r.sub.nodes.map(n=>n.v).join(''))(CALC.result())")
+        check(f'0.9.6: the calculator ({skin}) with real key taps [{got}]', got == 'root 74 8.602')
+        ev("CALC.fold()"); time.sleep(0.4); shot(f'16b_calc_{skin}_folded'); ev("CALC.close()"); ev("window.CALC&&(CALC.state.mode='sci')"); time.sleep(0.3)
+    # the phone turned on its side with a notebook open (EDGE-30), as Android's own rotation does it
+    if os.environ.get('SF_TURN', '1') == '1':
+        ev("S.bars=false;S.tab='Basic';S.kb=true;render();keys()"); time.sleep(0.5)
+        before = ev("JSON.stringify([S.pg,NB2.state.ed.ed.cursor,NB2.state.ed.ed.doc])")
+        adb('shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0'); adb('shell', 'settings', 'put', 'system', 'user_rotation', '1'); time.sleep(4)
+        check('0.9.2: the open notebook turns with the phone', ev('innerWidth>innerHeight&&wide()'))
+        check('0.9.2: the same page, cursor and writing', ev("JSON.stringify([S.pg,NB2.state.ed.ed.cursor,NB2.state.ed.ed.doc])") == before)
+        check('0.9.2: the keys stand beside the page', ev("document.querySelector('#stage').getBoundingClientRect().right<=document.querySelector('#kb').getBoundingClientRect().left+1"))
+        shot('12_landscape_keys')
+        ev('DO.kb()'); time.sleep(0.8); shot('12b_landscape_page')
+        ev('closeBook()'); time.sleep(4)
+        check('0.9.2: the shelves are upright again', ev('innerWidth<innerHeight'))
+        adb('shell', 'settings', 'put', 'system', 'user_rotation', '0'); time.sleep(2); shot('12c_upright_again')
+    # Android may close the app at any moment (memory, or Play services restarting: see below). What was written must be there
+    # after it: write, kill the process without warning, start the app again, open the same page.
+    ev("S.screen==='book2'&&closeBook()"); time.sleep(1.5)
+    bid = ev("DATA.books.find(b=>/test/i.test(b.title)).id")
+    ev(f"SHELL.openBook({json.dumps(bid)},0)")
+    until(pg, "S.screen==='book2' && !!document.querySelector('#page .blk')", 20000); time.sleep(1)
+    ev("for(const c of '86421357')NB2.act('ch',c)"); time.sleep(1)
+    wrote = ev("JSON.stringify(NB2.state.ed.ed.doc.blocks)")
+    pid = adb('shell', 'pidof', app, check=False).strip()
+    adb('shell', 'su', '0', 'kill', '-9', pid, check=False); time.sleep(2)
+    after = adb('shell', 'pidof', app, check=False).strip()
+    pg2 = start_app(); errs1 = pg.errors; pg = pg2; pg.errors = errs1; ev = pg.evaluate
+    enter(pg, 30000)
+    ev(f"SHELL.openBook({json.dumps(bid)},0)")
+    until(pg, "S.screen==='book2' && !!document.querySelector('#page .blk')", 20000); time.sleep(1)
+    shot('13_after_kill')
+    check('the app was really killed', bool(pid) and after != pid)
+    check('what was written a second before the kill is still on the page', '8' in wrote and ev("JSON.stringify(NB2.state.ed.ed.doc.blocks)") == wrote)
     # the stress notebook on a real WebView (times only: the emulator draws in software)
-    ev('closeBook()'); time.sleep(1.5)
+    ev("S.screen==='book2'&&closeBook()"); time.sleep(1.5)
     t = ev("(async()=>{const t=performance.now();await SAFE_API.loadStressBook();return performance.now()-t})()")
     until(pg, "S.screen==='book2' && document.querySelectorAll('#page .blk').length===500", 60000); time.sleep(2)
     shot('11_stress_page')

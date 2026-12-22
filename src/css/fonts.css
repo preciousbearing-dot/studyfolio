@@ -10,3 +10,6 @@
 @font-face{font-family:'Kalam';font-weight:400;font-display:swap;src:url(../vendor/fonts/kalam-latin-400-normal.woff2) format('woff2')}
 @font-face{font-family:'Patrick Hand';font-weight:400;font-display:swap;src:url(../vendor/fonts/patrick-hand-latin-400-normal.woff2) format('woff2');size-adjust:109%}
 @font-face{font-family:'Caveat';font-weight:500;font-display:swap;src:url(../vendor/fonts/caveat-latin-500-normal.woff2) format('woff2');size-adjust:126%}
+/* InkHand's own strokes as a font (tools/make_inkfont.py, spec INK-08), read only when that way of drawing is chosen */
+@font-face{font-family:'StudyFolio InkHand';font-weight:400;font-display:block;src:url(../fonts/inkhand.woff2) format('woff2')}
+@font-face{font-family:'StudyFolio InkHand';font-weight:700;font-display:block;src:url(../fonts/inkhand-small.woff2) format('woff2')}

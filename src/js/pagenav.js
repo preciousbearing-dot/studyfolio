@@ -71,11 +71,12 @@ const ICON = {
   del: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
   undo: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
 };
+const titleOf = (b, i) => { const t = sheetOf(b, i).title; return t ? ': ' + esc(t) : ''; };
 function drawStrip(el, b) {
   const ids = pids(b), n = b.pages.length, at = S.pg, binN = PL.binOf(b).length, ro = H.ro();
-  const head = `<div class="pnhead"><b>Pages</b><span class="pncount">Page ${at + 1} of ${n}</span>${btn('undo', ICON.undo + '<span>Undo</span>', `class="pnundo" aria-label="Undo the last page change"${PN.undo.length ? '' : ' disabled'}`)}</div>`;
+  const head = `<div class="pnhead"><b>Pages</b><span class="pncount">Page ${at + 1} of ${n}${titleOf(b, at)}</span>${btn('undo', ICON.undo + '<span>Undo</span>', `class="pnundo" aria-label="Undo the last page change"${PN.undo.length ? '' : ' disabled'}`)}</div>`;
   const strip = `<div class="pnstrip" role="list" aria-label="Pages of this notebook">${ids.map((pid, i) =>
-    `<button type="button" class="pnt${i === at ? ' cur' : ''}" role="listitem" data-pid="${esc(pid)}" data-i="${i}" aria-label="Page ${i + 1}${i === at ? ', open' : ''}"${i === at ? ' aria-current="page"' : ''}><span class="pnn">${i + 1}</span></button>`).join('')}</div>`;
+    `<button type="button" class="pnt${i === at ? ' cur' : ''}" role="listitem" data-pid="${esc(pid)}" data-i="${i}" aria-label="Page ${i + 1}${titleOf(b, i)}${PL.roughUsed(b, pid) ? ', with rough paper' : ''}${i === at ? ', open' : ''}"${i === at ? ' aria-current="page"' : ''}>${PL.roughUsed(b, pid) ? '<i class="pnrg" aria-hidden="true"></i>' : ''}<span class="pnn">${i + 1}</span></button>`).join('')}</div>`;
   let row;
   if (PN.ask !== null) {
     row = `<div class="pnask" role="alertdialog" aria-label="Delete page ${at + 1}?"><p><b>Delete page ${at + 1}?</b> You can bring it back from Recently deleted for 30 days.</p><div>${btn('keep', 'Keep it')}${btn('delok', 'Delete', 'class="danger"')}</div></div>`;
@@ -91,7 +92,7 @@ function drawStrip(el, b) {
   const bin = binN ? btn('bin', `Recently deleted (${binN})`, 'class="pnbinbtn"') : '';
   el.innerHTML = `<button type="button" class="grab" data-pn="close" aria-label="Close Pages"></button>${head}${strip}${row}${bin}`;
   const st = el.querySelector('.pnstrip');
-  st.querySelectorAll('.pnt').forEach(t => t.prepend(paper(t.dataset.pid, b.pages[+t.dataset.i])));
+  st.querySelectorAll('.pnt').forEach(t => t.prepend(paper(t.dataset.pid, b.pages[+t.dataset.i], sheetOf(b, +t.dataset.i))));
   if (PN.scroll >= 0) st.scrollLeft = PN.scroll;
   else { const c = st.querySelector('.pnt.cur'); if (c) st.scrollLeft = Math.max(0, c.offsetLeft - (st.clientWidth - c.offsetWidth) / 2); PN.scroll = st.scrollLeft; }
   watch(st);
@@ -99,20 +100,20 @@ function drawStrip(el, b) {
 }
 function drawBin(el, b) {
   const bin = PL.binOf(b), ro = H.ro();
-  const rows = bin.map(e => `<div class="pnrow" role="listitem"><span class="pnslot" data-pid="${esc(e.pid)}"></span><span class="pnwhat"><b>Was page ${(e.pos | 0) + 1}</b><small>Deleted ${niceDay(e.at)}</small></span>${btn('restore', 'Restore', `data-pid="${esc(e.pid)}" aria-label="Restore the page deleted ${niceDay(e.at)}"${ro ? ' disabled' : ''}`)}</div>`).join('');
+  const rows = bin.map(e => `<div class="pnrow" role="listitem"><span class="pnslot" data-pid="${esc(e.pid)}"></span><span class="pnwhat"><b>Was page ${(e.pos | 0) + 1}${esc(((b.looks || {})[e.pid] || {}).title ? ': ' + b.looks[e.pid].title : '')}</b><small>Deleted ${niceDay(e.at)}</small></span>${btn('restore', 'Restore', `data-pid="${esc(e.pid)}" aria-label="Restore the page deleted ${niceDay(e.at)}"${ro ? ' disabled' : ''}`)}</div>`).join('');
   el.innerHTML = `<button type="button" class="grab" data-pn="close" aria-label="Close Pages"></button><div class="pnhead">${btn('strip', ICON.left + '<span>Pages</span>', 'class="pnbackto" aria-label="Back to the pages"')}<b>Recently deleted</b></div>`
     + (bin.length ? `<div class="pnbin" role="list">${rows}</div>` : '<p class="pnhint">No deleted pages.</p>')
     + '<p class="pnhint">Deleted pages stay here for 30 days, then they are gone for good.</p>';
-  el.querySelectorAll('.pnslot').forEach(s => { const e = bin.find(x => x.pid === s.dataset.pid); if (e) s.appendChild(paper('bin:' + e.pid, e.page)); });
+  el.querySelectorAll('.pnslot').forEach(s => { const e = bin.find(x => x.pid === s.dataset.pid); if (e) s.appendChild(paper('bin:' + e.pid, e.page, { ...sheetOf(b, -1), ...((b.looks || {})[e.pid]) })); });
   watch(el.querySelector('.pnbin'));
 }
 
 /* a little page: the top of the page (600 by 800 of its 1408) at 0.14, drawn by the page's own renderer when it comes into
    view, and kept until the page changes or the look does */
-const lookKey = () => [DATA.fs, S.hand, S.paper].join('|');
-function paper(key, doc) {
-  const lk = lookKey(); let t = TH.get(key);
-  if (!t || t.doc !== doc || t.key !== lk) { const el = document.createElement('span'); el.className = 'pnpaper'; t = { id: key, doc, key: lk, el, drawn: false }; el._t = t; TH.set(key, t); }
+const lookKey = at => [DATA.fs, S.hand, at.paper, at.title].join('|');
+function paper(key, doc, at) {
+  const lk = lookKey(at); let t = TH.get(key);
+  if (!t || t.doc !== doc || t.key !== lk) { const el = document.createElement('span'); el.className = 'pnpaper'; t = { id: key, doc, at, key: lk, el, drawn: false }; el._t = t; TH.set(key, t); }
   return t.el;
 }
 /* the 40 little pages drawn last are kept, so memory stays flat in a notebook of hundreds of pages (spec PERF-04) */
@@ -136,7 +137,8 @@ function watch(root) {
 function drawThumb(el) {
   const t = el._t; if (!t || t.drawn || !el.isConnected) return;
   t.drawn = true; keepFew(t);
-  const pg = document.createElement('div'); pg.className = 'pgcopy eng ' + S.paper; pg.setAttribute('aria-hidden', 'true');
+  const pg = document.createElement('div'); pg.className = 'pgcopy eng ' + t.at.paper; pg.setAttribute('aria-hidden', 'true');
+  pg.innerHTML = headMarks(t.at);           /* its title (screens.js) */
   el.appendChild(pg);
   try {
     const R = createRenderer(pg); R.caret.remove();      /* the notebook page's caret is the only one (ids are unique) */
@@ -170,7 +172,7 @@ function onClick(ev) {
   if (a === 'left' || a === 'right') return move(b, at, at + (a === 'left' ? -1 : 1));
   if (a === 'del') {
     if (b.pages.length < 2) return;
-    if (PL.hasWriting(b.pages[at])) { PN.ask = at; return draw(); }
+    if (PL.inUse(b, at)) { PN.ask = at; return draw(); }
     return del(b, at);
   }
   if (a === 'delok') { PN.ask = null; return del(b, at); }

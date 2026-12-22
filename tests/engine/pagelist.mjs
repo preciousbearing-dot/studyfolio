@@ -64,4 +64,26 @@ const inStep = b => b.pages.length === b.pids.length && b.pids.length === b.date
   PL.movePage(b, 0, 1);
   check('O1 missing dates are filled, the lists stay in step', inStep(b) && b.pids.join() === '1,0');
 }
+const eqs = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+{ /* a page's own look (0.9.1, PAGE-13, 14): its paper and title go with it */
+  const b = book(); b.looks = { 0: { title: 'Indices' }, 1: { paper: 'graph', title: 'x' } };
+  const pid = PL.duplicatePage(b, 1, 'x');
+  check('L1 a copy has the look of its page, as its own', eqs(b.looks[pid], { paper: 'graph', title: 'x' }) && b.looks[pid] !== b.looks['1']);
+  PL.movePage(b, 1, 0);
+  check('L2 a move changes no look (kept by the page\'s id)', b.pids[0] === '1' && b.looks['1'].paper === 'graph');
+  const n = PL.insertPage(b, 1, doc(), 'x');
+  check('L3 a new page starts with no look of its own', !b.looks[n]);
+  PL.removePage(b, 0, 7);
+  check('L4 a page in Recently deleted keeps its look', b.looks['1'].title === 'x');
+  PL.restorePage(b, '1');
+  check('L5 ... and has it when it comes back', b.pids[0] === '1' && b.looks['1'].paper === 'graph');
+}
+{ const b = book(); b.looks = {}; const t = PL.insertPage(b, 3, doc(), 'x'); b.looks = { [t]: { title: 'Vectors' } };
+  check('L6 a page with only a title is in use: deleted, it waits in Recently deleted', PL.inUse(b, 3) && PL.removePage(b, 3, 1).binned && PL.binOf(b)[0].pid === t && b.looks[t].title === 'Vectors');
+  const c = PL.insertPage(b, 3, doc(), 'x'); b.looks = { ...b.looks, [c]: { paper: 'graph' } };
+  const e = PL.removePage(b, 3, 2);
+  check('L7 an empty page taken out leaves no look behind for the next new page', !e.binned && !b.looks[c]);
+  const again = PL.insertPage(b, 3, doc(), 'x');
+  check('L8 ... and Undo gives it its look back', !b.looks[again] && PL.removePage(b, 3, 3) && PL.putBack(b, e) === 3 && b.looks[c].paper === 'graph');
+}
 finish();

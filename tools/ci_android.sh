@@ -17,4 +17,10 @@ npx cap add android
 npx cap sync android
 python3 "$ROOT/android/patch_android.py" android "${GITHUB_RUN_NUMBER:-1}" "$VERSION" "$CHANNEL"
 cd android
-if [ "$TYPE" = release ]; then ./gradlew assembleRelease --no-daemon --stacktrace; else ./gradlew assembleDebug --no-daemon --stacktrace; fi
+TASK=assembleDebug; [ "$TYPE" = release ] && TASK=assembleRelease
+# a library server that turns us away or drops the line (run 102: 429 Too Many Requests) is asked again; any other failure stops at once
+for try in 1 2 3 4; do
+  if ./gradlew $TASK --no-daemon --stacktrace 2>&1 | tee "$ROOT/build/gradle.log"; then exit 0; fi
+  if [ "$try" = 4 ] || ! grep -qE "status code (429|5[0-9][0-9])|Connection reset|Read timed out|Connect timed out" "$ROOT/build/gradle.log"; then exit 1; fi
+  echo "The library server refused (try $try); waiting $((try * 60)) s"; sleep $((try * 60))
+done

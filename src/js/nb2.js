@@ -17,6 +17,10 @@ import { pushPlan, applyPush, tapPlace, spreadPlan } from '../engine/settle.js';
 import { pageLength, lineHasWriting } from '../engine/lines.js';
 import * as NUM from '../engine/numbering.js';
 import * as PN from './pagenav.js';
+import { selNodes, selEnds, wordAt, toText, fromText, cleanNodes } from '../engine/clip.js';
+import { tableOf, hasTable } from '../engine/table.js';
+import { tableCell } from '../engine/registry.js';
+import { mathify, looksLikeMaths } from '../engine/mathify.js';
 
 /* the page starts 1408 long and grows by whole lines as writing reaches its foot (spec PAGE-08, D-10): NB.h is its length
    as drawn now; MAX_ROW is the lowest line any page can have */
@@ -101,6 +105,10 @@ export function widen(bk) {
   bk.geo = 2;
   return true;
 }
+/* the page's title (spec PAGE-13) takes the header: with one, nothing new is written there and the cursor stops at line 1 */
+const titled = () => { const bk = book(); if (S.rg) return false; return !!(bk && sheetOf(bk, S.pg).title); };
+/* writing already in the header, where a title would stand */
+export function headWriting() { return !!NB.ed && E().doc.order.some(id => E().doc.blocks[id].y < TOP - 8); }
 const hasWriting = doc => !!(doc && Array.isArray(doc.order) && doc.order.length);
 
 /* ---------- the keys of the app's keyboard, in engine terms ---------- */
@@ -119,6 +127,9 @@ const WORDS = /^\\(sin|cos|tan|log|ln) $/;
 const SHAPES = { frac: 'frac', fracs: 'slanted', fracm: 'mixed', sqrt: 'root', nroot: 'nroot', paren: 'paren', brk: 'paren', brace: 'paren', abs: 'paren' };
 /* the four kinds of brackets (spec MATH-11): one structure, its two marks */
 const BRACKETS = { paren: ['(', ')'], brk: ['[', ']'], brace: ['{', '}'], abs: ['|', '|'] };
+/* matrices (spec MATH-16): rows, columns and the bracket; marks over letters (vector, segment, arc) */
+const MATS = { mat22: [2, 2, '('], mat33: [3, 3, '('], col2: [2, 1, '('], col3: [3, 1, '('], det2: [2, 2, '|'], det3: [3, 3, '|'], bmat22: [2, 2, '['] };
+const MARKS = { vec: 1, seg: 1, arc: 1 };
 const typeAll = (e, s) => { for (const ch of s) e.type(ch, 'math'); };
 const MACROS = {
   /* the cube root: a root with 3 written in its index, the cursor inside */
@@ -154,9 +165,13 @@ const MACROS = {
   d2ydx2: e => { e.structure('frac', { capture: false }); typeAll(e, 'd'); e.script('sup'); typeAll(e, '2'); e.move('right'); typeAll(e, 'y'); e.move('right'); typeAll(e, 'dx'); e.script('sup'); typeAll(e, '2'); e.move('right'); e.move('right'); },
   dydxp: e => { e.structure('frac', { capture: false }); typeAll(e, '∂y'); e.move('right'); typeAll(e, '∂x'); e.move('right'); },
   intab: e => { typeAll(e, '∫'); e.script('sub'); e.move('right'); e.script('sup'); },
-  lim: e => { typeAll(e, 'lim'); e.script('sub'); },
-  lim0: e => { typeAll(e, 'lim'); e.script('sub'); typeAll(e, 'x→0'); e.move('right'); typeAll(e, ' '); },
-  liminf: e => { typeAll(e, 'lim'); e.script('sub'); typeAll(e, 'x→∞'); e.move('right'); typeAll(e, ' '); },
+  /* lim with what x approaches written under it (MATH-17, 0.9.0; before, a subscript beside it) */
+  lim: e => { e.structure('lim'); },
+  lim0: e => { e.structure('lim'); typeAll(e, 'x→0'); e.move('right'); typeAll(e, ' '); },
+  liminf: e => { e.structure('lim'); typeAll(e, 'x→∞'); e.move('right'); typeAll(e, ' '); },
+  /* Σ and Π with their limits under and over: the cursor starts under, ▶ goes over */
+  sumab: e => { e.structure('sum'); },
+  prodab: e => { e.structure('prod'); },
 };
 /* the text a 'ch' key types, or null when the engine cannot write it yet */
 function charsFor(l) {
@@ -168,13 +183,16 @@ function charsFor(l) {
 /* can the engine do what this key asks? (keys it cannot do yet are shown greyed out) */
 export function can(code, arg) {
   if (code === 'ch') return charsFor(arg) !== null || !!MACROS[arg];
-  if (code === 's') return !!SHAPES[arg[0]] || arg[0] === 'sup' || arg[0] === 'sub';
+  if (code === 's') return !!SHAPES[arg[0]] || !!MATS[arg[0]] || !!MARKS[arg[0]] || arg[0] === 'sup' || arg[0] === 'sub';
   return true;
 }
 
 /* ---------- opening, drawing, saving ---------- */
 
 const book = () => DATA.books.find(b => b.id === S.bookId);
+/* the document he is writing on: the open page's, or the rough sheet's when the cursor is on one (S.rg, rough paper below) */
+const docNow = () => { const r = roughNow(); return r ? r.page : book().pages[NB.pg]; };
+const keepDoc = d => { const r = roughNow(); if (r) r.page = d; else book().pages[NB.pg] = d; };
 function openPage() {
   const bk = book(), raw = bk.pages[S.pg], r = cleanDoc(raw);
   if (r.changed) {
@@ -202,26 +220,29 @@ function keepHistory() {
 }
 const HIST_PAGES = 30;
 /* before the list of pages changes or another page opens from Pages: this page is stored, the margin and a waiting number end */
-function settlePage() { if (NB.ed && NB.pg >= 0) commit(); if (NB.mg) leaveMargin(); if (NB.ed) dropPend(); keepHistory(); }
+function settlePage() { roughClose(true); if (NB.ed) leaveTable(); if (NB.ed && NB.pg >= 0) commit(); if (NB.mg) leaveMargin(); if (NB.ed) dropPend(); keepHistory(); }
 PN.init({ settle: settlePage, reopen: () => { NB.pg = -1; }, notice: t => notice(t), ro: () => !!RO });
 function notice(text) {
   let t = g$('#nbnote'); if (!t) { t = document.createElement('div'); t.id = 'nbnote'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
   /* above the keys and tools, never over them (spec KEY-11) */
-  const low = [g$('#kb'), g$('.tools')].filter(Boolean).map(e => e.getBoundingClientRect().top);
+  const side = window.beside?.();   /* the keys beside the page (EDGE-30): over the page only */
+  const low = side ? [] : [g$('#kb'), g$('.tools')].filter(Boolean).map(e => e.getBoundingClientRect().top);
+  t.style.right = side ? innerWidth - g$('#stage').getBoundingClientRect().right + 16 + 'px' : '';
   t.style.bottom = (low.length ? innerHeight - Math.min(...low) + 12 : 16) + 'px';
   t.textContent = text; clearTimeout(t._h); t._h = setTimeout(() => t.remove(), 6000);
 }
 const E = () => NB.ed.ed;
 /* store the page after a change; drawing follows. Read only (spec SAVE-05): a change is taken back at once and he is told */
 function commit() {
-  const bk = book(); if (!bk || NB.pg < 0 || NB.pg >= bk.pages.length || bk.pages[NB.pg] === E().doc) return;   /* NB.pg -1: the page list changed, nothing is stored by place */
-  if (RO) { NB.ed = createEditor({ doc: bk.pages[NB.pg], x: MARGIN_X, y: TOP, pen: pen() }); syncPen(); NB.pick = null; NB.mark = null; notice(RO_HINT); return; }
-  bk.pages[NB.pg] = E().doc; save();
+  const bk = book(); if (!bk || NB.pg < 0 || NB.pg >= bk.pages.length || docNow() === E().doc) return;   /* NB.pg -1: the page list changed, nothing is stored by place */
+  if (RO) { NB.ed = createEditor({ doc: docNow(), x: MARGIN_X, y: TOP, pen: pen() }); syncPen(); NB.pick = null; NB.mark = null; notice(RO_HINT); return; }
+  keepDoc(E().doc); save();
 }
 /* where he was on each page (spec STYLE-02): { t: the scroll, in page units, c: the cursor }, kept with the notebook by the
    page's id (bk.spots), so it is saved with the notebook and follows the page wherever it moves */
 function spot(make) {
   const bk = book(); if (!bk || NB.pg < 0) return null;
+  const rs = roughNow(); if (rs) return rs.spot || (make ? (rs.spot = {}) : null);     /* a rough sheet keeps its own */
   const pid = syncPids(bk)[NB.pg]; if (pid === undefined) return null;
   if (!bk.spots || typeof bk.spots !== 'object' || Array.isArray(bk.spots)) { if (!make) return null; bk.spots = {}; }
   const sp = bk.spots[pid];
@@ -249,7 +270,10 @@ function draw() {
   sizePage();
   INKH.paint(NB.R.page, NB.R.scale(), NB.key);   /* InkHand, when chosen: pen strokes over the laid-out note */
   placeBar();
+  placeSel();
+  syncMathChip();
   syncTools();
+  if (S.calc) window.CALC?.drawn();
   if (S.kb) keepCaretInView();
   window.TIMING?.drawn();
 }
@@ -272,7 +296,7 @@ function keepCaretInView() {
   const st = g$('#stage'), c = NB.R && NB.R.caret; if (!st || !c || !c.isConnected) return;
   const r = c.getBoundingClientRect(), s = st.getBoundingClientRect(); if (!r.height) return;
   const line = 32 * (NB.R.scale ? NB.R.scale() : 1), side = 24;
-  const cov = g$('.aawrap'), foot = cov ? Math.min(s.bottom, cov.getBoundingClientRect().top) : s.bottom;   /* Aa docked over the page's foot (D-25) */
+  const cov = window.beside?.() ? null : g$('.aawrap'), foot = cov ? Math.min(s.bottom, cov.getBoundingClientRect().top) : s.bottom;   /* Aa docked over the page's foot (D-25) */
   const lo = foot - line, hi = Math.max(s.top + line * 0.5, clearTop());
   if (r.bottom > lo) st.scrollTop += r.bottom - lo;
   else if (r.top < hi) st.scrollTop -= hi - r.top;
@@ -300,7 +324,7 @@ export function mount() {
   const kept = same && NB.R && NB.R.page;
   if (kept && kept !== page && !kept.isConnected) {
     kept.className = page.className;
-    const d0 = kept.querySelector(':scope > .pdate'), d1 = page.querySelector(':scope > .pdate'); if (d0 && d1) d0.textContent = d1.textContent;
+    headSync(kept, page);                 /* the date, the title and the rough-work line (screens.js) */
     page.replaceWith(kept); page = kept;
   }
   page.style.height = NB.h + 'px';
@@ -317,13 +341,14 @@ export function mount() {
   if (S.kb) keys();
   draw();
   layoutCheck();
+  otherSync();
   if (S.pnav) PN.mount();
 }
 /* a second finger came down: whatever the first one started (hold, drag, tap) is called off */
 export function cancelGesture() { if (DOT) { clearTimeout(DOT.t); DOT = null; } const gs = NB.gesture; if (!gs) return; clearTimeout(gs.timer); if (gs.curl) gs.curl.end(0, true); if (gs.drag) { NB.R.dragEnd(gs.id); draw(); } NB.gesture = null; }
 export function relayout() { if (S.screen === 'book2' && NB.R) { NB.R.invalidate(); draw(); layoutCheck(); } }
 /* leaving the screen */
-export function leave() { INKH.stop(); if (NB.ed) commit(); NB.hist.clear(); NB.key = null; PN.forget(); if (NB.mg) leaveMargin(); NB.pend = null; NB.ed = null; NB.R = null; NB.pg = -1; NB.pick = null; NB.armMove = null; NB.line = null; NB.mark = null; NB.borrow = null; NB.chosen = null; NB.laid = null; NB.h = PAGE_H; NB.restore = null; }   /* the page is read again on the next visit */
+export function leave() { roughClose(true); if (NB.ed) leaveTable(); hideSel(); SEL.show = false; SEL.cur = false; SEL.drag = null; NB.lastTap = null; INKH.stop(); if (NB.ed) commit(); NB.hist.clear(); NB.key = null; PN.forget(); if (NB.mg) leaveMargin(); NB.pend = null; NB.ed = null; NB.R = null; NB.pg = -1; NB.pick = null; NB.armMove = null; NB.line = null; NB.mark = null; NB.borrow = null; NB.chosen = null; NB.laid = null; NB.h = PAGE_H; NB.restore = null; }   /* the page is read again on the next visit */
 
 /* ---------- keys ---------- */
 
@@ -341,8 +366,9 @@ function wordBack() {
 export function act(code, arg) {
   if (!NB.ed) return;
   if (NB.mg) { if (code === 'del') return margin('del'); leaveMargin(); keys(); }
+  if (SEL.show || SEL.cur) cursorHandle(false);
   const e = NB.ed, prev = E().doc, was = E().cursor; NB.pick = null; NB.mark = null; syncPen();
-  if (code === 'left' || code === 'right' || code === 'up' || code === 'down') { dropPend(); e.step(code, { ...NB.R.ctx(E().doc), last: lastRow }); window.phoneReset?.(); return draw(); }
+  if (code === 'left' || code === 'right' || code === 'up' || code === 'down') { dropPend(); e.step(code, { ...NB.R.ctx(E().doc), last: lastRow }); if (titled() && isFree(E().cursor) && E().cursor.y < TOP) e.setCursor(was); if (!isFree(was) && E().cursor.block !== was.block) leaveTable(was.block); window.phoneReset?.(); return draw(); }
   /* a space on empty paper starts no note (an invisible note would be left behind, spec PAGE-12): the cursor moves on a little */
   if ((code === 'tx' || code === 'ch') && isFree(E().cursor) && (code === 'tx' ? arg === ' ' : charsFor(arg) === ' ')) {
     const c = E().cursor; NB.ed.setCursor(freeCursor(Math.min(WRITE_R - 24, c.x + 6), c.y)); return draw();
@@ -355,10 +381,12 @@ export function act(code, arg) {
   else if (code === 's') {
     if (arg[0] === 'sup' || arg[0] === 'sub') e.script(arg[0]);
     else if (SHAPES[arg[0]]) e.structure(SHAPES[arg[0]], BRACKETS[arg[0]] ? { open: BRACKETS[arg[0]][0], close: BRACKETS[arg[0]][1] } : undefined);
+    else if (MATS[arg[0]]) { const [rows, cols, open] = MATS[arg[0]]; e.structure('matrix', { rows, cols, open }); }
+    else if (MARKS[arg[0]]) e.structure(arg[0]);
   } else if (code === 'sq' || code === 'sb') { e.script(code === 'sq' ? 'sup' : 'sub'); typeAll(e, arg); e.move('right'); }
   else if (code === 'del' || code === 'delword') {
     /* a word or term at a time (⌫ held, spec TYPE-03): the spaces before the cursor, then back to the last space */
-    if (code === 'delword' && !NB.pend) for (let n = wordBack() - 1; n > 0; n--) e.backspace();
+    if (code === 'delword' && !NB.pend && !E().sel) for (let n = wordBack() - 1; n > 0; n--) e.backspace();
     /* ⌫ on a waiting step takes its number off (NUM-05); a numbered step emptied by ⌫ keeps its number, waiting (as the
        loop leaves it), so what is typed next is that step again */
     if (NB.pend) { dropPend(); return draw(); }
@@ -532,8 +560,15 @@ function quiet() { if (NB.mg) { leaveMargin(); keys(); } dropPend(); }
 /* the next line: under the note being written (below its lowest part), at the same left edge */
 export function nextLine() {
   if (!NB.ed) return;
+  cursorHandle(false);
   if (NB.mg) return margin('write');                       /* in the margin, next line is → Write (KEY-10) */
   if (NB.pend) { dropPend(); return draw(); }               /* next line on an empty step ends the list (NUM-05, D-13) */
+  if (!isFree(E().cursor)) {
+    const prev = E().doc, t = NB.ed.tableNext();
+    if (t === 'moved') { commit(); draw(); if (E().doc !== prev) settle(prev); window.phoneReset?.(); return; }
+    if (t === 'out') leaveTable();
+  }
+  if (!isFree(E().cursor) && NB.ed.matrixDown()) return draw();   /* in a matrix: the cell below, then out (KEY-10) */
   const c0 = E().cursor, st = !isFree(c0) && NUM.stepOf(E().doc, c0.block);
   if (st) return loop(st);
   const c = E().cursor; let x, y;
@@ -694,6 +729,8 @@ function loop(id) {
 
 export function turn(d, keepKeys) {
   const bk = book(); if (!bk) return;
+  if (S.rg && keepKeys) return roughNew();        /* the sheet is full: he goes on on another (TD-07) */
+  roughClose(true);
   /* a turn happens only at 100% (spec D-17): zoomed in, the page first goes back to the normal view, then turns */
   if (S.z > 1.001 && typeof fitPage === 'function') { fitPage(() => turn(d, keepKeys)); return; }
   if (NB.ed) commit();
@@ -701,7 +738,7 @@ export function turn(d, keepKeys) {
   const to = S.pg + d;
   if (to < 0) return;
   if (to >= bk.pages.length) {
-    if (!hasWriting(bk.pages[S.pg])) return;           /* no new page after an empty one */
+    if (!hasWriting(bk.pages[S.pg]) && !sheetOf(bk, S.pg).title) return;   /* no new page after an empty one */
     bk.pages.push(createDoc()); bk.dates.push(today());
   }
   const snap = pageSnap();
@@ -717,7 +754,7 @@ export function turn(d, keepKeys) {
 /* a picture of the page as it is now (a copy of its drawing, without ids, caret or menus), and where it was on the screen */
 function pageSnap() {
   const fit = g$('#fit'), st = g$('#stage'); if (!fit || !st) return null;
-  const c = fit.cloneNode(true); c.removeAttribute('id');
+  const c = INKH.copyInk(fit, fit.cloneNode(true)); c.removeAttribute('id');   /* a copied canvas is empty: InkHand's pictures go with it */
   c.querySelectorAll('#nbbar, #caret, #zpill, .lnhl').forEach(e => e.remove());
   c.querySelectorAll('[id]').forEach(e => { if (e.id === 'page') e.classList.add('pgcopy'); e.removeAttribute('id'); });
   c.querySelectorAll('.blk.act, .blk.pick').forEach(e => e.classList.remove('act', 'pick'));
@@ -757,10 +794,10 @@ function flip(old, forward, n, total) {
 }
 /* a turn made with the finger: the corner follows it; let go past a fifth of the page and it turns, else it lies back */
 function startCurl(d, gs) {
-  const bk = book(); if (!bk || !curlOn() || S.zoom) return null;
+  const bk = book(); if (!bk || !curlOn() || S.zoom || RG.on) return null;   /* with rough paper open the page stays (RGH-03) */
   const to = S.pg + d, from = S.pg; if (to < 0) return null;
   let pushed = false;
-  if (to >= bk.pages.length) { if (!hasWriting(bk.pages[S.pg])) return null; bk.pages.push(createDoc()); bk.dates.push(today()); pushed = true; }
+  if (to >= bk.pages.length) { if (!hasWriting(bk.pages[S.pg]) && !sheetOf(bk, S.pg).title) return null; bk.pages.push(createDoc()); bk.dates.push(today()); pushed = true; }
   if (NB.ed) commit();
   const old = pageSnap(); if (!old) return null;
   S.bars = false;                                   /* a swipe on the page puts the top bar away (0.8.8) */
@@ -825,8 +862,7 @@ function makeBar(page) {
     if (a === 'del') { NB.ed.deleteBlock(id); NB.pick = null; }
     else if (a === 'dup') { NB.ed.duplicateBlock(id); NB.pick = E().cursor.block; }
     else if (a === 'select') {
-      const b = E().doc.blocks[id], c0 = cursorAt(id, 'root', b.row, 0), c1 = cursorAt(id, 'root', b.row, b.row.length);
-      NB.ed.setCursor(c1); NB.ed.select(c0, c1); NB.pick = null;
+      NB.ed.selectNote(id); NB.pick = null; cursorHandle(false);
       if (!S.kb) { S.kb = true; window.kbOpened?.(); commit(); return render(); }
     } else if (a === 'move') { NB.armMove = id; notice('Drag the note where you want it.'); return; }
     commit(); draw();
@@ -893,7 +929,8 @@ function put(bar, b, centre) {
   const v = seen(), host = (bar.offsetParent || document.body).getBoundingClientRect(), pr = g$('#page').getBoundingClientRect(), k = NB.R.scale();
   const n = { l: pr.left + b.l * k, r: pr.left + b.r * k, t: pr.top + b.t * k, b: pr.top + b.b * k };
   const w = bar.offsetWidth, h = bar.offsetHeight, M = 8;
-  const L = v ? v.l : 0, R = v ? v.r : innerWidth, T = Math.max(v ? v.t : 0, clearTop() - M), B = v ? v.b : innerHeight;
+  let L = v ? v.l : 0, R = v ? v.r : innerWidth; const T = Math.max(v ? v.t : 0, clearTop() - M), B = v ? v.b : innerHeight;
+  if (w > R - L - 2 * M) { const q = (g$('.pgst') || document.body).getBoundingClientRect(); L = q.left; R = q.right; }   /* wider than the sheet of rough paper: over the page beside it */
   const x = Math.max(L + M, Math.min(R - M - w, centre ? (L + R - w) / 2 : n.l));
   let y = n.t - h - 10;
   if (y < T + M) y = n.b + 10 <= B - M - h ? n.b + 10 : Math.max(T + M, Math.min(B - M - h, n.t - h - 10));
@@ -904,7 +941,7 @@ function put(bar, b, centre) {
 
 function barLine(bar) {
   bar.className = 'line';
-  bar.innerHTML = '<button data-a="ins1">Insert 1 line</button><button data-a="ins3">Insert 3 lines</button><button data-a="rm">Remove line</button>';
+  bar.innerHTML = '<button data-a="ins1">Insert 1 line</button><button data-a="ins3">Insert 3 lines</button><button data-a="rm">Remove line</button><button data-a="paste">Paste</button>';
 }
 /* the held line, highlighted across the page while its menu is open */
 function lineMark() {
@@ -916,14 +953,16 @@ function lineMark() {
 }
 function closeLine() { NB.line = null; const bar = g$('#nbbar'); if (bar && bar.className) barMain(bar); }
 /* the hold has lasted: the menu for that line. The keyboard closes (EDGE-23), so the menu and the page are what he sees */
-function openLine(top) {
+function openLine(top, x) {
   navigator.vibrate && navigator.vibrate(12);
-  NB.pick = null; NB.armMove = null; NB.line = { top };
+  NB.pick = null; NB.armMove = null; NB.line = { top, x: Number.isFinite(x) ? x : MARGIN_X }; cursorHandle(false);
   /* the cursor stays where it was, shown and still, so closing the menu goes back to it without a keyboard (GEST-05) */
   if (S.kb) { S.kb = false; S.cur = true; render(); save(); } else draw();
 }
 function lineAct(a) {
-  const top = NB.line.top, prev = E().doc; closeLine();
+  const top = NB.line.top, lx = NB.line.x, prev = E().doc; closeLine();
+  /* Paste on a held line: what was copied goes in there, where the finger was (TYPE-10) */
+  if (a === 'paste') { NB.ed.setCursor(freeCursor(Math.round(Math.max(MARGIN_X, Math.min(WRITE_R - 40, lx))), top)); draw(); return doPaste(); }
   if (a === 'ins1' || a === 'ins3') {
     const n = a === 'ins1' ? 1 : 3;
     if (!NB.ed.insertLines(top, n) && prev.order.some(id => prev.blocks[id].y >= top)) notice('This page is full, so no lines can be inserted here. Carry on on the next page (›).');
@@ -1020,6 +1059,7 @@ addEventListener('contextmenu', ev => { if (dotAt(ev.target)) ev.preventDefault(
 export function back() {
   if (NB.line) { closeLine(); draw(); return true; }
   if (NB.pick || NB.armMove || NB.mark) { const bar = g$('#nbbar'); if (bar && bar.className) barMain(bar); NB.pick = null; NB.armMove = null; NB.mark = null; draw(); return true; }
+  if (SEL.cur) { SEL.cur = false; draw(); return true; }                      /* the cursor's Paste bar */
   if (NB.ed && E().sel) { NB.ed.setCursor(E().cursor); draw(); return true; }   /* a selection: the cursor stays where it was */
   return false; }
 /* Back with the numbering pad open: the margin closes, the keys of the tab before it come back */
@@ -1035,6 +1075,13 @@ function bindTouches(page) {
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
     if (S.pinch > Date.now()) return;
     if (ev.target.closest('#nbbar')) return;
+    /* the toolbar's handle lies over the page and lets everything through: a tap or a hold on it is its own (desk.js, DESK-03) */
+    const dk = window.DESK && DESK.at(ev.clientX, ev.clientY, ev.target);
+    if (dk || page !== NB.R.page) {
+      const gs = NB.gesture = { desk: dk, other: !dk, x0: ev.clientX, y0: ev.clientY, held: false, cancel: false, tap: ev.target, timer: null };
+      gs.timer = setTimeout(() => { if (NB.gesture !== gs || gs.cancel) return; if (dk) { gs.held = true; DESK.grab(); } else heldOther(page, gs); }, HOLD_MS);
+      return;
+    }
     const pr0 = page.getBoundingClientRect(), inMargin = (ev.clientX - pr0.left) / k() < RED;
     const blk = inMargin ? null : ev.target.closest('.blk');
     const gs = NB.gesture = { id: blk ? blk.dataset.b : null, x0: ev.clientX, y0: ev.clientY, held: false, drag: false, cancel: false, timer: null, tap: ev.target };
@@ -1046,13 +1093,18 @@ function bindTouches(page) {
       /* an empty spot of a line (no note under the finger): held still, it opens that line's menu (LINE-02) */
       const y = (ev.clientY - page.getBoundingClientRect().top) / k();
       if (y >= TOP && y < NB.h) gs.timer = setTimeout(() => {
-        if (NB.gesture === gs && !gs.cancel) { gs.held = true; gs.line = true; openLine(rowTop(y)); }
+        if (NB.gesture === gs && !gs.cancel) { gs.held = true; gs.line = true; openLine(rowTop(y), (ev.clientX - page.getBoundingClientRect().left) / k()); }
       }, HOLD_MS);
     }
   });
   page.addEventListener('pointermove', ev => {
     const gs = NB.gesture; if (!gs) return;
     const dx = ev.clientX - gs.x0, dy = ev.clientY - gs.y0;
+    if (gs.desk || gs.other) {
+      if (gs.desk && gs.held) return DESK.move(ev.clientX, ev.clientY);
+      if (Math.hypot(dx, dy) > 8) { clearTimeout(gs.timer); gs.cancel = true; if (gs.desk && Math.abs(dx) > 14 && Math.abs(dx) > 1.5 * Math.abs(dy) && page === NB.R.page) { gs.desk = false; gs.curl = startCurl(dx < 0 ? 1 : -1, gs); if (gs.curl) gs.curl.move(ev.clientX, ev.clientY); } }
+      return;
+    }
     if (gs.line) return;                                   /* a held line: the finger lifting is all that is left */
     if (!gs.held) {
       if (gs.curl) return gs.curl.move(ev.clientX, ev.clientY);
@@ -1073,6 +1125,8 @@ function bindTouches(page) {
     if (S.pinch > Date.now()) cancelled = true;          /* a pinch is not a tap, a hold or a swipe */
     const dx = ev.clientX - gs.x0, dy = ev.clientY - gs.y0;
     if (gs.curl) return gs.curl.end(dx, cancelled);
+    if (gs.desk) { if (gs.held) return DESK.drop(cancelled); if (!gs.cancel && !cancelled) { NB.ttap = 0; return DESK.toggle(); } }
+    if (gs.other) { if (gs.cancel || cancelled) return; wake(page); return tap(gs.tap, ev.clientX, ev.clientY); }
     if (gs.held) {
       if (gs.drag) {
         NB.R.dragEnd(gs.id);
@@ -1087,19 +1141,22 @@ function bindTouches(page) {
     }
     if (cancelled) return;
     /* a sideways swipe turns the page */
-    if (gs.cancel) { if (Math.abs(dx) > 70 && Math.abs(dx) > 1.6 * Math.abs(dy) && !S.zoom) { const was = S.bars, at = S.pg; S.bars = false; turn(dx < 0 ? 1 : -1); if (was && S.pg === at) render(); } return; }
+    if (gs.cancel) { if (Math.abs(dx) > 70 && Math.abs(dx) > 1.6 * Math.abs(dy) && !S.zoom && !RG.on) { const was = S.bars, at = S.pg; S.bars = false; turn(dx < 0 ? 1 : -1); if (was && S.pg === at) render(); } return; }
     tap(gs.tap, ev.clientX, ev.clientY);
   };
   page.addEventListener('pointerup', ev => finish(ev, false));
   page.addEventListener('pointercancel', ev => finish(ev, true));
   page.addEventListener('contextmenu', ev => ev.preventDefault());
+  /* a screen reader or a hardware key on the title (no finger, so no pointer events) */
+  page.addEventListener('click', ev => { const t = NB.ttap; NB.ttap = 0; if (ev.target.closest('.ptitle') && (ev.detail === 0 || Date.now() - t < 700)) openTitle(); });
+  page.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.closest('.ptitle')) { ev.preventDefault(); openTitle(); } });
 }
 /* where a dragged note would land: on a line; at the x of the note on the line above when it is close (steps line up);
    never in the margin column (spec NOTE-06, EDGE-27) */
 const SNAP = 12;
 function dropAt(id, dx, dy) {
   const b = E().doc.blocks[id]; if (!b) return null;
-  const y = snapY(b.y + dy); let x = b.x + dx;
+  const y = Math.max(titled() ? TOP : 0, snapY(b.y + dy)); let x = b.x + dx;
   if (y >= TOP) {
     let best = null;
     for (const o of E().doc.order) { const q = E().doc.blocks[o]; if (o !== id && q.y === y - PITCH && Math.abs(q.x - x) <= SNAP && (best === null || Math.abs(q.x - x) < Math.abs(best - x))) best = q.x; }
@@ -1112,7 +1169,7 @@ function dropAt(id, dx, dy) {
 function seen() {
   const st = g$('#stage'), pg_ = g$('#page'); if (!st || !pg_) return null;
   const s = st.getBoundingClientRect(), p = pg_.getBoundingClientRect();
-  const low = Math.min(s.bottom, ...[g$('#kb'), g$('.tools')].filter(Boolean).map(e => e.getBoundingClientRect().top));
+  const low = window.beside?.() ? s.bottom : Math.min(s.bottom, ...[g$('#kb'), g$('.tools')].filter(Boolean).map(e => e.getBoundingClientRect().top));
   return { l: Math.max(s.left, p.left), r: Math.min(s.right, p.right), t: Math.max(s.top, p.top), b: Math.min(low, p.bottom) };
 }
 const onPaper = (x, y) => { const v = seen(); return !!v && x >= v.l && x <= v.r && y >= v.t && y <= v.b; };
@@ -1134,6 +1191,7 @@ function under(target, cx, cy) {
 function tap(target, cx, cy) {
   /* the top bar open (0.8.8): a tap on the page closes it and does nothing else, as for Aa and Pages */
   if (S.bars) { S.bars = false; return render(); }
+  if (!NB.pick && !NB.line && !NB.mark && target?.closest?.('.ptitle')) { NB.ttap = Date.now(); return; }   /* the page's title: its sheet opens on the click that follows, so that click cannot land on the sheet and close it */
   window.phoneReset?.();
   /* with a note held, a tap right on its box edge or underline picks just that line, for its colour (NOTE-17). Only then:
      on any other note, a tap there goes into the writing (NOTE-02) */
@@ -1144,20 +1202,26 @@ function tap(target, cx, cy) {
   if (NB.pick || NB.armMove || NB.line || NB.mark) { NB.pick = null; NB.armMove = null; NB.mark = null; closeLine(); return draw(); }
   /* left of the red line, on a line: the margin (NUM-01) */
   const pr = g$('#page').getBoundingClientRect(), px = (cx - pr.left) / NB.R.scale(), py = (cy - pr.top) / NB.R.scale();
-  if (px < RED && py >= TOP && py < NB.h) return enterMargin(rowTop(py));
+  if (px < RED && py >= TOP && py < NB.h && !calcUp()) return enterMargin(rowTop(py));
   /* anywhere else ends the margin and the loop (NUM-05) */
   if (NB.mg) { leaveMargin(); if (S.kb) keys(); }
   dropPend();
-  let c = NB.R.hit(under(target, cx, cy), cx);
+  let c = NB.R.hit(under(target, cx, cy), cx, cy);
   if (!c) {
     /* empty paper: near writing it goes into it (NOTE-02), else a new note that keeps clear of it (NOTE-03) */
     const r = g$('#page').getBoundingClientRect(), x = (cx - r.left) / NB.R.scale(), y = (cy - r.top) / NB.R.scale();
     const p = tapPlace(E().doc, boxes(), x, y), b = p.enter && E().doc.blocks[p.enter];
     if (b) c = p.end ? cursorAt(b.id, 'root', b.row, b.row.length) : p.start ? cursorAt(b.id, 'root', b.row, 0) : NB.R.ctx(E().doc).enter(b.id, { x });
-    else c = freeCursor(p.x, p.y);
+    else c = titled() && p.y < TOP ? freeCursor(Math.max(MARGIN_X, p.x), TOP) : freeCursor(p.x, p.y);
   }
-  NB.ed.setCursor(c);
-  if (!S.kb) { S.kb = true; window.kbOpened?.(); return render(); }
+  /* the second of two quick taps on a note selects the word under it (CUR-12) */
+  if (!calcUp() && doubleTap(c)) { if (!S.kb) { S.kb = true; window.kbOpened?.(); return render(); } return draw(); }
+  if (!isFree(E().cursor) && E().cursor.block !== c.block) { leaveTable(); if (!isFree(c) && !cursorOk(E().doc, c)) c = freeCursor(MARGIN_X, TOP); }
+  NB.ed.setCursor(c); cursorHandle(!isFree(c) && !calcUp());
+  /* the calculator's card is open: the tap says which line it means, and the keys stay away (CALC-12) */
+  if (calcUp()) { S.cur = true; NB.R.page.classList.add('rest'); draw(); return CALC.tapped(); }
+  /* the keys opening beside the page make it narrower: what was tapped stays under the finger (EDGE-30) */
+  if (!S.kb) { const st = g$('#stage'); S.at = { u: py, y: cy - st.getBoundingClientRect().top }; S.kb = true; window.kbOpened?.(); render(); S.at = null; return; }
   draw();
 }
 
@@ -1180,6 +1244,459 @@ function markAt(held, x, y) {
     }
   }
   return best && { id: best.id, part: best.part };
+}
+
+/* ---------- selection, handles and the clipboard (spec CUR-10, CUR-12..14, TYPE-10, TYPE-11, EDGE-14, EDGE-17, EDGE-29) ----------
+   A double tap on a word or number selects it; the note's hold menu Select takes the whole note. A selection shows a handle at
+   each end, to drag over more or less (character by character, a fraction or root taken whole), and a bar over it: Cut, Copy,
+   Paste, Delete and its colour. Typing replaces it; a tap elsewhere ends it. After a tap into writing a handle under the
+   cursor moves it exactly; a tap on that handle offers Paste and Select. Copy keeps what was copied two ways: as plain text on
+   the phone's clipboard (other apps can paste it) and as maths here, so a fraction pasted in a notebook is still a fraction. */
+let CLIP = null;                 /* { text, nodes }: the last thing copied or cut here */
+const DBL_MS = 400, HDL_MS = 5000;
+const SEL = { ui: null, bar: null, a: null, b: null, c: null, cur: false, show: false, t: 0, drag: null, mode: '' };
+function selUI() {
+  if (SEL.ui) { if (!SEL.ui.isConnected) (g$('.work') || document.body).appendChild(SEL.ui); return SEL.ui; }
+  const ui = document.createElement('div'); ui.id = 'selui';
+  ui.innerHTML = '<div id="selbar" role="toolbar" aria-label="Selection" hidden></div>'
+    + '<div class="sfh" data-h="a" role="button" aria-label="Start of the selection: drag to change it"></div>'
+    + '<div class="sfh" data-h="b" role="button" aria-label="End of the selection: drag to change it"></div>'
+    + '<div class="sfh" data-h="c" role="button" aria-label="The cursor: drag to move it, tap for Paste"></div>';
+  SEL.ui = ui; SEL.bar = ui.querySelector('#selbar');
+  [SEL.a, SEL.b, SEL.c] = ['a', 'b', 'c'].map(h => ui.querySelector(`[data-h="${h}"]`));
+  for (const t of ['pointerdown', 'pointerup', 'click']) SEL.bar.addEventListener(t, ev => { ev.stopPropagation(); if (t === 'pointerdown') ev.preventDefault(); });
+  SEL.bar.addEventListener('click', ev => { const b = ev.target.closest('button'); if (b && !b.disabled) selAct(b.dataset.a, b.dataset.v); });
+  for (const h of [SEL.a, SEL.b, SEL.c]) bindHandle(h);
+  (g$('.work') || document.body).appendChild(ui);
+  return ui;
+}
+const SEL_BAR = '<div class="sb-row"><button data-a="cut">Cut</button><button data-a="copy">Copy</button><button data-a="paste">Paste</button><button data-a="del" class="danger">Delete</button></div>'
+  + '<div class="sb-row"><span>Colour</span>' + INKS.map(c => `<button data-a="ink" data-v="${c}" class="sw ink-${c}" aria-label="${c[0].toUpperCase() + c.slice(1)}"></button>`).join('') + '</div>';
+/* on rough paper (RGH-09): what is chosen goes onto the page, at the page's cursor */
+const SEL_ROUGH = '<div class="sb-row sb-page"><span>To the page</span><button data-a="toCopy">Copy</button><button data-a="toMove">Move</button></div>';
+const CUR_BAR = '<div class="sb-row"><button data-a="paste">Paste</button><button data-a="word">Select</button><button data-a="all">Select all</button></div>';
+/* the selected characters on screen, first and last (they stand side by side in one row) */
+const selEls = () => [...NB.R.page.querySelectorAll('.selected')];
+function hideSel() {
+  if (!SEL.ui) return;
+  SEL.bar.hidden = true; SEL.mode = '';
+  for (const h of [SEL.a, SEL.b, SEL.c]) h.classList.remove('on');
+}
+/* where a handle stands: its tip at (x, y) on the screen, if that is on the part of the paper he can see */
+function putHandle(h, x, y, host) {
+  const v = seen(), ok = v && x >= v.l - 2 && x <= v.r + 2 && y >= v.t && y <= v.b - 6;
+  h.classList.toggle('on', !!ok);
+  if (ok) { h.style.left = (x - host.left) + 'px'; h.style.top = (y - host.top) + 'px'; }
+}
+function placeSel() {
+  if (!NB.R || !NB.ed) return;
+  const quiet = !!(NB.pick || NB.line || NB.mark || NB.armMove || S.panel || S.pnav || NB.mg);
+  const sel = E().sel, cur = E().cursor;
+  if (quiet || (!sel && !(SEL.show && S.kb && !isFree(cur)))) { hideSel(); return; }   /* the cursor's handle only with the keys open */
+  const ui = selUI(), host = (ui.offsetParent || g$('.work') || document.body).getBoundingClientRect();
+  const pr = NB.R.page.getBoundingClientRect(), k = NB.R.scale();
+  let box;
+  if (sel) {
+    const els = selEls(); if (!els.length) { hideSel(); return; }
+    const f = els[0].getBoundingClientRect(), l = els[els.length - 1].getBoundingClientRect();
+    let t = Infinity, b = -Infinity; for (const e of els) { const r = e.getBoundingClientRect(); t = Math.min(t, r.top); b = Math.max(b, r.bottom); }
+    if (!SEL.drag || SEL.drag.h !== 'a') putHandle(SEL.a, f.left, f.bottom, host);
+    if (!SEL.drag || SEL.drag.h !== 'b') putHandle(SEL.b, l.right, l.bottom, host);
+    SEL.c.classList.remove('on');
+    box = { l: (f.left - pr.left) / k, r: (l.right - pr.left) / k, t: (t - pr.top) / k, b: (b - pr.top) / k };
+    const m = S.rg ? 'selr' : 'sel'; if (SEL.mode !== m) { SEL.bar.innerHTML = SEL_BAR + (S.rg ? SEL_ROUGH : ''); SEL.mode = m; }
+    const own = markInk(E().doc.blocks[sel.block], 'writing'), inks = new Set(selNodes(E().doc, sel).map(n => n.ink || own));
+    SEL.bar.querySelectorAll('[data-a="ink"]').forEach(x => x.setAttribute('aria-pressed', inks.size === 1 && inks.has(x.dataset.v)));
+  } else {
+    SEL.a.classList.remove('on'); SEL.b.classList.remove('on');
+    const r = NB.R.caret.getBoundingClientRect();
+    if (!SEL.drag) putHandle(SEL.c, r.left + r.width / 2, r.bottom, host);
+    box = { l: (r.left - pr.left) / k - 4, r: (r.right - pr.left) / k + 4, t: (r.top - pr.top) / k, b: (r.bottom - pr.top) / k };
+    if (SEL.cur && SEL.mode !== 'cur') { SEL.bar.innerHTML = CUR_BAR; SEL.mode = 'cur'; }
+  }
+  const showBar = !SEL.drag && (sel || SEL.cur);
+  SEL.bar.hidden = !showBar;
+  if (showBar) {
+    SEL.bar.querySelectorAll('[data-a="word"],[data-a="all"]').forEach(x => { x.disabled = !(x.dataset.a === 'all' ? !isFree(cur) && E().doc.blocks[cur.block]?.row.length : !isFree(cur) && wordAt(E().doc, cur)); });
+    put(SEL.bar, box, false);
+  }
+}
+/* the cursor handle shows after a tap into writing and goes after a while, or at the next key */
+function cursorHandle(on) {
+  SEL.show = on; SEL.cur = false; clearTimeout(SEL.t);
+  if (on) SEL.t = setTimeout(() => { if (!SEL.drag && !SEL.cur) { SEL.show = false; placeSel(); } }, HDL_MS);
+}
+/* the cursor that a point on the screen means, in note `only` when given (null: no writing there) */
+function cursorAtPoint(x, y, only) {
+  const blk = e => e.closest && e.closest('#page .blk');
+  let t = document.elementsFromPoint(x, y).find(e => blk(e) && (!only || blk(e).dataset.b === only));
+  if (!t && only) {   /* off the note: the nearest point on it */
+    const d = NB.R.page.querySelector(`.blk[data-b="${only}"]`); if (!d) return null;
+    const r = d.querySelector(':scope > .row').getBoundingClientRect();
+    x = Math.max(r.left + 1, Math.min(r.right - 1, x)); y = Math.max(r.top + 2, Math.min(r.bottom - 2, y));
+    t = document.elementsFromPoint(x, y).find(e => blk(e) && blk(e).dataset.b === only);
+  }
+  if (!t) return null;
+  let u = under(t, x, y);
+  /* between two characters (the air round a sign): the nearer one decides */
+  if (u && u.matches && u.matches('.row[data-ref]')) {
+    let best = null, bd = Infinity;
+    for (const kid of u.children) { if (!kid.dataset.id) continue; const r = kid.getBoundingClientRect(), d = Math.abs((r.left + r.right) / 2 - x); if (d < bd) { bd = d; best = kid; } }
+    if (best) u = best;
+  }
+  const c = NB.R.hit(u, x, y);
+  return c && cursorOk(E().doc, c);
+}
+function bindHandle(h) {
+  h.style.touchAction = 'none';
+  h.addEventListener('pointerdown', ev => {
+    ev.preventDefault(); ev.stopPropagation();
+    try { h.setPointerCapture(ev.pointerId); } catch (e) { /* a test's synthetic pointer */ }
+    const which = h.dataset.h, r = h.getBoundingClientRect(), tipX = r.left + r.width / 2, tipY = parseFloat(h.style.top) + (h.offsetParent || document.body).getBoundingClientRect().top;
+    /* the point on the text that this handle stands for: a little above its tip, in the middle of the line */
+    const lineH = NB.R.caret.getBoundingClientRect().height || 20;
+    let fixed = null;
+    if (which !== 'c' && E().sel) { const en = selEnds(E().doc, E().sel); fixed = which === 'a' ? en.end : en.start; }
+    SEL.drag = { h: which, el: h, pid: ev.pointerId, dx: tipX - ev.clientX, dy: tipY - lineH / 2 - ev.clientY, x0: ev.clientX, y0: ev.clientY, moved: false, fixed, block: E().sel ? E().sel.block : null };
+    clearTimeout(SEL.t);
+  });
+  h.addEventListener('contextmenu', ev => ev.preventDefault());
+}
+/* the finger's moves and its lifting are followed wherever they go (a touch may be let go off the handle) */
+addEventListener('pointermove', ev => {
+    const d = SEL.drag; if (!d || d.pid !== ev.pointerId || !NB.R) return; const h = d.el;
+    ev.preventDefault();
+    if (!d.moved && Math.hypot(ev.clientX - d.x0, ev.clientY - d.y0) < 4) return;
+    d.moved = true;
+    const host = (h.offsetParent || document.body).getBoundingClientRect();
+    h.style.left = (ev.clientX + d.dx - host.left) + 'px'; h.style.top = (ev.clientY + d.dy + (NB.R.caret.getBoundingClientRect().height || 20) / 2 - host.top) + 'px';
+    const c = cursorAtPoint(ev.clientX + d.dx, ev.clientY + d.dy, d.block);
+    if (!c) return;
+    if (d.h === 'c') { if (JSON.stringify(c) !== JSON.stringify(E().cursor)) { NB.ed.setCursor(c); window.phoneReset?.(); syncPen(); draw(); } return; }
+    if (NB.ed.selectSpan(d.fixed, c)) draw();
+}, true);
+function handleUp(ev) {
+    const d = SEL.drag; if (!d || d.pid !== ev.pointerId) return;
+    SEL.drag = null; if (!NB.ed) return;
+    if (!d.moved && d.h === 'c' && ev.type === 'pointerup') {
+      /* the second tap of a double tap that lands on the handle (it sits just under the writing): the word, as on the text */
+      const last = NB.lastTap, c = E().cursor, on = boxKey(c) && cursorAtPoint(ev.clientX, ev.clientY);
+      /* in a working table the handle lies over the box below: a tap there means that box */
+      if (on && boxKey(on) && boxKey(on) !== boxKey(c)) { NB.ed.setCursor(on); syncPen(); cursorHandle(true); NB.lastTap = { t: Date.now(), block: on.block, box: boxKey(on) }; }
+      else if (last && Date.now() - last.t <= DBL_MS && !isFree(c) && last.block === c.block && NB.ed.selectWord(c)) { NB.lastTap = null; cursorHandle(false); }
+      else { SEL.cur = !SEL.cur; clearTimeout(SEL.t); }
+    }
+    else if (d.h === 'c') cursorHandle(true);
+    draw();
+}
+addEventListener('pointerup', handleUp, true); addEventListener('pointercancel', handleUp, true);
+/* the phone's clipboard: Android's own (native.js), else the browser's */
+async function clipWrite(text) {
+  if (typeof NativeClip !== 'undefined' && NativeClip) return NativeClip.write({ text });
+  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+  throw new Error('no clipboard');
+}
+async function clipRead() {
+  if (typeof NativeClip !== 'undefined' && NativeClip) { const r = await NativeClip.read(); return r && typeof r.text === 'string' ? r.text : ''; }
+  if (navigator.clipboard && navigator.clipboard.readText) return navigator.clipboard.readText();
+  throw new Error('no clipboard');
+}
+/* copy (and cut): kept here as maths and put on the phone's clipboard as text. If the phone's clipboard refuses it, a cut
+   takes nothing away (TYPE-11) */
+async function copySel(cut) {
+  const sel = E().sel; if (!sel) return;
+  const nodes = JSON.parse(JSON.stringify(selNodes(E().doc, sel))), text = toText(nodes);
+  CLIP = { text, nodes };
+  let ok = true; try { await clipWrite(text); } catch (e) { ok = false; }
+  if (!cut) { notice(ok ? 'Copied.' : 'Copied here, but the phone\'s clipboard did not take it, so other apps cannot paste it.'); NB.ed.setCursor(E().cursor); return draw(); }
+  if (!ok) { notice('The phone\'s clipboard did not take it, so nothing was cut. It is copied for pasting in your notebooks.'); return draw(); }
+  if (!NB.ed || JSON.stringify(E().sel) !== JSON.stringify(sel)) return draw();   /* the selection changed meanwhile */
+  NB.ed.backspace(); commit(); notice('Cut.'); draw();
+}
+/* paste: text from another app as plain characters, or what was copied here as maths (it is the same text) */
+async function doPaste() {
+  let text = null; try { text = await clipRead(); } catch (e) { text = null; }
+  if (!NB.ed) return;
+  if (CLIP && (!text || text === CLIP.text)) { const n = cleanNodes(CLIP.nodes); if (n && n.length) return pasteLines([n], false); }
+  if (!text || !text.trim()) { notice(text === null ? 'There is nothing to paste here yet. Copy something first.' : 'The phone\'s clipboard is empty.'); return draw(); }
+  pasteText(text);
+}
+/* text pasted from outside (the Paste button, or a paste into the phone keyboard): cleaned, at most PASTE_MAX characters */
+export function pasteText(text) {
+  if (!NB.ed) return;
+  const r = fromText(text);
+  if (!r.chars) return;
+  const left = pasteLines(r.lines, r.cut);
+  if (left) notice('Only what fits on this page was pasted. The page cannot grow any longer.');
+  else if (r.cut) notice(`Only the first ${r.chars} characters were pasted. Paste the rest in another go.`);
+}
+/* lines of nodes at the cursor, each further line under the last, as one undo step. A long line goes in a piece at a time,
+   each piece wrapped at once, so the page never lays out more than a line or two at a time (EDGE-14). Returns how many
+   lines did not fit on the page */
+const PIECE = 120;
+function pasteLines(lines, cut) {
+  quiet(); NB.pick = null; NB.mark = null; syncPen(); cursorHandle(false);
+  /* a working table stands on lines of its own (TAB-05): never inside another note, or inside another table */
+  if (lines.some(hasTable) && !isFree(E().cursor)) { if (E().sel) NB.ed.setCursor(E().cursor); const id = E().cursor.block; NB.ed.setCursor(freeCursor(MARGIN_X, clearOf(MARGIN_X, clearLine(underNote(id)), null))); }
+  const prev = E().doc; let left = 0;
+  NB.ed.batch('paste', () => {
+    for (let i = 0; i < lines.length; i++) {
+      if (i) {
+        const c = E().cursor; let x, y;
+        if (isFree(c)) { x = c.x; y = c.y < TOP ? TOP : c.y + PITCH; } else { const b = E().doc.blocks[c.block]; x = b.x; y = underNote(b.id); }
+        y = clearOf(x, y, isFree(c) ? null : c.block);
+        if (y > MAX_ROW) { left = lines.length - i; break; }
+        NB.ed.setCursor(freeCursor(x, y));
+      }
+      for (let j = 0; j < lines[i].length; j += PIECE) { if (!NB.ed.paste(lines[i].slice(j, j + PIECE))) break; commit(); draw(); wrap(); }
+    }
+  });
+  commit(); draw(); settle(prev);
+  if (S.kb && S.tab === 'Phone') window.phoneReset?.();
+  return left;
+}
+function selAct(a, v) {
+  if (!NB.ed) return;
+  if (a === 'copy') return copySel(false);
+  if (a === 'cut') return copySel(true);
+  if (a === 'toCopy' || a === 'toMove') return toPage(a === 'toMove');
+  if (a === 'paste') { SEL.cur = false; return doPaste(); }
+  if (a === 'del') { NB.ed.backspace(); commit(); return draw(); }
+  if (a === 'ink') { NB.ed.inkSel(v); commit(); return draw(); }
+  if (a === 'word' || a === 'all') {
+    const c = E().cursor; if (isFree(c)) return;
+    SEL.cur = false; SEL.show = false;
+    if (a === 'word' ? NB.ed.selectWord(c) : NB.ed.selectNote(c.block)) return draw();
+  }
+}
+/* the box of a working table the cursor is in ('' anywhere else) */
+const boxKey = c => { const t = !isFree(c) && tableOf(E().doc, c); return t ? t.node.id + ':' + t.r + ':' + t.c : ''; };
+/* a double tap selects the word under it (CUR-12): the second tap of two on one note, quickly */
+function doubleTap(c) {
+  const now = Date.now(), last = NB.lastTap;
+  const box = boxKey(c); NB.lastTap = isFree(c) ? null : { t: now, block: c.block, box };
+  if (!last || isFree(c) || now - last.t > DBL_MS || last.block !== c.block || last.box !== box) return false;   /* two boxes of a table are two places */
+  NB.lastTap = null;
+  if (!NB.ed.selectWord(c)) return false;
+  cursorHandle(false);
+  return true;
+}
+
+/* ---------- maths typed with the phone keyboard (spec TYPE-12) ----------
+   With the Phone tab, x^2, sqrt(16), 1/2 or log(10) typed with Gboard become the notebook's own maths with the "Make maths"
+   chip in the tab strip: it takes the selection, or the word just typed (back to the last space), and puts the structures
+   in its place as one undo step. Text that does not read as maths stays exactly as it was. */
+function mathSpan() {
+  if (!NB.ed) return null;
+  const sel = E().sel;
+  if (sel) {
+    const nodes = selNodes(E().doc, sel), en = selEnds(E().doc, sel);
+    if (!en || !nodes.length || !nodes.every(n => (n.type === 'char' || n.type === 'space') && n.sup === undefined && n.sub === undefined)) return null;
+    return { a: en.start, b: en.end, text: nodes.map(n => (n.type === 'space' ? ' ' : n.v)).join('') };
+  }
+  const c = E().cursor; if (isFree(c)) return null;
+  const loc = locate(E().doc, c); if (!loc || loc.fell) return null;
+  let i = loc.idx;
+  while (i > 0 && loc.row[i - 1].type === 'char' && loc.row[i - 1].v !== ' ' && loc.row[i - 1].sup === undefined && loc.row[i - 1].sub === undefined) i--;
+  if (i === loc.idx) return null;
+  return { a: cursorAt(loc.block.id, loc.ref, loc.row, i), b: c, text: loc.row.slice(i, loc.idx).map(n => n.v).join('') };
+}
+export function makeMaths() {
+  const sp = mathSpan(); if (!sp) return false;
+  const nodes = mathify(sp.text);
+  if (!nodes) { notice('This does not read as maths, so it stays as you typed it.'); draw(); return false; }
+  const prev = E().doc; cursorHandle(false);
+  NB.ed.batch('struct', () => { NB.ed.select(sp.a, sp.b); NB.ed.paste(nodes); });
+  commit(); draw(); wrap(); settle(prev);
+  window.phoneReset?.();
+  return true;
+}
+/* the chip shows only on the Phone tab, when what it would take looks like maths */
+function syncMathChip() {
+  const b = g$('#kb .mkm'); if (!b) return;
+  const sp = S.tab === 'Phone' && S.kb && mathSpan();
+  b.hidden = !(sp && looksLikeMaths(sp.text));
+}
+
+/* ---------- rough paper (spec tools.md, RGH) ----------
+   A sheet is a page like any other: the same renderer, editor, keys, touches and Undo. Two papers can stand on the screen, the
+   page and a sheet over it, and the cursor is on one of them. That one carries the ids #stage, #fit, #page and #caret and is
+   what NB holds, so nothing in this file has to ask which it is; the other one waits in RG.other with what NB held for it, and
+   still scrolls by itself. wake() makes the other one the live one. The sheet's frame (its edge, heading and buttons) is rough.js. */
+const RG = { on: false, sid: null, other: null };
+const OWN = ['ed', 'R', 'key', 'h', 'laid', 'restore', 'lnhl'];           /* what NB keeps for each paper */
+const ROLE = { stage: '.stg', fit: '.fit', page: '.paper', caret: '.caret' };
+const drawnLook = () => lookOf() + '|' + [DATA.ink && DATA.ink.on, DATA.ink && DATA.ink.way].join();
+function named(root, live) {
+  for (const id in ROLE) { const e = root.matches(ROLE[id]) ? root : root.querySelector(ROLE[id]); if (e) { if (live) e.id = id; else e.removeAttribute('id'); } }
+  const p = root.querySelector('.paper'); p.classList.toggle('pgcopy', !live); if (!live) p.classList.remove('typing', 'rest');
+}
+/* the live paper and the waiting one change places; nothing is drawn */
+function swap() {
+  if (NB.mg) leaveMargin(); dropPend(); leaveTable(); NB.pick = null; NB.mark = null; NB.armMove = null; closeLine(); hideSel(); cursorHandle(false); NB.lastTap = null;
+  if (E().sel) NB.ed.setCursor(E().cursor);
+  INKH.stop(); commit(); keepHistory(); keepSpot();
+  const o = RG.other, me = { rg: S.rg, z: S.z, look: drawnLook(), st: g$('#stage') };
+  for (const k of OWN) me[k] = NB[k];
+  named(me.st, false); named(o.st, true);
+  for (const k of OWN) NB[k] = o[k] ?? null;
+  S.rg = o.rg; S.z = o.z; RG.other = me;
+  INKH.second(me.R.page); fitReset(); syncPen();
+}
+/* a tap (or a hold, or two fingers) on the paper that waits: the cursor's paper is that one from now on */
+export function wake(el) {
+  if (!RG.on || !RG.other || !RG.other.st.contains(el)) return false;
+  cancelGesture(); swap(); window.phoneReset?.(); render(); return true;
+}
+function heldOther(page, gs) {
+  const blk = gs.tap.closest?.('.blk'), k0 = () => NB.R.scale(); wake(page);
+  NB.gesture = gs; gs.other = false; gs.held = true;
+  if (blk) { gs.id = blk.dataset.b; NB.pick = gs.id; navigator.vibrate && navigator.vibrate(12); return draw(); }
+  const r = page.getBoundingClientRect(), y = (gs.y0 - r.top) / k0();
+  gs.line = true; if (y >= TOP && y < NB.h) openLine(rowTop(y), (gs.x0 - r.left) / k0());
+}
+/* the waiting paper follows the screen: its scale when the phone is turned, its writing when the look changes */
+function otherSync() {
+  const o = RG.other; if (!o || !o.ed) return;
+  otherFit();
+  if (o.look === drawnLook()) return;
+  const cur = S.cur; swap(); NB.R.invalidate(); fit(); draw(); layoutCheck(); swap(); fit(); S.cur = cur; draw();
+}
+export function otherFit() {
+  const o = RG.other; if (!o || !o.R) return;
+  const p = o.R.page, f = p.parentElement, k = stageW() / PAGE_W * o.z, was = o.k || 0;
+  f.style.height = o.h * k + 'px'; if (Math.abs(was - k) < 1e-6) return;
+  p.style.transform = `scale(${k})`; f.style.width = PAGE_W * k + 'px';
+  if (was) { o.st.scrollTop *= k / was; o.st.scrollLeft *= k / was; INKH.refresh(p); }
+  o.k = k;
+}
+/* rough.js has put an empty sheet (st: its scrolling part, with .fit and .paper in it) on the screen: it is opened and is live */
+export function roughOpen(sheet, st) {
+  if (RG.on && S.rg) swap();                       /* from one sheet to another, by way of the page */
+  const bk = book(), page = st.querySelector('.paper'), r = cleanDoc(sheet.page), key = bk.id + ':' + sheet.sid;
+  if (r.changed) sheet.page = r.doc;
+  const ed = createEditor({ doc: r.doc, x: MARGIN_X, y: TOP, pen: pen() }), was = NB.hist.get(key), sp = sheet.spot;
+  if (was && was.doc === r.doc) ed.ed.history = was.h;
+  const c0 = sp && cursorOk(r.doc, sp.c); if (c0) ed.setCursor(c0);
+  RG.on = true; RG.sid = sheet.sid;
+  RG.other = { rg: sheet.sid, z: S.z, st, ed, R: createRenderer(page), key, h: PAGE_H, laid: null, restore: sp && Number.isFinite(sp.t) ? sp.t : null, look: drawnLook() };
+  RG.other.R.caret.removeAttribute('id');
+  bindTouches(page); st.addEventListener('scroll', placeBar, { passive: true }); st.addEventListener('scroll', keepSpot, { passive: true });
+  st._spot = 1; INKH.forget(key); swap(); render();
+}
+/* the sheet goes: the page is live again, exactly where it was */
+export function roughClose(now) {
+  if (!RG.on) return;
+  const kb = S.kb; if (S.rg) swap();
+  RG.on = false; RG.other = null; RG.sid = null; INKH.second(null);
+  window.ROUGH?.gone(!!now);
+  if (!now) { S.kb = kb; render(); }
+}
+const roughNew = () => window.ROUGH?.add();
+/* what is chosen on the sheet goes onto the page as real writing, at the page's cursor (RGH-09). Move takes it off the sheet
+   only once it stands on the page. Each paper has its own Undo for its part */
+function toPage(move) {
+  const sel = E().sel; if (!sel || !S.rg || !RG.other) return;
+  if (RO) { notice(RO_HINT); return; }
+  const nodes = cleanNodes(JSON.parse(JSON.stringify(selNodes(E().doc, sel)))); if (!nodes || !nodes.length) return;
+  const keep = JSON.stringify(sel);
+  swap(); fit();
+  const c = E().cursor, before = E().doc;
+  if (isFree(c)) NB.ed.setCursor(freeCursor(c.x, clearOf(c.x, Math.max(TOP, c.y), null)));
+  let ok = pasteLines([nodes], false) === 0 && E().doc !== before;
+  commit(); if (ok) keepCaretInView();
+  swap(); fit();
+  if (ok && move) { NB.ed.setSel(JSON.parse(keep)); NB.ed.backspace(); commit(); }
+  render(); notice(ok ? (move ? 'Moved to the page.' : 'Copied to the page.') : 'There is no room on the page for that.');
+}
+window.addEventListener('scroll', ev => { if (RG.other && ev.target === RG.other.st) { clearTimeout(RG.t); RG.t = setTimeout(() => { if (RG.other) INKH.refresh(RG.other.R.page); }, 90); } }, { passive: true, capture: true });
+
+/* ---------- the calculator's place on the paper (spec tools.md CALC-12, CALC-13; the card is calc.js) ---------- */
+/* engine/pagesum.js, handed over by calc.js: neither is loaded before the calculator is first opened (DESK-08) */
+let PSUM = null;
+const calcUp = () => S.calc === 'open' && !S.panel && !S.pnav && !S.kb;
+/* the last part of a line that was wrapped, from any part of it, and its first */
+function chain(id) {
+  const doc = E().doc, ids = [id];
+  for (let g = 0; g < 80; g++) { const b = doc.blocks[ids[0]]; if (b.cont !== true) break; let p = null; for (const o of doc.order) { const q = doc.blocks[o]; if (o !== b.id && q.x === b.x && q.y < b.y && (!p || q.y > p.y)) p = q; } if (!p) break; ids.unshift(p.id); }
+  for (let g = 0; g < 80; g++) { const b = doc.blocks[ids[ids.length - 1]]; let n = null; for (const o of doc.order) { const q = doc.blocks[o]; if (o !== b.id && q.x === b.x && q.y > b.y && (!n || q.y < n.y)) n = q; } if (!n || n.cont !== true) break; ids.push(n.id); }
+  return ids;
+}
+/* where an answer goes: after an = that ends the line, else into the empty box or slot with the cursor, else on the next line
+   as "= answer", its = under the one above. { kind, cursor, lead: it brings its own =, box: page units } */
+function calcPlace(need = 60) {
+  if (!NB.ed || !NB.R || NB.mg) return null;
+  const doc = E().doc, c = E().cursor, k = NB.R.scale(), pr = NB.R.page.getBoundingClientRect(), fs = DATA.fs;
+  const rel = r => ({ l: (r.left - pr.left) / k, r: (r.right - pr.left) / k, t: (r.top - pr.top) / k, b: (r.bottom - pr.top) / k });
+  const rowEl = (id, ref) => NB.R.page.querySelector(`.blk[data-b="${id}"] [data-ref="${ref === 'root' ? 'root' : ref.owner + ':' + ref.slot}"]`);
+  const after = (id, ref, row) => { const e = rowEl(id, ref), last = e && e.lastElementChild; if (!last) return null; const q = rel(last.getBoundingClientRect()); return { kind: 'after', lead: false, cursor: cursorAt(id, ref, row, row.length), box: { l: q.r + 2, t: q.t, w: need, h: q.b - q.t } }; };
+  const next = (x, y, self, lead) => { y = clearOf(x, y, self); return { kind: 'line', lead, full: y > MAX_ROW, cursor: freeCursor(x, y), box: { l: x + 4, t: y + 4, w: need, h: PITCH - 4 } }; };
+  if (isFree(c)) {
+    const y = Math.max(TOP, c.y), above = Object.values(boxes()).some(b => b.b > y - PITCH + 12 && b.t < y - 8);
+    return next(c.x, y, null, above);
+  }
+  const loc = locate(doc, c); if (!loc) return null;
+  const t = tableOf(doc, c), slot = t && { owner: t.node.id, slot: tableCell(t.r, t.c) }, cell = t && t.node[slot.slot];
+  if (loc.ref !== 'root' && loc.row.every(n => n.type === 'space')) {
+    const e = rowEl(loc.block.id, loc.ref); if (!e) return null;
+    const q = rel((e.parentElement.classList.contains('td') ? e.parentElement : e).getBoundingClientRect());
+    return { kind: 'slot', lead: false, cursor: cursorAt(loc.block.id, loc.ref, loc.row, loc.row.length), box: { l: q.l, t: q.t, w: Math.max(12, q.r - q.l), h: q.b - q.t } };
+  }
+  if (t && PSUM.waits(cell)) return after(loc.block.id, slot, cell);
+  const ids = chain(loc.block.id), tail = doc.blocks[ids[ids.length - 1]], head = doc.blocks[ids[0]];
+  if (PSUM.waits(tail.row)) return after(tail.id, 'root', tail.row);
+  let x = head.x; const eq = !t && head.row.find(n => n.type === 'char' && n.v === '='), e = eq && NB.R.page.querySelector(`.blk[data-b="${head.id}"] [data-id="${eq.id}"]`);
+  if (e) x = Math.max(MARGIN_X, Math.min(rel(e.getBoundingClientRect()).l - 0.22 * fs, Math.max(head.x, WRITE_R - need - 1.6 * fs)));
+  return next(Math.round(x), underNote(tail.id), tail.id, true);
+}
+/* the answer onto the page, as real writing and one undo step */
+function calcPut(nodes, rounded, need) {
+  if (!NB.ed) return false;
+  if (RO) { notice(RO_HINT); return false; }
+  quiet(); NB.pick = null; NB.mark = null; syncPen(); cursorHandle(false);
+  const p = calcPlace(need), add = cleanNodes(nodes); if (!p || !add || !add.length) return false;
+  if (p.full) { notice('This page is full. Go to the next page (›) and put it there.'); return false; }
+  const prev = E().doc, body = p.lead || (rounded && p.kind === 'line') ? [{ type: 'char', v: rounded ? '≈' : '=', mode: 'math' }, ...add] : add; let ok = false;
+  NB.ed.batch('paste', () => { NB.ed.setCursor(p.cursor); ok = NB.ed.paste(body); if (ok) { commit(); draw(); wrap(); } });
+  commit(); draw(); settle(prev);
+  return ok && E().doc !== prev;
+}
+/* the line the cursor is on; near: on an empty line, the writing just above it will do */
+const calcRead = (opts, near) => {
+  let c = E().cursor; if (near && isFree(c)) { const b = E().doc.order.map(i => E().doc.blocks[i]).filter(q => q.y < c.y && q.y >= c.y - 3 * PITCH && !hasTable(q.row)).sort((p, q) => q.y - p.y || q.x - p.x)[0]; if (b) c = cursorAt(b.id, 'root', b.row, b.row.length); }
+  const o = { ...opts, where: S.rg ? 'your rough paper' : 'your page' }; return PSUM.readTable(E().doc, c, o) || (isFree(c) ? null : PSUM.readLine(E().doc, c.block, o));
+};
+const calcAt = c => { if (NB.ed && (isFree(c) || cursorOk(E().doc, c))) { NB.ed.setCursor(c); draw(); } };
+const calcAgain = (ids, opts) => { const id = ids.find(i => E().doc.blocks[i]); return id ? PSUM.readLine(E().doc, id, { ...opts, where: S.rg ? 'your rough paper' : 'your page' }) : null; };
+
+/* ---------- working tables (spec tools.md, TAB): engine/table.js is the table, here is where it goes on the paper ---------- */
+/* a table under what he is writing, or on the empty line where the cursor stands, its first box ready */
+export function addTable(kind, opts) {
+  if (!NB.ed) return false;
+  if (RO) { notice(RO_HINT); return false; }
+  quiet(); leaveTable(); NB.pick = null; cursorHandle(false); syncPen();
+  const prev = E().doc, c = E().cursor, x = MARGIN_X;
+  /* the long division's answer stands on its first line; every table starts on a line of its own */
+  let y = isFree(c) ? Math.max(TOP, c.y) : underNote(c.block);
+  y = clearOf(x, clearLine(y), null);
+  if (y > MAX_ROW - 3 * PITCH) { notice('There is no room for a table at the foot of this page.'); return false; }
+  NB.ed.setCursor(freeCursor(x, y));
+  if (!NB.ed.structure(kind, opts)) return false;
+  commit(); if (!S.kb) { S.kb = true; window.kbOpened?.(); } render(); settle(prev);
+  if (S.kb) keepCaretInView();
+  return true;
+}
+/* the first line from y down with no writing anywhere on it */
+function clearLine(y) {
+  const bx = boxes();
+  for (let g = 0; g < 400; g++) { const hit = Object.values(bx).some(b => Math.min(b.b, y + PITCH) - Math.max(b.t, y) > 12); if (!hit) return y; y += PITCH; }
+  return y;
+}
+/* the cursor is leaving the note it is in: a table there gives up the empty last row it grew (TAB-04) */
+function leaveTable(id = NB.ed && !isFree(E().cursor) ? E().cursor.block : null) {
+  if (!id || !E().doc.blocks[id]) return;
+  if (E().history.redo.length) return;                      /* what he took back with Undo can still be brought again */
+  if (NB.ed.trimTables(id)) { commit(); NB.R && draw(); }
 }
 
 /* One input mode at a time (spec GEST-01). The places input can go: our keys, the numbering pad, the phone keyboard, a line's
@@ -1206,4 +1723,4 @@ export function mode() {
 /* the classic scripts reach this module through window.NB2 */
 /* the app's render(): is the page that is drawn still the one to show? Then only the frame around it is drawn again */
 const keeps = () => { const bk = book(); return !!(bk && NB.R && NB.ed && NB.bookId === bk.id && NB.pg === S.pg && NB.R.page.isConnected && g$('#page') === NB.R.page); };
-window.NB2 = { keeps, stressLibrary: () => import('../engine/stress.js').then(m => m.stressLibrary()), pages: { toggle: PN.toggle, back: PN.back, open: PN.open, close: PN.close, get isOpen() { return PN.isOpen(); } }, backMargin, margin, menusOff, mode, get inMargin() { return !!NB.mg; }, pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };
+window.NB2 = { calc: { place: calcPlace, put: calcPut, read: calcRead, use: m => { PSUM = m; }, again: calcAgain, at: calcAt, doc: () => (NB.ed ? E().doc : null), page: () => NB.R && NB.R.page, key: () => NB.key }, keeps, wake, otherFit, roughOpen, roughClose, addTable, rough: RG, headWriting, pasteText, makeMaths, texts: () => (NB.ed ? E().doc.order.map(id => toText(E().doc.blocks[id].row)) : []), clip: { copy: () => copySel(false), cut: () => copySel(true), paste: () => doPaste(), get last() { return CLIP; }, set last(v) { CLIP = v; } }, stressLibrary: () => import('../engine/stress.js').then(m => m.stressLibrary()), pages: { toggle: PN.toggle, back: PN.back, open: PN.open, close: PN.close, get isOpen() { return PN.isOpen(); } }, backMargin, margin, menusOff, mode, get inMargin() { return !!NB.mg; }, pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };

@@ -2,7 +2,7 @@
    Mathematics notebook on a fresh page (the notebook is made the first time). Classroom: the tutor and classes,
    which come in later updates. */
 import { useState } from 'react';
-import { CLASSES, bookById, changed, createBook, useData } from './data';
+import { CLASSES, bookById, changed, createBook, lastUsed, useData } from './data';
 import { openBook } from './Fly';
 import { Icon } from './icons';
 import { data, newPage, todayText } from './legacy';
@@ -39,8 +39,7 @@ function write(cls: string, el: Element) {
   const d = data();
   let b = d.books.find(x => !x.rough && x.meta.sub === 'Mathematics' && x.meta.cls === cls);
   if (!b) b = createBook({ title: 'Mathematics', cover: 'forest', sub: 'Mathematics', cls, paper: 'ruled' });
-  const last = b.pages[b.pages.length - 1];
-  if (last && last.order.length) {
+  if (lastUsed(b)) {
     b.pages.push(newPage());
     b.dates.push(todayText());
     changed();

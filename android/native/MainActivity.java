@@ -22,6 +22,8 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(StudyFolioUpdatePlugin.class);
         registerPlugin(StudyFolioFilesPlugin.class);
+        registerPlugin(StudyFolioClipboardPlugin.class);
+        registerPlugin(StudyFolioScreenPlugin.class);
         super.onCreate(savedInstanceState);
         edgeToEdge();
         hideBars();

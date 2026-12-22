@@ -25,6 +25,11 @@ export interface Book {
   used?: number;
   /** The notebook that Quick page writes into. */
   rough?: boolean;
+  /** Each page's id, in page order, and what a page has of its own by that id (0.9.1): its paper and title. */
+  pids?: string[];
+  looks?: Record<string, { paper?: string; title?: string }>;
+  /** Each page's rough sheets, by the page's id (0.9.5). */
+  sheets?: Record<string, { sid: string; paper: string; page?: { order?: string[] } }[]>;
 }
 
 export interface Shelf {
@@ -49,12 +54,16 @@ export interface SavedData {
   theme?: string;
   /** 'light' | 'dark' | 'auto' (added in 0.6.0). */
   mode?: string;
+  /** The page's own light or dark, apart from the app (STYLE-07, 0.9.0): 'app' | 'light' | 'dark'. */
+  pagelook?: string;
   /** 1 once the welcome tour has been finished or skipped (added in 0.6.0). */
   tour?: number;
   /** The writing font, for example "'Kalam'". */
   hand?: string;
   /** InkHand: pen strokes over the writing (src/js/inkpen.js). on 1 = chosen; the rest is the virtual hand. */
-  ink?: { on?: number; skin?: string; hand?: number; size?: number; left?: number; rate?: number };
+  ink?: { on?: number; skin?: string; hand?: number; size?: number; left?: number; rate?: number; way?: string };
+  /** The calculator (src/js/calc.js); the shell only picks its design (spec tools.md TD-11). */
+  calc?: { skin?: string; [k: string]: unknown };
   fs: number;
   /** The student's first name, for the greetings. */
   name: string;

@@ -50,6 +50,37 @@
 .eng .rt>.ix{position:absolute;left:-.12em;top:.42em;font-size:.55em;line-height:1}
 .eng .pl:before,.eng .pq:before{content:attr(data-m)}.eng .fnw{margin-right:.2em}
 .eng .pa{white-space:nowrap}.eng .pb{border-radius:3px}
+/* a matrix (MATH-16): centred on the line, brackets as tall as the grid; each cell a slot, columns lined up */
+.eng .mtx{display:inline-flex;align-items:stretch;vertical-align:middle;margin:0 .14em;line-height:1.15}
+.eng .mb{display:block;width:.38em;flex:none}.eng .mb svg{display:block;width:100%;height:100%}
+.eng .mg{display:inline-grid;column-gap:.55em;row-gap:.08em;align-items:baseline;justify-items:center;padding:.08em .06em}
+.eng .mg-c1{grid-template-columns:auto}.eng .mg-c2{grid-template-columns:auto auto}.eng .mg-c3{grid-template-columns:auto auto auto}
+.eng .mc{display:block;min-width:.6em;text-align:center;border-radius:3px}
+/* working tables (spec tools.md TAB): every row stands on its own blue line (render.js tableRows), the lines are plain ruled ones */
+.eng .tb{display:inline-flex;flex-direction:column;position:relative;vertical-align:baseline;margin:0 .1em}
+.eng .tr{display:flex;align-items:baseline;box-sizing:border-box;line-height:1.15;flex:none}
+.eng .td{display:block;flex:none;box-sizing:border-box;min-width:1.5em;padding:0 .4em;text-align:center;border-radius:3px;white-space:nowrap}
+.eng .td.no{visibility:hidden}
+.eng .tb-ladder .td[data-c="0"]{min-width:1.7em}
+.eng .tb-longdiv .td{text-align:left;padding:0;min-width:.66em}.eng .tb-longdiv .td[data-c="0"]{padding:0 .34em 0 .1em;text-align:right}
+.eng .tb-longdiv .td[data-c="1"]{transform:translateX(.3em)}.eng .tb-longdiv{padding-right:.4em}
+/* the digits of a long division stand in columns; a point and a sign take none */
+.eng .dg .td[data-c="1"] :is(.c,.sp){display:inline-block;width:.66em;margin:0;text-align:center}
+.eng .dg .td[data-c="1"] .pt{width:0;overflow:visible}.eng .dg .td[data-c="1"] .sg1{margin-left:-.66em}
+.eng .tl{position:absolute;background:currentColor;opacity:.82;pointer-events:none;border-radius:1px}
+.eng .tl.bow{background:none}.eng .tl svg{display:block;width:100%;height:100%;overflow:visible}
+/* a mark over letters: the vector arrow, the segment's bar, the arc */
+.eng .ac{display:inline-block;position:relative;padding-top:.36em;white-space:nowrap}
+.eng .ac>.am{position:absolute;left:.04em;right:.04em;top:.1em;height:.28em;pointer-events:none}
+.eng .ac-vec>.am,.eng .ac-seg>.am{border-top:1.3px solid currentColor;height:0}
+.eng .ac-vec>.am:after{content:"";position:absolute;right:-.5px;top:calc(-.16em - .65px);width:.3em;height:.3em;border:solid currentColor;border-width:1.3px 1.3px 0 0;transform:rotate(45deg);transform-origin:center;box-sizing:border-box}
+.eng .ac-arc>.am svg{display:block;width:100%;height:100%}
+.eng .ac>.ab{display:inline-block;border-radius:3px;min-width:.6em}
+/* lim, Σ, Π with their limits: the name on the line (its row gives the baseline), the limits small under and over */
+.eng .bo{display:inline-grid;justify-items:center;vertical-align:baseline;margin:0 .1em;line-height:1.05}
+.eng .bo>.bn{align-self:baseline}.eng .bo>.bn:before{content:attr(data-m)}
+.eng .bo-sum>.bn,.eng .bo-prod>.bn{font-size:1.35em;line-height:1}
+.eng .bo>.bu,.eng .bo>.bv{display:block;font-size:.6em;border-radius:3px;min-width:.6em;text-align:center}
 .eng #caret{position:absolute;left:0;top:0;width:2px;height:20px;background:#b8862f;border-radius:1px;z-index:5;pointer-events:none;animation:blink 1.05s steps(1,end) infinite}
 @keyframes blink{50%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.eng #caret{animation:none}}
@@ -63,11 +94,11 @@
 .eng .blk.lk-box.act,.eng .blk.lk-box.pick{outline-offset:calc(var(--bl,7px) + 1.5px)}
 .eng .blk[class*=" hl-"]{background:var(--hlc);box-shadow:0 0 0 3px var(--hlc);border-radius:2px}
 .eng .blk.hl-yellow{--hlc:#f6dc5a8c}.eng .blk.hl-green{--hlc:#8fdc8a80}.eng .blk.hl-pink{--hlc:#f59ac080}.eng .blk.hl-blue{--hlc:#8cc8f580}
-:root[data-dark] .eng .blk.hl-yellow{--hlc:#c9a8204d}:root[data-dark] .eng .blk.hl-green{--hlc:#3f9a4a4d}:root[data-dark] .eng .blk.hl-pink{--hlc:#b84f7a4d}:root[data-dark] .eng .blk.hl-blue{--hlc:#3d7fb84d}
+:root[data-pdark] .eng .blk.hl-yellow{--hlc:#c9a8204d}:root[data-pdark] .eng .blk.hl-green{--hlc:#3f9a4a4d}:root[data-pdark] .eng .blk.hl-pink{--hlc:#b84f7a4d}:root[data-pdark] .eng .blk.hl-blue{--hlc:#3d7fb84d}
 /* the four inks (engine/registry.js INK_NAMES). On a note, on a character or structure written in another ink (NOTE-18),
    on InkHand's strokes (inkpen.js), and on a box or underline with a colour of its own (bx-, ul-; NOTE-15) */
 .eng{--c-blue:var(--ink,#1f2b57);--c-black:#1d1d1d;--c-red:#b3262e;--c-green:#17663f}
-:root[data-dark] .eng{--c-black:#e9e7e2;--c-red:#ff8a8a;--c-green:#7fd6a0}
+:root[data-pdark] .eng{--c-black:#e9e7e2;--c-red:#ff8a8a;--c-green:#7fd6a0}
 .eng .ink-blue{color:var(--c-blue)}.eng .ink-black{color:var(--c-black)}.eng .ink-red{color:var(--c-red)}.eng .ink-green{color:var(--c-green)}
 .eng .blk.bx-blue:before{border-color:var(--c-blue)}.eng .blk.bx-black:before{border-color:var(--c-black)}.eng .blk.bx-red:before{border-color:var(--c-red)}.eng .blk.bx-green:before{border-color:var(--c-green)}
 .eng .blk.ul-blue:after{border-bottom-color:var(--c-blue)}.eng .blk.ul-black:after{border-bottom-color:var(--c-black)}.eng .blk.ul-red:after{border-bottom-color:var(--c-red)}.eng .blk.ul-green:after{border-bottom-color:var(--c-green)}
@@ -76,10 +107,13 @@
 .eng .blk.mk-under:after{box-shadow:0 1px 0 2.5px #c5a46d80}
 /* InkHand (src/js/inkpen.js): the printed glyph is hidden only where pen strokes are drawn in its place */
 .eng.inked .ih-g{color:transparent!important}
-.eng .blk>svg.ih{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+.eng .blk>svg.ih,.eng .blk>.ihf{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+.eng .blk>canvas.ih,.eng .blk>.ihlive{position:absolute;max-width:none;pointer-events:none}
+.eng .ihf>i{position:absolute;font-family:'StudyFolio InkHand';font-style:normal;font-weight:400;line-height:0;letter-spacing:0;white-space:pre;transform-origin:0 0}
+.eng .ihf>i.sm{font-weight:700}.eng .ihf>i:before{content:attr(data-g)}
 #inkhand{position:fixed;left:0;top:0;width:0;height:0;z-index:9;pointer-events:none;opacity:0;visibility:hidden}
 #inkhand img{position:absolute;max-width:none;display:block;pointer-events:none;-webkit-user-drag:none}
-:root[data-dark] #inkhand img[data-line]{filter:invert(1) brightness(.9)}
+:root[data-pdark] #inkhand img[data-line]{filter:invert(1) brightness(.9)}
 
 /* numbers in the margin (spec NUM-01..07): right-aligned, ending 4 before the red line (render.js NUM_R) */
 .eng .nums{position:absolute;left:0;top:0;width:0;height:0;z-index:1;pointer-events:none}

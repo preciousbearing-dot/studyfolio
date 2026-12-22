@@ -37,7 +37,7 @@ with sync_playwright() as p:
         if sub: pg.click(f'#shell .sh-newbook .sh-chip:has-text("{sub}")')
         if title: pg.fill('#shell [aria-label="Name of the notebook"]', title)
         pg.click('#shell >> text=Place on the'); w(1800)
-        pg.click('#page', position={'x': 120, 'y': 150}); w(250); pg.click('#kb [aria-label="7"]')
+        pg.click('#page', position={'x': 120, 'y': 150}); w(250); pg.click('#kb [data-k="7"]')
         ev('closeBook()'); w(1400)
 
     pg.goto(URL); enter(pg); w(500)
@@ -69,7 +69,7 @@ with sync_playwright() as p:
     # ---------- quick page ----------
     pg.click('#shell .sh-plus'); w(400); pg.click('#shell .sh-plusmenu >> text=Quick page'); w(1800)
     check('Quick page opens a page in a Rough work notebook', ev("S.screen==='book2' && book().title==='Rough work' && book().rough===true"))
-    pg.click('#page', position={'x': 120, 'y': 150}); w(250); pg.click('#kb [aria-label="2"]')
+    pg.click('#page', position={'x': 120, 'y': 150}); w(250); pg.click('#kb [data-k="2"]')
     ev('closeBook()'); w(1400)
     pg.click('#shell .sh-plus'); w(400); pg.click('#shell .sh-plusmenu >> text=Quick page'); w(1800)
     check('a second quick page goes into the same notebook, on a fresh page', ev("DATA.books.filter(b=>b.rough).length===1 && book().pages.length===2 && S.pg===1"))

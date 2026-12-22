@@ -6,7 +6,7 @@ import { SCHEMA } from './serialize.js';
 import { validateDoc } from './check.js';
 import { createDoc } from './doc.js';
 import { migrate } from './migrate.js';
-import { CONSTRUCTS, SCRIPTS, INK_NAMES } from './registry.js';
+import { CONSTRUCTS, SCRIPTS, INK_NAMES, needSlots } from './registry.js';
 
 export const pkey = (bookId, pageId) => bookId + '/' + pageId;
 function fnv(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); }
@@ -32,7 +32,7 @@ export function repairRecord(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const src = Array.isArray(raw.blocks) ? raw.blocks : (raw.blocks && typeof raw.blocks === 'object' ? Object.values(raw.blocks) : []);
   let max = 0; const bump = id => { const m = /^[a-z](\d+)$/.exec(String(id)); if (m) max = Math.max(max, +m[1]); };
-  src.forEach(b => { if (b) { bump(b.id); (function w(r) { if (Array.isArray(r)) r.forEach(n => { if (n) { bump(n.id); for (const k of ['num', 'den', 'whole', 'index', 'rad', 'body', ...SCRIPTS]) w(n[k]); } }); })(b.row); } });
+  src.forEach(b => { if (b) { bump(b.id); (function w(r) { if (Array.isArray(r)) r.forEach(n => { if (n) { bump(n.id); for (const k of new Set(['num', 'den', 'whole', 'index', 'rad', 'body', ...Object.values(CONSTRUCTS).flatMap(c => c.slots), ...SCRIPTS])) w(n[k]); } }); })(b.row); } });
   let next = Math.max(max + 1, Number.isInteger(raw.nextId) ? raw.nextId : 1);
   const seen = new Set(); let repairs = 0;
   const fresh = p => p + (next++);
@@ -49,7 +49,8 @@ export function repairRecord(raw) {
       out = { id, type: n.type };
       if (n.type === 'frac') out.form = n.form === 'slanted' ? 'slanted' : 'stacked';
       if (n.type === 'paren') { out.open = typeof n.open === 'string' ? n.open : '('; out.close = typeof n.close === 'string' ? n.close : ')'; }
-      rows(c.slots.filter(s => !(n.type === 'root' && s === 'index') || n.index !== undefined));
+      if (c.fields) for (const [k, [ok, d]] of Object.entries(c.fields)) { out[k] = ok(n[k]) ? n[k] : d; if (!ok(n[k])) repairs++; }
+      rows(n.type === 'root' ? c.slots.filter(s => s !== 'index' || n.index !== undefined) : needSlots(out));
     } else { repairs++; out = { id, type: 'tex', src: String(JSON.stringify(n)).slice(0, 60) }; }
     for (const s of SCRIPTS) if (n[s] !== undefined && out.type !== 'space') out[s] = Array.isArray(n[s]) ? fixRow(n[s]) : (repairs++, []);
     if (INK_NAMES.includes(n.ink)) out.ink = n.ink; else if (n.ink !== undefined) repairs++;

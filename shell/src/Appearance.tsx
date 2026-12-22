@@ -71,7 +71,7 @@ export function Appearance({ onClose }: { onClose: () => void }) {
             </button>
           ))}
         </div>
-        <p className="sh-note">Auto follows your phone’s own light or dark setting. In dark mode the page turns dark too and your writing turns light.</p>
+        <p className="sh-note">Auto follows your phone’s own light or dark setting. The page follows the app, or keeps a light or dark of its own: choose it under Page in Aa, in any notebook.</p>
       </div>
     </div>
   );

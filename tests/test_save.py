@@ -36,7 +36,7 @@ def new_book(pg, title, write=('3', 'x', '+', '1')):
     pg.fill('#shell [aria-label="Name of the notebook"]', title)
     pg.click('#shell >> text=Place on the'); w(1800)
     pg.click('#page', position={'x': 120, 'y': 150}); w(300)
-    for k in write: pg.click(f'#kb [aria-label="{k}"]'); w(40)
+    for k in write: pg.click(f'#kb [data-k="{k}"]'); w(40)
 
 
 def fresh(b):
@@ -62,7 +62,7 @@ with sync_playwright() as p:
           and 'saved' in (ev("document.querySelector('#savedot').getAttribute('aria-label')") or '').lower())
     ev("S.bars=false;render()")
     pg.click('#page', position={'x': 120, 'y': 260}); w(250)
-    pg.click('#kb [aria-label="7"]'); w(30)
+    pg.click('#kb [data-k="7"]'); w(30)
     check('a change turns the dot to saving at once', ev("SAVE_ST") == 'saving')
     ev('flush()'); w(100)
     check('once written the dot says saved again', ev("SAVE_ST") == 'saved')
@@ -84,7 +84,7 @@ with sync_playwright() as p:
     ev("STORE_TEST.fail=50")
     ev(f"SHELL.openBook({bid},0)"); until(pg, OPEN); w(300)
     pg.click('#page', position={'x': 120, 'y': 330}); w(250)
-    pg.click('#kb [aria-label="9"]'); w(30)
+    pg.click('#kb [data-k="9"]'); w(30)
     ev('flush()'); w(150)
     bar = lambda: pg.inner_text('#savebar') if pg.locator('#savebar').count() else ''
     check('a failed save shows a lasting bar saying it is not saved and why', 'Not saved' in bar() and 'full' in bar())
@@ -92,7 +92,7 @@ with sync_playwright() as p:
     check('the dot says not saved', ev("SAVE_ST") == 'failed' and ev("document.querySelector('#savedot')?.dataset.st") in ('failed', None))
     check('the writing is kept in the app', '9' in json.dumps(ev("book().pages[0]")))
     check('nothing claims it was saved', stored() == 'new')
-    pg.click('#kb [aria-label="8"]'); w(300)
+    pg.click('#kb [data-k="8"]'); w(300)
     check('writing on keeps the warning (never reports success)', ev("SAVE_ST") == 'failed' and 'Not saved' in bar())
     w(1500)
     check('the bar is still there a while later', 'Not saved' in bar())
@@ -115,7 +115,7 @@ with sync_playwright() as p:
     ev("DATA.flip='off';DATA.fs=22;save()")
     big = {'nextId': 3, 'order': ['b1'], 'blocks': {'b1': {'id': 'b1', 'x': 68, 'y': 1280, 'row': [{'id': 'n2', 'type': 'char', 'v': 'z', 'mode': 'text'}]}}}
     pg.click('#page', position={'x': 200, 'y': 400}); w(250)
-    pg.click('#kb [aria-label="5"]'); w(60)
+    pg.click('#kb [data-k="5"]'); w(60)
     cur1 = ev("NB2.state.ed.ed.cursor")
     ev("S.kb=false;render()"); w(200)
     ev("document.querySelector('#stage').scrollTop=90"); w(300)
@@ -145,7 +145,7 @@ with sync_playwright() as p:
     for i in range(5):
         ev(f"SHELL.openBook({bid},0)"); until(pg, OPEN); w(300)
         pg.click('#page', position={'x': 120, 'y': 420 + 20 * i}); w(200)
-        pg.click('#kb [aria-label="1"]'); w(20)
+        pg.click('#kb [data-k="1"]'); w(20)
         ev("(flush(),1)")
         pg.reload(); w(300); enter(pg)
     ids = ev("DATA.books.map(b=>b.id).concat(DATA.trash.map(t=>t.book.id))")

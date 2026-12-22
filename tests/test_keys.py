@@ -24,7 +24,7 @@ with sync_playwright() as p:
     pg.goto(URL); enter(pg)
     box = lambda sel: pg.locator(sel).first.bounding_box() if pg.locator(sel).count() else None
     boxes = lambda sel: [pg.locator(sel).nth(i).bounding_box() for i in range(pg.locator(sel).count())]
-    k = lambda l: (pg.click(f'#kb [aria-label="{l}"]'), w(60))
+    k = lambda l: (pg.click(f'#kb [data-k="{l}"]'), w(60))
     tab = lambda t: (w(450), ev(f"document.querySelector('#kb [data-tab=\"{t}\"]').click()"), w(150))   # after a pick, a click with no finger down is swallowed for 400 ms
     doc = lambda: ev('NB2.state.ed.ed.doc')
     rows = lambda: [doc()['blocks'][i]['row'] for i in doc()['order']]
@@ -54,9 +54,9 @@ with sync_playwright() as p:
         return r['x'] + x * kk, r['y'] + y * kk
     def tap(x, y): pg.touchscreen.tap(x, y); w(350)
     def hold(label, ms=600):
-        r = box(f'#kb [aria-label="{label}"]'); pg.mouse.move(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2); pg.mouse.down(); w(ms)
+        r = box(f'#kb [data-k="{label}"]'); pg.mouse.move(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2); pg.mouse.down(); w(ms)
     def pick(label):
-        b = box(f'#fpop [aria-label="{label}"]'); pg.mouse.move(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2, steps=3); pg.mouse.up(); w(120)
+        b = box(f'#fpop [data-k="{label}"]'); pg.mouse.move(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2, steps=3); pg.mouse.up(); w(120)
 
     # ================= KEY-03: one bar that fits 360 px =================
     book(); tap(*at(120, 224))
@@ -70,7 +70,7 @@ with sync_playwright() as p:
     kbx = box('.tools [data-do="kb"]')
     check(f'KEY-04 ▾ is a 44 x 44 target ({kbx})', kbx['width'] >= 43.5 and kbx['height'] >= 43.5)
     check('A11Y-01 every tool in the bar is 44 px tall', all(b['height'] >= 43.5 for b in boxes('.tools > button')))
-    check('KEY-15 A11Y-01 the keys are at least 44 px tall, and 40 px wide on Basic (the arrow row too since 0.8.5; space and next line share the rest)', all(b['height'] >= 43.5 for b in boxes('#kb .row .k')) and all(b['width'] >= 39.5 for b in boxes('#kb .row:not(:last-child) .k')) and all(b['width'] >= 39.5 for b in boxes('#kb .row.nav .k:not([aria-label="space"])')))
+    check('KEY-15 A11Y-01 the keys are at least 44 px tall, and 40 px wide on Basic (the arrow row too since 0.8.5; space and next line share the rest)', all(b['height'] >= 43.5 for b in boxes('#kb .row .k')) and all(b['width'] >= 39.5 for b in boxes('#kb .row:not(:last-child) .k')) and all(b['width'] >= 39.5 for b in boxes('#kb .row.nav .k:not([data-k="space"])')))
 
     # ================= KEY-12: Undo and Redo greyed when there is nothing =================
     none = lambda d: pg.locator(f'.tools [data-do="{d}"]').get_attribute('data-none') is not None
@@ -117,18 +117,18 @@ with sync_playwright() as p:
 
     # ================= KEY-06, MATH-10: log =================
     book(); tap(*at(120, 224)); tab('Basic')
-    check('KEY-06 log took the place of xⁿ on Basic', pg.locator('#kb .row [aria-label="log"]').count() == 1 and pg.locator('#kb .row [aria-label="xⁿ"]').count() == 0)
+    check('KEY-06 log took the place of xⁿ on Basic', pg.locator('#kb .row [data-k="log"]').count() == 1 and pg.locator('#kb .row [data-k="xⁿ"]').count() == 0)
     k('log'); k('1'); k('0'); k('0')
     check(f'KEY-06 a tap on log, then 100, writes log 100 ({text()})', text() == ['log 100'])
     tap(*at(120, 288)); hold('log')
-    opts = ev("[...document.querySelectorAll('#fpop .k')].map(b=>b.getAttribute('aria-label'))")
+    opts = ev("[...document.querySelectorAll('#fpop .k')].map(b=>b.dataset.k)")
     check(f'D-07 holding log gives log, log₁₀, log₂, log base b, ln, eˣ, 10ˣ ({opts})', opts == ['log', 'log₁₀', 'log₂', 'log base b', 'ln', 'eˣ', '10ˣ'])
     pick('log base b'); k('2'); k('▶'); k('8'); k('='); k('3')
     check(f'MATH-10 log base b, 2, ▶, 8 = 3 writes log₂ 8 = 3 ({text()[-1]})', text()[-1] == 'log_{2}8=3')
     g = ev("(()=>{const f=document.querySelector('#page .fnw');if(!f)return null;const r=f.getBoundingClientRect(),n=f.nextElementSibling.getBoundingClientRect();return n.left-r.right})()")
     check(f'MATH-10 log₂ and 8 are drawn apart, not touching ({g})', g is not None and g > 1.5)
     tap(*at(120, 352)); hold('x²')
-    check('x² hold group: x², x³, xⁿ, x⁻¹, xₙ, x₀', ev("[...document.querySelectorAll('#fpop .k')].map(b=>b.getAttribute('aria-label'))") == ['x²', 'x³', 'xⁿ', 'x⁻¹', 'xₙ', 'x₀'])
+    check('x² hold group: x², x³, xⁿ, x⁻¹, xₙ, x₀', ev("[...document.querySelectorAll('#fpop .k')].map(b=>b.dataset.k)") == ['x²', 'x³', 'xⁿ', 'x⁻¹', 'xₙ', 'x₀'])
     pick('xⁿ'); k('x')
     check(f'D-07 xⁿ is still there, in the x² strip ({text()[-1]})', text()[-1] == '<gap>^{x}')
     tap(*at(120, 416)); hold('log'); pick('eˣ'); k('2')
@@ -144,7 +144,7 @@ with sync_playwright() as p:
     r = rows()[-1]
     check(f'MATH-15 x̄ = Σfx/Σf can be written ({text()[-1]})', text()[-1] == 'x\u0304=[Σfx/Σf]')
     hold('⊂')
-    check('KEY-05 ⊂ holds ⊆ ⊄ ⊃ ⊇', ev("[...document.querySelectorAll('#fpop .k')].map(b=>b.getAttribute('aria-label'))")[1:] == ['⊆', '⊄', '⊃', '⊇'])
+    check('KEY-05 ⊂ holds ⊆ ⊄ ⊃ ⊇', ev("[...document.querySelectorAll('#fpop .k')].map(b=>b.dataset.k)")[1:] == ['⊆', '⊄', '⊃', '⊇'])
     pg.mouse.up(); w(100); ev('closePop()')
 
     # ================= brackets: ( ) holds [ ], { }, | | =================
@@ -181,7 +181,7 @@ with sync_playwright() as p:
         keys_ = pg.locator('#kb .row .k')
         rights = ev("(()=>{const all=[...document.querySelectorAll('#kb .row .k')];return [...document.querySelectorAll('#kb .row')].map(r=>{const m=[...r.querySelectorAll('.k.more')];return m.length?all.indexOf(m[m.length-1]):-1}).filter(i=>i>=0)})()")
         for i in rights:
-            kb_ = keys_.nth(i).bounding_box(); lab = keys_.nth(i).get_attribute('aria-label')
+            kb_ = keys_.nth(i).bounding_box(); lab = keys_.nth(i).get_attribute('data-k')
             pg.mouse.move(kb_['x'] + kb_['width'] / 2, kb_['y'] + kb_['height'] / 2); pg.mouse.down(); w(500)
             fp, tb = box('#fpop'), box('#tabs')
             ok = fp and fp['x'] >= 7.5 and fp['x'] + fp['width'] <= 352.5 and fp['y'] >= 7.5 and fp['y'] + fp['height'] <= kb_['y'] + 1 and not (fp['y'] < tb['y'] + tb['height'] and tb['y'] < fp['y'] + fp['height'])
@@ -201,7 +201,7 @@ with sync_playwright() as p:
     book([{'nextId': 3, 'order': ['b1'], 'blocks': {'b1': {'id': 'b1', 'x': 68, 'y': 160, 'row': [{'id': 'n1', 'type': 'char', 'v': '5', 'mode': 'math'}]}}}])
     tap(*at(300, 340)); pg.click('.tools [data-do="tools"]'); w(300)
     heads = ev("[...document.querySelectorAll('.pgtools h4')].map(h=>h.textContent)")
-    check(f'STYLE-01 Aa has Writing style, Text size, Zoom, Page turn and Paper ({heads})', all(x in heads for x in ['Writing style', 'Text size', 'Zoom', 'Page turn', 'Paper']))
+    check(f'STYLE-01 Aa has Writing style, Text size, Zoom, Page (with the papers in its row, PAGE-14) and Page turn ({heads})', all(x in heads for x in ['Writing style', 'Text size', 'Zoom', 'Page', 'Page turn']) and pg.locator('.pgtools [data-set="paper"]').count() == 5)
     reach = ev("[...document.querySelectorAll('.pgtools button')].every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=360||!!b.closest('.chips')})")
     check('STYLE-01 every control in Aa is within the 360 px screen (chip rows slide sideways, D-25)', reach)
     pg.click('.pgtools [data-set="writing"][data-v="Caveat"]'); w(250)
@@ -251,7 +251,7 @@ with sync_playwright() as p:
     reach = ev("[...document.querySelectorAll('.pgtools button')].every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=360||b.closest('.chips')})")
     check('D-25 every control fits the 360 px width (chip rows slide sideways)', reach)
     tap(180, 150)
-    check('D-25 a tap on the page closes Aa and the same keys come back, the bar where it was', pg.locator('.pgtools').count() == 0 and pg.locator('#kb [aria-label="7"]').count() == 1 and abs(box('.tools')['y'] - tl0['y']) < 2)
+    check('D-25 a tap on the page closes Aa and the same keys come back, the bar where it was', pg.locator('.pgtools').count() == 0 and pg.locator('#kb [data-k="7"]').count() == 1 and abs(box('.tools')['y'] - tl0['y']) < 2)
     ev("setSize(18);S.paper='ruled';render()"); w(150)
 
     check('no page errors ' + '; '.join(errs[:3]), not errs)

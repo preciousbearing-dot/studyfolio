@@ -1,9 +1,10 @@
 /* The renderer: turns a document into DOM, and finds where the cursor is by measuring that DOM.
    One caret element exists for the whole page, so two carets cannot be drawn. Everything is positioned from the blue-line
    grid: the text baseline of a note sits ON the rule (ink on top of the line, never struck through). */
-import { slotNames, INK_NAMES, BRACKET_PAIRS, isLetter } from './registry.js';
+import { slotNames, INK_NAMES, BRACKET_PAIRS, isLetter, needSlots, MATRIX_OPEN, tableCell } from './registry.js';
 import { isFree, locate, cursorAt } from './doc.js';
 import { refKey } from './rows.js';
+import { longPlaces } from './table.js';
 
 /* the page (spec section 4): 600 wide; the margin column 0–60 (numbers, stage S3), the red line at 60,
    writing from 68 to 586 (WRITE_R), 14 before the paper's edge */
@@ -76,8 +77,56 @@ function baseEl(n, depth) {
       const o = BRACKET_PAIRS[n.open] === n.close ? n.open : '(', q = BRACKET_PAIRS[o];
       const e = el('span', 'pa'); e.append(el('span', 'pl', { 'data-m': o }), slot('pb', n, 'body', depth), el('span', 'pq', { 'data-m': q })); return e;
     }
+    /* a matrix (MATH-16): a grid of cells between tall brackets that stretch with it; the marks come from a fixed list */
+    case 'matrix': {
+      const o = MATRIX_OPEN[n.open] ? n.open : '(', e = el('span', 'mtx');
+      const grid = el('span', 'mg mg-c' + (n.cols >= 1 && n.cols <= 3 ? n.cols : 2));
+      for (const c of needSlots(n)) grid.appendChild(slot('mc', n, c, d));
+      e.append(bracket(o, 'mo'), grid, bracket(MATRIX_OPEN[o], 'mq'));
+      return e;
+    }
+    /* a working table (TAB): rows of boxes; its lines are drawn once the boxes are measured (tableRows) */
+    case 'table': {
+      const long = n.kind === 'longdiv', at = long ? longPlaces(n) : null, e = el('span', 'tb tb-' + (long || n.kind === 'ladder' ? n.kind : 'grid') + (at ? ' dg' : ''));
+      for (let r = 0; r < n.rows; r++) {
+        const tr = el('span', 'tr');
+        for (let c = 0; c < n.cols; c++) {
+          const name = tableCell(r, c), td = n[name] === undefined ? el('span', 'td no') : slot('td', n, name, depth);
+          td.dataset.c = c;
+          if (at) for (const x of td.querySelectorAll('.c')) { if (x.textContent === '.') x.classList.add('pt'); else if (x.textContent === '−') x.classList.add('sg1'); }
+          if (at && at.at[name]) td.style.marginLeft = (at.at[name] * DIGIT).toFixed(2) + 'em';
+          tr.appendChild(td);
+        }
+        tr.appendChild(el('i', 'pr'));                /* the row's baseline, whatever its boxes hold */
+        e.appendChild(tr);
+      }
+      if (at) e.dataset.w = at.cols;
+      return e;
+    }
+    /* a mark over letters: vector arrow, line segment bar or arc */
+    case 'accent': {
+      const e = el('span', 'ac ac-' + (['vec', 'seg', 'arc'].includes(n.mark) ? n.mark : 'vec'));
+      const m = el('span', 'am');
+      if (n.mark === 'arc') m.innerHTML = '<svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M1 9 Q50 -7 99 9" fill="none" stroke="currentColor" stroke-width="1.3" vector-effect="non-scaling-stroke"/></svg>';
+      e.append(m, slot('ab', n, 'body', depth)); return e;
+    }
+    /* lim with what x approaches under it; Σ and Π with their limits under and over (MATH-17). The name stands on the line */
+    case 'bigop': {
+      const e = el('span', 'bo bo-' + (n.op === 'sum' || n.op === 'prod' ? n.op : 'lim'));
+      if (n.over !== undefined) e.appendChild(slot('bv', n, 'over', d));
+      e.appendChild(el('span', 'bn', { 'data-m': n.op === 'sum' ? 'Σ' : n.op === 'prod' ? 'Π' : 'lim' }));
+      e.appendChild(slot('bu', n, 'under', d));
+      return e;
+    }
   }
   return el('span', 'c');
+}
+/* a tall bracket drawn as a line that stretches with what it holds */
+const BRACKET_PATH = { '(': 'M8 0.5 C1.5 5 1.5 15 8 19.5', ')': 'M2 0.5 C8.5 5 8.5 15 2 19.5', '[': 'M8 0.5 H3.5 V19.5 H8', ']': 'M2 0.5 H6.5 V19.5 H2', '|': 'M5 0.5 V19.5' };
+function bracket(m, cls) {
+  const b = el('span', 'mb ' + cls);
+  b.innerHTML = `<svg viewBox="0 0 10 20" preserveAspectRatio="none" aria-hidden="true"><path d="${BRACKET_PATH[m] || BRACKET_PATH['(']}" fill="none" stroke="currentColor" stroke-width="1.4" vector-effect="non-scaling-stroke"/></svg>`;
+  return b;
 }
 /* written in another ink than the one around it (spec NOTE-18): a known name only, as a class */
 function inked(e, n) { if (INK_NAMES.includes(n.ink)) { e.classList.add('ink-' + n.ink); e.setAttribute('data-ink', n.ink); } return e; }
@@ -101,7 +150,8 @@ function nodeEl(n, depth) {
 /* A structure wider than the whole writing line (a fraction with a 70-digit numerator) cannot wrap inside itself, so it is
    drawn smaller until it fits, but never below 70% (spec EDGE-10). A long expression of several parts wraps between them
    instead (nb2.js). Measured before the fraction bars are placed, set as a font size so everything inside scales with it. */
-const FIT_MIN = 0.7, WIDE = new Set(['frac', 'mixed', 'root', 'paren']);
+const DIGIT = 0.66;   /* a digit's column in a long division, in em (engine.css .dg) */
+const FIT_MIN = 0.7, WIDE = new Set(['frac', 'mixed', 'root', 'paren', 'matrix', 'bigop', 'table']);
 function fitWide(dom, b, k) {
   const root = dom.querySelector(':scope > .row'); if (!root) return;
   const cs = getComputedStyle(dom), avail = WRITE_R - b.x - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
@@ -140,6 +190,50 @@ function settleAll(list, k) {
       return [probe.getBoundingClientRect().top, de.getBoundingClientRect().top, parseFloat(getComputedStyle(f).fontSize)];
     });
     now.forEach((f, j) => { const [B, T, fs] = got[j]; f.style.verticalAlign = ((T - B) / k + fs * 0.14).toFixed(2) + 'px'; });
+  }
+}
+/* Working tables. First each column is made as wide as its widest box (in em, so a table drawn smaller to fit keeps its shape). */
+function tableCols(dom, k) {
+  for (const tb of dom.querySelectorAll('.tb')) {
+    const fs = parseFloat(getComputedStyle(tb).fontSize) * k || 1, most = [];
+    const tds = [...tb.querySelectorAll(':scope > .tr > .td')], w = tds.map(td => td.getBoundingClientRect().width / fs + (parseFloat(td.style.marginLeft) || 0));
+    tds.forEach((td, i) => { most[td.dataset.c] = Math.max(most[td.dataset.c] || 0, w[i]); });
+    if (tb.dataset.w) most[1] = Math.max(most[1], tb.dataset.w * DIGIT);
+    tds.forEach(td => { const m = parseFloat(td.style.marginLeft) || 0; if (tb.classList.contains('tb-longdiv') && td.dataset.c === '1') td.style.marginRight = Math.max(0, most[1] - w[tds.indexOf(td)]).toFixed(3) + 'em'; else td.style.minWidth = (most[td.dataset.c] - m).toFixed(3) + 'em'; });
+  }
+}
+/* Then every row stands on a blue line of its own, taking as many lines as its tallest box needs, and the table's own lines are
+   drawn between the blue lines: 8 under the writing. Inner structures have settled by then (settleAll). */
+const FOOT = 8;
+function tableRows(dom, k) {
+  for (const tb of dom.querySelectorAll('.tb')) {
+    const trs = [...tb.querySelectorAll(':scope > .tr')];
+    for (const tr of trs) { tr.style.paddingTop = '0px'; tr.style.height = 'auto'; }
+    const got = trs.map(tr => {
+      const r = tr.getBoundingClientRect(), p = tr.querySelector(':scope > .pr'), b = p.getBoundingClientRect().top;
+      return [(b - r.top) / k, (r.bottom - b) / k];
+    });
+    trs.forEach((tr, i) => {
+      const [up, down] = got[i], a = Math.max(1, Math.ceil((up + FOOT - 4) / PITCH)), z = Math.max(0, Math.ceil((down - FOOT - 6) / PITCH));
+      tr.style.paddingTop = (a * PITCH - FOOT - up).toFixed(2) + 'px'; tr.style.height = (a + z) * PITCH + 'px';
+    });
+    tb.querySelectorAll(':scope > .tl').forEach(e => e.remove());
+    const o = tb.getBoundingClientRect(), at = trs.map(tr => { const r = tr.getBoundingClientRect(); return { t: (r.top - o.top) / k, b: (r.bottom - o.top) / k, x: [...tr.querySelectorAll(':scope > .td')].map(td => { const q = td.getBoundingClientRect(); return [(q.left - o.left) / k, (q.right - o.left) / k]; }) }; });
+    const W = o.width / k, H = at[at.length - 1].b, line = (x, y, w, h) => { const e = el('i', 'tl'); e.style.cssText = `left:${x.toFixed(2)}px;top:${y.toFixed(2)}px;width:${w.toFixed(2)}px;height:${h.toFixed(2)}px`; tb.appendChild(e); };
+    if (tb.classList.contains('tb-grid')) {
+      line(0, 0, W, 1.3); for (const r of at) line(0, r.b - 0.65, W, 1.3);
+      line(0, 0, 1.3, H); for (const [, r] of at[0].x) line(r - 0.65, 0, 1.3, H + 0.6);
+    } else if (tb.classList.contains('tb-ladder')) {
+      const x = at[0].x[0][1]; line(x - 0.7, 4, 1.4, H - 4);
+      for (const r of at) line(x, r.b - 0.65, W - x, 1.3);
+    } else if (at.length > 1) {
+      const x = at[1].x[0][1], w = W - x, bow = el('i', 'tl bow'), y = at[1].t + 3;
+      bow.style.cssText = `left:${(x - 3).toFixed(2)}px;top:${y.toFixed(2)}px;width:9px;height:${(at[1].b - at[1].t - 6).toFixed(2)}px`;
+      bow.innerHTML = '<svg viewBox="0 0 10 20" preserveAspectRatio="none" aria-hidden="true"><path d="M2.5 19.4 C9.5 14 9.5 5 3 0.7" fill="none" stroke="currentColor" stroke-width="1.4" vector-effect="non-scaling-stroke"/></svg>';
+      tb.appendChild(bow); line(x, y, w, 1.4);
+      /* a line under each product, as wide as the numbers it is taken from */
+      for (let i = 2; i < at.length; i += 2) if (at[i + 1]) { const l = Math.min(at[i].x[1][0], at[i + 1].x[1][0]), r = Math.max(at[i].x[1][1], at[i + 1].x[1][1]); line(l - 2, at[i].b - 0.65, r - l + 4, 1.3); }
+    }
   }
 }
 /* Where a note's underline goes: just under the blue line of its lowest baseline (a denominator or subscript counts),
@@ -194,7 +288,12 @@ export function createRenderer(page) {
     const base = list.map(([, dom]) => (dom.querySelector('.pr').getBoundingClientRect().top - pr.top) / k);
     list.forEach(([b, dom], j) => { dom.style.top = (b.y + RULE - base[j]).toFixed(2) + 'px'; });
   }
-  function lay(list) { fitWideAll(list, k); settleAll(list, k); placeAll(list); marksAll(list, k); }
+  function lay(list) {
+    const tab = list.filter(([, dom]) => dom.querySelector('.tb'));
+    for (const [, dom] of tab) tableCols(dom, k);
+    fitWideAll(list, k); settleAll(list, k); for (const [, dom] of tab) tableRows(dom, k);
+    placeAll(list); marksAll(list, k);
+  }
   /* the numbers in the margin (spec NUM-01..07): right-aligned against the red line, standing on their lines as the writing
      does; a number too wide for the column (a long Roman numeral) is drawn smaller. items: [{ y, text, ink, cls }] */
   const nums = el('div', 'nums');
@@ -305,7 +404,23 @@ export function createRenderer(page) {
     caret.style.animation = 'none'; void caret.offsetWidth; caret.style.animation = '';
   }
   /* a tap: which cursor does it mean? returns a cursor or null (null = empty page space) */
-  R.hit = function (target, clientX) {
+  R.hit = function (target, clientX, clientY) {
+    /* in a working table, beside or between what is written: the nearest box, at the nearer end of what is in it */
+    const tb = target.closest && target.closest('.tb'), inBox = tb && target.closest('.row[data-ref]');
+    if (tb && !(inBox && tb.contains(inBox) && inBox !== tb && target.closest('.c,.fr,.sl,.mx,.rt,.pa,.mtx,.ac,.bo,.nw'))) {
+      let best = null, bd = Infinity;
+      for (const td of tb.querySelectorAll(':scope > .tr > .td:not(.no)')) {
+        const r = td.getBoundingClientRect(), h = td.parentElement.getBoundingClientRect(), y = clientY ?? h.top;
+        const d = Math.hypot(Math.max(r.left - clientX, 0, clientX - r.right), 3 * Math.max(h.top - y, 0, y - h.bottom)); if (d < bd) { bd = d; best = td; }
+      }
+      const row = best && best.querySelector(':scope > .row');
+      if (row) {
+        const kids = [...row.children].filter(c => c.dataset.id); let i = 0;
+        kids.forEach((c, j) => { const r = c.getBoundingClientRect(); if (clientX > r.left + r.width / 2) i = j + 1; });
+        const ref = row.dataset.ref, at = ref.lastIndexOf(':');
+        return { block: tb.closest('.blk').dataset.b, row: { owner: ref.slice(0, at), slot: ref.slice(at + 1) }, after: i ? kids[i - 1].dataset.id : null, hint: i };
+      }
+    }
     const n = target.closest && target.closest('[data-id]');
     const blk = target.closest && target.closest('.blk');
     if (!blk) return null;

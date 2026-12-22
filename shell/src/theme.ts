@@ -5,6 +5,8 @@ import { saveSettings, settings } from './legacy';
 
 export type ThemeId = 'forest' | 'midnight' | 'cocoa' | 'pure';
 export type Mode = 'light' | 'dark' | 'auto';
+/** The page's own light or dark (spec STYLE-07, D-31): 'app' follows the app's mode. */
+export type PageLook = 'app' | 'light' | 'dark';
 
 interface Look {
   bg: string;
@@ -84,6 +86,17 @@ export function choice(): { theme: ThemeId; mode: Mode } {
   return { theme: d.theme, mode: d.mode };
 }
 
+/** The page's look from the saved settings ('app' for anything unknown). */
+export function pageLook(): PageLook {
+  const v = settings().pagelook;
+  return v === 'light' || v === 'dark' ? v : 'app';
+}
+
+/** Is the page drawn dark? With 'app' it follows the app's mode; otherwise the page's own choice, whatever the app's mode. */
+export function pageDark(look: PageLook, appDark: boolean): boolean {
+  return look === 'app' ? appDark : look === 'dark';
+}
+
 const darkQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
 
 export function isDark(mode: Mode): boolean {
@@ -94,8 +107,9 @@ export function themeById(id: ThemeId): Theme {
   return THEMES.find(t => t.id === id) ?? THEMES[0];
 }
 
-/** The CSS variables for one theme and look. The page keeps its familiar blue lines in light mode. */
-export function variables(theme: Theme, dark: boolean): Record<string, string> {
+/** The CSS variables for one theme and look. The page keeps its familiar blue lines in light mode. The page's own variables
+ *  (paper, ink, lines, margin) follow `page`, which is the page's own light or dark (STYLE-07); everything else follows `dark`. */
+export function variables(theme: Theme, dark: boolean, page: boolean = dark): Record<string, string> {
   const L = dark ? theme.dark : theme.light;
   return {
     '--bg': L.bg,
@@ -111,10 +125,10 @@ export function variables(theme: Theme, dark: boolean): Record<string, string> {
     '--onbar': dark ? L.text : L.onPrimary,
     '--key': dark ? L.chip : L.surface,
     '--keyalt': dark ? L.bg : L.chip,
-    '--paper': dark ? theme.night : '#fcfbf7',
-    '--ink': dark ? '#DCE6F2' : '#1f2b57',
-    '--line': dark ? 'rgba(150,180,215,.22)' : '#9cc6da',
-    '--margin': dark ? 'rgba(231,150,150,.35)' : '#d98c99',
+    '--paper': page ? theme.night : '#fcfbf7',
+    '--ink': page ? '#DCE6F2' : '#1f2b57',
+    '--line': page ? 'rgba(150,180,215,.22)' : '#9cc6da',
+    '--margin': page ? 'rgba(231,150,150,.35)' : '#d98c99',
   };
 }
 
@@ -124,14 +138,17 @@ let applied = '';
 export function apply(): void {
   const { theme, mode } = choice();
   const dark = isDark(mode);
-  const key = `${theme}/${dark}`;
+  const page = pageDark(pageLook(), dark);
+  const key = `${theme}/${dark}/${page}`;
   if (key === applied) return;
   applied = key;
   const root = document.documentElement;
-  for (const [name, value] of Object.entries(variables(themeById(theme), dark))) root.style.setProperty(name, value);
+  for (const [name, value] of Object.entries(variables(themeById(theme), dark, page))) root.style.setProperty(name, value);
   root.style.colorScheme = dark ? 'dark' : 'light';
   root.dataset.theme = theme;
   root.toggleAttribute('data-dark', dark);
+  /* the page's own dark (STYLE-07): the page's CSS goes by this, the rest of the app by data-dark */
+  root.toggleAttribute('data-pdark', page);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? themeById(theme).dark.bg : themeById(theme).light.primary);
 }
 

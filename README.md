@@ -7,7 +7,7 @@ An offline notebook for Android with a mathematics keyboard, made for solving sc
 - A Library of wooden shelves, one per subject: tap a notebook and it opens like a real book; hold it to rename it, change its cover, move it, arrange the shelves by dragging, save a copy or delete it
 - Fifteen covers and a Library style (walls, woods, name plates, spacing); four themes (Forest, Midnight, Cocoa, Pure) in light, dark or auto
 - The maths page: a free cursor, stacked, slanted and mixed fractions, powers, roots, the structured maths keyboard, hold a note to move, duplicate or delete it, undo and redo, pages and swipes
-- An exercise-book page: a wide ruled page with a red margin and a numbering column, writing that never overlaps and wraps over lines, pinch zoom, a page that turns like paper, ink colours with box, underline and highlight, InkHand writing
+- An exercise-book page: a wide ruled page with a red margin and a numbering column, writing that never overlaps and wraps over lines, pinch zoom, a page that turns like paper, ruled, squared, graph, dotted or plain paper for each page, page titles, a rough-work line and the phone on its side (test app), ink colours with box, underline and highlight, InkHand writing
 - Typing with the app's maths keys or any phone keyboard (Gboard, swipe, autocorrect); the Aa card for style, size, zoom and page turn
 - Pages: see every page, add, copy, move or delete pages, Recently deleted pages for 30 days; a save dot, and a clear bar if saving ever fails
 - Writing style Kalam (default), Patrick Hand, Caveat or Standard, and writing size

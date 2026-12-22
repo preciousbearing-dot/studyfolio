@@ -116,7 +116,7 @@ with sync_playwright() as p:
     check(f'NOTE-14 tapping another dot ends the borrow and that ink is the pen from then on {pressed()}', not ev('NB2.state.borrow') and pressed() == ['green'] and ev('DATA.pen') == 'green')
     check('Q-07 a dot tap leaves what is written as it is', look(A) == {'ink': 'red'})
     # InkHand draws each character in its own ink
-    ev("setWriting('InkHand');render()"); w(500)
+    ev("setWriting('InkHand');DATA.ink.way='strokes';render()"); w(500)
     gid = blk(A)['row'][4]['id']
     col = ev(f"(()=>{{const g=document.querySelector('#page svg.ih g[data-n=\"{gid}\"]');return g?getComputedStyle(g).color:null}})()")
     xcol = ev(f"(()=>{{const g=document.querySelector('#page svg.ih g[data-n=\"{blk(A)['row'][0]['id']}\"]');return g?getComputedStyle(g).color:null}})()")
@@ -175,10 +175,10 @@ with sync_playwright() as p:
     hold_note(B); m = marks(B); t = m['text']; tap(*at((t['l'] + t['r']) / 2, (t['t'] + t['b']) / 2 - 2))
     check('with the note held, a tap on its writing closes the menu as before', not ev('NB2.state.mark') and not ev('NB2.state.pick'))
     # dark mode: the inks and the marks follow it
-    ev("document.documentElement.setAttribute('data-dark','');render()"); w(200)
+    ev("document.documentElement.setAttribute('data-dark','');document.documentElement.setAttribute('data-pdark','');render()"); w(200)   # a dark app, the page matching it (0.9.0: data-pdark)
     bc = ev(f"getComputedStyle(document.querySelector('#page .blk[data-b=\"{B}\"]'),':before').borderTopColor")
     check(f'a black box is drawn light in dark mode ({bc})', bc == 'rgb(233, 231, 226)')
-    ev("document.documentElement.removeAttribute('data-dark');render()"); w(150)
+    ev("document.documentElement.removeAttribute('data-dark');document.documentElement.removeAttribute('data-pdark');render()"); w(150)
 
     if errs: check('no page errors ' + '; '.join(errs[:3]), False)
     br.close()

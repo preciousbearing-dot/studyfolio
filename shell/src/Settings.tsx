@@ -25,6 +25,10 @@ const SKINS = [
 const ONOFF = [{ id: '1', name: 'On' }, { id: '0', name: 'Off' }] as const;
 const HSIZE = [{ id: '0.075', name: 'Small' }, { id: '0.095', name: 'Medium' }, { id: '0.115', name: 'Big' }] as const;
 const SIDE = [{ id: '0', name: 'Right' }, { id: '1', name: 'Left' }] as const;
+/* how InkHand is drawn (spec INK-08), the same names as in Aa (screens.js INKWAYS) */
+const WAYS = [{ id: 'strokes', name: '1 · Original' }, { id: 'picture', name: '2 · Picture' }, { id: 'font', name: '3 · Font' }] as const;
+/* the calculator's two designs: one calculator, two looks (spec tools.md TD-11) */
+const CALCS = [{ id: 'slip', name: 'The Slip' }, { id: 'dial', name: 'The Night Dial' }] as const;
 const PACE = [{ id: '1', name: 'Keeps up with you' }, { id: '0.5', name: 'Slow, to watch' }] as const;
 
 function Message() {
@@ -81,6 +85,9 @@ export function Settings() {
           <Chips label="Writing hand" items={SIDE} value={ink.left ? '1' : '0'} onPick={v => setInk({ left: +v })} />
           <p className="sh-sub">Pace</p>
           <Chips wrap label="Pace" items={PACE} value={ink.rate === 0.5 ? '0.5' : '1'} onPick={v => setInk({ rate: +v })} />
+          <p className="sh-sub">InkHand drawing</p>
+          <Chips wrap label="InkHand drawing" items={WAYS} value={WAYS.find(x => x.id === ink.way)?.id ?? 'picture'} onPick={way => setInk({ way })} />
+          <p className="sh-note">The same writing, drawn three ways. Keep the one that stays clean on your phone.</p>
         </div>
       )}
       <p className="sh-sub">Writing size</p>
@@ -90,6 +97,10 @@ export function Settings() {
         <button onClick={() => size(d.fs + 2)} aria-label="Larger writing">A+</button>
         <button className="sh-link" onClick={() => size(18)}>Reset</button>
       </div>
+
+      <p className="sh-sub">Calculator design</p>
+      <Chips wrap label="Calculator design" items={CALCS} value={d.calc?.skin === 'dial' ? 'dial' : 'slip'} onPick={skin => { data().calc = { ...(data().calc ?? {}), skin }; changed(); }} />
+      <p className="sh-note">Both work exactly the same. The Slip is a piece of your own paper; The Night Dial is dark with round keys.</p>
 
       <h3 className="sh-h">Your notebooks</h3>
       <p className="sh-note">They are saved on this phone, one page at a time. A copy is kept each day for the last 7 days. If the phone is lost or the app is removed, only a copy saved somewhere else (Google Drive, WhatsApp, email) can bring them back.</p>

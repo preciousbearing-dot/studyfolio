@@ -1,6 +1,6 @@
 /* Edits. Each command takes (doc, cursor, selection, ...) and returns { doc, cursor } or null when nothing happens.
    A command always returns the new cursor itself; nothing is patched up afterwards. */
-import { slotNames, SCRIPTS, LEAVES, canScript, capturable, OPERATORS, isStructure, BRACKET_PAIRS } from './registry.js';
+import { slotNames, SCRIPTS, LEAVES, canScript, capturable, OPERATORS, isStructure, BRACKET_PAIRS, MATRIX_OPEN, MATRIX_MAX, ACCENTS, BIGOPS, needSlots, isLetter, TABLE_ROWS, TABLE_COLS } from './registry.js';
 import { getRow, findNode, editRow } from './rows.js';
 import { idMaker, withBlock, withRow, withoutBlock, cursorAt, locate, isFree } from './doc.js';
 
@@ -26,7 +26,7 @@ export function makeSelection(doc, a, b) {
   if (la.idx === lb.idx) return null;
   return { block: la.block.id, row: la.ref, a: la.idx > 0 ? la.row[la.idx - 1].id : null, b: lb.idx > 0 ? lb.row[lb.idx - 1].id : null };
 }
-function selRange(doc, sel) {
+export function selRange(doc, sel) {
   if (!sel) return null;
   const block = doc.blocks[sel.block]; if (!block) return null;
   const row = getRow(block.row, sel.row); if (!row) return null;
@@ -35,13 +35,15 @@ function selRange(doc, sel) {
   if ((sel.a !== null && i === 0) || (sel.b !== null && j === 0)) return null;
   return { block, row, ref: sel.row, from: Math.min(i, j), to: Math.max(i, j) };
 }
-function deleteSelection(doc, sel) {
+export function deleteSelection(doc, sel) {
   const r = selRange(doc, sel); if (!r) return null;
   const row = editRow(r.block.row, r.ref, x => x.slice(0, r.from).concat(x.slice(r.to)));
   const d = withRow(doc, r.block.id, row);
   return { doc: d, cursor: cursorAt(r.block.id, r.ref, getRow(row, r.ref), r.from) };
 }
 
+/* in a long division a space moves a number on by one place, so there may be more than one together */
+const spaced = loc => { if (loc.ref === 'root') return false; const o = findNode(loc.block.row, loc.ref.owner); return o.node.type === 'table' && o.node.kind === 'longdiv'; };
 /* ---- typing ---- */
 export function insertChar(doc, cursor, sel, v, mode = 'math') {
   const ids = idMaker(doc);
@@ -54,7 +56,7 @@ export function insertChar(doc, cursor, sel, v, mode = 'math') {
   }
   const loc = locate(doc, cursor); if (!loc) return null;
   const { row, idx } = loc;
-  if (v === ' ' && mode === 'math' && idx > 0 && row[idx - 1].type === 'space') return null; /* spaces collapse */
+  if (v === ' ' && mode === 'math' && idx > 0 && row[idx - 1].type === 'space' && !spaced(loc)) return null; /* spaces collapse */
   const node = mk();
   let newIdx = idx + 1;
   const next = row[idx];
@@ -82,6 +84,30 @@ export function insertStructure(doc, cursor, sel, kind, opts = {}) {
       case 'root': return { node: { id, type: 'root', rad: cap }, into: 'rad', end: cap.length > 0 };
       case 'nroot': return { node: { id, type: 'root', index: [], rad: cap }, into: cap.length ? 'rad' : 'index', end: cap.length > 0 };
       case 'paren': { const [open, close] = opts.open && BRACKET_PAIRS[opts.open] === opts.close ? [opts.open, opts.close] : ['(', ')']; return { node: { id, type: 'paren', open, close, body: cap }, into: 'body', end: cap.length > 0 }; }
+      /* a matrix (MATH-16): rows x cols empty cells, the cursor in the first; a selection goes into the first cell */
+      case 'matrix': {
+        const rows = Number.isInteger(opts.rows) && opts.rows >= 1 && opts.rows <= MATRIX_MAX ? opts.rows : 2;
+        const cols = Number.isInteger(opts.cols) && opts.cols >= 1 && opts.cols <= MATRIX_MAX ? opts.cols : 2;
+        const node = { id, type: 'matrix', rows, cols, open: MATRIX_OPEN[opts.open] ? opts.open : '(' };
+        needSlots(node).forEach((c, i) => { node[c] = i === 0 ? cap : []; });
+        return { node, into: 'm00', end: cap.length > 0 };
+      }
+      /* a mark over letters: the letters just before it go under it (AB, then the vector key: →AB) */
+      case 'vec': case 'seg': case 'arc': return { node: { id, type: 'accent', mark: kind, body: cap }, into: 'body', end: cap.length > 0 };
+      /* lim with its approaches slot under it; Σ and Π with a limit under and over (MATH-17) */
+      case 'lim': case 'sum': case 'prod': {
+        const node = { id, type: 'bigop', op: kind }; for (const x of BIGOPS[kind]) node[x] = [];
+        return { node, into: 'under', end: false };
+      }
+      /* a working table (TAB-01): empty boxes, the cursor in the one the working starts with */
+      case 'ladder': case 'longdiv': case 'grid': {
+        const num = (v, d, most) => Number.isInteger(v) && v >= 1 && v <= most ? v : d;
+        const rows = kind === 'ladder' ? 1 : kind === 'longdiv' ? 2 : num(opts.rows, 3, TABLE_ROWS.grid);
+        const cols = kind === 'ladder' ? num(opts.cols, 2, TABLE_COLS - 1) + 1 : kind === 'longdiv' ? 2 : num(opts.cols, 3, TABLE_COLS);
+        const node = { id, type: 'table', kind, rows, cols, least: rows };
+        for (const s of needSlots(node)) node[s] = [];
+        return { node, into: kind === 'ladder' ? 't001' : kind === 'longdiv' ? 't010' : 't000', end: false };
+      }
       default: throw new Error('unknown structure ' + kind);
     }
   };
@@ -98,6 +124,10 @@ export function insertStructure(doc, cursor, sel, kind, opts = {}) {
     from = r.from; to = r.to; cap = loc.row.slice(from, to);
   } else if ((kind === 'frac' || kind === 'slanted' || kind === 'mixed') && opts.capture !== false) {
     while (from > 0 && capturable(loc.row[from - 1], mixed)) from--;
+    cap = loc.row.slice(from, to);
+  } else if (ACCENTS.includes(kind) && opts.capture !== false) {
+    const letter = n => n.type === 'char' && isLetter(n.v) && n.sup === undefined && n.sub === undefined;
+    while (from > 0 && letter(loc.row[from - 1])) from--;
     cap = loc.row.slice(from, to);
   }
   const { node, into, end } = build(cap);

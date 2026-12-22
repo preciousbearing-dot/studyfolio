@@ -5,16 +5,39 @@
 const WRITING=['InkHand','Kalam','Patrick Hand','Caveat','Standard'];
 const writingNow=()=>DATA.ink&&DATA.ink.on?'InkHand':({Inter:'Standard'}[(S.hand||'').replace(/'/g,'')]||(S.hand||"'Kalam'").replace(/'/g,''));
 function setWriting(v){if(!WRITING.includes(v))return;if(window.NB2)NB2.inkhand.prefs();DATA.ink=Object.assign({},DATA.ink,{on:v==='InkHand'?1:0});if(v!=='InkHand')S.hand=v==='Standard'?'Inter':`'${v}'`}
-const PAPER_NAMES={ruled:'Ruled',grid:'Squared',dotted:'Dotted',blank:'Plain'};
+/* the page's own light or dark, apart from the app (spec STYLE-07, D-31): one setting for every notebook (DATA.pagelook); the
+   shell's theme (shell/src/theme.ts) draws the page by it and the rest of the app by the app's mode */
+const PAGE_LOOKS={app:'Match app',light:'Light',dark:'Dark'};
+const pageLookNow=()=>PAGE_LOOKS[DATA.pagelook]&&DATA.pagelook!=='app'?DATA.pagelook:'app';
+const PAPER_NAMES={ruled:'Ruled',grid:'Squared',graph:'Graph',dotted:'Dotted',blank:'Plain'};
+/* the Page row (spec STYLE-07, PAGE-14): the page's light or dark, a thin divider, then its paper, each with a small swatch; one
+   row that slides sideways. Under it, for this page: its title (PAGE-13). While the cursor is on rough paper the paper chosen is the
+   sheet's own (RGH-05) */
+const pageRow=()=>{const r=roughNow(),at=r?{paper:r.paper,title:''}:sheetOf(book(),S.pg);
+ return `<div class="chips pgrow">${Object.keys(PAGE_LOOKS).map(x=>`<button class="chip ${x===pageLookNow()?'on':''}" data-set="pagelook" data-v="${x}" aria-pressed="${x===pageLookNow()}">${PAGE_LOOKS[x]}</button>`).join('')}<i class="chsep" aria-hidden="true"></i>${PAPERS.map(x=>`<button class="chip pap ${x===at.paper?'on':''}" data-set="paper" data-v="${x}" aria-pressed="${x===at.paper}" aria-label="${PAPER_NAMES[x]} paper"><i class="psw ${x}" aria-hidden="true"></i>${PAPER_NAMES[x]}</button>`).join('')}</div>`
+ +(r?`<p class="hint">Light or dark is for every notebook. Paper is for this rough sheet; the page keeps its own.</p>`:`<div class="chips pgrow2"><button class="chip" data-do="title">${at.title?'Change the title':'Add a title'}</button>${mixedPaper(book())||at.paper!==book().paper?`<button class="chip" data-do="paperAll">${PAPER_NAMES[at.paper]} on every page</button>`:''}</div>`
+ +`<p class="hint">Light or dark is for every notebook. Paper and title are for this page.</p>`)};
+/* what stands on the page besides the writing: the date, and its title. The title is apart from
+   the writing (nothing here is ever a note) */
+const pageHead=()=>{if(S.rg)return '';const at=sheetOf(book(),S.pg);return `<div class="pdate">Date: ${esc(S.dates[S.pg]||today())}</div>${headMarks(at)}`};
+const headMarks=at=>(at.title?`<div class="ptitle" role="button" tabindex="0" aria-label="Page title: ${esc(at.title)}. Tap to change it" style="font-size:${titleSize(at.title)}px"><span>${esc(at.title)}</span></div>`:'');
+/* a long title is written smaller, so it stays on its one line */
+const titleSize=t=>Math.round(Math.max(15,Math.min(27,518/([...t].length*.54))));
+/* the open page drawn again in a new frame: its head is brought in step (the notes stay as they are) */
+function headSync(to,from){if(!to||!from||to===from)return;const Q=':scope > .pdate,:scope > .ptitle',a=[...to.querySelectorAll(Q)],b=[...from.querySelectorAll(Q)];
+ if(a.map(e=>e.outerHTML).join('')===b.map(e=>e.outerHTML).join(''))return;a.forEach(e=>e.remove());to.prepend(...b)}
 const sizer=()=>`<div class="szrow"><button data-do="smaller" aria-label="Smaller text">A−</button><b>${DATA.fs}</b><button data-do="larger" aria-label="Larger text">A+</button><button class="rs" data-do="sizeReset">Reset</button></div>`;
-const chips=(list,val,key,names)=>`<div class="chips">${list.map(x=>`<button class="chip ${String(x)===String(val)?'on':''}" data-set="${key}" data-v="${x}">${names?names[x]:x}</button>`).join('')}</div>`;
+const chips=(list,val,key,names)=>`<div class="chips">${list.map(x=>`<button class="chip ${String(x)===String(val)?'on':''}" data-set="${key}" data-v="${x}" aria-pressed="${String(x)===String(val)}">${names?names[x]:x}</button>`).join('')}</div>`;
 /* InkHand's writing speed (spec INK-05): Off writes each character at once, with no hand */
 const SPEEDS={off:'Off',normal:'Normal',fast:'Fast'};
 const speedNow=()=>{const v=DATA.ink&&DATA.ink.speed;return SPEEDS[v]?v:'normal'};
+/* how InkHand is drawn on the screen (spec INK-08): the same writing, three ways, so he can compare them on his phone */
+const INKWAYS={strokes:'1 · Original',picture:'2 · Picture',font:'3 · Font'};
+const inkwayNow=()=>{const v=DATA.ink&&DATA.ink.way;return INKWAYS[v]?v:'picture'};
 /* Aa Style (spec STYLE-01): every look setting in one panel over the keys; changes show live behind it. Paper is here too. */
 /* 0.8.4 (his decision, 20 Dec, D-25): Aa docks where the keyboard sits, at the keyboard's own height (dockH, main.js), over the
    page's foot as frosted glass. The page stays in view above it, so every change shows on the writing while he makes it */
-const toolsPanel=()=>`<div class="pgtools dock" role="dialog" aria-label="Page tools" style="height:${dockH()}px"><button class="grab" data-do="tools" aria-label="Close Aa"></button><h4>Writing style</h4>${chips(WRITING,writingNow(),'writing')}${writingNow()==='InkHand'?`<h4>InkHand speed</h4>${chips(Object.keys(SPEEDS),speedNow(),'speed',SPEEDS)}`:''}<h4>Text size</h4>${sizer()}<h4>Zoom</h4><div class="szrow"><button data-do="zout" aria-label="Zoom out">−</button><b>${Math.round(S.z*100)}%</b><button data-do="zin" aria-label="Zoom in">+</button><button class="rs" data-do="zfit">Fit</button></div><p class="hint">Or pinch the page with two fingers.</p><h4>Page turn</h4>${chips(['curl','off'],DATA.flip==='off'?'off':'curl','flip',{curl:'Page curl',off:'Off'})}<h4>Paper</h4>${chips(PAPERS,S.paper,'paper',PAPER_NAMES)}<p class="pgreset"><button data-do="lookReset" aria-label="Reset the look">Reset the look</button><span>Writing is never changed.</span></p></div>`;
+const toolsPanel=()=>`<div class="pgtools dock" role="dialog" aria-label="Page tools" style="height:${dockH()}px"><button class="grab" data-do="tools" aria-label="Close Aa"></button><h4>Writing style</h4>${chips(WRITING,writingNow(),'writing')}${writingNow()==='InkHand'?`<h4>InkHand speed</h4>${chips(Object.keys(SPEEDS),speedNow(),'speed',SPEEDS)}<h4>InkHand drawing</h4>${chips(Object.keys(INKWAYS),inkwayNow(),'inkway',INKWAYS)}<p class="hint">The same writing, drawn three ways. Keep the one that stays clean on your phone.</p>`:''}<h4>Text size</h4>${sizer()}<h4>Zoom</h4><div class="szrow"><button data-do="zout" aria-label="Zoom out">−</button><b>${Math.round(S.z*100)}%</b><button data-do="zin" aria-label="Zoom in">+</button><button class="rs" data-do="zfit">Fit</button></div><p class="hint">Or pinch the page with two fingers.</p><h4>Page</h4>${pageRow()}<h4>Page turn</h4>${chips(['curl','off'],DATA.flip==='off'?'off':'curl','flip',{curl:'Page curl',off:'Off'})}<p class="pgreset"><button data-do="lookReset" aria-label="Reset the look">Reset the look</button><span>Writing is never changed.</span></p></div>`;
 const total=b=>b.pages.length;   /* the pages he has, never the cover's leaf count (spec BOOK-03) */
 const ICON_BACK='<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';
 const INK_DOTS=['blue','black','red','green'].map(c=>`<button class="dot ink-${c}" data-ink="${c}" aria-pressed="false" aria-label="${c[0].toUpperCase()+c.slice(1)} ink"></button>`).join('');
@@ -41,9 +64,10 @@ const pillEl=()=>$('.work > .pgpill');
 const pillKeep=()=>typeof SAVE_ST!=='undefined'&&SAVE_ST==='failed';
 /* under the date when the date would be under it (the page at its top), else just under the top of the screen */
 function pillPlace(p){
-  p.style.top='';const r=p.getBoundingClientRect(),d=$('#page .pdate'),w=p.offsetParent;if(!d||!w||!r.height)return;
-  const dr=d.getBoundingClientRect();
-  if(dr.bottom>r.top-2&&dr.top<r.bottom+2&&dr.left<r.right&&dr.right>r.left)p.style.top=dr.bottom+3-w.getBoundingClientRect().top+'px';
+  p.style.top='';const w=p.offsetParent;if(!w)return;
+  /* below the date, then below the page's title if that would be under it too */
+  for(const d of [$('#page .pdate'),$('#page .ptitle span')]){const r=p.getBoundingClientRect();if(!d||!r.height)continue;const dr=d.getBoundingClientRect();
+    if(dr.bottom>r.top-2&&dr.top<r.bottom+2&&dr.left<r.right&&dr.right>r.left)p.style.top=dr.bottom+3-w.getBoundingClientRect().top+'px'}
 }
 /* is the cursor or any writing under it (with a little room round it)? */
 function pillCovers(p){
@@ -93,10 +117,12 @@ addEventListener('wheel',e=>{if(e.target.closest&&e.target.closest('#stage'))PIL
 document.addEventListener('scroll',e=>{if(e.target&&e.target.id==='stage'&&PILL_DRAG>Date.now()&&!PILL_ON)pillShow();else if(e.target&&e.target.id==='stage'&&PILL_DRAG>Date.now()){clearTimeout(PILL_T);PILL_T=setTimeout(pillOff,PILL_MS)}},{passive:true,capture:true});
 const V={
 home:()=>'',
-book2:()=>`<div class="screen work"><div id="stage"><div id="fit"><div id="page" class="${S.paper} eng ${S.kb?'typing':S.cur?'rest':''}" aria-label="Notebook page. Tap to write."><div class="pdate">Date: ${esc(S.dates[S.pg]||today())}</div></div></div></div>
+book2:()=>`<div class="screen work${S.kb||S.panel||S.pnav?' side':''}${window.NB2&&NB2.rough.on?' rgon':''}"><div id="stage" class="stg pgst"><div id="fit" class="fit"><div id="page" class="${S.paper} eng paper ${S.kb?'typing':S.cur?'rest':''}" aria-label="Notebook page. Tap to write.">${pageHead()}</div></div></div>${window.DESK?DESK.html():''}
 ${S.bars?`<div class="top over"><button class="ib" data-do="closeBook" aria-label="Back to the shelf">${ICON_BACK}</button><h2>${esc(book().title)}</h2><span id="savedot" class="sdot" data-st="${SAVE_ST}" role="img" aria-label="${SAVE_SAYS[SAVE_ST]}"></span><button class="pgn" data-do="pages" aria-label="Page ${S.pg+1} of ${total(book())}. ${S.pnav?'Close Pages':'Show all pages'}" aria-expanded="${!!S.pnav}">${S.pg+1} / ${total(book())}</button><button class="ib" data-do="tools" aria-label="Page tools: writing style and size" aria-expanded="${S.panel}">Aa</button><button class="ib" data-do="prev" aria-label="Previous page">‹</button><button class="ib" data-do="next" aria-label="Next page">›</button></div>`:S.pnav?'':pill()}
 ${S.pnav?'<div class="pnwrap"><div id="pnav" class="pnav" role="dialog" aria-label="Pages"></div></div>':S.panel?`<div class="aawrap">${toolBar()}${toolsPanel()}</div>`:`${S.bars||S.kb?toolBar():''}${S.kb?'<div id="kb"></div>':''}`}</div>`,
 };
+const SHEET_NAMES={title:'Page title',tables:'Working tables',toolset:'Tool settings'};
 const SHEETS={
-paper:()=>`<h3>Paper style</h3>${chips(PAPERS,S.paper,'paper',PAPER_NAMES)}<p><button class="chip" data-do="close">Done</button></p>`,
+tables:()=>DESK.tables(),toolset:()=>DESK.toolset(),
+title:()=>`<h3>Page title</h3><input id="ptin" type="text" maxlength="${TITLE_MAX}" value="${esc(S.draft||'')}" placeholder="For example: Quadratic equations" aria-label="Page title" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"><p class="hint">It sits at the top of the page, apart from your writing.</p><div class="shacts">${sheetOf(book(),S.pg).title?'<button class="chip quiet" data-do="titleOff">Remove</button>':''}<span></span><button class="chip" data-do="close">Cancel</button><button class="chip on" data-do="titleOk">Done</button></div>`,
 };

@@ -89,6 +89,10 @@ These twelve rules sit above everything else. A change that breaks one is a bug,
 | D-29 | **A smaller page pill, out of the way** (his 22 Dec report, with a screenshot: the 0.8.8 pill sat on his first line and hid what he wrote; "it's too big, and it's kind of like taking more attention ... the attention should be on the pages"; his word on the plan: "I like your plan", built alone as 0.8.9 before the merge). The pill shows only the page number and the save dot (no arrow), small and in a soft see-through tint, at the top right just under the date. It is hidden until a notebook opens, a page turns, he scrolls the page himself or the keys close; then it shows and fades after about 2.6 s, the keys staying as they are. It does not show on taps or keys while writing (it would flicker). If the cursor or any writing is under it, it goes at once. A failed save keeps it in sight with its red dot until saving works. While it shows, a tap opens the top bar; faded, it takes no taps. The menu button in the tool row (D-27) opens the bar at any time. With the bar open there is no pill (the bar has the page number and the save dot); the bar closes by the menu button, a tap on the page, Back or a swipe. Replaces the always-visible pill of D-27. See BOOK-12. | P | 22 Dec |
 | D-30 | **0.8.5 to 0.8.9 go to `main`** (his word, 22 Dec, after every phone check of 0.8.5 to 0.8.9 passed: "All the tests passed ... you are going to merge this, to the main app"; "Merge, page in session 1"). The stable app moves from 0.8.4 to 0.8.9, with S4 and S5 complete. S6 starts after the merge. | P | 22 Dec |
 | D-31 | **The page has its own light or dark, apart from the app** (his idea, 22 Dec: "sometimes I might want the app to be in dark mode ... and maybe the keyboard as well ... But I would like the page itself, to be in light mode ... a settings included in the AA card ... so that irrespective of any theme I'm using or any mode I'm using in the app, I'm able to change the page itself either to ... light mode or dark mode"; his word on Claude's plan: "Merge, page in session 1"). Aa gets a **Page** row: **Match app** (as today, the default), **Light**, **Dark**. One setting for all notebooks, kept with the other look settings (STYLE-02). It works with every theme (Forest, Midnight, Cocoa, Pure) in either mode: the keys, bars, panels and screens follow the app; only the page (paper, rules, margin, writing) follows this choice. On a light page the inks keep their real colours (no lighter redraw of navy and black, as dark mode does today); on a dark page they are drawn lighter as now. Built in S6 session 1 with items 1 to 3; paper styles (PAGE-14) join the same Page row in session 2. See STYLE-07. | P | 22 Dec |
+| D-32 | **InkHand drawn three ways, for him to compare** (his recording of dark blocks on 0.9.3, and his word, 22 Dec: "we are not going to discard the way the ink ... works right now. We are going to build the first fix and the second fix ... I want to be able to test those 3 settings to see which one is best. Then maybe we can decide to discard the rest and pick the best, or ... keep all of them"). Released alone as 0.9.4 in the test app, before the tools. | P | 22 Dec |
+| D-33 | **The tools on the desk begin** (his word on the spec's design, 22 Dec: "I'm impressed ... you can start working on ... the first one ... right now"). `tools.md` holds them, with their own decisions TD-01 onwards. PAGE-15, the rough-work line, is withdrawn: rough paper takes its place (tools.md RGH-01..10), and pages that had the line keep all their writing. | P | 22 Dec |
+| D-34 | **All three ways of drawing InkHand stay for now** (INK-08). He does not choose yet; Picture stays the one a new notebook starts with. He passed every phone check of the test app up to 0.9.8. | P | 22 Dec |
+| D-35 | **0.9.0 to 0.9.8 go to `main`** (his word, 22 Dec, after his phone checks passed: "you can merge 0.9.8 to the main app"). The stable app moves from 0.8.9 to 0.9.8, with S6 and the tools T1 and T2. Shapes (T3) come next, in the test app first. | P | 22 Dec |
 
 ## 3. Conflicts between the drafts, and the rulings
 
@@ -171,15 +175,18 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
 - [x] **PAGE-12** Clean empty page · MVP · S2 · Built · auto · C2 PAG-10, EDGE-01, EDGE-38 · C1 LINE-12
   - Rule: an empty page shows paper only: no empty boxes, brackets or invisible notes.
   - Done when: a page cleared with ⌫ has an empty `order` and draws the same as a new page.
-- [ ] **PAGE-13** Page title kept apart · Next · S6 · Not built · auto · C2 PAG-09
+- [x] **PAGE-13** Page title kept apart · Next · S6 · Built · auto · C2 PAG-09
   - Rule: an optional page title is stored apart from the writing and sits in the header.
   - Done when: editing the title never changes line 1.
-- [ ] **PAGE-14** Paper styles · Later · S6 · Not built · both · G SET-01 (paper), G Q-2 · C2 —
+  - 0.9.1: `book.looks[pageId].title` (at most 60 characters, plain text), apart from the page's `blocks`. Aa > Add a title opens a small sheet with the phone keyboard; a tap on the title opens it again. With a title the header is kept for it: a tap, ▲ or a dropped note there goes to line 1. If there is writing in the header already, he is asked to move it first. Pages and Recently deleted show the title. Test: `test_paper.py`.
+- [x] **PAGE-14** Paper styles · Later · S6 · Built · both · G SET-01 (paper), G Q-2 · C2 — · Phone ✓ 22 Dec
   - Rule: a page can be ruled, graph (for WAEC graphs) or plain. The style is per page.
   - Done when: a notebook can mix a ruled page and a graph page.
-- [ ] **PAGE-15** Rough-work column · Later · S6 · Not built · phone · G Q-1
+  - 0.9.1: Ruled, Squared (16-unit squares, every second line a writing line), Graph (small squares, 5 to a big one), Dotted and Plain, in Aa's Page row after Match app / Light / Dark. Per page (`book.looks[pageId].paper`); without one a page has the notebook's paper (`book.paper`), as before. "… on every page" sets the notebook and clears the pages' own. The writing never moves. Test: `test_paper.py` (pixels), `pagelist.mjs`.
+- [x] **PAGE-15** Rough-work column · Later · S6 · Withdrawn (D-33, 0.9.5) · phone · G Q-1
   - Rule: an optional faint vertical line marks the right third as rough work. Writing there is normal writing.
   - Done when: it can be switched on per page and is purely visual.
+  - 0.9.1: Aa > Rough-work line: a faint broken line at x = 400 with a small "Rough work" name at its top, per page (`book.looks[pageId].rough`). Test: `test_paper.py`.
 
 ### 5.2 VIEW: zoom, scrolling and the cursor camera
 
@@ -259,21 +266,25 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
 - [ ] **CUR-09** Up and down by line · Next · S6 · Partly · auto · C2 CUR-06 · C1 —
   - Rule: up and down keep the preferred x where possible, and land in the nearest note on that line or at a free point.
   - Done when: moving through lines of uneven length returns to the starting x.
-- [ ] **CUR-10** Cursor handle · Next · S6 · Not built · phone · G CUR-02 · C1 CUR-09, ACC-07 · C2 SEL-02
+- [x] **CUR-10** Cursor handle · Next · S6 · Built · phone · G CUR-02 · C1 CUR-09, ACC-07 · C2 SEL-02 · Phone ✓ 22 Dec
   - Rule: a teardrop handle under the cursor can be dragged character by character, into and out of slots, without scrolling or dragging the note.
   - Done when: dragging it lands between `6` and `+` in `8 × 6 + 3` first time.
+  - 0.9.0: after a tap into writing a teardrop handle stands under the cursor for 5 s (gone at the next key); dragging it moves the cursor to the character under a point just above the finger, in any note, never scrolling or moving a note; a tap on it offers Paste, Select, Select all. Test: `test_select.py`.
 - [x] **CUR-11** Cursor kept through keyboard changes · MVP · S1 · Built · both · C1 CUR-10, KEY-18, PHONE-09, PHONE-10 · C2 KEY-03, PHN-04, PHN-05
   - Rule: closing, reopening or switching keyboards (including Phone) keeps the cursor exactly.
   - Done when: type `2x`, switch to Phone, type ` plus`, switch to Basic, type `3`; the result is `2x plus3` in one note.
-- [ ] **CUR-12** Select a word or range · Next · S6 · Partly · both · G CUR-06 · C1 CUR-13, EDIT-12 · C2 SEL-01, SEL-04
+- [x] **CUR-12** Select a word or range · Next · S6 · Built · both · G CUR-06 · C1 CUR-13, EDIT-12 · C2 SEL-01, SEL-04 · Phone ✓ 22 Dec
   - Rule: double-tap selects a word or number, with handles and a bar (Cut, Copy, Paste, Delete, Style) that stays on screen. A tap elsewhere collapses the selection.
   - Done when: double-tapping `965855` selects it all, and typing replaces exactly it.
-- [ ] **CUR-13** Selection across maths · Next · S6 · Partly · auto · C1 CUR-14, MATH-18 · C2 SEL-03
+  - 0.9.0: double tap = two taps on one note within 400 ms; a word is the run of nodes between spaces in that row (a fraction or root inside it counts). The bar is Cut, Copy, Paste, Delete and a Colour row (Style is the colour, for the selection; a box or highlight stays whole-note in the hold menu). Handles at both ends. Test: `test_select.py`, `tests/engine/clip.mjs`.
+- [x] **CUR-13** Selection across maths · Next · S6 · Built · auto · C1 CUR-14, MATH-18 · C2 SEL-03
   - Rule: a selection that touches a structure takes the whole structure, never half of it.
   - Done when: selecting from inside a fraction's top to the text after it selects the whole fraction and the text.
-- [ ] **CUR-14** Selection kept on re-draw · MVP · S6 · Built · auto · C1 CUR-12
+  - 0.9.0: `engine/clip.js` spanSelection lifts both ends to the deepest row holding both; an end inside a structure takes the whole structure.
+- [x] **CUR-14** Selection kept on re-draw · MVP · S6 · Built · auto · C1 CUR-12
   - Rule: a selection stays on the same content through re-draws and look changes.
   - Done when: selecting, then changing ink colour, keeps the same range.
+  - 0.9.0: the selection's colour (bar) keeps the same range; a redraw, Fit and a look change keep it.
 
 ### 5.4 TYPE: typing and text
 
@@ -305,15 +316,18 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
 - [x] **TYPE-09** Operator spacing · Next · S4 · Built · auto · G TYP-06 · C1 MATH-10
   - Rule: binary operators get a thin gap on each side; a minus at the start of a term (−5) stays tight.
   - Done when: `8×6+3=51` and `−5` draw as specified (pixel gaps).
-- [ ] **TYPE-10** Paste · Next · S6 · Not built · auto · C1 EDIT-13 · C2 TYP-09, EDGE-44
+- [x] **TYPE-10** Paste · Next · S6 · Built · auto · C1 EDIT-13 · C2 TYP-09, EDGE-44
   - Rule: pasted content enters at the cursor as plain characters, cleaned, as one undo step. Nothing from the clipboard becomes LaTeX or HTML.
   - Done when: pasting `<script>` or `\href` shows those characters as plain text.
-- [ ] **TYPE-11** Copy and cut · Next · S6 · Not built · both · C2 TYP-10, EDGE-43
+  - 0.9.0: Paste (selection bar, the cursor handle's bar, the line menu) reads the phone's clipboard (Android's, through the app's own StudyFolioClipboard plugin); what was copied here comes back as maths, anything else as plain characters, cleaned (`engine/clip.js` fromText). Several lines become notes under each other. One undo step.
+- [x] **TYPE-11** Copy and cut · Next · S6 · Built · both · C2 TYP-10, EDGE-43 · Phone ✓ 22 Dec
   - Rule: copy and cut work on the selection with the Android clipboard. If the clipboard fails, the content stays.
   - Done when: copying, then pasting in another app, gives readable text.
-- [ ] **TYPE-12** Typing maths with the phone keyboard · Later · S6 · Not built · auto · C1 MATH-15, Q-06
+  - 0.9.0: Copy and Cut put plain text on the phone's clipboard (x², √16, (x+1)/2) and keep the maths for pasting here. If the phone's clipboard refuses, a cut takes nothing away.
+- [x] **TYPE-12** Typing maths with the phone keyboard · Later · S6 · Built · auto · C1 MATH-15, Q-06
   - Rule: in Phone mode, `x^2`, `sqrt(16)`, `1/2` and `log(10)` can be turned into structures with a "Make maths" chip. If conversion fails, the original text stays.
   - Done when: each example becomes the right structure.
+  - 0.9.0 (part 2): on the Phone tab a **Make maths** chip shows in the tab strip when the word just typed (back to the last space), or the selection, has ^ _ / √ ( ) sqrt cbrt <= >= != +- -> pi theta inf. A tap puts the structures in its place as one undo step (`engine/mathify.js`): x^2, x^(n+1), x_1, sqrt(16), cbrt(27), 1/2, (x+1)/2, 2x/3, 1/2^3, log(10), log_2(8), * as ×, <= as ≤, pi as π. Anything that does not read as maths (an unmatched bracket, a sign with nothing after it) stays as typed, and he is told. Tests: `tests/engine/maths.mjs`, `test_maths.py`.
 
 ### 5.5 MATH: maths structures
 
@@ -362,12 +376,14 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
 - [x] **MATH-15** Sets and statistics · MVP · S4 · Built · auto · C1 MATH-14 · C2 MAT-13 · Phone ✓ 20 Dec
   - Rule: ∈ ∉ ⊂ ⊆ ∪ ∩ ∅ ξ A′ n(A), x̄ σ Σ, ⁿPᵣ ⁿCᵣ, P(A) are available (KEY-05).
   - Done when: `n(A ∪ B) = 12` and `x̄ = Σfx/Σf` can be written.
-- [ ] **MATH-16** Matrices · Next · S6 · Partly · auto · G MTH-09 · C1 MATH-12 · C2 MAT-10
+- [x] **MATH-16** Matrices · Next · S6 · Built · auto · G MTH-09 · C1 MATH-12 · C2 MAT-10
   - Rule: 2×2, 3×3 and columns are grids of cells; ▶ goes cell by cell and leaves after the last.
   - Done when: a 3×3 matrix can be filled and reopened.
-- [ ] **MATH-17** Limits, derivatives, integrals · Next · S6 · Partly · auto · C2 MAT-11, MAT-14
+  - 0.9.0 (part 2): a `matrix` node (`engine/registry.js`): rows and columns 1 to 3, cells m<row><col>, bracket ( [ or | (determinant). Algebra tab: the matrix key (2 × 2), held: 3 × 3, a column of 2 or 3, square brackets, 2 × 2 and 3 × 3 determinants. Drawn as a grid centred on its line, the brackets stretched to its height; a tall one pushes what is under it down. Copied as text (1 2; 3 4). Tests: `tests/engine/maths.mjs`, `test_maths.py`.
+- [x] **MATH-17** Limits, derivatives, integrals · Next · S6 · Built · auto · C2 MAT-11, MAT-14
   - Rule: lim with an "approaches" slot; d/dx, dy/dx and d²y/dx²; ∫ with limits.
   - Done when: each can be written and reopened.
+  - 0.9.0 (part 2): lim is a `bigop` with its approaches slot under it (lim, lim x→0, lim x→∞ on the Calculus tab); Σ and Π with limits under and over (the Σ key's strip on Algebra). d/dx, dy/dx, d²y/dx², ∂y/∂x and ∫ₐᵇ were already structures (fractions and scripts). The marks over letters that were greyed before 0.8.3 are back as an `accent` node: vector →AB, line segment AB with a bar, arc ⌒AB (Geometry tab; letters just typed go under the mark). Tests: `tests/engine/maths.mjs`, `test_maths.py`.
 - [ ] **MATH-18** Unknown or broken maths degrades safely · MVP · S5 · Built · auto · C2 MAT-17, EDGE-34, PER-20 · C1 EDGE-42, EDGE-58
   - Rule: a damaged node is shown as plain text or a red ⚠ mark, the rest of the page works, and the original is kept.
   - Done when: a corrupted fixture opens with the notice, and the quarantine holds the original.
@@ -583,10 +599,11 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [ ] **KEY-09** Keys fire once, fast · MVP · S4 · Built · both · G KEY-07 · C1 KEY-14, EDGE-01 · C2 KEY-13, EDGE-08, EDGE-09, PER-19
   - Rule: a key reacts on press (highlight within 16 ms) and types once; no 300 ms delay; quick two-thumb typing loses nothing.
   - Done when: `1234567890` tapped within one second types all ten, in order.
-- [ ] **KEY-10** next line by context · MVP · S3 · Partly · auto · R-11 · C1 KEY-16, §22.7
+- [x] **KEY-10** next line by context · MVP · S3 · Built · auto · R-11 · C1 KEY-16, §22.7
   - Rule: in a plain note, next line aligns a new note below (LINE-05). In a numbered step it is the loop (NUM-04). On an empty numbered step it ends the list (NUM-05). In a matrix cell it goes to the next row. In the margin it acts as → Write.
   - 0.8.1: every case but the matrix cell is built and tested (`test_num.py`); the matrix cell comes with matrices.
   - Done when: each case is tested.
+  - 0.9.0 (part 2): in a matrix cell next line goes to the cell below, and from the last row out after the matrix (`engine/nav.js` matrixDown).
 - [x] **KEY-11** Keys can't be covered · MVP · S1 · Built · auto · R · C1 KEY-15 · C2 SCR-06, EDGE-16
   - Rule: nothing (pill, page label, notices) is ever drawn over the keyboard.
   - Done when: a pixel check of every key with each overlay shown finds them all clear.
@@ -688,9 +705,10 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [ ] **STYLE-05** Fonts honest and licensed · MVP · — · Built · auto · C1 SET-02 · C2 Q-19, PER-14, EDGE-29
   - Rule: only fonts shipped in the app (offline, open licence) are offered. If one fails to load, Standard is used and the page re-wraps.
   - Done when: fonts are bundled; a missing-font test still draws text.
-- [ ] **STYLE-07** Page light or dark, apart from the app · Next · S6 · Not built · both · P D-31
+- [x] **STYLE-07** Page light or dark, apart from the app · Next · S6 · Built · both · P D-31 · Phone ✓ 22 Dec
   - Rule: Aa has a Page row: Match app (default), Light, Dark. One setting for all notebooks, remembered (STYLE-02). With any theme and either app mode, only the page (paper, rules, margin, writing, InkHand) follows it; the keys, bars, Aa, Pages and every other screen follow the app. On a light page the inks keep their real colours; on a dark page they are drawn lighter (NOTE-15). The change shows live behind Aa and never moves or re-wraps the writing.
   - Done when: in each theme, dark app with a light page and light app with a dark page are drawn as chosen (pixels), the keys and bars keep the app's mode, a navy note on a light page in a dark app keeps its navy, and the choice comes back after a restart.
+  - 0.9.0: the shell's theme draws the page's own variables (paper, ink, lines, margin) by DATA.pagelook and marks the page dark with `data-pdark`; the page's dark CSS (lighter inks, highlights, InkHand) goes by that, the rest of the app by `data-dark`. Reset the look puts it back to Match app. Test: `test_look.py`.
 
 ### 5.14 INK: InkHand
 
@@ -712,6 +730,9 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [x] **INK-07** Ink always matches the note · MVP · S2 · Built · both · P · R · Phone ✓ 19 Dec
   - Rule: after any change to a note (typing in the middle, deleting, a style, a wrap, a move), its pen strokes are redrawn from the note's current layout, so every stroke stands on its own character and nothing is drawn twice.
   - Done when: with InkHand on, typing into the middle of a written number leaves no stroke over another (pixel check), and the cursor stands between two characters.
+- [x] **INK-08** Three ways of drawing · MVP · S6 · Built · both · P D-32
+  - Rule: Aa (with InkHand chosen) and Settings offer InkHand drawing: 1 Original, 2 Picture, 3 Font. The writing, its places, colours, wobble and the hand are the same in all three; only how the phone draws it differs. The choice is remembered; Picture until he picks one. Ways 2 and 3 leave no SVG strokes on the page.
+  - Done when: the three match by pixels at 100% and 300% (`test_ink.py`), and on his phone, with a full page and the steps of his recording, he finds a way with no dark blocks. Then he decides whether the others stay.
 - [ ] **INK-06** Structures · Next · S6 · Partly · phone · C1 INK-09, Q-25
   - Rule: inserting a fraction, root or power appears at once; the hand only writes the characters typed into it.
   - Done when: checked.
@@ -760,8 +781,9 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
   - Rule: delete is red, confirmed when it matters, and recoverable.
 - [ ] **A11Y-07** Holds are deliberate · MVP · — · Built · auto · C2 ACC-14
   - Rule: a quick tap never opens a hold menu.
-- [ ] **A11Y-08** Screen-reader names · Later · S6 · Partly · phone · G ACC-02 · C1 ACC-09, ACC-14 · C2 ACC-05
+- [x] **A11Y-08** Screen-reader names · Later · S6 · Built · phone · G ACC-02 · C1 ACC-09, ACC-14 · C2 ACC-05 · Phone ✓ 22 Dec
   - Rule: keys and tools have spoken names ("stacked fraction", "close keyboard").
+  - 0.9.2: every key and strip says words (`keyboard.js` SAY: "Minus", "Square root", "Is a subset of"; "Hold for more" on a key with a strip), as do the tools, the bar, Aa, Pages, the menus and the shell's screens; what is chosen or on says so. `data-k` keeps a key's own label for CSS and tests. Test: `test_names.py`. The writing on the page is not read out as maths yet.
 - [ ] **A11Y-09** System text size · Later · S6 · Not built · phone · C1 ACC-08 · C2 ACC-06, EDGE-49
 - [ ] **A11Y-10** External keyboard · Later · S6 · Not built · phone · C1 ACC-10, ACC-15 · C2 ACC-13
 
@@ -839,12 +861,15 @@ Each of these rules has a test. Cases already covered above are not repeated her
 - [x] **EDGE-09** Long expression wraps over lines and stays editable · MVP · S2 · Built · auto · C1 EDGE-35 · C2 EDGE-03 · Phone ✓ 20 Dec
 - [x] **EDGE-10** A structure wider than a line wraps between its parts; a single fraction wider than the line scales down to fit, with a floor of 70% · MVP · S2 · Built · auto · C2 EDGE-03 · Phone ✓ 20 Dec
 - [ ] **EDGE-11** A note taller than the space above the keyboard: the camera shows its cursor line · MVP · S1 · Partly · auto · C1 EDGE-47
-- [ ] **EDGE-12** Unknown Unicode shows as text; emoji count as one character · Next · S6 · Partly · auto · C1 EDGE-38 · C2 EDGE-46
+- [x] **EDGE-12** Unknown Unicode shows as text; emoji count as one character · Next · S6 · Built · auto · C1 EDGE-38 · C2 EDGE-46
+  - 0.9.0: pasted text is split into characters by grapheme, so an emoji with its skin tone or joiners is one character.
 - [x] **EDGE-13** Largest and smallest text sizes keep everything readable and re-wrapped · MVP · S2 · Built · auto · C1 EDGE-39, EDGE-40 · Phone ✓ 20 Dec
-- [ ] **EDGE-14** Big paste is handled in chunks without a freeze · Next · S6 · Not built · auto · C1 EDGE-41
+- [x] **EDGE-14** Big paste is handled in chunks without a freeze · Next · S6 · Built · auto · C1 EDGE-41
+  - 0.9.0: at most 3000 characters a paste (he is told when more was left out); a long line goes in 120 characters at a time, each wrapped at once, as one undo step.
 - [x] **EDGE-15** Toolbars never make the top or bottom lines unreachable · MVP · S1 · Built · auto · C1 EDGE-46
 - [x] **EDGE-16** Switching Android keyboards in settings keeps the session · Next · S4 · Built · phone · C1 EDGE-51 · Phone ✓ 21 Dec
-- [ ] **EDGE-17** Copy and paste from other apps keeps the notebook open · Next · S6 · Not built · phone · C1 EDGE-53
+- [x] **EDGE-17** Copy and paste from other apps keeps the notebook open · Next · S6 · Built · phone · C1 EDGE-53 · Phone ✓ 22 Dec
+  - 0.9.0: a paste into the phone keyboard (its clipboard, or Paste in a long press: more than 24 characters at once, or several lines) goes in as one paste; reading the clipboard never leaves the notebook.
 - [x] **EDGE-18** Unexpected keyboard height (floating or split): the camera uses the real visible area · Next · S4 · Built · phone · C1 EDGE-54, EDGE-55 · C2 PHN-08 · Phone ✓ 21 Dec
   - 0.8.5: the larger of Android's report and the browser's visible area is used, and every change re-applies the camera. A floating keyboard is reported by neither (Android gives it no inset), so it can still cover the page.
 - [x] **EDGE-19** Five forced restarts: no duplicate notebooks or pages · MVP · S5 · Built · auto · C1 EDGE-61 · Phone ✓ 21 Dec
@@ -857,9 +882,12 @@ Each of these rules has a test. Cases already covered above are not repeated her
 - [x] **EDGE-26** The margin holds a number of up to 3 characters plus its point or brackets (`12.`, `123.`, `(iv)`, `(iii)`); a key that cannot make a mark is refused with a small shake · MVP · S3 · Built · auto · Phone ✓ 20 Dec
 - [x] **EDGE-27** A note moved into the margin column snaps right of the red line · MVP · S2 · Built · auto
 - [x] **EDGE-28** Old 0.7.3 notebook with notes past 586: re-wrapped on first open, as one step that can be undone · MVP · S2 · Built · auto · Phone ✓ 20 Dec
-- [ ] **EDGE-29** Fit while a selection is active keeps the selection · Next · S6 · Partly · auto · C2 EDGE-18
-- [ ] **EDGE-30** Landscape: page and cursor kept (portrait-locked in MVP) · Next · S6 · Not built · phone · R-12 · G LAY-05 · C1 EDGE-16..23 · C2 EDGE-30, PER-18
-- [ ] **EDGE-31** Lock to portrait in MVP · MVP · S1 · Partly · phone · R-12
+- [x] **EDGE-29** Fit while a selection is active keeps the selection · Next · S6 · Built · auto · C2 EDGE-18
+  - 0.9.0: tested in `test_select.py`.
+- [x] **EDGE-30** Landscape: page and cursor kept (portrait-locked in MVP) · Next · S6 · Built · phone · R-12 · G LAY-05 · C1 EDGE-16..23 · C2 EDGE-30, PER-18 · Phone ✓ 22 Dec
+  - 0.9.2: an open notebook turns with the phone when Android's auto-rotate is on (`StudyFolioScreenPlugin`); every other screen is upright. On its side (`main.js` wide: at least 560 wide and at most 540 high) the page has the whole width with the keys closed; the keys, Aa and Pages stand in a column beside it. The page, cursor, tab and open panel stay; the cursor's line keeps its place on the screen if it was in sight, else the line at the top stays at the top; a tapped line stays under the finger when the keys open. Test: `test_land.py`, and a real rotation in the CI emulator.
+- [x] **EDGE-31** Lock to portrait in MVP · MVP · S1 · Built · phone · R-12
+  - 0.9.2: the manifest keeps the app upright; only an open notebook may turn (EDGE-30).
 - [ ] **EDGE-32** Gesture bar and system bars never cover keys · MVP · S4 · Partly · phone · C2 KEY-08, EDGE-48
 - [x] **EDGE-33** Very short screen (keyboard + bar leave < 30%): the bar collapses to one row · Next · S4 · Built · auto · C2 EDGE-47, PHN-10 · Phone ✓ 21 Dec
   - 0.8.5: the tab strip folds into the tool bar, one row that scrolls sideways with ▾ fixed at its left; judged on the room the usual two rows would leave, so it never flips back and forth.
@@ -992,7 +1020,7 @@ Each stage ends with: all its items built, its tests passing, a test release, an
 | **S3 Numbering margin** | NUM-01..11, KEY-10, EDGE-22, EDGE-26. Built in 0.8.1 (KEY-10 but its matrix case). | AT-06 passes (green in CI, 20 Dec). |
 | **S4 Keyboard and Phone** | Part 1 built in 0.8.3 (AT-02, AT-03, AT-11, AT-19, AT-20 green in CI, 20 Dec); part 2 in 0.8.5 (PHONE-05..07, EDGE-16, EDGE-18, EDGE-33, GEST-01, GEST-05, A11Y-03, the arrow row, size 32). KEY-02..08, KEY-12, KEY-14, KEY-15, MATH-10, MATH-15, PHONE-02..07, STYLE-01..04, INK-05, GEST-01, GEST-02, GEST-04, GEST-05, TYPE-03, TYPE-09, A11Y-01..03, EDGE-02, EDGE-16, EDGE-18, EDGE-21, EDGE-32, EDGE-33. | AT-02, AT-03, AT-11, AT-19, AT-20 pass. |
 | **S5 Saving and pages** | STYLE-02, BOOK-07, BOOK-08, UNDO-08, UNDO-09, SAVE-03, SAVE-05, SAVE-07, SAVE-09, SAVE-13, PERF-03, PERF-04, PERF-07, A11Y-05, EDGE-19. | AT-13..AT-18 pass. **Then 0.8 can be proposed for main.** (0.8.4 went to main early, D-26.) Done: all built in 0.8.6 to 0.8.9, phone-checked 21 and 22 Dec, merged to `main` as 0.8.9 on 22 Dec (D-30). |
-| **S6 Later** | His plan (22 Dec), two sessions. **Session 1:** (1) selection and clipboard: select, copy, cut, paste with handles, paste from other apps (CUR-10, CUR-12..14, TYPE-10, TYPE-11, EDGE-14, EDGE-17, EDGE-29); (2) matrices 3×3 and calculus forms, with the greyed vector and segment marks (MATH-16, MATH-17); (3) typing maths with Gboard (TYPE-12); plus the Page light or dark choice in Aa (STYLE-07, D-31). **Session 2:** (4) page looks: paper styles, rough work, page titles (PAGE-13..15); (5) landscape and screen-reader names (EDGE-30, A11Y-08). After the app is built well: a guided tour with coach marks for new users (D-28). | Each part to the test app first, to `main` after his phone check and his word. |
+| **S6 Later** | His plan (22 Dec), two sessions. **Session 1:** (1) selection and clipboard: select, copy, cut, paste with handles, paste from other apps (CUR-10, CUR-12..14, TYPE-10, TYPE-11, EDGE-14, EDGE-17, EDGE-29); (2) matrices 3×3 and calculus forms, with the greyed vector and segment marks (MATH-16, MATH-17); (3) typing maths with Gboard (TYPE-12); plus the Page light or dark choice in Aa (STYLE-07, D-31). **Session 2:** (4) page looks: paper styles, rough work, page titles (PAGE-13..15); (5) landscape and screen-reader names (EDGE-30, A11Y-08). Built as 0.9.1 (part 4) and 0.9.2 (part 5). After the app is built well: a guided tour with coach marks for new users (D-28). | Each part to the test app first, to `main` after his phone check and his word. |
 
 ## 11. Questions still open (Claude's default applies until Precious says otherwise)
 
@@ -1011,6 +1039,11 @@ Each stage ends with: all its items built, its tests passing, a test release, an
 | Q-11 | Read only (SAVE-05) and the not-saved bar (SAVE-09): may he still type, and can the bar be closed? | Read only: the keys do not open and any change is taken back at once, so nothing is typed that would be lost. The bar cannot be closed while saving fails: Hide folds it into a small pill at the top right that opens it again. Settled by Claude, 21 Dec (0.8.6). |
 | Q-12 | Pages (BOOK-07, BOOK-08, UNDO-09): what does Undo in Pages cover, which page opens after Add and Duplicate, and what happens to an empty page that is deleted? | Undo in Pages takes back the page changes made since Pages was opened (add, duplicate, move, delete, restore), newest first; after it closes, Recently deleted and moving back cover the rest. Add page and Duplicate open the new page, and Pages stays open over the page until a tap outside it, its handle or Back. An empty page is deleted without the question and is not kept in Recently deleted (Undo still brings it back while Pages is open). Recently deleted has Restore only: pages go for good after 30 days, with no "delete now". The data version becomes 8, so an older app opens such a library read only instead of losing deleted pages (SAVE-05). Settled by Claude, 21 Dec (0.8.7). |
 | Q-13 | The page pill and the top bar (0.8.8, D-27): what does a tap on the page do with the bar open, does the pill hide while typing, and how much is kept in memory in a big notebook? | A tap on the page with the bar open only closes the bar (as Aa and Pages), so the closing tap never moves the cursor or opens the keys; a sideways swipe still turns the page and puts the bar away. The pill stays in sight while typing too (frosted, small); the camera keeps the line being written below it and menus open below it (changed by D-29 in 0.8.9: the pill shows only for a moment and gets out of the way instead). The page number in the bar opens Pages, and the pill hides while Pages is open. Undo is kept for the 30 pages used last while the notebook is open (UNDO-08), and Pages keeps the 40 little pages drawn last; a little page draws only the notes in its top 800. Settled by Claude, 21 Dec. |
+| Q-14 | Selection and the clipboard (0.9.0): how long is a double tap, how much may one paste hold, what is the selection bar's Style, and where is Paste when nothing is selected? | Two taps on one note within 400 ms. At most 3000 characters a paste, a long line put in 120 at a time and wrapped as it goes, one undo step. Style on the selection is its colour (four inks; box, underline and highlight stay whole-note in the hold menu). Paste is in the selection bar, in a bar that a tap on the cursor handle opens (Paste, Select, Select all), and in the line menu of a held empty line. The cursor handle shows after a tap into writing and goes after 5 s or at the next key. More than 24 characters arriving at once from the phone keyboard counts as a paste. Settled by Claude, 22 Dec. |
+| Q-15 | Matrices and the phone keyboard's maths (0.9.0, part 2): how big can a matrix be, where are the keys, and what does Make maths take? | Up to 3 × 3 (WAEC uses 2 × 2 and 3 × 3), with round or square brackets or determinant bars; the matrix key sits in Algebra's last row in place of % (% is still in the a/b and . strips). The vector, segment and arc keys take the place of ′ and ″ on Geometry's second row (both are still in the ° strip). Make maths takes the selection, or else the word just typed back to the last space, so a sentence around it stays text. Settled by Claude, 22 Dec. |
+| Q-16 | Page looks (0.9.1): which papers, what is a new page's paper, where do the title and the rough-work line live, and are they undo steps? | Five papers: Ruled, Squared, Graph, Dotted, Plain. A choice is for the open page; a new page takes the notebook's own paper; one button sets it for every page. The title sits in the header (at most 60 characters), typed in a small sheet with the phone keyboard; a page with a title counts as used. The rough-work line is at two thirds of the page (x = 400), broken and faint, only a picture. None of them is an undo step: each is switched back where it was switched on. In Aa the Page section comes before Page turn. Settled by Claude, 22 Dec. |
+| Q-17 | The phone on its side (0.9.2): where do the keys go, what turns, and what does the page do? | The keys go beside the page, not under it: under it they would leave about three lines. Only an open notebook turns; Home, Library and the rest stay upright. It follows Android's auto-rotate, with no setting of its own. With the keys closed the writing fills the width (larger); when they open the page is narrower and the tapped line stays under the finger. Tablets keep the upright layout for now. Settled by Claude, 22 Dec. |
+| Q-18 | InkHand's three ways (0.9.4): what are they called, which one does the app start on, and does Reset the look change it? | 1 · Original, 2 · Picture, 3 · Font, numbered so he can say which he means. It starts on Picture, because Original is the one that shows the blocks. Reset the look leaves it alone: it is about the phone, not the look. Font uses Picture until its font file is read. Settled by Claude, 22 Dec. |
 
 ## 12. Where each draft section went
 

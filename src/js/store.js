@@ -7,6 +7,7 @@
            old key: their ids are '0', '1', ... and new pages get 'p<n>', so no record is rewritten)
    - Recently deleted pages (0.8.7, spec BOOK-08): a deleted page with writing keeps its record ('<book id>:<page id>') for
      30 days; the notebook's list b.bin holds { pid, pos, at, date } for each, and the page is read back with the rest
+   - rough sheets (0.9.5, spec tools.md RGH): '<book id>:r<n>', a record like a page's; b.sheets lists them under their page
    A save writes the list and only the pages that changed since the last save, all in ONE transaction:
    either everything is written or nothing is, so a save cut short never leaves half a notebook.
    The app before 0.7.0 kept everything in one record of IndexedDB 'studyfolio'. That database is never written to.
@@ -46,13 +47,13 @@ const pidsOk=a=>Array.isArray(a)&&a.length>0&&a.every(x=>typeof x==='string'&&/^
 function syncPids(b){
   if(!pidsOk(b.pids))b.pids=b.pages.map((_,i)=>String(i));
   b.pids.length=Math.min(b.pids.length,b.pages.length);
-  while(b.pids.length<b.pages.length)b.pids.push(newPid(b));
+  while(b.pids.length<b.pages.length){const pid=newPid(b);if(b.looks)delete b.looks[pid];if(b.sheets)delete b.sheets[pid];b.pids.push(pid)}   /* a new page never takes the look of one that is gone */
   return b.pids}
 const valid=v=>!!v&&typeof v==='object'&&Array.isArray(v.books);
 function openDb(name,upgrade){return new Promise((ok,no)=>{const o=indexedDB.open(name,1);o.onupgradeneeded=()=>upgrade(o.result);o.onsuccess=()=>ok(o.result);o.onerror=()=>no(o.error);o.onblocked=()=>no(new Error('blocked'))})}
 const allBooks=()=>DATA.books.concat((DATA.trash||[]).map(t=>t.book));
 /* the saved list: every notebook with its page count instead of its pages */
-function metaOf(){const slim=b=>Object.assign({},b,{pages:b.pages.length,pids:syncPids(b).slice()},Array.isArray(b.bin)?{bin:b.bin.map(e=>({pid:e.pid,pos:e.pos,at:e.at,date:e.date}))}:{});
+function metaOf(){const slim=b=>Object.assign({},b,{pages:b.pages.length,pids:syncPids(b).slice()},b.sheets?{sheets:Object.fromEntries(Object.keys(b.sheets).map(pid=>[pid,sheetsOf(b,pid).map(s=>Object.assign({},s,{page:undefined}))]))}:{},Array.isArray(b.bin)?{bin:b.bin.map(e=>({pid:e.pid,pos:e.pos,at:e.at,date:e.date}))}:{});
   return Object.assign({},DATA,{books:DATA.books.map(slim),trash:(DATA.trash||[]).map(t=>({at:t.at,book:slim(t.book)}))})}
 
 async function load(){
@@ -77,6 +78,9 @@ async function load(){
         b.bin=bin.filter(e=>!live.has(e.pid)&&e.at>limit&&got.has(b.id+':'+e.pid)).map(e=>Object.assign(e,{page:got.get(b.id+':'+e.pid)}));
         if(!b.bin.length)delete b.bin;
         if(b.spots&&typeof b.spots==='object'&&!Array.isArray(b.spots))for(const k of Object.keys(b.spots))if(!live.has(k)&&!(b.bin||[]).some(e=>e.pid===k))delete b.spots[k];
+        if(b.looks!==undefined)b.looks=cleanLooks(b.looks,[...live,...(b.bin||[]).map(e=>e.pid)]);
+        /* rough sheets: each with its record, for the pages here and in Recently deleted (spec RGH-07) */
+        if(b.sheets!==undefined){b.sheets=cleanSheets(b.sheets,[...live,...(b.bin||[]).map(e=>e.pid)],s=>got.get(b.id+':'+s.sid)||emptyDoc());if(!Object.keys(b.sheets).length)delete b.sheets}
         if(!Array.isArray(b.dates))b.dates=[];while(b.dates.length<n)b.dates.push(today())};
       /* a library written by a newer StudyFolio (a higher data version) is shown, never written (spec SAVE-05) */
       if(+m.v>DATA.v)RO='newer';
@@ -103,7 +107,7 @@ function oneIdEach(){
   all.forEach(b=>{top=Math.max(top,+b.id||0)});DATA.shelves.forEach(s=>{top=Math.max(top,+(s&&s.id)||0)});
   DATA.uid=Math.max(+DATA.uid||1,top+1);
   for(const b of all){
-    if(ids.has(b.id)||b.id===undefined||b.id===null){b.id=DATA.uid++;b.pages=b.pages.map(p=>JSON.parse(JSON.stringify(p)))}
+    if(ids.has(b.id)||b.id===undefined||b.id===null){b.id=DATA.uid++;b.pages=b.pages.map(p=>JSON.parse(JSON.stringify(p)));if(b.sheets)b.sheets=JSON.parse(JSON.stringify(b.sheets))}
     ids.add(b.id)}
   /* where he was on each page (spec STYLE-02): only plain numbers and cursors are kept */
   for(const b of all)if(b.spots!==undefined&&(!b.spots||typeof b.spots!=='object'||Array.isArray(b.spots)))delete b.spots;
@@ -123,6 +127,7 @@ async function write(){
   const meta=JSON.parse(JSON.stringify(metaOf())),live=new Set(),changed=[];
   const keep=(k,p)=>{live.add(k);if(same.get(k)===p)return;const s=JSON.stringify(p);if(written.get(k)!==s)changed.push([k,p,s]);else same.set(k,p)};
   for(const b of allBooks()){syncPids(b);b.pages.forEach((p,i)=>keep(pageKey(b,i),p));
+    for(const s of allSheets(b))if(s.page)keep(b.id+':'+s.sid,s.page);
     if(Array.isArray(b.bin))for(const e of b.bin)if(e&&e.page&&!b.pids.includes(e.pid))keep(b.id+':'+e.pid,e.page)}
   const gone=[...written.keys()].filter(k=>!live.has(k));
   if(STORE_TEST.delay)await new Promise(r=>setTimeout(r,STORE_TEST.delay));

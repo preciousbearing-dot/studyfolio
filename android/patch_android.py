@@ -56,7 +56,8 @@ edit(manifest, r'</application>', '''    <provider android:name=".StudyFolioUpda
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/update_paths" />
         </provider>
     </application>''')
-# Portrait only (spec EDGE-31): the page, keyboard and camera are laid out for a phone held upright.
+# Upright (spec EDGE-31): Home, Library and the other screens are laid out for a phone held upright. An open notebook lets the
+# phone turn (EDGE-30, StudyFolioScreenPlugin).
 edit(manifest, r'(<activity\b[^>]*?android:name="\.MainActivity")', r'\1 android:screenOrientation="portrait"')
 if channel == 'test':
     edit(g, r'applicationId\s+"app\.studyfolio\.notebook"', 'applicationId "app.studyfolio.notebook.test"')

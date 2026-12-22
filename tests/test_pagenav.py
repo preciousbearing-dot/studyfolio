@@ -37,7 +37,7 @@ with sync_playwright() as p:
     pg.click('#shell .sh-plus'); w(400); pg.click('#shell >> text=New notebook'); w(500)
     pg.fill('#shell [aria-label="Name of the notebook"]', 'Pages')
     pg.click('#shell >> text=Place on the'); w(1800); until(pg, OPEN)
-    k = lambda l: (pg.click(f'#kb [aria-label="{l}"]'), w(50))
+    k = lambda l: (pg.click(f'#kb [data-k="{l}"]'), w(50))
     pg.click('#page', position={'x': 140, 'y': 150}); w(300)
     ev("NB2.act('tx','a')"); w(100)
     pnav = lambda: pg.locator('#pnav').count() == 1 and pg.locator('#pnav').is_visible()
@@ -120,8 +120,8 @@ with sync_playwright() as p:
           and 'Recently deleted (1)' in pg.inner_text('#pnav .pnbinbtn'))
     ev('flush()'); w(200)
     st = ev(RAW, 'state'); bk = [x for x in st['books'] if x['title'] == 'Pages'][0]
-    check('stored: the list keeps the deleted page without its writing, the data version is 8',
-          st['v'] == 8 and len(bk['bin']) == 1 and 'page' not in bk['bin'][0] and bk['pages'] == 2)
+    check('stored: the list keeps the deleted page without its writing, the data version is 9',
+          st['v'] == 9 and len(bk['bin']) == 1 and 'page' not in bk['bin'][0] and bk['pages'] == 2)
     keys = ev(RAW, 'keys')
     check('stored: its record keeps its key, so nothing is rewritten', f"{bk['id']}:{bk['bin'][0]['pid']}" in keys)
     act('undo')

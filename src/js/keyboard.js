@@ -12,6 +12,10 @@ const K=t=>katex.renderToString(t,{throwOnError:false,strict:false});
 const pw=(label,p)=>({label,code:'sq',arg:p,run:()=>act('sq',p)}), sb=(label,p)=>({label,code:'sb',arg:p,run:()=>act('sb',p)});
 /* a key with its hold strip: the key itself comes first in the strip */
 const h=(k,more)=>({...k,pop:[k,...more]});
+/* a matrix (spec MATH-16) and a mark over letters (vector, line segment, arc): structures, drawn on the key */
+const mx=(name,arg,tex)=>({tex,name,aria:name,f:1,code:'s',arg:[arg,1],run:()=>act('s',[arg,1])});
+const MATRIX=[mx('2 × 2','mat22','\\left(\\begin{smallmatrix}a&b\\\\c&d\\end{smallmatrix}\\right)'),mx('3 × 3','mat33','\\left(\\begin{smallmatrix}a&b&c\\\\d&e&f\\\\g&h&i\\end{smallmatrix}\\right)'),mx('Column','col2','\\left(\\begin{smallmatrix}x\\\\y\\end{smallmatrix}\\right)'),mx('Column of 3','col3','\\left(\\begin{smallmatrix}x\\\\y\\\\z\\end{smallmatrix}\\right)'),mx('Square brackets','bmat22','\\left[\\begin{smallmatrix}a&b\\\\c&d\\end{smallmatrix}\\right]'),mx('Determinant','det2','\\left|\\begin{smallmatrix}a&b\\\\c&d\\end{smallmatrix}\\right|'),mx('3 × 3 determinant','det3','\\left|\\begin{smallmatrix}a&b&c\\\\d&e&f\\\\g&h&i\\end{smallmatrix}\\right|')];
+const VEC=mx('Vector','vec','\\overrightarrow{AB}'),SEG=mx('Line segment','seg','\\overline{AB}'),ARC=mx('Arc','arc','\\overset{\\frown}{AB}');
 /* press and hold: the keys related to this one (marked in its corner), so most of algebra can be written from Basic */
 const LETTERS=[...'xyzabcmnkpqrtuvw'].map(x=>c(x));
 /* log (spec D-07, KEY-06, MATH-10): it took the place of xⁿ, which is in the x² strip */
@@ -38,9 +42,9 @@ const EQ=()=>grouped(c('='));
 const LAY={
  Basic:[[...nums('789'),c('÷','\\div '),{tex:'\\tfrac{a}{b}',aria:'a⁄b',f:1,run:()=>act('s',['frac',2]),pop:[...FRACS,sym('\\%')]},s('√','sqrt',1)],[...nums('456'),c('×','\\times '),{label:'x²',f:1,run:()=>act('sq','2')},{...mac('log','log'),f:1}],[...nums('123'),c('−','-'),s('( )','paren',1),c('=')],[c('0'),c('.'),c('x'),c('+'),c('y'),c('±','\\pm '),c(';')]],
  Algebra:[[...nums('abcnkm')],[sym('x'),sym('y'),sym('z'),s('xₙ','sub',1),s('ⁿ√','nroot',2),s('|x|','abs',1)],[c('<'),c('>'),sym('\\le'),sym('\\ge'),sym('\\ne'),sym('\\approx')],[{...h(mac('log','log'),LOGS.slice(1)),f:1},mac('ln','ln'),sym('\\propto'),sym('\\therefore'),sym('\\Rightarrow'),sym('\\infty')],
-  [h(c('Σ'),[c('Π')]),h(mac('f(x)','fx'),[mac('f⁻¹(x)','finv'),mac('g(x)','gx'),c('f∘g')]),h(sym('\\to'),[c('↦')]),sym('!','!'),sym('\\%'),sym('\\Delta')]],
+  [h(c('Σ'),[c('Π'),mac('Σ with limits','sumab','Sum with limits'),mac('Π with limits','prodab','Product with limits')]),h(mac('f(x)','fx'),[mac('f⁻¹(x)','finv'),mac('g(x)','gx'),c('f∘g')]),h(sym('\\to'),[c('↦')]),sym('!','!'),h(MATRIX[0],MATRIX.slice(1)),sym('\\Delta')]],
  'Geometry & trig':[[h(fn('sin'),[mac('sin⁻¹','asin'),mac('cosec','cosec')]),h(fn('cos'),[mac('cos⁻¹','acos'),mac('sec','sec')]),h(fn('tan'),[mac('tan⁻¹','atan'),mac('cot','cot')]),h(sym('\\theta'),[sym('\\alpha'),sym('\\beta'),sym('\\gamma'),sym('\\phi'),sym('\\lambda'),c('ω')]),sym('\\pi'),h(sym('^\\circ','^{\\circ}'),[c('′'),c('″')])],
-  [h(sym('\\angle'),[sym('\\triangle'),sym('\\perp'),sym('\\parallel'),sym('\\cong'),sym('\\sim'),sym('\\odot'),c('⌒')]),c('′'),c('″'),c('A'),c('B'),c('C')],[...nums('12345'),EQ()],[...nums('67890'),grouped(c('.'))]],
+  [h(sym('\\angle'),[sym('\\triangle'),sym('\\perp'),sym('\\parallel'),sym('\\cong'),sym('\\sim'),sym('\\odot'),c('⌒')]),h(VEC,[SEG,ARC]),SEG,c('A'),c('B'),c('C')],[...nums('12345'),EQ()],[...nums('67890'),grouped(c('.'))]],
  'Sets & stats':[[h(sym('\\in'),[sym('\\notin')]),h(sym('\\subset'),[sym('\\subseteq'),c('⊄'),c('⊃'),c('⊇')]),h(sym('\\cup'),[sym('\\cap')]),h(sym('\\emptyset'),[sym('\\xi')]),h(c('A′'),[c('B′')]),mac('n( )','nset','n(A)')],
   [mac('x\u0304','xbar'),h(sym('\\sigma'),[mac('σ²','sigma2'),sym('\\mu'),c('Σf'),c('Σfx')]),h(mac('ⁿPᵣ','{}^{n}P_{r}'),[mac('ⁿCᵣ','{}^{n}C_{r}'),sym('!','!')]),h(mac('P( )','prob','P(A)'),[mac('P(|)','probg','P(A|B)'),mac('P(′)','probc','P(A′)')]),h(c('ℕ'),[c('ℤ'),c('ℚ'),c('ℝ')]),s('{ }','brace',1)],
   [...nums('12345'),c(','),c(':')],[...nums('67890'),EQ(),h(sym('\\land'),[sym('\\lor'),sym('\\neg'),sym('\\Rightarrow'),sym('\\Leftrightarrow'),sym('\\forall'),sym('\\exists')])]],
@@ -57,6 +61,24 @@ const NUMPAD=[[qk('1.','Quick 1.'),qk('1)','Quick 1)'),qk('(a)','Quick (a)'),qk(
  [...'12345'].map(x=>mk(x)).concat(mk('.')),[...'67890'].map(x=>mk(x)).concat(mk(')')),
  [mk('('),cap('a'),cap('b'),cap('c'),mk('i'),mk('v'),mk('x')]];
 const NUMEND=()=>[{label:'▾',f:1,aria:'Close the keys',run:()=>{S.kb=false;S.cur=true;render()}},{label:'⌫',f:1,run:()=>NB2.margin('del')},{label:'→ Write',f:1,aria:'Write',run:()=>NB2.margin('write')}];
+/* what a screen reader says for a key (spec A11Y-08): words, never a bare sign ("minus", "x squared", "square root"). By the
+   key's own label, else by the character it writes. data-k keeps the label itself, for CSS and the tests */
+const SAY={'÷':'Divided by','×':'Times','−':'Minus','+':'Plus','=':'Equals','.':'Point',',':'Comma',';':'Semicolon',':':'Colon','?':'Question mark','!':'Factorial','·':'Dot, times','±':'Plus or minus','∓':'Minus or plus','/':'Slash','%':'Percent','-':'Hyphen','(':'Open bracket',')':'Close bracket',
+ 'a⁄b':'Stacked fraction',Stacked:'Stacked fraction',Slanted:'Slanted fraction','√':'Square root','∛':'Cube root','ⁿ√':'Nth root','x²':'Squared','x³':'Cubed','xⁿ':'Power','x⁻¹':'To the power minus 1','xₙ':'Subscript','x₀':'Subscript 0','( )':'Round brackets','[ ]':'Square brackets','{ }':'Curly brackets','| |':'Absolute value','|x|':'Absolute value',
+ 'log':'Log','log₁₀':'Log base 10','log₂':'Log base 2','log base b':'Log base b','ln':'Natural log','eˣ':'e to the power','10ˣ':'10 to the power',
+ '2 × 2':'Matrix, 2 by 2','3 × 3':'Matrix, 3 by 3','Column':'Column matrix, 2 rows','Column of 3':'Column matrix, 3 rows','Square brackets':'Matrix, 2 by 2, square brackets','Determinant':'Determinant, 2 by 2','3 × 3 determinant':'Determinant, 3 by 3',
+ '<':'Less than','>':'Greater than','≤':'Less than or equal to','≥':'Greater than or equal to','≠':'Not equal to','≈':'Approximately equal to','≡':'Identical to, or congruent','∝':'Proportional to','∴':'Therefore','∵':'Because','⇒':'Implies','⇔':'If and only if','⟺':'If and only if','∞':'Infinity','→':'Arrow, tends to','↦':'Maps to','°':'Degrees','′':'Prime, minutes','″':'Double prime, seconds',
+ 'Σ':'Sigma, sum','Π':'Capital pi, product','f(x)':'f of x','g(x)':'g of x','f⁻¹(x)':'f inverse of x','f∘g':'f composed with g','f′(x)':'f prime of x',
+ 'sin':'Sine','cos':'Cosine','tan':'Tangent','sin⁻¹':'Inverse sine','cos⁻¹':'Inverse cosine','tan⁻¹':'Inverse tangent','sec':'Secant','cosec':'Cosecant','cot':'Cotangent',
+ 'θ':'Theta','π':'Pi','α':'Alpha','β':'Beta','γ':'Gamma','λ':'Lambda','μ':'Mu','φ':'Phi','ϕ':'Phi','ω':'Omega','Δ':'Capital delta','σ':'Sigma, standard deviation','σ²':'Sigma squared, variance','ξ':'Xi, universal set',
+ '∠':'Angle','△':'Triangle','⊥':'Perpendicular to','∥':'Parallel to','≅':'Congruent to','∼':'Similar to','~':'Similar to','⊙':'Circle','⌒':'Arc sign',
+ '∈':'Is a member of','∉':'Is not a member of','⊂':'Is a subset of','⊆':'Is a subset of or equal to','⊄':'Is not a subset of','⊃':'Contains','⊇':'Contains or equals','∪':'Union','∩':'Intersection','∅':'Empty set','A′':'A complement','B′':'B complement','n(A)':'Number in a set','x\u0304':'x bar, mean','Σf':'Sum of f','Σfx':'Sum of f x','ⁿPᵣ':'n P r, permutations','ⁿCᵣ':'n C r, combinations','P(A)':'Probability','P(A|B)':'Probability of A given B','P(A′)':'Probability of not A','ℕ':'Natural numbers','ℤ':'Integers','ℚ':'Rational numbers','ℝ':'Real numbers','∧':'And','∨':'Or','¬':'Not','∀':'For all','∃':'There exists',
+ 'dy/dx':'dy by dx','d/dx':'d by dx','d²y/dx²':'Second derivative, d 2 y by d x squared','∂y/∂x':'Partial derivative','∫':'Integral','∫ₐᵇ':'Integral with limits','lim':'Limit','lim x→0':'Limit as x tends to 0','lim x→∞':'Limit as x tends to infinity','δx':'Small change in x','Δx':'Change in x','Δy':'Change in y','+c':'Plus c, constant',
+ '◀':'Cursor left','▶':'Cursor right','▲':'Cursor up','▼':'Cursor down','⌫':'Delete','⇧':'Capital letters','space':'Space','↵ next line':'Next line','▾':'Close the keys','→ Write':'Write'};
+/* on the ABC tab ! ? and . are punctuation, not maths */
+const SAYTX={'!':'Exclamation mark','.':'Full stop','-':'Hyphen'};
+const keyName=k=>k.aria||k.label||(k.code==='ch'&&NB2.chars(k.arg))||k.name||k.tex;
+const sayKey=(k,abc)=>{const l=String(keyName(k)).trim(),w=(abc&&SAYTX[l])||SAY[l]||l;return (/^[A-Z]$/.test(l)?'Capital '+l:w)};
 const TABS=['Basic','Algebra','Geometry & trig','Sets & stats','Calculus','ABC','Phone'];
 function keys(){const kb=$('#kb');if(!kb)return phoneSync();const t=TABS;
  let rows;if(S.tab==='ABC'){rows=['qwertyuiop','asdfghjkl','zxcvbnm'].map(r=>[...r].map(x=>{const v=S.shift?x.toUpperCase():x;return{label:v,run:()=>{S.shift=false;act('tx',v)}}}));rows[2].unshift({label:'⇧',f:1,run:()=>{S.shift=!S.shift;keys()}});rows[2].push(del());
@@ -65,7 +87,7 @@ function keys(){const kb=$('#kb');if(!kb)return phoneSync();const t=TABS;
  rows.push(Object.assign([{label:'◀',f:1,run:()=>act('left')},{label:'▲',f:1,run:()=>act('up')},{label:'▼',f:1,run:()=>act('down')},{label:'▶',f:1,run:()=>act('right')},{label:'space',run:()=>act(S.tab==='ABC'?'tx':'ch',S.tab==='ABC'?' ':'\\ ')},{label:'↵ next line',html:'↵<small>next line</small>',f:1,run:nextLine},...(S.tab==='ABC'?[]:[del()])],{nav:1}));
  if(typeof fitKeep==='function')fitKeep();
  const tb=(x,l=x)=>`<button class="${x===S.tab?'on':''}" data-tab="${x}" aria-pressed="${x===S.tab}">${l}</button>`;
- kb.innerHTML=`<div id="tabs"><div class="tscroll">${S.tab==='Num'?tb('Num','1. Numbering'):''}${t.map(x=>tb(x)).join('')}</div>${S.tab==='Phone'?'<span class="phint"><button type="button" aria-label="Show the phone keyboard">⌨ Show</button></span>':''}</div>`;
+ kb.innerHTML=`<div id="tabs"><div class="tscroll">${S.tab==='Num'?tb('Num','1. Numbering'):''}${t.map(x=>tb(x)).join('')}</div>${S.tab==='Phone'?'<span class="phint"><button type="button" class="pshow" aria-label="Show the phone keyboard">⌨ Show</button><button type="button" class="mkm" hidden aria-label="Make maths of what was typed">Make maths</button></span>':''}</div>`;
  kb.classList.toggle('numpad',S.tab==='Num');kb.classList.toggle('phone',S.tab==='Phone');kb.classList.toggle('short',!!S.short);
  /* a very short screen (spec EDGE-33, main.js shortCheck): the tab strip moves into the tool bar, which becomes one row that
     scrolls sideways (▾ stays at its left) */
@@ -73,8 +95,10 @@ function keys(){const kb=$('#kb');if(!kb)return phoneSync();const t=TABS;
   if(S.short){if(!tt){tt=document.createElement('span');tt.className='ttabs';tl.appendChild(tt)}tt.innerHTML=(S.tab==='Num'?tb('Num','1. Numbering'):'')+t.map(x=>tb(x)).join('')+(S.tab==='Phone'?'<button type="button" class="pshow" aria-label="Show the phone keyboard">⌨ Show</button>':'');
    const ps=tt.querySelector('.pshow');if(ps)ps.onclick=()=>phoneFocus(true)}
   else if(tt)tt.remove()}
- rows.forEach(r=>{const d=document.createElement('div');d.className='row'+(r.nav?' nav':'');r.forEach(k=>{const b=document.createElement('button');b.className='k'+(k.f?' f':'')+(k.pop?' more':'');if(k.tex)b.innerHTML=K(k.tex);else if(k.html)b.innerHTML=k.html;else b.textContent=k.label;b.setAttribute('aria-label',k.aria||k.label||(k.code==='ch'&&NB2.chars(k.arg))||k.tex);if(k.label==='→ Write')b.style.flex=2.4;if(k.code&&!NB2.can(k.code,k.arg)){b.disabled=true;b.classList.add('off');b.title='Not in the new engine yet'}hold(b,k);d.appendChild(b)});kb.appendChild(d)});
- const ph=kb.querySelector('.phint button');if(ph)ph.onclick=()=>phoneFocus(true);
+ rows.forEach(r=>{const d=document.createElement('div');d.className='row'+(r.nav?' nav':'');r.forEach(k=>{const b=document.createElement('button');b.className='k'+(k.f?' f':'')+(k.pop?' more':'');if(k.tex)b.innerHTML=K(k.tex);else if(k.html)b.innerHTML=k.html;else b.textContent=k.label;b.dataset.k=keyName(k);b.setAttribute('aria-label',sayKey(k,S.tab==='ABC')+(k.pop?'. Hold for more':''));if(k.label==='⇧')b.setAttribute('aria-pressed',!!S.shift);if(k.label==='→ Write')b.style.flex=2.4;if(k.code&&!NB2.can(k.code,k.arg)){b.disabled=true;b.classList.add('off');b.title='Not in the new engine yet'}hold(b,k);d.appendChild(b)});kb.appendChild(d)});
+ const ph=kb.querySelector('.phint .pshow');if(ph)ph.onclick=()=>phoneFocus(true);
+ /* Make maths (spec TYPE-12): x^2, sqrt(16), 1/2 typed with the phone keyboard become structures */
+ const mm=kb.querySelector('.phint .mkm');if(mm)mm.onclick=()=>{if(B2())NB2.makeMaths()};
  tabInView(kb);
  document.querySelectorAll('#kb [data-tab],.work .tools [data-tab]').forEach(b=>b.onclick=()=>pickTab(b.dataset.tab));swipeTabs(kb,t);phoneSync();
  if(typeof fit==='function'&&typeof B2==='function'&&B2())fit();
@@ -86,7 +110,7 @@ function tabInView(kb){const sc=kb.querySelector('.tscroll');if(!sc)return;sc.sc
 /* swipe the keys left or right to change tab (the space bar keeps its own slide, which moves the cursor) */
 let SWIPED=0,swp=null;
 function swipeTabs(kb,t){
- kb.onpointerdown=e=>{swp=e.target.closest('.row')&&!e.target.closest('[aria-label="space"]')?{x:e.clientX,y:e.clientY}:null};
+ kb.onpointerdown=e=>{swp=e.target.closest('.row')&&!e.target.closest('[data-k="space"]')?{x:e.clientX,y:e.clientY}:null};
  kb.onpointercancel=()=>{swp=null};
  kb.onpointerup=e=>{const s=swp;swp=null;if(!s||S.tab==='Num')return;const dx=e.clientX-s.x,dy=e.clientY-s.y;
   if(Math.abs(dx)<56||Math.abs(dx)<1.8*Math.abs(dy))return;
@@ -106,13 +130,15 @@ function pick(o){closePop();swallow();o.run()}
    second row when it is wider than the screen */
 function showPop(b,opts){closePop();const p=document.createElement('div');p.id='fpop';
  opts=opts.filter(o=>!o.code||NB2.can(o.code,o.arg));if(opts.length>6)p.classList.add('grid');
- opts.forEach(o=>{const x=document.createElement('button');x.className='k f';x.innerHTML=(o.tex?K(o.tex):'<span></span>')+(o.name?`<small>${o.name}</small>`:'');if(!o.tex)x.firstChild.textContent=o.label;x.setAttribute('aria-label',o.name||o.aria||o.label||(o.code==='ch'&&NB2.chars(o.arg))||o.tex);x._o=o;
+ opts.forEach(o=>{const x=document.createElement('button');x.className='k f';x.innerHTML=(o.tex?K(o.tex):'<span></span>')+(o.name?`<small>${o.name}</small>`:'');if(!o.tex)x.firstChild.textContent=o.label;x.dataset.k=o.name||keyName(o);x.setAttribute('aria-label',o.name?SAY[o.name]||o.name:sayKey(o));x._o=o;
   x.onpointerdown=e=>{e.preventDefault();e.stopPropagation()};
   x.onpointerup=e=>{e.preventDefault();e.stopPropagation();pick(o)};p.appendChild(x)});
  const M=8;p.style.maxWidth=(innerWidth-2*M)+'px';document.body.appendChild(p);
  const r=b.getBoundingClientRect(),w=p.offsetWidth,ht=p.offsetHeight,tabs=document.getElementById('tabs'),tr=tabs?tabs.getBoundingClientRect():null;
  let top=r.top-ht-8;if(tr&&top<tr.bottom&&top+ht>tr.top-2)top=tr.top-ht-8;   /* it would cover the tab strip: above it instead */
- p.style.left=Math.max(M,Math.min(innerWidth-w-M,r.left+r.width/2-w/2))+'px';p.style.top=Math.max(M,top)+'px';
+ /* the keys beside the page (EDGE-30) and no room above: over the page instead, level with the key */
+ const lv=typeof beside==='function'&&beside()&&r.top-ht-8<M;if(lv)top=Math.min(innerHeight-ht-M,r.top+r.height/2-ht/2);
+ p.style.left=lv?Math.max(M,Math.min(r.left-w-M,innerWidth-w-M))+'px':Math.max(M,Math.min(innerWidth-w-M,r.left+r.width/2-w/2))+'px';p.style.top=Math.max(M,top)+'px';
  /* a touch outside only closes the pop-up; it is not passed on to whatever is underneath */
  setTimeout(()=>{if(!document.getElementById('fpop'))return;POPOFF=e=>{if(e.target.closest&&e.target.closest('#fpop'))return;e.preventDefault();e.stopPropagation();closePop();swallow()};document.addEventListener('pointerdown',POPOFF,true)},0)}
 /* a key acts only when the finger came down on it (spec CUR-02): the tap that opens the keyboard must never type the key
@@ -143,6 +169,7 @@ function hold(b,k){let t,iv,pt,popped=false,sx=null,slid=false,rpt=false,down=fa
    The box lives outside the app's drawing (spec PHONE-03): the page and the keys are drawn again often, and a text box that is
    taken away loses the focus, which closes Gboard. Taps on the page, the tools and the keys never take the focus from it. */
 const PH={ta:null,prev:' ',comp:false,busy:false};
+const PHONE_PASTE=24;   /* more characters than this arriving at once is a paste, not typing (a swiped word is shorter) */
 function phoneBox(){let ta=document.getElementById('phonein');if(ta)return PH.ta=ta;ta=document.createElement('textarea');ta.id='phonein';
  Object.assign(ta,{value:' ',spellcheck:true});ta.setAttribute('autocapitalize','sentences');ta.setAttribute('autocorrect','on');ta.setAttribute('autocomplete','off');ta.setAttribute('aria-label','Type with the phone keyboard');ta.setAttribute('enterkeyhint','enter');
  document.body.appendChild(ta);PH.ta=ta;PH.prev=' ';ta.addEventListener('input',phoneInput);
@@ -158,7 +185,7 @@ function phoneFocus(again){const ta=phoneBox();if(document.activeElement===ta){i
 /* Phone is on only while its tab shows with the keys open: otherwise the phone keyboard is closed (▾, Back, another tab) */
 /* While Aa is open the phone keyboard is closed too (B-26): nothing typed may reach the page under the panel, and a tap where
    Gboard was is a tap outside the panel, which closes it (main.js) and brings Gboard back in that same tap */
-function phoneSync(){const on=typeof B2==='function'&&B2()&&S.kb&&S.tab==='Phone'&&!S.panel;const ta=document.getElementById('phonein');
+function phoneSync(){const on=typeof B2==='function'&&B2()&&S.kb&&S.tab==='Phone'&&!S.panel&&!S.sheet;const ta=document.getElementById('phonein');
  if(on)phoneFocus();else if(ta&&document.activeElement===ta){phoneInput();ta.blur()}}   /* the word being written is kept first (PHONE-05, PHONE-08) */
 /* what the box holds is compared with what it held: the characters after the part they share are taken off the page and the
    new ones typed. Counted in characters, not UTF-16 halves, so an emoji or a rare symbol is never cut in two */
@@ -172,7 +199,10 @@ function phoneInput(){const ta=PH.ta;if(!ta||PH.busy)return;
  const gone=[...prev.slice(p)].length,added=cur.slice(p);
  /* busy: a new line inside what arrived starts the box afresh (nb2.js calls phoneReset), which must not read the box again
     halfway through */
- let line=false;PH.busy=true;try{for(let i=0;i<gone;i++)act('del');for(const ch of added){if(ch==='\n'){nextLine();line=true;continue}act('tx',ch)}}finally{PH.busy=false}
+ /* a paste into the phone keyboard (its clipboard, or Paste in a long press): many characters at once, or several lines, go in
+    as one paste (spec TYPE-10, EDGE-14, EDGE-17): one undo step, cleaned, wrapped a piece at a time */
+ const big=[...added].length>PHONE_PASTE||(/\n/.test(added)&&added.replace(/\n/g,'').length>0);
+ let line=false;PH.busy=true;try{for(let i=0;i<gone;i++)act('del');if(big&&B2()){NB2.pasteText(added);line=true}else for(const ch of added){if(ch==='\n'){nextLine();line=true;continue}act('tx',ch)}}finally{PH.busy=false}
  PH.prev=ta.value;   /* what the box holds now: a new line may have started it afresh already */
  if(line||!cur.length)phoneReset();       /* a new line, or the space at the front was taken: start afresh */
 }
@@ -184,8 +214,8 @@ function phoneReset(){const ta=PH.ta;if(!ta||!ta.isConnected)return;if(document.
    what was typed is kept, and the phone keyboard is asked for again when the Phone tab is still the one open */
 function phoneAway(){if(PH.ta&&document.activeElement===PH.ta)phoneInput()}
 function phoneBack(){if(typeof B2==='function'&&B2()&&S.kb&&S.tab==='Phone'&&!S.panel){const ta=phoneBox();if(document.activeElement!==ta)phoneFocus();else phoneInput()}}
-function kbOpened(){KBOPEN=Date.now();   /* nb2.js: the keyboard is about to appear under the finger */
+function kbOpened(){KBOPEN=Date.now();if(window.CALC)CALC.keysOpened();   /* nb2.js: the keyboard is about to appear under the finger */
  if(RO){S.kb=false;if(window.NB2)NB2.hint(RO_HINT)}}   /* read only (spec SAVE-05): the keys never open, so nothing is typed that would be lost */
 /* a finger on the page, the tools or the keys must never take the focus from the phone keyboard's box (PHONE-03): the
    mouse-down that would move the focus is cancelled; taps and holds still work (they are pointer events) */
-document.addEventListener('mousedown',e=>{const t=e.target;if(t&&t.closest&&t.closest('#page,.tools,#kb,#nbbar,#fpop')&&t.id!=='phonein')e.preventDefault()},true);
+document.addEventListener('mousedown',e=>{const t=e.target;if(t&&t.closest&&t.closest('#page,.tools,#kb,#nbbar,#fpop,#selui,#calc')&&t.id!=='phonein')e.preventDefault()},true);
