@@ -92,6 +92,7 @@ These twelve rules sit above everything else. A change that breaks one is a bug,
 | D-32 | **InkHand drawn three ways, for him to compare** (his recording of dark blocks on 0.9.3, and his word, 22 Dec: "we are not going to discard the way the ink ... works right now. We are going to build the first fix and the second fix ... I want to be able to test those 3 settings to see which one is best. Then maybe we can decide to discard the rest and pick the best, or ... keep all of them"). Released alone as 0.9.4 in the test app, before the tools. | P | 22 Dec |
 | D-33 | **The tools on the desk begin** (his word on the spec's design, 22 Dec: "I'm impressed ... you can start working on ... the first one ... right now"). `tools.md` holds them, with their own decisions TD-01 onwards. PAGE-15, the rough-work line, is withdrawn: rough paper takes its place (tools.md RGH-01..10), and pages that had the line keep all their writing. | P | 22 Dec |
 | D-34 | **All three ways of drawing InkHand stay for now** (INK-08). He does not choose yet; Picture stays the one a new notebook starts with. He passed every phone check of the test app up to 0.9.8. | P | 22 Dec |
+| D-35 | **0.9.0 to 0.9.8 go to `main`** (his word, 22 Dec, after his phone checks passed: "you can merge 0.9.8 to the main app"). The stable app moves from 0.8.9 to 0.9.8, with S6 and the tools T1 and T2. Shapes (T3) come next, in the test app first. | P | 22 Dec |
 
 ## 3. Conflicts between the drafts, and the rulings
 
