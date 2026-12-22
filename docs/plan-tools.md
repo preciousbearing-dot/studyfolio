@@ -1,6 +1,6 @@
 # The tools on the desk: plan after S6 (draft, 22 December 2026)
 
-Talked through with Precious on 22 December. **Nothing here is built.** Next: a detailed spec and a design on the canvas; he approves both before any building.
+Talked through with Precious on 22 December. **Nothing here is built.** The detailed spec is `docs/spec/tools.md` (draft 1, 22 Dec) with its design at https://claude.ai/artifact/KJELpWEnD24TzBoJ7s68f2; he approves both before any building. Where this plan and the spec differ, the spec is right.
 His vision: the student never has to leave StudyFolio. He learns, practises, draws, calculates and takes tests in one place.
 
 ## Decided by Precious
