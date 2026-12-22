@@ -2,6 +2,10 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 22 December 2026, evening: his decisions (no release)
+- He updated the test app to the latest version and every phone check passed (S6, T1 and T2 items marked `Phone ✓ 22 Dec`; INK-08 stays open).
+- The shapes design is approved, build it (TD-15). All three InkHand ways stay for now (D-34).
+
 ## 0.9.8 (22 December 2026): the rough paper ends where the finger lifts (test app only)
 - Found by the Android check of 0.9.7 (CI run 106): on that slow device the sheet stopped up to 43 px short of the finger. The lift itself carries the last position, and `rough.js` did not read it; now it does. Nothing stuck and nothing was lost in that run.
 - Tests: two checks more in `tests/test_toolset.py` (they fail on 0.9.7).

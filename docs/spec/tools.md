@@ -1,7 +1,7 @@
 # StudyFolio: The Tools on the Desk, Specification
 
 **22 December 2026. Stages T1 (0.9.5) and T2 (0.9.6) are built, in the test app; Precious has seen the design and has not yet read this file in full, so T3 onwards can still change.**
-The design of T3 (shapes) is made and waits for his look: `docs/design/shapes/README.md`.
+The design of T3 (shapes) is approved (TD-15) and is being built: `docs/design/shapes/README.md`.
 Design (21 screens, two of them working): https://claude.ai/artifact/KJELpWEnD24TzBoJ7s68f2
 Made from Precious's vision (22 Dec), `docs/plan-tools.md` and ChatGPT's *Tools: Product and Behaviour Ideas* (213 ideas, read whole; what was taken and what was not is in section 9).
 It follows `notebook.md`: same item format, same rules, and the product contract there (section 1) stands above everything here. Once approved, the code changes to match this file, and this file changes only with his word.
@@ -32,22 +32,23 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
 | TD-12 | Later, the **whole maths keyboard** gets the same two styles, with a switch between them (KEYS-S1). Not begun; its design comes first. | P, 22 Dec |
 | TD-13 | **A tool held opens its settings**, for every tool that has any (DESK-09). "Pressing and holding a tool brings up the settings for that tool if there is need of any settings." | P, 22 Dec |
 | TD-14 | **Two quick taps on the rough paper's handle close it**, smoothly, into the tools' handle (RGH-11). | P, 22 Dec |
+| TD-15 | **The shapes design is approved; build it.** "For now I think we can go with it. So you can build them, make sure you build them properly, you think deeply and you calculate them very well." | P, 22 Dec |
 | TD-10 | No teacher is needed for now: Claude checks the constructions, formula sheet and tables, and he tests them himself. | P, 22 Dec |
 | TD-07 | When a rough sheet is full he adds another; a sheet does not grow without end. | Claude's proposal, part of TD-06 |
 
 ## 3. Behaviours
 
 ### 3.1 DESK: the toolbar and how tools open
-- [x] **DESK-01** The handle · MVP · T1 · Built · both
+- [x] **DESK-01** The handle · MVP · T1 · Built · both · Phone ✓ 22 Dec
   - Rule: a small handle rests on the right edge, at the middle of the page that shows. What is seen is 6 by 46 px; what can be touched is 44 by 80. It fades to 40% while he writes and never hides fully.
   - Done when: one tap opens the toolbar, with the keys open or closed, and it never lies over a key.
-- [x] **DESK-02** The toolbar · MVP · T1 · Built · both
+- [x] **DESK-02** The toolbar · MVP · T1 · Built · both · Phone ✓ 22 Dec
   - Rule: Shapes, Rough, Tables, Calculate, More, each with its name, each at least 44 high. A tap outside, Back, or choosing a tool closes it. A button appears only once its tool is built.
   - Done when: it fits above open keys on a 360 by 640 screen.
-- [x] **DESK-03** A tap, not a swipe · MVP · T1 · Built · both
+- [x] **DESK-03** A tap, not a swipe · MVP · T1 · Built · both · Phone ✓ 22 Dec
   - Rule: the handle answers a tap. A swipe that starts on it still turns the page, and Android's own edge swipe still goes back.
   - Done when: 20 page turns starting at the right edge open nothing.
-- [x] **DESK-04** Moved where he likes · Next · T1 · Built · both
+- [x] **DESK-04** Moved where he likes · Next · T1 · Built · both · Phone ✓ 22 Dec
   - Rule: held and dragged, the handle goes up, down or to the left edge, and stays there after a restart.
 - [x] **DESK-05** Back, in order · MVP · T1 · Built · auto
   - Rule: joins GEST-02. After pop-ups and menus: the calculator, a tool's card, drawing mode, the keyboard, rough paper, then the rest as today. One Back closes one thing.
@@ -58,15 +59,15 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
 - [x] **DESK-08** Costs nothing when closed · MVP · T1 · Built · auto
   - Rule: a tool's code loads when it is first opened. PERF-01 on a page with no figures is no slower than before.
 
-- [x] **DESK-09** A tool held: its settings · MVP · every stage · Built · both · TD-13
+- [x] **DESK-09** A tool held: its settings · MVP · every stage · Built · both · TD-13 · Phone ✓ 22 Dec
   - Rule: held for half a second, a tool's button opens a card with that tool's settings; a shorter press opens the tool. Every new tool with something to choose has one. Calculator: design, angles, decimal places, its place. Rough paper: paper for new sheets, width. Tables: their own sheet.
 
 ### 3.2 RGH: rough paper
-- [x] **RGH-01** A torn-out page · MVP · T1 · Built · both
+- [x] **RGH-01** A torn-out page · MVP · T1 · Built · both · Phone ✓ 22 Dec
   - Rule: opens from Rough in under 250 ms, three quarters of the screen wide the first time and at the width he left after that. Same size, scale and lines as the page, torn holes down its left side.
-- [x] **RGH-02** Its edge is pulled · MVP · T1 · Built · both
+- [x] **RGH-02** Its edge is pulled · MVP · T1 · Built · both · Phone ✓ 22 Dec
   - Rule: from a third of the screen to nearly all of it (44 px of the page always shows, clear of Android's Back swipe). The writing on the sheet never moves or re-wraps because of the width. If the cursor would be hidden, the sheet slides sideways under it as it is pulled, and back again when it is made wider. As smooth with the keys open as closed.
-- [x] **RGH-03** The page beside it stays alive · MVP · T1 · Built · both
+- [x] **RGH-03** The page beside it stays alive · MVP · T1 · Built · both · Phone ✓ 22 Dec
   - Rule: he can drag the page in the space left. A tap on it moves the cursor there; the sheet stays open.
 - [x] **RGH-04** Everything the notebook does · MVP · T1 · Built · auto
   - Rule: the same engine, keys, inks, Undo and tools. No second editor.
@@ -79,9 +80,9 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
   - Rule: moving, duplicating, deleting or restoring a page takes its sheets along. Saved copies and daily copies hold them. A page with writing on a rough sheet shows a small folded corner in Pages.
 - [x] **RGH-08** Undo follows the cursor · MVP · T1 · Built · auto
   - Rule: each sheet has its own history. Undo acts on the paper with the cursor.
-- [x] **RGH-09** To the page · MVP · T1 · Built · both
+- [x] **RGH-09** To the page · MVP · T1 · Built · both · Phone ✓ 22 Dec
   - Rule: select on the sheet, then Move or Copy to the page. It lands at the page's cursor as real writing and pushes notes down as pasting does. Move takes it off the sheet only once it has landed. One Undo on the page takes it back off; the sheet's Undo brings back what was moved.
-- [x] **RGH-11** Two taps close it · MVP · T1 · Built · both · TD-14
+- [x] **RGH-11** Two taps close it · MVP · T1 · Built · both · TD-14 · Phone ✓ 22 Dec
   - Rule: two quick taps on the handle of the torn edge close the sheet; it shrinks into the tools' handle. One tap does nothing, a pull is always a pull, and nothing Android breaks off leaves it stuck.
 - [x] **RGH-10** The old line goes · MVP · T1 · Built · auto
   - Rule: PAGE-15 is withdrawn. Pages that had the line keep all their writing where it stands.
@@ -91,30 +92,30 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
   - Rule: LCM and HCF ladder, long division, and a plain table (up to 12 by 6). Next: a table of values, a frequency table.
 - [x] **TAB-02** He does the working · MVP · T1 · Built · auto
   - Rule: the app draws the lines and moves the cursor to the next box. It fills in no number.
-- [x] **TAB-03** Next box · MVP · T1 · Built · both
+- [x] **TAB-03** Next box · MVP · T1 · Built · both · Phone ✓ 22 Dec
   - Rule: next line becomes next box and follows the method: along the row, then down. In long division: answer, product, difference, next digit. The arrows go anywhere, and the box never hides behind the keys.
 - [x] **TAB-04** It grows · MVP · T1 · Built · auto
   - Rule: next box after the last one adds a row. An empty last row goes when he leaves the table.
 - [x] **TAB-06** Digits in their places · MVP · T1 · Built · auto
   - Rule: in a long division the app places each number under the digits it belongs to, from what he wrote: the answer's first digit over the last digit first divided, each product under its answer digit, each difference ending under the next digit. A space he types moves a number on by one; algebra is not placed.
-- [x] **TAB-05** Part of the page · MVP · T1 · Built · both
+- [x] **TAB-05** Part of the page · MVP · T1 · Built · both · Phone ✓ 22 Dec
   - Rule: a table is a block: it takes whole lines, stands on them, pushes notes down, moves, copies and undoes like a note. A pasted table never goes inside another note.
 
 ### 3.4 CALC: the calculator
-- [x] **CALC-01** Floats · MVP · T2 · Built · both
+- [x] **CALC-01** Floats · MVP · T2 · Built · both · Phone ✓ 22 Dec
   - Rule: a card over the page, moved by its heading, opened and closed in 200 ms, folded to a small strip. It has its own keys, so ours close while it is open; roots, fractions and powers look as they do on the page. A tap on the page moves the place, without opening our keys; our keys opening folds it. It keeps its place, mode and sum.
-- [x] **CALC-14** Two designs · MVP · T2 · Built · both · TD-11
+- [x] **CALC-14** Two designs · MVP · T2 · Built · both · TD-11 · Phone ✓ 22 Dec
   - Rule: The Slip (his own paper let into a card of the app's colour) and The Night Dial (near-black, round keys, orange signs). Settings > Look and writing > Calculator design. A change to what one does is a change to both; every test runs in both.
 - [ ] **KEYS-S1** The whole keyboard in both styles · Later · after T3 · Not built · both · TD-12
-- [x] **CALC-10** Three modes · MVP · T2 · Built · both · TD-09
+- [x] **CALC-10** Three modes · MVP · T2 · Built · both · TD-09 · Phone ✓ 22 Dec
   - Rule: Basic, Scientific and Intelligent stand on the card's heading, one tap apart. The sum on the card stays when the mode changes, and the card opens in the mode he left. Each mode only adds to the one before it; the sums and the answers are the same in all three.
 - [x] **CALC-11** Basic · MVP · T2 · Built · auto · TD-09
   - Rule: big keys: the digits, point, + − × ÷, brackets, %, a fraction key and Ans. Nothing else on the card. Fractions are still exact.
-- [x] **CALC-12** Intelligent: reads the page · MVP · T2 · Built · both · TD-09
+- [x] **CALC-12** Intelligent: reads the page · MVP · T2 · Built · both · TD-09 · Phone ✓ 22 Dec
   - Rule: it offers the sum in the line he is on, ready to work out; a tap on any other line, a box of a table or (T3) a side takes that one instead. A letter he has given a value on this page (a = 5) goes in with that value, and the card shows which line it came from; he can take it out. From an LCM ladder it offers the LCM or the HCF; from a plain table, the total or mean of a row or column.
   - Rule: worked out by our own code, offline. It takes nothing without a tap and never writes a step he has not asked for. What it cannot read it says, and leaves the card as it was.
   - Done when: with a = 5 and b = 7 higher up, on the line c = √(a² + b²) one tap shows √74 ≈ 8.602, and one more writes it after the =.
-- [x] **CALC-13** Into place · MVP · T2 · Built · both · TD-09
+- [x] **CALC-13** Into place · MVP · T2 · Built · both · TD-09 · Phone ✓ 22 Dec
   - Rule: Put it here places the answer where it belongs: after an = that ends the line, else in the empty box or slot with the cursor, else on the next line as "= answer". The place glows on the page before he taps, so he always sees where it will land. One Undo takes it off.
 - [x] **CALC-02** Exact first · MVP · T2 · Built · auto
   - Rule: whole numbers, fractions, surds (3√5, 2 + √3), powers, and sin, cos and tan of the known angles are exact. The decimal shows beside it with ≈. A result it cannot prove exact is only ever shown as ≈.
@@ -123,7 +124,7 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
   - Rule: + − × ÷, brackets, powers, roots, π, logs, sin cos tan and inverses, factorial, nCr, nPr, standard form. Degrees by default, always written on the card. It does not solve equations.
 - [x] **CALC-04** Mistakes · MVP · T2 · Built · auto
   - Rule: dividing by zero, a root of a negative number or an unfinished sum gives a plain sentence and keeps what he typed. Input goes through our own parser, never run as code.
-- [x] **CALC-05** Put on the page · MVP · T2 · Built · both
+- [x] **CALC-05** Put on the page · MVP · T2 · Built · both · Phone ✓ 22 Dec
   - Rule: exact or decimal, his choice, at the cursor, as real maths. Nothing lands by itself.
 - [ ] **CALC-06** Takes a side · MVP · T3 · Not built · both
   - Rule: with the calculator open, a tap on a side or angle puts it in by name (AB = 5 cm). Units go through + and ×; 5 cm + 7 kg is refused with a reason.

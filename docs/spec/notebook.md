@@ -91,6 +91,7 @@ These twelve rules sit above everything else. A change that breaks one is a bug,
 | D-31 | **The page has its own light or dark, apart from the app** (his idea, 22 Dec: "sometimes I might want the app to be in dark mode ... and maybe the keyboard as well ... But I would like the page itself, to be in light mode ... a settings included in the AA card ... so that irrespective of any theme I'm using or any mode I'm using in the app, I'm able to change the page itself either to ... light mode or dark mode"; his word on Claude's plan: "Merge, page in session 1"). Aa gets a **Page** row: **Match app** (as today, the default), **Light**, **Dark**. One setting for all notebooks, kept with the other look settings (STYLE-02). It works with every theme (Forest, Midnight, Cocoa, Pure) in either mode: the keys, bars, panels and screens follow the app; only the page (paper, rules, margin, writing) follows this choice. On a light page the inks keep their real colours (no lighter redraw of navy and black, as dark mode does today); on a dark page they are drawn lighter as now. Built in S6 session 1 with items 1 to 3; paper styles (PAGE-14) join the same Page row in session 2. See STYLE-07. | P | 22 Dec |
 | D-32 | **InkHand drawn three ways, for him to compare** (his recording of dark blocks on 0.9.3, and his word, 22 Dec: "we are not going to discard the way the ink ... works right now. We are going to build the first fix and the second fix ... I want to be able to test those 3 settings to see which one is best. Then maybe we can decide to discard the rest and pick the best, or ... keep all of them"). Released alone as 0.9.4 in the test app, before the tools. | P | 22 Dec |
 | D-33 | **The tools on the desk begin** (his word on the spec's design, 22 Dec: "I'm impressed ... you can start working on ... the first one ... right now"). `tools.md` holds them, with their own decisions TD-01 onwards. PAGE-15, the rough-work line, is withdrawn: rough paper takes its place (tools.md RGH-01..10), and pages that had the line keep all their writing. | P | 22 Dec |
+| D-34 | **All three ways of drawing InkHand stay for now** (INK-08). He does not choose yet; Picture stays the one a new notebook starts with. He passed every phone check of the test app up to 0.9.8. | P | 22 Dec |
 
 ## 3. Conflicts between the drafts, and the rulings
 
@@ -177,7 +178,7 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
   - Rule: an optional page title is stored apart from the writing and sits in the header.
   - Done when: editing the title never changes line 1.
   - 0.9.1: `book.looks[pageId].title` (at most 60 characters, plain text), apart from the page's `blocks`. Aa > Add a title opens a small sheet with the phone keyboard; a tap on the title opens it again. With a title the header is kept for it: a tap, ▲ or a dropped note there goes to line 1. If there is writing in the header already, he is asked to move it first. Pages and Recently deleted show the title. Test: `test_paper.py`.
-- [x] **PAGE-14** Paper styles · Later · S6 · Built · both · G SET-01 (paper), G Q-2 · C2 —
+- [x] **PAGE-14** Paper styles · Later · S6 · Built · both · G SET-01 (paper), G Q-2 · C2 — · Phone ✓ 22 Dec
   - Rule: a page can be ruled, graph (for WAEC graphs) or plain. The style is per page.
   - Done when: a notebook can mix a ruled page and a graph page.
   - 0.9.1: Ruled, Squared (16-unit squares, every second line a writing line), Graph (small squares, 5 to a big one), Dotted and Plain, in Aa's Page row after Match app / Light / Dark. Per page (`book.looks[pageId].paper`); without one a page has the notebook's paper (`book.paper`), as before. "… on every page" sets the notebook and clears the pages' own. The writing never moves. Test: `test_paper.py` (pixels), `pagelist.mjs`.
@@ -264,14 +265,14 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
 - [ ] **CUR-09** Up and down by line · Next · S6 · Partly · auto · C2 CUR-06 · C1 —
   - Rule: up and down keep the preferred x where possible, and land in the nearest note on that line or at a free point.
   - Done when: moving through lines of uneven length returns to the starting x.
-- [x] **CUR-10** Cursor handle · Next · S6 · Built · phone · G CUR-02 · C1 CUR-09, ACC-07 · C2 SEL-02
+- [x] **CUR-10** Cursor handle · Next · S6 · Built · phone · G CUR-02 · C1 CUR-09, ACC-07 · C2 SEL-02 · Phone ✓ 22 Dec
   - Rule: a teardrop handle under the cursor can be dragged character by character, into and out of slots, without scrolling or dragging the note.
   - Done when: dragging it lands between `6` and `+` in `8 × 6 + 3` first time.
   - 0.9.0: after a tap into writing a teardrop handle stands under the cursor for 5 s (gone at the next key); dragging it moves the cursor to the character under a point just above the finger, in any note, never scrolling or moving a note; a tap on it offers Paste, Select, Select all. Test: `test_select.py`.
 - [x] **CUR-11** Cursor kept through keyboard changes · MVP · S1 · Built · both · C1 CUR-10, KEY-18, PHONE-09, PHONE-10 · C2 KEY-03, PHN-04, PHN-05
   - Rule: closing, reopening or switching keyboards (including Phone) keeps the cursor exactly.
   - Done when: type `2x`, switch to Phone, type ` plus`, switch to Basic, type `3`; the result is `2x plus3` in one note.
-- [x] **CUR-12** Select a word or range · Next · S6 · Built · both · G CUR-06 · C1 CUR-13, EDIT-12 · C2 SEL-01, SEL-04
+- [x] **CUR-12** Select a word or range · Next · S6 · Built · both · G CUR-06 · C1 CUR-13, EDIT-12 · C2 SEL-01, SEL-04 · Phone ✓ 22 Dec
   - Rule: double-tap selects a word or number, with handles and a bar (Cut, Copy, Paste, Delete, Style) that stays on screen. A tap elsewhere collapses the selection.
   - Done when: double-tapping `965855` selects it all, and typing replaces exactly it.
   - 0.9.0: double tap = two taps on one note within 400 ms; a word is the run of nodes between spaces in that row (a fraction or root inside it counts). The bar is Cut, Copy, Paste, Delete and a Colour row (Style is the colour, for the selection; a box or highlight stays whole-note in the hold menu). Handles at both ends. Test: `test_select.py`, `tests/engine/clip.mjs`.
@@ -318,7 +319,7 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
   - Rule: pasted content enters at the cursor as plain characters, cleaned, as one undo step. Nothing from the clipboard becomes LaTeX or HTML.
   - Done when: pasting `<script>` or `\href` shows those characters as plain text.
   - 0.9.0: Paste (selection bar, the cursor handle's bar, the line menu) reads the phone's clipboard (Android's, through the app's own StudyFolioClipboard plugin); what was copied here comes back as maths, anything else as plain characters, cleaned (`engine/clip.js` fromText). Several lines become notes under each other. One undo step.
-- [x] **TYPE-11** Copy and cut · Next · S6 · Built · both · C2 TYP-10, EDGE-43
+- [x] **TYPE-11** Copy and cut · Next · S6 · Built · both · C2 TYP-10, EDGE-43 · Phone ✓ 22 Dec
   - Rule: copy and cut work on the selection with the Android clipboard. If the clipboard fails, the content stays.
   - Done when: copying, then pasting in another app, gives readable text.
   - 0.9.0: Copy and Cut put plain text on the phone's clipboard (x², √16, (x+1)/2) and keep the maths for pasting here. If the phone's clipboard refuses, a cut takes nothing away.
@@ -703,7 +704,7 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [ ] **STYLE-05** Fonts honest and licensed · MVP · — · Built · auto · C1 SET-02 · C2 Q-19, PER-14, EDGE-29
   - Rule: only fonts shipped in the app (offline, open licence) are offered. If one fails to load, Standard is used and the page re-wraps.
   - Done when: fonts are bundled; a missing-font test still draws text.
-- [x] **STYLE-07** Page light or dark, apart from the app · Next · S6 · Built · both · P D-31
+- [x] **STYLE-07** Page light or dark, apart from the app · Next · S6 · Built · both · P D-31 · Phone ✓ 22 Dec
   - Rule: Aa has a Page row: Match app (default), Light, Dark. One setting for all notebooks, remembered (STYLE-02). With any theme and either app mode, only the page (paper, rules, margin, writing, InkHand) follows it; the keys, bars, Aa, Pages and every other screen follow the app. On a light page the inks keep their real colours; on a dark page they are drawn lighter (NOTE-15). The change shows live behind Aa and never moves or re-wraps the writing.
   - Done when: in each theme, dark app with a light page and light app with a dark page are drawn as chosen (pixels), the keys and bars keep the app's mode, a navy note on a light page in a dark app keeps its navy, and the choice comes back after a restart.
   - 0.9.0: the shell's theme draws the page's own variables (paper, ink, lines, margin) by DATA.pagelook and marks the page dark with `data-pdark`; the page's dark CSS (lighter inks, highlights, InkHand) goes by that, the rest of the app by `data-dark`. Reset the look puts it back to Match app. Test: `test_look.py`.
@@ -779,7 +780,7 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
   - Rule: delete is red, confirmed when it matters, and recoverable.
 - [ ] **A11Y-07** Holds are deliberate · MVP · — · Built · auto · C2 ACC-14
   - Rule: a quick tap never opens a hold menu.
-- [x] **A11Y-08** Screen-reader names · Later · S6 · Built · phone · G ACC-02 · C1 ACC-09, ACC-14 · C2 ACC-05
+- [x] **A11Y-08** Screen-reader names · Later · S6 · Built · phone · G ACC-02 · C1 ACC-09, ACC-14 · C2 ACC-05 · Phone ✓ 22 Dec
   - Rule: keys and tools have spoken names ("stacked fraction", "close keyboard").
   - 0.9.2: every key and strip says words (`keyboard.js` SAY: "Minus", "Square root", "Is a subset of"; "Hold for more" on a key with a strip), as do the tools, the bar, Aa, Pages, the menus and the shell's screens; what is chosen or on says so. `data-k` keeps a key's own label for CSS and tests. Test: `test_names.py`. The writing on the page is not read out as maths yet.
 - [ ] **A11Y-09** System text size · Later · S6 · Not built · phone · C1 ACC-08 · C2 ACC-06, EDGE-49
@@ -866,7 +867,7 @@ Each of these rules has a test. Cases already covered above are not repeated her
   - 0.9.0: at most 3000 characters a paste (he is told when more was left out); a long line goes in 120 characters at a time, each wrapped at once, as one undo step.
 - [x] **EDGE-15** Toolbars never make the top or bottom lines unreachable · MVP · S1 · Built · auto · C1 EDGE-46
 - [x] **EDGE-16** Switching Android keyboards in settings keeps the session · Next · S4 · Built · phone · C1 EDGE-51 · Phone ✓ 21 Dec
-- [x] **EDGE-17** Copy and paste from other apps keeps the notebook open · Next · S6 · Built · phone · C1 EDGE-53
+- [x] **EDGE-17** Copy and paste from other apps keeps the notebook open · Next · S6 · Built · phone · C1 EDGE-53 · Phone ✓ 22 Dec
   - 0.9.0: a paste into the phone keyboard (its clipboard, or Paste in a long press: more than 24 characters at once, or several lines) goes in as one paste; reading the clipboard never leaves the notebook.
 - [x] **EDGE-18** Unexpected keyboard height (floating or split): the camera uses the real visible area · Next · S4 · Built · phone · C1 EDGE-54, EDGE-55 · C2 PHN-08 · Phone ✓ 21 Dec
   - 0.8.5: the larger of Android's report and the browser's visible area is used, and every change re-applies the camera. A floating keyboard is reported by neither (Android gives it no inset), so it can still cover the page.
@@ -882,7 +883,7 @@ Each of these rules has a test. Cases already covered above are not repeated her
 - [x] **EDGE-28** Old 0.7.3 notebook with notes past 586: re-wrapped on first open, as one step that can be undone · MVP · S2 · Built · auto · Phone ✓ 20 Dec
 - [x] **EDGE-29** Fit while a selection is active keeps the selection · Next · S6 · Built · auto · C2 EDGE-18
   - 0.9.0: tested in `test_select.py`.
-- [x] **EDGE-30** Landscape: page and cursor kept (portrait-locked in MVP) · Next · S6 · Built · phone · R-12 · G LAY-05 · C1 EDGE-16..23 · C2 EDGE-30, PER-18
+- [x] **EDGE-30** Landscape: page and cursor kept (portrait-locked in MVP) · Next · S6 · Built · phone · R-12 · G LAY-05 · C1 EDGE-16..23 · C2 EDGE-30, PER-18 · Phone ✓ 22 Dec
   - 0.9.2: an open notebook turns with the phone when Android's auto-rotate is on (`StudyFolioScreenPlugin`); every other screen is upright. On its side (`main.js` wide: at least 560 wide and at most 540 high) the page has the whole width with the keys closed; the keys, Aa and Pages stand in a column beside it. The page, cursor, tab and open panel stay; the cursor's line keeps its place on the screen if it was in sight, else the line at the top stays at the top; a tapped line stays under the finger when the keys open. Test: `test_land.py`, and a real rotation in the CI emulator.
 - [x] **EDGE-31** Lock to portrait in MVP · MVP · S1 · Built · phone · R-12
   - 0.9.2: the manifest keeps the app upright; only an open notebook may turn (EDGE-30).
