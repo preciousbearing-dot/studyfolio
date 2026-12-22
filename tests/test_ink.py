@@ -103,12 +103,21 @@ with sync_playwright() as p:
     red = lambda r, g, z: r > 130 and g < 110 and z < 110
     green = lambda r, g, z: g > r + 25 and g > z + 5 and r < 110
     def area(i): r = ev(f"(()=>{{const r=document.querySelectorAll('#page .blk')[{i}].getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]}})()"); return [int(v * 2) for v in r]
-    # some machines smooth the edges of any font text with coloured dots: the same blue note in Kalam shows how many are normal here
-    stray = lambda im: [(i % (q[2] - q[0]), i // (q[2] - q[0]), v) for q in [area(0)] for i, v in enumerate(im.crop(q).getdata()) if red(*v)]
-    usual = len(stray(kalam))
+    # the blue note's ink as a whole: how much red, green and blue it takes out of the paper. Some machines (CI's) smooth the edges of any
+    # font text with coloured dots, red on one side and blue on the other (Kalam too): over the whole note they cancel, a wrong ink does not
+    def tint(im):
+        px = list(im.crop(area(0)).getdata()); t = [sum(252 - q[k] for q in px) for k in range(3)]; return [t[0] / t[2], t[1] / t[2]]
+    true = tint(pic['strokes'])
     for v in WAYS:
-        odd = stray(pic[v]); ok = ink(pic[v], area(2), red) > 80 and ink(pic[v], area(3), green) > 40 and len(odd) <= (usual * 1.5 if v == 'font' else 0)
-        check(f'{v}: the red note is red, the green part of a blue note green, a blue note not red', ok, (ink(pic[v], area(2), red), ink(pic[v], area(3), green), f'stray {len(odd)}, in Kalam {usual}', '' if ok else odd[:12]))
+        t = tint(pic[v]); off = max(abs(p1 / p2 - 1) for p1, p2 in zip(t, true)); odd = ink(pic[v], area(0), red)
+        ok = ink(pic[v], area(2), red) > 80 and ink(pic[v], area(3), green) > 40 and off < .06 and (v == 'font' or odd == 0)
+        check(f'{v}: the red note is red, the green part of a blue note green, a blue note blue', ok, (ink(pic[v], area(2), red), ink(pic[v], area(3), green), f'colour off by {off:.3f}', f'red dots {odd}, in Kalam {ink(kalam, area(0), red)}'))
+    def smoothed(im):       # the same picture with such coloured edges, and with the first quarter of the note in red ink: the check must tell them apart
+        r, g, z = im.split(); at = lambda c, d: Image.blend(c, ImageChops.offset(c, d, 0), .5); return Image.merge('RGB', (at(r, -1), g, at(z, 1)))
+    def wrong(im):
+        q = area(0); im = im.copy(); part = (q[0], q[1], q[0] + (q[2] - q[0]) // 4, q[3]); r, g, z = im.crop(part).split(); im.paste(Image.merge('RGB', (Image.new('L', r.size, 250), g, g)), part); return im
+    gap = lambda im: max(abs(p1 / p2 - 1) for p1, p2 in zip(tint(im), true))
+    check('the colour check lets coloured edges pass and catches a wrong ink', gap(smoothed(pic['strokes'])) < .06 < gap(wrong(pic['strokes'])), (round(gap(smoothed(pic['strokes'])), 3), round(gap(wrong(pic['strokes'])), 3)))
     light = lambda r, g, z: r > 170 and g > 170 and z > 170
     for v in WAYS:
         way(v); ev("DATA.pagelook='dark';SHELL.applyTheme();render()"); w(400); im = shot('dark_' + v); n = ink(im, area(0), light)
