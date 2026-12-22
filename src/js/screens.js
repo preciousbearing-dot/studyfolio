@@ -121,8 +121,8 @@ book2:()=>`<div class="screen work${S.kb||S.panel||S.pnav?' side':''}${window.NB
 ${S.bars?`<div class="top over"><button class="ib" data-do="closeBook" aria-label="Back to the shelf">${ICON_BACK}</button><h2>${esc(book().title)}</h2><span id="savedot" class="sdot" data-st="${SAVE_ST}" role="img" aria-label="${SAVE_SAYS[SAVE_ST]}"></span><button class="pgn" data-do="pages" aria-label="Page ${S.pg+1} of ${total(book())}. ${S.pnav?'Close Pages':'Show all pages'}" aria-expanded="${!!S.pnav}">${S.pg+1} / ${total(book())}</button><button class="ib" data-do="tools" aria-label="Page tools: writing style and size" aria-expanded="${S.panel}">Aa</button><button class="ib" data-do="prev" aria-label="Previous page">‹</button><button class="ib" data-do="next" aria-label="Next page">›</button></div>`:S.pnav?'':pill()}
 ${S.pnav?'<div class="pnwrap"><div id="pnav" class="pnav" role="dialog" aria-label="Pages"></div></div>':S.panel?`<div class="aawrap">${toolBar()}${toolsPanel()}</div>`:`${S.bars||S.kb?toolBar():''}${S.kb?'<div id="kb"></div>':''}`}</div>`,
 };
-const SHEET_NAMES={title:'Page title',tables:'Working tables'};
+const SHEET_NAMES={title:'Page title',tables:'Working tables',toolset:'Tool settings'};
 const SHEETS={
-tables:()=>DESK.tables(),
+tables:()=>DESK.tables(),toolset:()=>DESK.toolset(),
 title:()=>`<h3>Page title</h3><input id="ptin" type="text" maxlength="${TITLE_MAX}" value="${esc(S.draft||'')}" placeholder="For example: Quadratic equations" aria-label="Page title" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"><p class="hint">It sits at the top of the page, apart from your writing.</p><div class="shacts">${sheetOf(book(),S.pg).title?'<button class="chip quiet" data-do="titleOff">Remove</button>':''}<span></span><button class="chip" data-do="close">Cancel</button><button class="chip on" data-do="titleOk">Done</button></div>`,
 };

@@ -42,16 +42,16 @@ const ch = v => ({ type: 'char', v, mode: 'math' });
 const bare = row => cleanNodes(JSON.parse(JSON.stringify(row || []))) || [];
 
 /* ---------- what is kept (CALC-08, CALC-10): DATA.calc, read back with every part checked ---------- */
-const K = { el: null, mode: 'basic', deg: true, inv: false, view: null, ed: null, R: null, done: false, dec: false, ans: null, next: null, hist: [], take: null, opt: 0, off: new Set(), why: '', put: false, seen: null, at: { x: 1, y: 1 }, kb: false, sumH: 0 };
+const K = { el: null, mode: 'basic', dp: 3, deg: true, inv: false, view: null, ed: null, R: null, done: false, dec: false, ans: null, next: null, hist: [], take: null, opt: 0, off: new Set(), why: '', put: false, seen: null, at: { x: 1, y: 1 }, kb: false, sumH: 0 };
 function read() {
   const d = DATA.calc && typeof DATA.calc === 'object' && !Array.isArray(DATA.calc) ? DATA.calc : {}, f = v => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1);
-  K.mode = MODES.some(m => m[0] === d.mode) ? d.mode : 'basic'; K.deg = d.deg !== 0; K.at = { x: f(d.x), y: f(d.y) }; K.ans = unpack(d.ans);
+  K.mode = MODES.some(m => m[0] === d.mode) ? d.mode : 'basic'; K.deg = d.deg !== 0; K.dp = [2, 3, 4, 6].includes(d.dp) ? d.dp : 3; K.at = { x: f(d.x), y: f(d.y) }; K.ans = unpack(d.ans);
   K.hist = (Array.isArray(d.hist) ? d.hist : []).map(h => { const s = h && cleanNodes(h.s); return s && s.length ? { s, deg: h.deg !== 0, ans: unpack(h.ans) } : null; }).filter(Boolean).slice(0, KEEP);
   load(cleanNodes(d.sum) || []);
 }
 function keep() {
   if (!K.ed || RO) return;
-  DATA.calc = { skin: skin(), mode: K.mode, deg: K.deg ? 1 : 0, x: K.at.x, y: K.at.y, sum: bare(row()), ans: pack(usesAns(row()) ? K.ans : K.next || K.ans), hist: K.hist.map(h => ({ s: h.s, deg: h.deg ? 1 : 0, ...(h.ans ? { ans: pack(h.ans) } : {}) })) };
+  DATA.calc = { skin: skin(), mode: K.mode, deg: K.deg ? 1 : 0, dp: K.dp, x: K.at.x, y: K.at.y, sum: bare(row()), ans: pack(usesAns(row()) ? K.ans : K.next || K.ans), hist: K.hist.map(h => ({ s: h.s, deg: h.deg ? 1 : 0, ...(h.ans ? { ans: pack(h.ans) } : {}) })) };
   save();
 }
 const skin = () => (DATA.calc && DATA.calc.skin === 'dial' ? 'dial' : 'slip');
@@ -67,7 +67,7 @@ const typeAll = s => { for (const c of s) K.ed.type(c, 'math'); };
 const nested = () => { const e = K.ed.ed; return !isFree(e.cursor) && locate(e.doc, e.cursor)?.ref !== 'root'; };
 /* out of the slot he is in: numerator to denominator, then on past the fraction, root, bracket or power */
 function step() { const e = K.ed, l = locate(e.ed.doc, e.ed.cursor); if (!l) return; e.setCursor(cursorAt(l.block.id, l.ref, l.row, l.row.length)); e.move('right'); }
-const opts = () => ({ deg: K.deg, ans: K.ans });
+const opts = () => ({ deg: K.deg, dp: K.dp, ans: K.ans });
 const GOES_ON = new Set(['+', '-', '×', '÷', '%', '!', 'sq', 'pow', 'frac', 'nCr', 'nPr', 'ten']);
 const DO = {
   frac: () => K.ed.structure('frac'), root: () => K.ed.structure('root'), '(': () => K.ed.structure('paren'), ')': () => { if (nested()) step(); },
@@ -110,7 +110,7 @@ const smart = () => K.mode === 'smart';
 let MEMO = null;
 function result() {
   if (smart()) return K.take ? PSUM.work(K.take, K.opt, K.off, opts()).res : { error: '', unfinished: true };
-  const r = row(), key = [r, K.deg, K.ans]; if (MEMO && key.every((x, i) => x === MEMO.key[i])) return MEMO.res;
+  const r = row(), key = [r, K.deg, K.dp, K.ans]; if (MEMO && key.every((x, i) => x === MEMO.key[i])) return MEMO.res;
   const res = r.length ? calcRow(r, opts()) : { error: '', unfinished: true }; MEMO = { key, res }; return res;
 }
 /* the ways an answer can be written: { exact, approx (rounded: not the whole answer), two, main, sub } */
@@ -166,7 +166,8 @@ function draw() {
   if (!K.el || !K.el.isConnected || !S.calc) return;
   side(); if (S.calc === 'fold') { drawFold(); place(); return glow(); }
   if (smart()) drawSmart(); else drawSum();
-  drawAnswer(); pop(); place(); glow();
+  drawAnswer(); pop(); place(); const g = glow(), at = g ? g.style.left + g.style.top : '';
+  if (at !== K.lit) { K.lit = at; if (at) clear(); }          /* an answer has just found its place: the page shows it */
 }
 function drawFold() {
   const f = faces(result()), t = q$('.cx-ft'); q$('.cx-go').hidden = !f;
@@ -236,7 +237,7 @@ function pop() {
   if (want === 'menu') p.innerHTML = MODES.map(([k, n, d]) => b('mode ' + k, n, 'cx-m', `${svg(IC.tick, 18, 2.4)}<span>${n}<small>${d}</small></span>`, ` aria-pressed="${k === K.mode}"`)).join('');
   if (want === 'hist') {
     p.innerHTML = h('cx-ph', `<b>Earlier sums</b>${b('hist', 'Close the list', 'cx-i', svg(IC.close, 18))}`) + (K.hist.length ? K.hist.map((x, i) => `<button type="button" data-cx="back ${i}" class="cx-h" aria-label="${esc(toText(x.s))}"><span></span><span></span></button>`).join('') + b('wipe', 'Clear the list', 'cx-w', 'Clear the list') : '<p>Your last 50 sums stay here.</p>'); p.scrollTop = 0;
-    const list = [...p.querySelectorAll('.cx-h')], W = p.clientWidth - 40, some = i => { for (const n = i + 10; i < n && i < list.length; i++) { const x = K.hist[i], f = faces(calcRow(x.s, { deg: x.deg, ans: x.ans })), [l, r] = list[i].children; show(l, x.s, 16, W * 0.58, 40); if (f) show(r, f.main.rounded ? [ch('≈'), ...f.main.nodes] : f.main.nodes, 17, W * 0.38, 40); } if (i < list.length) setTimeout(() => { if (p.dataset.v === 'hist' && list[i].isConnected) some(i); }, 16); };
+    const list = [...p.querySelectorAll('.cx-h')], W = p.clientWidth - 40, some = i => { for (const n = i + 10; i < n && i < list.length; i++) { const x = K.hist[i], f = faces(calcRow(x.s, { deg: x.deg, dp: K.dp, ans: x.ans })), [l, r] = list[i].children; show(l, x.s, 16, W * 0.58, 40); if (f) show(r, f.main.rounded ? [ch('≈'), ...f.main.nodes] : f.main.nodes, 17, W * 0.38, 40); } if (i < list.length) setTimeout(() => { if (p.dataset.v === 'hist' && list[i].isConnected) some(i); }, 16); };
     some(0);
   }
 }
@@ -397,6 +398,8 @@ const CALC = {
     const w = g$('#app > .work'); if (!w) return; if (el.parentElement !== w) w.appendChild(el); K.box = ''; draw();
   },
   place, cover, keep,
+  /* the tool's settings (desk.js) were changed: DATA.calc is read again, what is being typed stays */
+  changed() { const d = DATA.calc; K.dp = [2, 3, 4, 6].includes(d.dp) ? d.dp : 3; K.at = { x: d.x ?? 1, y: d.y ?? 1 }; if (K.deg !== (d.deg !== 0)) { K.deg = !K.deg; if (K.take && K.take.ids) { K.seen = null; again(); } } K.put = false; K.view = null; keep(); if (S.calc) { frame(); K.box = ''; draw(); } },
   /* nb2.js drew the page */
   drawn() { if (!K.el || !K.el.isConnected) return; if (smart() && S.calc === 'open') { const was = K.take; again(); if (K.take !== was) return draw(); } glow(); },
   /* a tap on the page with the card open (nb2.js tap) */

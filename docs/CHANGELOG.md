@@ -2,6 +2,17 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.9.7 (22 December 2026): a tool's settings, and the rough paper's handle (test app only)
+- His words after trying 0.9.5: hold a tool for its settings (TD-13); two taps on the rough paper's handle close it (TD-14); pulling it is not smooth with the keyboard on; "it got hidden and got stuck".
+- Tool settings (DESK-09, `desk.js` `settings`/`toolset`): a tool held for half a second opens its card. Calculator: design, angles, decimal places (2, 3, 4, 6; `DATA.calc.dp`), back to its corner. Rough paper: paper for new sheets (`DATA.rgpaper`), width. Tables: their own sheet, which has their sizes. The toolbar says "Hold for settings".
+- What was wrong with the pull, reproduced here: with the keys open the sheet moved sideways to its cursor only when the finger lifted (a jump), and never moved back when it was made wide again, so the left of the writing stayed hidden. Now it slides under the cursor step by step and back the same way.
+- Its widest left the handle 22 px from the side of the screen, where Android takes a sideways pull for its own Back swipe. Most likely this is what made it hard to pull back or close; not proven here. Now 44 px always show.
+- Smoother: while it is pulled the sheet, keys and page are layers of their own and the cursor does not blink. Measured here with a slowed processor: a step cost about a sixth more with the keys open than closed, now about the same.
+- Found on the way: the sheet has never been seen sliding away (0.9.5 and 0.9.6), a redraw took it off at once. It now goes into the tools' handle.
+- `emulator_check.py`: a loop variable of the calculator's check overwrote the key speeds and broke the run off at its end (CI run 105); fixed. The app itself passed.
+- Tests: `tests/test_toolset.py` (in CI).
+- Not verified on his phone: how smooth the pull is there, and that the paper no longer sticks.
+
 ## 0.9.6 (22 December 2026): the calculator, stage T2 (test app only)
 - One calculator in two designs, The Slip and The Night Dial, chosen in Settings (his decision, TD-11). `src/js/calc.js` holds one state and one set of actions; a design is an order of keys and a part of `src/css/calc.css`. Loaded when first opened, with `engine/calc.js` and `engine/pagesum.js`.
 - Basic, Scientific, Intelligent (CALC-10 to CALC-12). The sum is typed with the notebook's own engine and drawn by its own renderer. Kept in `DATA.calc`: design, mode, degrees, place, sum, last answer, last 50 sums; read back checked. `DATA.v` stays 9.

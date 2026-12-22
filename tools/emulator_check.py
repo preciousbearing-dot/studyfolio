@@ -236,6 +236,16 @@ if True:
     check(f'0.9.5: a ladder filled with real key taps [{tbl}]', tbl == '12 18 30 2 6 9 15')
     ev("DESK.act('rough')"); time.sleep(1.2); shot('15c_rough')
     check('0.9.5: rough paper is over the page and has the cursor', ev("!!S.rg&&NB2.rough.on"))
+    # its handle pulled by a real finger with the keys open, there and back (0.9.7)
+    ev("S.kb=true;render();kbOpened()"); time.sleep(0.6)
+    grip = lambda: ev("(r=>[r.left+9,r.top+r.height/2])(document.querySelector('.rg-edge').getBoundingClientRect())")
+    lefts = []
+    for to in (220, 30, 120):
+        x, y = grip(); adb('shell', 'input', 'swipe', *[str(int(v * 2)) for v in (x, y, to, y)], '500'); time.sleep(0.7)
+        lefts.append(ev("[Math.round(document.querySelector('#rough').getBoundingClientRect().left),document.querySelectorAll('.pull,.pulling').length]"))
+    check(f'0.9.7: rough paper pulled narrow, widest and back with the keys open {lefts}', [n for _, n in lefts] == [0, 0, 0] and abs(lefts[0][0] - 211) < 14 and lefts[1][0] == 44 and abs(lefts[2][0] - 111) < 14)
+    shot('15d_rough_pulled')
+    ev("DESK.settings('calc')"); time.sleep(0.6); shot('15e_tool_settings'); ev('goBack()'); time.sleep(0.4)
     ev("NB2.roughClose()"); time.sleep(0.8)
     check('0.9.5: closed, the page is there again', ev("!S.rg&&!NB2.rough.on"))
     # the calculator (tools.md T2) in both designs, its keys pressed by real taps
@@ -245,8 +255,8 @@ if True:
             time.sleep(0.5)
             if ev("window._c===1&&S.calc==='open'"): break
         ev("CALC.press('C')")
-        for k in ('root', '5', 'sq', '+', '7', 'sq', '='):
-            r = ev(f"(()=>{{const b=document.querySelector('#calc [data-k=\"{k}\"]').getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]}})()"); tap(*r); time.sleep(0.15)
+        for cap in ('root', '5', 'sq', '+', '7', 'sq', '='):
+            r = ev(f"(()=>{{const b=document.querySelector('#calc [data-k=\"{cap}\"]').getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]}})()"); tap(*r); time.sleep(0.15)
         time.sleep(0.4); shot(f'16_calc_{skin}')
         got = ev("(r=>r&&r.main.nodes[0].type+' '+(r.main.nodes[0].rad||[]).map(n=>n.v).join('')+' '+r.sub.nodes.map(n=>n.v).join(''))(CALC.result())")
         check(f'0.9.6: the calculator ({skin}) with real key taps [{got}]', got == 'root 74 8.602')

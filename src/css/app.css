@@ -517,6 +517,11 @@ body{--keyboard-zindex:15}
 @keyframes dkin{from{opacity:0;transform:scale(.92)}}
 .dkbar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:62px;min-height:56px;border-radius:14px;background:none;color:inherit;font:500 11.5px var(--ui)}
 .dkbar button[aria-pressed=true]{background:color-mix(in srgb,var(--forest) 16%,transparent)}
+.dkbar small{font:500 11px/1.25 var(--ui);color:var(--mute);text-align:center;padding:3px 0 4px;max-width:62px}
+.dkbar button.dkheld{background:color-mix(in srgb,var(--forest) 16%,transparent);transform:scale(.94)}
+.dkbar button{transition:transform .2s;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+/* a tool's settings (DESK-09) */
+.dks{padding:10px 0 12px;border-top:1px solid color-mix(in srgb,var(--fg) 10%,transparent)}.dks b{display:block;font:600 14px var(--ui);margin:0 0 8px}.dks .chip{min-height:44px;padding:0 15px;font-size:13.5px;color:var(--fg)}.dks .chip.on{color:var(--onp)}
 .dkbar button:active{background:color-mix(in srgb,var(--fg) 10%,transparent)}
 .dkt{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 12px;padding:11px 0;border-top:1px solid color-mix(in srgb,var(--fg) 10%,transparent)}
 .dkt>div{min-width:0}.dkt b{font:600 14.5px var(--ui)}.dkt p{margin:2px 0 0;font-size:12.5px;color:var(--mute)}
@@ -527,7 +532,11 @@ body{--keyboard-zindex:15}
 #app>.sheet .dkt~.hint{margin:10px 0 0}
 /* rough paper: a torn-out page over the page. The strip down its left side is the torn edge, and is what he pulls */
 #rough,.rgout{position:absolute;z-index:6;display:flex;flex-direction:column;padding-left:18px;color:var(--ink);--tear:color-mix(in srgb,var(--paper) 88%,#a98f5a)}
-#rough.in{animation:rgin .22s cubic-bezier(.2,.8,.2,1)}.rgout{animation:rgin .18s ease-in reverse forwards;pointer-events:none}
+#rough.in{animation:rgin .22s cubic-bezier(.2,.8,.2,1)}
+.rgout{animation:rgout .26s cubic-bezier(.5,0,.75,.4) forwards;pointer-events:none;will-change:transform,opacity}
+@keyframes rgout{60%{opacity:1}to{transform:scale(.04,.07);opacity:0}}
+/* while its edge is pulled each part is a drawing of its own and the cursor does not blink: with the keys open it costs no more than without */
+#app.pulling :is(#rough,#kb,.tools,.pgst){will-change:transform}#app.pulling .rgst{contain:layout paint}#app.pulling .caret{animation:none!important}
 @keyframes rgin{from{transform:translateX(104%)}}
 .rg-edge{position:absolute;left:0;top:0;bottom:0;width:18px;touch-action:none;cursor:ew-resize;box-shadow:-5px 0 14px -2px #0004;background:radial-gradient(circle at 9px 16px,color-mix(in srgb,var(--ink) 34%,#8d7f63) 0 3.4px,transparent 4.1px) 0 0/18px 32px var(--tear)}
 .rg-edge:before{content:"";position:absolute;left:-16px;right:-6px;top:0;bottom:0}

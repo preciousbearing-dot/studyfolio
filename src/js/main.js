@@ -24,7 +24,7 @@ function render(){
     pg.className=np.className;headSync(pg,np);
     kw.className=nw.className;
     const su=$('#selui');   /* the selection's bar and handles (nb2.js) stay too */
-    for(const c of [...kw.children])if(c!==st&&c!==bar&&c!==su&&c.id!=='rough'&&c.id!=='calc'&&!c.classList.contains('pgst'))c.remove();
+    for(const c of [...kw.children])if(c!==st&&c!==bar&&c!==su&&c.id!=='rough'&&c.id!=='calc'&&!c.classList.contains('pgst')&&!c.classList.contains('rgout'))c.remove();
     ns.remove();kw.append(...nw.childNodes);if(bar)kw.appendChild(bar);if(su)kw.appendChild(su);
     app.querySelectorAll(':scope > .sheet,:scope > .shscrim').forEach(e=>e.remove());if(sheet)app.insertAdjacentHTML('beforeend',sheet);
   }else{if(open&&window.NB2)NB2.roughClose(true);app.innerHTML=open?V.book2()+sheet:''}

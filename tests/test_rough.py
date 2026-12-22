@@ -102,8 +102,8 @@ with sync_playwright() as p:
     for k in range(20):
         e = rect('.rg-edge'); drag(e['l'] + 9, y, 30 if k % 2 else 236, y, 4); ws.append(round(rect('#rough')['w']))
         ok = ok and ev("[...document.querySelectorAll('.rgst .blk')].map(b=>b.style.left+b.style.top+b.offsetWidth).join()") == was and doc() == wd
-    check('TT-02 its edge pulled from side to side 20 times: no writing moves', ok and max(ws) > 320 and min(ws) < 140, ws)
-    e = rect('.rg-edge'); drag(e['l'] + 9, y, -60, y, 6); check('RGH-02 as wide as it goes, 22 of the page still shows', round(rect('#rough')['l']) == 22, rect('#rough'))
+    check('TT-02 its edge pulled from side to side 20 times: no writing moves', ok and max(ws) == 316 and min(ws) <= 140, ws)
+    e = rect('.rg-edge'); drag(e['l'] + 9, y, -60, y, 6); check('RGH-02 as wide as it goes, 44 of the page still shows', round(rect('#rough')['l']) == 44, rect('#rough'))
     e = rect('.rg-edge'); drag(e['l'] + 9, y, 356, y, 6); check('RGH-02 at its least, a third of the screen', round(rect('#rough')['w']) == 120, rect('#rough'))
     ty('+1234567'); w(300); q, r = rect('#caret'), rect('.rgst')
     check('RGH-02 the sheet slides sideways to keep the cursor in sight', q['l'] >= r['l'] and q['r'] <= r['r'], (q, r)); 

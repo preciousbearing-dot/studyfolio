@@ -1,4 +1,4 @@
 {
-  "version": "0.9.6",
-  "notes": "The calculator is here, in two designs that work exactly the same: The Slip and The Night Dial. Choose in Settings, under Calculator design. Open it from the handle at the edge of the page: Calculate. Basic is for quick sums, Scientific has roots, trig, powers and logs, and Intelligent reads the line you are on, takes the values you gave above it, and works it out. Answers are exact first, with the decimal beside them. The place where the answer will go glows on the page; one tap puts it there and Undo takes it off. Move the card by its heading, or fold it to a small strip. Your last 50 sums are kept."
+  "version": "0.9.7",
+  "notes": "Press and hold a tool to open its settings: the calculator's design, angles and decimal places; the paper and width of rough paper; the tables' sizes. Two quick taps on the handle of the rough paper close it, and it slides away into the tools handle. Pulling the rough paper wider or narrower is smoother with the keyboard open, its writing no longer stays hidden at the left, and at its widest the handle stays clear of the edge of the screen."
 }

@@ -29,6 +29,8 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
 | TD-09 | The calculator has three modes: **Basic** for quick sums, **Scientific** for harder ones he still types himself, **Intelligent**, which works with what is on the page. The answer goes straight to where it belongs. | P, 22 Dec |
 | TD-11 | **Both calculator designs stay**, The Slip and The Night Dial, chosen in Settings. "It's just the design that is different, but the functionality and everything is the same": one calculator, the same keys in each mode, the same answers. | P, 22 Dec |
 | TD-12 | Later, the **whole maths keyboard** gets the same two styles, with a switch between them (KEYS-S1). Not begun; its design comes first. | P, 22 Dec |
+| TD-13 | **A tool held opens its settings**, for every tool that has any (DESK-09). "Pressing and holding a tool brings up the settings for that tool if there is need of any settings." | P, 22 Dec |
+| TD-14 | **Two quick taps on the rough paper's handle close it**, smoothly, into the tools' handle (RGH-11). | P, 22 Dec |
 | TD-10 | No teacher is needed for now: Claude checks the constructions, formula sheet and tables, and he tests them himself. | P, 22 Dec |
 | TD-07 | When a rough sheet is full he adds another; a sheet does not grow without end. | Claude's proposal, part of TD-06 |
 
@@ -55,11 +57,14 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
 - [x] **DESK-08** Costs nothing when closed · MVP · T1 · Built · auto
   - Rule: a tool's code loads when it is first opened. PERF-01 on a page with no figures is no slower than before.
 
+- [x] **DESK-09** A tool held: its settings · MVP · every stage · Built · both · TD-13
+  - Rule: held for half a second, a tool's button opens a card with that tool's settings; a shorter press opens the tool. Every new tool with something to choose has one. Calculator: design, angles, decimal places, its place. Rough paper: paper for new sheets, width. Tables: their own sheet.
+
 ### 3.2 RGH: rough paper
 - [x] **RGH-01** A torn-out page · MVP · T1 · Built · both
   - Rule: opens from Rough in under 250 ms, three quarters of the screen wide the first time and at the width he left after that. Same size, scale and lines as the page, torn holes down its left side.
 - [x] **RGH-02** Its edge is pulled · MVP · T1 · Built · both
-  - Rule: from a third of the screen to nearly all of it (22 px of the page always shows). The writing on the sheet never moves or re-wraps because of the width. If the cursor would be hidden, the sheet slides sideways under it.
+  - Rule: from a third of the screen to nearly all of it (44 px of the page always shows, clear of Android's Back swipe). The writing on the sheet never moves or re-wraps because of the width. If the cursor would be hidden, the sheet slides sideways under it as it is pulled, and back again when it is made wider. As smooth with the keys open as closed.
 - [x] **RGH-03** The page beside it stays alive · MVP · T1 · Built · both
   - Rule: he can drag the page in the space left. A tap on it moves the cursor there; the sheet stays open.
 - [x] **RGH-04** Everything the notebook does · MVP · T1 · Built · auto
@@ -75,6 +80,8 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
   - Rule: each sheet has its own history. Undo acts on the paper with the cursor.
 - [x] **RGH-09** To the page · MVP · T1 · Built · both
   - Rule: select on the sheet, then Move or Copy to the page. It lands at the page's cursor as real writing and pushes notes down as pasting does. Move takes it off the sheet only once it has landed. One Undo on the page takes it back off; the sheet's Undo brings back what was moved.
+- [x] **RGH-11** Two taps close it · MVP · T1 · Built · both · TD-14
+  - Rule: two quick taps on the handle of the torn edge close the sheet; it shrinks into the tools' handle. One tap does nothing, a pull is always a pull, and nothing Android breaks off leaves it stuck.
 - [x] **RGH-10** The old line goes · MVP · T1 · Built · auto
   - Rule: PAGE-15 is withdrawn. Pages that had the line keep all their writing where it stands.
 

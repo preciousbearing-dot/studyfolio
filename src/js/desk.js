@@ -11,15 +11,16 @@ const IC = {
 };
 const TOOLS = [['rough', 'Rough'], ['tables', 'Tables'], ['calc', 'Calculate']];
 const place0 = () => { const d = DATA.desk; return { side: d && d.side === 'l' ? 'l' : 'r', y: d && Number.isFinite(d.y) ? Math.max(0, Math.min(1, d.y)) : 0.5 }; };
+const WIDE = [[0.34, 'A third'], [0.5, 'Half'], [0.75, 'Three quarters'], [1, 'Widest']];
 const T = { n: 2, r: 3, c: 3 };            /* the tables sheet's choices, as he left them */
-let HELD = null, opened = 0;
+let HELD = null, opened = 0, KIND = null;  /* KIND: the tool whose settings are open */
 
 const DESK = {
   html() {
     if (S.panel || S.pnav) return '';
     const p = place0();
     const bar = S.desk ? `<button class="dkscrim" data-do="desk" data-arg="close" aria-label="Close the tools"></button><div class="dkbar ${p.side}" role="toolbar" aria-label="Tools">${TOOLS.map(([k, n]) =>
-      `<button data-do="desk" data-arg="${k}"${k === 'rough' ? ` aria-pressed="${!!(window.NB2 && NB2.rough.on)}"` : k === 'calc' ? ` aria-pressed="${!!S.calc}"` : ''}>${IC[k]}<span>${n}</span></button>`).join('')}</div>` : '';
+      `<button data-do="desk" data-arg="${k}"${k === 'rough' ? ` aria-pressed="${!!(window.NB2 && NB2.rough.on)}"` : k === 'calc' ? ` aria-pressed="${!!S.calc}"` : ''}>${IC[k]}<span>${n}</span></button>`).join('')}<small>Hold for settings</small></div>` : '';
     return `<button class="dkh ${p.side}${S.kb ? ' soft' : ''}" data-do="desk" data-arg="toggle" aria-label="Open the tools" aria-expanded="${!!S.desk}"><i></i></button>${bar}`;
   },
   /* the middle of the page that shows, above the keys and clear of its ends */
@@ -64,6 +65,7 @@ const DESK = {
       if (S.screen === 'book2') CALC.toggle();
       return;
     }
+    if (a.startsWith('set ')) return DESK.set(...a.split(' ').slice(1));
     if (a === 'tables') { stopHolds(); S.desk = false; S.sheet = 'tables'; return render(); }
     const step = { 'r-': ['r', -1, 1, 12], 'r+': ['r', 1, 1, 12], 'c-': ['c', -1, 1, 6], 'c+': ['c', 1, 1, 6] }[a];
     if (step) { const [k, d, lo, hi] = step; T[k] = Math.max(lo, Math.min(hi, T[k] + d)); return DESK.again(); }
@@ -73,7 +75,30 @@ const DESK = {
       NB2.addTable(a, a === 'ladder' ? { cols: T.n } : a === 'grid' ? { rows: T.r, cols: T.c } : {});
     }
   },
-  again() { const s = g$('#app > .sheet'); if (s) s.innerHTML = DESK.tables(); },
+  /* a tool held: its settings (DESK-09). The tables' own sheet already has everything there is to choose */
+  settings(k) {
+    if (k === 'tables') { opened = 0; return DESK.act('tables'); }
+    stopHolds(); KIND = k; opened = 0; S.desk = false; S.sheet = 'toolset'; render();
+  },
+  toolset() {
+    const row = (name, key, now, l) => `<div class="dks" role="group" aria-label="${name}"><b>${name}</b><div class="chips">${l.map(([v, t]) => `<button class="chip${v === now ? ' on' : ''}" data-do="desk" data-arg="set ${key} ${v}"${now === undefined ? '' : ` aria-pressed="${v === now}"`}>${t}</button>`).join('')}</div></div>`;
+    if (KIND === 'rough') return '<h3>Rough paper</h3>' + row('Paper for new sheets', 'paper', DATA.rgpaper || 'grid', PAPERS.map(p => [p, { ruled: 'Ruled', grid: 'Squared', graph: 'Graph', dotted: 'Dotted', blank: 'Blank' }[p]]))
+      + row('Width', 'width', WIDE.find(w => Math.abs(w[0] - (Number.isFinite(DATA.rgw) ? DATA.rgw : 0.75)) < 0.02)?.[0] ?? null, WIDE) + '<p class="hint">Pull the handle on its torn edge to any width. Two quick taps on it close the paper.</p>';
+    const c = DATA.calc || {};
+    return '<h3>Calculator</h3>' + row('Design', 'skin', c.skin === 'dial' ? 'dial' : 'slip', [['slip', 'The Slip'], ['dial', 'The Night Dial']]) + row('Angles', 'deg', c.deg === 0 ? 0 : 1, [[1, 'Degrees'], [0, 'Radians']])
+      + row('Decimal places', 'dp', [2, 3, 4, 6].includes(c.dp) ? c.dp : 3, [[2, '2'], [3, '3'], [4, '4'], [6, '6']]) + row('Its place on the page', 'home', undefined, [['1', 'Back to the corner']]);
+  },
+  set(key, v) {
+    if (key === 'paper') { if (!PAPERS.includes(v)) return; DATA.rgpaper = v; save(); }
+    else if (key === 'width') { const f = WIDE.find(w => String(w[0]) === v); if (!f) return; if (window.ROUGH) ROUGH.width(f[0]); else { DATA.rgw = f[0]; save(); } }
+    else {
+      const d = { skin: { skin: v === 'dial' ? 'dial' : 'slip' }, deg: { deg: v === '0' ? 0 : 1 }, dp: { dp: +v }, home: { x: 1, y: 1 } }[key]; if (!d) return;
+      DATA.calc = { ...(DATA.calc || {}), ...d }; save(); if (window.CALC) CALC.changed();
+      if (key === 'home') { S.sheet = null; return render(); }
+    }
+    DESK.again();
+  },
+  again() { const s = g$('#app > .sheet'); if (s) s.innerHTML = S.sheet === 'toolset' ? DESK.toolset() : DESK.tables(); },
   tables() {
     const b = (a, t, l, off) => `<button data-do="desk" data-arg="${a}" aria-label="${l}"${off ? ' disabled' : ''}>${t}</button>`;
     const card = (a, name, text, more = '') => `<div class="dkt"><div><b>${name}</b><p>${text}</p></div><button class="chip on" data-do="desk" data-arg="${a}" aria-label="Add: ${name}">Add</button>${more}</div>`;
@@ -84,4 +109,17 @@ const DESK = {
       + '<p class="hint">You do the working. ↵ takes you to the next box.</p>';
   },
 };
+/* a tool held for half a second opens its settings, and the click that follows is not a tap on anything (DESK-09) */
+let hold = 0, eat = false;
+const letGo = () => { clearTimeout(hold); hold = 0; document.querySelectorAll('.dkheld').forEach(e => e.classList.remove('dkheld')); };
+document.addEventListener('pointerdown', ev => {
+  eat = false; letGo(); const b = ev.target.closest?.('.dkbar button'); if (!b || (ev.pointerType === 'mouse' && ev.button)) return;
+  const x = ev.clientX, y = ev.clientY, k = b.dataset.arg; b.classList.add('dkheld');
+  hold = setTimeout(() => { letGo(); eat = true; navigator.vibrate && navigator.vibrate(12); DESK.settings(k); }, 480);
+  const off = e2 => { if (Math.hypot(e2.clientX - x, e2.clientY - y) > 12) { letGo(); document.removeEventListener('pointermove', off, true); } };
+  document.addEventListener('pointermove', off, true); addEventListener('pointerup', () => document.removeEventListener('pointermove', off, true), { once: true });
+}, true);
+for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, letGo, true);
+document.addEventListener('click', ev => { if (eat) { eat = false; ev.preventDefault(); ev.stopImmediatePropagation(); } }, true);
+document.addEventListener('contextmenu', ev => { if (ev.target.closest?.('.dkbar')) ev.preventDefault(); }, true);
 window.DESK = DESK;
