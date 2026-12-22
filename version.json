@@ -1,4 +1,4 @@
 {
-  "version": "0.9.4",
-  "notes": "InkHand can now be drawn in three ways, so you can find the one that stays free of dark blocks on your phone. With a notebook open: Aa, choose InkHand, then InkHand drawing. 1 Original is the way it was until now. 2 Picture draws the same pen strokes without the phone's graphics chip. 3 Font turns the strokes into a real font, drawn like Kalam. The writing, the colours and the moving hand are the same in all three. The app starts on 2 Picture. The same choice is in Settings."
+  "version": "0.9.5",
+  "notes": "The tools arrive. A small handle at the right edge of the page, about the middle, opens them; hold it to move it, to the left side too. Rough: a torn-out page slides in from the right and belongs to the page you are on. Pull its torn edge to any width, tap the page beside it to go on there, add up to ten sheets, and copy or move an answer to the page. Tables: an LCM and HCF ladder, long division and a plain table; next line takes you to the next box. The old rough-work line is gone; nothing written beside it was changed. InkHand's three ways of drawing are in Aa, under InkHand drawing: 1 Original, 2 Picture, 3 Font."
 }

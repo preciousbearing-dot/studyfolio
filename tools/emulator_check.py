@@ -221,6 +221,23 @@ if True:
         check(f'0.9.4: InkHand is drawn in the way chosen: {v} {n}', n[i] > 0 and sum(n) == n[i])
         shot(f'14_ink_{i + 1}_{v}')
     ev("[DATA.ink,S.hand]=JSON.parse(window._way);DATA.ink=DATA.ink||undefined;render()"); time.sleep(0.5)
+    # the tools on the desk (tools.md T1) on a real WebView: the handle by a real tap, a ladder by real keys, rough paper
+    ev("S.bars=false;S.kb=true;S.tab='Basic';render();keys();(()=>{const d=NB2.state.ed.ed.doc,b=Object.values(d.blocks),y=Math.max(...b.map(x=>x.y))+320;NB2.state.ed.setCursor({free:true,x:68,y});render();NB2.follow()})()"); time.sleep(0.8)
+    r = ev("(()=>{const b=document.querySelector('.dkh').getBoundingClientRect();return [b.right-8,b.top+b.height/2]})()")
+    tap(*r); time.sleep(0.6); shot('15_toolbar')
+    check('0.9.5: a tap on the handle opens the toolbar', ev('!!S.desk'))
+    ev("S.desk=false;render();NB2.addTable('ladder',{cols:3})"); time.sleep(0.5)
+    for word in ('12', '18', '30', '2', '6', '9', '15'):
+        for ch in word:
+            r = ev(f"(()=>{{const b=document.querySelector('#kb [data-k=\"{ch}\"]').getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]}})()"); tap(*r)
+        ev('NB2.nextLine()'); time.sleep(0.2)
+    shot('15b_ladder')
+    tbl = ev("(d=>{const t=Object.values(d.blocks).flatMap(b=>b.row).find(n=>n.kind==='ladder');return t&&['t001','t002','t003','t000','t011','t012','t013'].map(k=>t[k].map(n=>n.v).join('')).join(' ')})(NB2.state.ed.ed.doc)")
+    check(f'0.9.5: a ladder filled with real key taps [{tbl}]', tbl == '12 18 30 2 6 9 15')
+    ev("DESK.act('rough')"); time.sleep(1.2); shot('15c_rough')
+    check('0.9.5: rough paper is over the page and has the cursor', ev("!!S.rg&&NB2.rough.on"))
+    ev("NB2.roughClose()"); time.sleep(0.8)
+    check('0.9.5: closed, the page is there again', ev("!S.rg&&!NB2.rough.on"))
     # the phone turned on its side with a notebook open (EDGE-30), as Android's own rotation does it
     if os.environ.get('SF_TURN', '1') == '1':
         ev("S.bars=false;S.tab='Basic';S.kb=true;render();keys()"); time.sleep(0.5)

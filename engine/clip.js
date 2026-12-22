@@ -3,7 +3,7 @@
    so a selection can never hold half of one (CUR-13). Two ends in different rows are lifted to the row that holds them both.
    What is copied is kept two ways: as plain text for other apps (toText) and as nodes, so a fraction copied in the notebook
    is pasted back as a fraction. Text from outside always comes in as plain characters (fromText): nothing becomes markup. */
-import { slotNames, CONSTRUCTS, SCRIPTS, LEAVES, INK_NAMES, BRACKET_PAIRS, FORMS, needSlots, maySlots, fieldsOk, MATRIX_OPEN } from './registry.js';
+import { slotNames, CONSTRUCTS, SCRIPTS, LEAVES, INK_NAMES, BRACKET_PAIRS, FORMS, needSlots, maySlots, fieldsOk, MATRIX_OPEN, tableCell } from './registry.js';
 import { getRow, findNode, editRow, refKey } from './rows.js';
 import { idMaker, withBlock, withRow, cursorAt, locate, isFree } from './doc.js';
 import { makeSelection, deleteSelection, selRange } from './commands.js';
@@ -88,6 +88,10 @@ function nodeText(n) {
     case 'matrix': { const o = MATRIX_OPEN[n.open] ? n.open : '(', rows = [];
       for (let r = 0; r < n.rows; r++) { const cells = []; for (let c = 0; c < n.cols; c++) cells.push(t('m' + r + c)); rows.push(cells.join(' ')); }
       s = o + rows.join('; ') + MATRIX_OPEN[o]; break; }
+    /* a table: a line for each row, tabs between its boxes (a spreadsheet takes it as it is) */
+    case 'table': { const rows = [];
+      for (let r = 0; r < n.rows; r++) { const cells = []; for (let c = 0; c < n.cols; c++) cells.push(t(tableCell(r, c))); rows.push(cells.join('\t')); }
+      s = rows.join('\n'); break; }
     case 'accent': s = n.mark === 'seg' ? [...t('body')].map(ch => ch + '\u0305').join('') : n.mark === 'arc' ? 'arc ' + t('body') : '→' + t('body'); break;
     case 'bigop': s = n.op === 'lim' ? 'lim(' + t('under') + ') ' : (n.op === 'prod' ? 'Π' : 'Σ') + '(' + t('under') + (n.over ? ' to ' + t('over') : '') + ') '; break;
   }

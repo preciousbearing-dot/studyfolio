@@ -2,6 +2,7 @@
 import { slotNames } from './registry.js';
 import { getRow, findNode } from './rows.js';
 import { cursorAt, locate } from './doc.js';
+import { boxBeside } from './table.js';
 
 const at = (block, ref, idx) => cursorAt(block.id, ref, getRow(block.row, ref), idx);
 const slotStart = (block, owner, slot) => at(block, { owner, slot }, 0);
@@ -47,7 +48,8 @@ export function move(doc, cursor, dir) {
   const { block, ref, idx, row } = loc;
   if (dir === 'right') return moveRight(block, ref, idx, row);
   if (dir === 'left') return moveLeft(block, ref, idx, row);
-  return vertical(block, ref, idx, row, dir === 'up' ? -1 : 1);
+  const d = dir === 'up' ? -1 : 1;
+  return vertical(block, ref, idx, row, d) || boxBeside(doc, cursor, d);
 }
 /* Next line in a matrix cell (spec KEY-10): the same column of the next row, and after the last row out of the matrix.
    null when the cursor is not in a matrix cell (next line then does what it always does) */

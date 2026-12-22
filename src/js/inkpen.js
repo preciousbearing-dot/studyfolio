@@ -129,14 +129,14 @@ function tones(page) {
 }
 /* where notes stand on the screen; near: within a screen's height of the view, so scrolling never meets a missing one */
 function spots(page, blks) {
-  const st = page.closest('#stage'), v = st ? st.getBoundingClientRect() : { top: 0, left: 0, right: innerWidth, bottom: innerHeight }, m = innerHeight;
+  const st = page.closest('#stage,.stg'), v = st ? st.getBoundingClientRect() : { top: 0, left: 0, right: innerWidth, bottom: innerHeight }, m = innerHeight;
   return blks.map(b => { const r = b.getBoundingClientRect(); return { left: r.left, top: r.top, near: r.bottom > v.top - m && r.top < v.bottom + m && r.right > v.left - m && r.left < v.right + m }; });
 }
 /* only notes near the view keep a picture, so memory stays flat on a long or zoomed page (PERF-04) */
 let IO = null, ioPage = null, ioRoot = null;
 function watch(page, added) {
   if (typeof IntersectionObserver !== 'function') return;
-  const root = page.closest('#stage');
+  const root = page.closest('#stage,.stg');
   if (!IO || ioPage !== page || ioRoot !== root) {
     if (IO) IO.disconnect(); ioPage = page; ioRoot = root; added = page.querySelectorAll('.blk');
     IO = new IntersectionObserver(es => {
@@ -162,7 +162,11 @@ export function sharpen() {
   clearTimeout(calm); if (!last || last.page._way !== 'picture') return;
   calm = setTimeout(() => { if (last && last.page.isConnected) redraw(last.page, [...last.page.querySelectorAll('.blk')]); }, 120);
 }
-new MutationObserver(() => sharpen()).observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-pdark'] });
+/* the other paper on the screen (rough paper beside the page, nb2.js): its pictures are kept sharp and in the right colours too */
+let extra = null;
+export function second(page) { extra = page; }
+export function refresh(page) { if (page) redraw(page, [...page.querySelectorAll('.blk')]); }
+new MutationObserver(() => { sharpen(); if (extra) setTimeout(() => refresh(extra), 130); }).observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-pdark'] });
 const esc = s => String(s).replace(/[^a-zA-Z0-9_)-]/g, '');
 export function clear(page) {
   if (!page._ink) return stop();          /* nothing was ever inked on this page: no search through it (PERF-02) */

@@ -76,7 +76,7 @@ function drawStrip(el, b) {
   const ids = pids(b), n = b.pages.length, at = S.pg, binN = PL.binOf(b).length, ro = H.ro();
   const head = `<div class="pnhead"><b>Pages</b><span class="pncount">Page ${at + 1} of ${n}${titleOf(b, at)}</span>${btn('undo', ICON.undo + '<span>Undo</span>', `class="pnundo" aria-label="Undo the last page change"${PN.undo.length ? '' : ' disabled'}`)}</div>`;
   const strip = `<div class="pnstrip" role="list" aria-label="Pages of this notebook">${ids.map((pid, i) =>
-    `<button type="button" class="pnt${i === at ? ' cur' : ''}" role="listitem" data-pid="${esc(pid)}" data-i="${i}" aria-label="Page ${i + 1}${titleOf(b, i)}${i === at ? ', open' : ''}"${i === at ? ' aria-current="page"' : ''}><span class="pnn">${i + 1}</span></button>`).join('')}</div>`;
+    `<button type="button" class="pnt${i === at ? ' cur' : ''}" role="listitem" data-pid="${esc(pid)}" data-i="${i}" aria-label="Page ${i + 1}${titleOf(b, i)}${PL.roughUsed(b, pid) ? ', with rough paper' : ''}${i === at ? ', open' : ''}"${i === at ? ' aria-current="page"' : ''}>${PL.roughUsed(b, pid) ? '<i class="pnrg" aria-hidden="true"></i>' : ''}<span class="pnn">${i + 1}</span></button>`).join('')}</div>`;
   let row;
   if (PN.ask !== null) {
     row = `<div class="pnask" role="alertdialog" aria-label="Delete page ${at + 1}?"><p><b>Delete page ${at + 1}?</b> You can bring it back from Recently deleted for 30 days.</p><div>${btn('keep', 'Keep it')}${btn('delok', 'Delete', 'class="danger"')}</div></div>`;
@@ -110,7 +110,7 @@ function drawBin(el, b) {
 
 /* a little page: the top of the page (600 by 800 of its 1408) at 0.14, drawn by the page's own renderer when it comes into
    view, and kept until the page changes or the look does */
-const lookKey = at => [DATA.fs, S.hand, at.paper, at.rough, at.title].join('|');
+const lookKey = at => [DATA.fs, S.hand, at.paper, at.title].join('|');
 function paper(key, doc, at) {
   const lk = lookKey(at); let t = TH.get(key);
   if (!t || t.doc !== doc || t.key !== lk) { const el = document.createElement('span'); el.className = 'pnpaper'; t = { id: key, doc, at, key: lk, el, drawn: false }; el._t = t; TH.set(key, t); }
@@ -138,7 +138,7 @@ function drawThumb(el) {
   const t = el._t; if (!t || t.drawn || !el.isConnected) return;
   t.drawn = true; keepFew(t);
   const pg = document.createElement('div'); pg.className = 'pgcopy eng ' + t.at.paper; pg.setAttribute('aria-hidden', 'true');
-  pg.innerHTML = headMarks(t.at);           /* its title and rough-work line (screens.js) */
+  pg.innerHTML = headMarks(t.at);           /* its title (screens.js) */
   el.appendChild(pg);
   try {
     const R = createRenderer(pg); R.caret.remove();      /* the notebook page's caret is the only one (ids are unique) */

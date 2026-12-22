@@ -1,6 +1,6 @@
 /* Edits. Each command takes (doc, cursor, selection, ...) and returns { doc, cursor } or null when nothing happens.
    A command always returns the new cursor itself; nothing is patched up afterwards. */
-import { slotNames, SCRIPTS, LEAVES, canScript, capturable, OPERATORS, isStructure, BRACKET_PAIRS, MATRIX_OPEN, MATRIX_MAX, ACCENTS, BIGOPS, needSlots, isLetter } from './registry.js';
+import { slotNames, SCRIPTS, LEAVES, canScript, capturable, OPERATORS, isStructure, BRACKET_PAIRS, MATRIX_OPEN, MATRIX_MAX, ACCENTS, BIGOPS, needSlots, isLetter, TABLE_ROWS, TABLE_COLS } from './registry.js';
 import { getRow, findNode, editRow } from './rows.js';
 import { idMaker, withBlock, withRow, withoutBlock, cursorAt, locate, isFree } from './doc.js';
 
@@ -42,6 +42,8 @@ export function deleteSelection(doc, sel) {
   return { doc: d, cursor: cursorAt(r.block.id, r.ref, getRow(row, r.ref), r.from) };
 }
 
+/* in a long division a space moves a number on by one place, so there may be more than one together */
+const spaced = loc => { if (loc.ref === 'root') return false; const o = findNode(loc.block.row, loc.ref.owner); return o.node.type === 'table' && o.node.kind === 'longdiv'; };
 /* ---- typing ---- */
 export function insertChar(doc, cursor, sel, v, mode = 'math') {
   const ids = idMaker(doc);
@@ -54,7 +56,7 @@ export function insertChar(doc, cursor, sel, v, mode = 'math') {
   }
   const loc = locate(doc, cursor); if (!loc) return null;
   const { row, idx } = loc;
-  if (v === ' ' && mode === 'math' && idx > 0 && row[idx - 1].type === 'space') return null; /* spaces collapse */
+  if (v === ' ' && mode === 'math' && idx > 0 && row[idx - 1].type === 'space' && !spaced(loc)) return null; /* spaces collapse */
   const node = mk();
   let newIdx = idx + 1;
   const next = row[idx];
@@ -96,6 +98,15 @@ export function insertStructure(doc, cursor, sel, kind, opts = {}) {
       case 'lim': case 'sum': case 'prod': {
         const node = { id, type: 'bigop', op: kind }; for (const x of BIGOPS[kind]) node[x] = [];
         return { node, into: 'under', end: false };
+      }
+      /* a working table (TAB-01): empty boxes, the cursor in the one the working starts with */
+      case 'ladder': case 'longdiv': case 'grid': {
+        const num = (v, d, most) => Number.isInteger(v) && v >= 1 && v <= most ? v : d;
+        const rows = kind === 'ladder' ? 1 : kind === 'longdiv' ? 2 : num(opts.rows, 3, TABLE_ROWS.grid);
+        const cols = kind === 'ladder' ? num(opts.cols, 2, TABLE_COLS - 1) + 1 : kind === 'longdiv' ? 2 : num(opts.cols, 3, TABLE_COLS);
+        const node = { id, type: 'table', kind, rows, cols, least: rows };
+        for (const s of needSlots(node)) node[s] = [];
+        return { node, into: kind === 'ladder' ? 't001' : kind === 'longdiv' ? 't010' : 't000', end: false };
       }
       default: throw new Error('unknown structure ' + kind);
     }

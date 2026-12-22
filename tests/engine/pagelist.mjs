@@ -65,16 +65,16 @@ const inStep = b => b.pages.length === b.pids.length && b.pids.length === b.date
   check('O1 missing dates are filled, the lists stay in step', inStep(b) && b.pids.join() === '1,0');
 }
 const eqs = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-{ /* a page's own look (0.9.1, PAGE-13..15): its paper, rough-work line and title go with it */
-  const b = book(); b.looks = { 0: { title: 'Indices' }, 1: { paper: 'graph', rough: 1 } };
+{ /* a page's own look (0.9.1, PAGE-13, 14): its paper and title go with it */
+  const b = book(); b.looks = { 0: { title: 'Indices' }, 1: { paper: 'graph', title: 'x' } };
   const pid = PL.duplicatePage(b, 1, 'x');
-  check('L1 a copy has the look of its page, as its own', eqs(b.looks[pid], { paper: 'graph', rough: 1 }) && b.looks[pid] !== b.looks['1']);
+  check('L1 a copy has the look of its page, as its own', eqs(b.looks[pid], { paper: 'graph', title: 'x' }) && b.looks[pid] !== b.looks['1']);
   PL.movePage(b, 1, 0);
   check('L2 a move changes no look (kept by the page\'s id)', b.pids[0] === '1' && b.looks['1'].paper === 'graph');
   const n = PL.insertPage(b, 1, doc(), 'x');
   check('L3 a new page starts with no look of its own', !b.looks[n]);
   PL.removePage(b, 0, 7);
-  check('L4 a page in Recently deleted keeps its look', b.looks['1'].rough === 1);
+  check('L4 a page in Recently deleted keeps its look', b.looks['1'].title === 'x');
   PL.restorePage(b, '1');
   check('L5 ... and has it when it comes back', b.pids[0] === '1' && b.looks['1'].paper === 'graph');
 }

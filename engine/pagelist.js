@@ -6,11 +6,15 @@
    Nothing here touches the screen or the storage. */
 export const hasWriting = p => !!(p && Array.isArray(p.order) && p.order.length);
 
-/* a page's own look (0.9.1: bk.looks[page id], its paper, rough-work line and title) goes with its page: these keep it so */
+/* a page's own look (0.9.1: bk.looks[page id], its paper and title) goes with its page: these keep it so */
 const looked = (bk, pid) => (bk.looks && bk.looks[pid]) || null;
 function setLooked(bk, pid, l) { if (!bk.looks && !l) return; bk.looks = { ...bk.looks }; if (l) bk.looks[pid] = l; else delete bk.looks[pid]; }
-/* a page he has used: writing on it, or a title */
-export const inUse = (bk, i) => hasWriting(bk.pages[i]) || !!(looked(bk, (bk.pids || [])[i]) || {}).title;
+/* its rough sheets (0.9.5: bk.sheets[page id]) go with it the same way */
+const sheets = (bk, pid) => (bk.sheets && bk.sheets[pid]) || null;
+function setSheets(bk, pid, l) { if (!bk.sheets && !l) return; bk.sheets = { ...bk.sheets }; if (l) bk.sheets[pid] = l; else delete bk.sheets[pid]; }
+export const roughUsed = (bk, pid) => (sheets(bk, pid) || []).some(s => hasWriting(s.page));
+/* a page he has used: writing on it or on its rough paper, or a title */
+export const inUse = (bk, i) => hasWriting(bk.pages[i]) || !!(looked(bk, (bk.pids || [])[i]) || {}).title || roughUsed(bk, (bk.pids || [])[i]);
 
 /* the deleted pages of a notebook, made a list if it was not one */
 export function binOf(bk) { if (!Array.isArray(bk.bin)) bk.bin = []; return bk.bin; }
@@ -27,7 +31,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 /* a new page at place `at` (0 = first); returns its id */
 export function insertPage(bk, at, doc, date) {
   even(bk, date); at = clamp(at | 0, 0, bk.pages.length);
-  const pid = newPid(bk); setLooked(bk, pid, null);
+  const pid = newPid(bk); setLooked(bk, pid, null); setSheets(bk, pid, null);
   bk.pages.splice(at, 0, doc); bk.pids.splice(at, 0, pid); bk.dates.splice(at, 0, date);
   return pid;
 }
@@ -36,6 +40,8 @@ export function insertPage(bk, at, doc, date) {
 export function duplicatePage(bk, at, date) {
   const l = looked(bk, bk.pids[at]), pid = insertPage(bk, at + 1, JSON.parse(JSON.stringify(bk.pages[at])), date);
   if (l) setLooked(bk, pid, { ...l });
+  const s = sheets(bk, bk.pids[at]);
+  if (s) { let n = Math.max(0, ...Object.values(bk.sheets).flat().map(x => +String(x.sid).slice(1) || 0)); setSheets(bk, pid, s.map(x => ({ ...JSON.parse(JSON.stringify(x)), sid: 'r' + ++n }))); }
   return pid;
 }
 /* page `from` moves to place `to`; its id, writing and date go with it */
@@ -55,6 +61,7 @@ export function removePage(bk, at, now) {
   for (const k of ['pages', 'pids', 'dates']) bk[k].splice(at, 1);
   if (binned) binOf(bk).unshift(e);
   const look = looked(bk, e.pid); if (!binned && look) setLooked(bk, e.pid, null);   /* a binned page keeps its look under its id */
+  const rough = sheets(bk, e.pid); if (!binned && rough) setSheets(bk, e.pid, null);
   return { ...e, binned, look };
 }
 /* a page taken out goes back to where it was (or the end, if the notebook is shorter now), under its own id; returns its place */

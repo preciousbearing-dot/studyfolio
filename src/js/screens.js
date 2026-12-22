@@ -11,19 +11,20 @@ const PAGE_LOOKS={app:'Match app',light:'Light',dark:'Dark'};
 const pageLookNow=()=>PAGE_LOOKS[DATA.pagelook]&&DATA.pagelook!=='app'?DATA.pagelook:'app';
 const PAPER_NAMES={ruled:'Ruled',grid:'Squared',graph:'Graph',dotted:'Dotted',blank:'Plain'};
 /* the Page row (spec STYLE-07, PAGE-14): the page's light or dark, a thin divider, then its paper, each with a small swatch; one
-   row that slides sideways. Under it, for this page: the rough-work line (PAGE-15) and its title (PAGE-13) */
-const pageRow=()=>{const at=sheetOf(book(),S.pg);
+   row that slides sideways. Under it, for this page: its title (PAGE-13). While the cursor is on rough paper the paper chosen is the
+   sheet's own (RGH-05) */
+const pageRow=()=>{const r=roughNow(),at=r?{paper:r.paper,title:''}:sheetOf(book(),S.pg);
  return `<div class="chips pgrow">${Object.keys(PAGE_LOOKS).map(x=>`<button class="chip ${x===pageLookNow()?'on':''}" data-set="pagelook" data-v="${x}" aria-pressed="${x===pageLookNow()}">${PAGE_LOOKS[x]}</button>`).join('')}<i class="chsep" aria-hidden="true"></i>${PAPERS.map(x=>`<button class="chip pap ${x===at.paper?'on':''}" data-set="paper" data-v="${x}" aria-pressed="${x===at.paper}" aria-label="${PAPER_NAMES[x]} paper"><i class="psw ${x}" aria-hidden="true"></i>${PAPER_NAMES[x]}</button>`).join('')}</div>`
- +`<div class="chips pgrow2"><button class="chip" data-do="title">${at.title?'Change the title':'Add a title'}</button><button class="chip ${at.rough?'on':''}" data-do="rough" aria-pressed="${at.rough}">Rough-work line</button>${mixedPaper(book())||at.paper!==book().paper?`<button class="chip" data-do="paperAll">${PAPER_NAMES[at.paper]} on every page</button>`:''}</div>`
- +`<p class="hint">Light or dark is for every notebook. Paper, title and rough work are for this page.</p>`};
-/* what stands on the page besides the writing: the date, its title and the rough-work line. The title and the line are apart from
+ +(r?`<p class="hint">Light or dark is for every notebook. Paper is for this rough sheet; the page keeps its own.</p>`:`<div class="chips pgrow2"><button class="chip" data-do="title">${at.title?'Change the title':'Add a title'}</button>${mixedPaper(book())||at.paper!==book().paper?`<button class="chip" data-do="paperAll">${PAPER_NAMES[at.paper]} on every page</button>`:''}</div>`
+ +`<p class="hint">Light or dark is for every notebook. Paper and title are for this page.</p>`)};
+/* what stands on the page besides the writing: the date, and its title. The title is apart from
    the writing (nothing here is ever a note) */
-const pageHead=()=>{const at=sheetOf(book(),S.pg);return `<div class="pdate">Date: ${esc(S.dates[S.pg]||today())}</div>${headMarks(at)}`};
-const headMarks=at=>(at.title?`<div class="ptitle" role="button" tabindex="0" aria-label="Page title: ${esc(at.title)}. Tap to change it" style="font-size:${titleSize(at.title)}px"><span>${esc(at.title)}</span></div>`:'')+(at.rough?'<div class="rgh" aria-hidden="true"><span>Rough work</span></div>':'');
+const pageHead=()=>{if(S.rg)return '';const at=sheetOf(book(),S.pg);return `<div class="pdate">Date: ${esc(S.dates[S.pg]||today())}</div>${headMarks(at)}`};
+const headMarks=at=>(at.title?`<div class="ptitle" role="button" tabindex="0" aria-label="Page title: ${esc(at.title)}. Tap to change it" style="font-size:${titleSize(at.title)}px"><span>${esc(at.title)}</span></div>`:'');
 /* a long title is written smaller, so it stays on its one line */
 const titleSize=t=>Math.round(Math.max(15,Math.min(27,518/([...t].length*.54))));
 /* the open page drawn again in a new frame: its head is brought in step (the notes stay as they are) */
-function headSync(to,from){if(!to||!from||to===from)return;const Q=':scope > .pdate,:scope > .ptitle,:scope > .rgh',a=[...to.querySelectorAll(Q)],b=[...from.querySelectorAll(Q)];
+function headSync(to,from){if(!to||!from||to===from)return;const Q=':scope > .pdate,:scope > .ptitle',a=[...to.querySelectorAll(Q)],b=[...from.querySelectorAll(Q)];
  if(a.map(e=>e.outerHTML).join('')===b.map(e=>e.outerHTML).join(''))return;a.forEach(e=>e.remove());to.prepend(...b)}
 const sizer=()=>`<div class="szrow"><button data-do="smaller" aria-label="Smaller text">A−</button><b>${DATA.fs}</b><button data-do="larger" aria-label="Larger text">A+</button><button class="rs" data-do="sizeReset">Reset</button></div>`;
 const chips=(list,val,key,names)=>`<div class="chips">${list.map(x=>`<button class="chip ${String(x)===String(val)?'on':''}" data-set="${key}" data-v="${x}" aria-pressed="${String(x)===String(val)}">${names?names[x]:x}</button>`).join('')}</div>`;
@@ -116,10 +117,12 @@ addEventListener('wheel',e=>{if(e.target.closest&&e.target.closest('#stage'))PIL
 document.addEventListener('scroll',e=>{if(e.target&&e.target.id==='stage'&&PILL_DRAG>Date.now()&&!PILL_ON)pillShow();else if(e.target&&e.target.id==='stage'&&PILL_DRAG>Date.now()){clearTimeout(PILL_T);PILL_T=setTimeout(pillOff,PILL_MS)}},{passive:true,capture:true});
 const V={
 home:()=>'',
-book2:()=>`<div class="screen work${S.kb||S.panel||S.pnav?' side':''}"><div id="stage"><div id="fit"><div id="page" class="${S.paper} eng ${S.kb?'typing':S.cur?'rest':''}" aria-label="Notebook page. Tap to write.">${pageHead()}</div></div></div>
+book2:()=>`<div class="screen work${S.kb||S.panel||S.pnav?' side':''}${window.NB2&&NB2.rough.on?' rgon':''}"><div id="stage" class="stg pgst"><div id="fit" class="fit"><div id="page" class="${S.paper} eng paper ${S.kb?'typing':S.cur?'rest':''}" aria-label="Notebook page. Tap to write.">${pageHead()}</div></div></div>${window.DESK?DESK.html():''}
 ${S.bars?`<div class="top over"><button class="ib" data-do="closeBook" aria-label="Back to the shelf">${ICON_BACK}</button><h2>${esc(book().title)}</h2><span id="savedot" class="sdot" data-st="${SAVE_ST}" role="img" aria-label="${SAVE_SAYS[SAVE_ST]}"></span><button class="pgn" data-do="pages" aria-label="Page ${S.pg+1} of ${total(book())}. ${S.pnav?'Close Pages':'Show all pages'}" aria-expanded="${!!S.pnav}">${S.pg+1} / ${total(book())}</button><button class="ib" data-do="tools" aria-label="Page tools: writing style and size" aria-expanded="${S.panel}">Aa</button><button class="ib" data-do="prev" aria-label="Previous page">‹</button><button class="ib" data-do="next" aria-label="Next page">›</button></div>`:S.pnav?'':pill()}
 ${S.pnav?'<div class="pnwrap"><div id="pnav" class="pnav" role="dialog" aria-label="Pages"></div></div>':S.panel?`<div class="aawrap">${toolBar()}${toolsPanel()}</div>`:`${S.bars||S.kb?toolBar():''}${S.kb?'<div id="kb"></div>':''}`}</div>`,
 };
+const SHEET_NAMES={title:'Page title',tables:'Working tables'};
 const SHEETS={
+tables:()=>DESK.tables(),
 title:()=>`<h3>Page title</h3><input id="ptin" type="text" maxlength="${TITLE_MAX}" value="${esc(S.draft||'')}" placeholder="For example: Quadratic equations" aria-label="Page title" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"><p class="hint">It sits at the top of the page, apart from your writing.</p><div class="shacts">${sheetOf(book(),S.pg).title?'<button class="chip quiet" data-do="titleOff">Remove</button>':''}<span></span><button class="chip" data-do="close">Cancel</button><button class="chip on" data-do="titleOk">Done</button></div>`,
 };

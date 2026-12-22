@@ -2,6 +2,17 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.9.5 (22 December 2026): the tools on the desk, stage T1 (test app only)
+- `docs/spec/tools.md` T1 (DESK, RGH, TAB), begun on his word (D-33). PAGE-15's rough-work line is gone; pages that had it keep all their writing.
+- The toolbar (`src/js/desk.js`): a handle in the middle of the right edge, held to move it up, down or to the left side (`DATA.desk`); a tap opens Rough and Tables. A sideways drag from it still turns the page.
+- Rough paper (`src/js/rough.js`, `nb2.js` RG): a torn-out page over the page, squared unless he chooses another paper, its edge pulled to any width (`DATA.rgw`). The page and the sheet are the same notebook page twice: the ids `#stage`, `#fit`, `#page` and the editor belong to the one with the cursor, the other waits in `RG.other`, so every key and tool works on both. A tap wakes the other. Each has its own Undo, scroll and paper. Up to 10 sheets a page; the selection bar on a sheet offers Copy and Move to the page.
+- Data version 9: `book.sheets[pageId] = [{sid, paper, page, spot}]`, each sheet its own record; sheets go with their page when it is moved, duplicated, deleted or restored, and into copies and backups. A sheet with nothing on it is not kept. 0.9.4 and older open version 9 read-only (SAVE-05).
+- Working tables (`engine/table.js`, the `table` construct): LCM/HCF ladder (1 to 5 numbers), long division, plain table. He does the working; next line goes to the next box and adds a line when one is needed; empty added lines go when he leaves. In a long division each number stands under the digits it belongs to; a space moves it on by one.
+- Found by the tests before release: a tap into the empty box below the cursor went to the cursor's handle; two quick taps in two boxes counted as a double tap; the tap that opened the toolbar closed it again; a pasted table could land inside another note; the key tabs folded away when a sheet opened.
+- CI: run 102 (0.9.4) passed every suite and then failed because the Maven library server refused the runner (429, too many requests). `ci_android.sh` now asks again up to 3 times for that kind of failure only, and the libraries are kept between runs.
+- Tests: `tests/test_rough.py`, `tests/test_tables.py`, `tests/engine/tables.mjs` (new, in CI); `emulator_check.py` opens the toolbar, fills a ladder with real taps and photographs rough paper. PAGE-15's checks in `test_paper.py` now check that the line is gone.
+- Not verified on his phone: how the handle and the torn edge feel under the thumb, and speed with both papers showing.
+
 ## 0.9.4 (22 December 2026): InkHand drawn in three ways, against the dark blocks (test app only)
 - His recording of 0.9.3: small dark blocks round InkHand's writing, never with Kalam or Patrick Hand, about ten at once the moment InkHand was chosen on a full page (what was seen is at the end of `docs/plan-tools.md`). Most likely the phone's graphics chip or its driver, drawing many stroked SVG paths. Not reproduced here: CI and the emulator draw in software.
 - His decision (D-32): keep the old way and build both fixes, as three settings he can compare. Aa and Settings have **InkHand drawing** (`DATA.ink.way`): **1 · Original** (SVG strokes, unchanged), **2 · Picture** (each note's strokes drawn by the processor into a canvas; the app starts here), **3 · Font** (the strokes made into a font by `tools/make_inkfont.py`: 187 characters, five slightly turned variants each, a second face for small letters).

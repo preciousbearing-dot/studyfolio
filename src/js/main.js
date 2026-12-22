@@ -16,7 +16,7 @@ function render(){
   app.hidden=!open;document.documentElement.toggleAttribute('data-book',open);
   const old=$('#stage'),same=lastScreen===S.screen,top=old&&same?old.scrollTop:0,left=old&&same?old.scrollLeft:0;lastScreen=S.screen;
   const op=$('.pgtools'),pscroll=op?op.scrollTop:0,wasPanel=!!op,prow=op?[...op.querySelectorAll('.chips')].map(e=>e.scrollLeft):[];
-  const sheet=S.sheet?`<button class="shscrim" data-do="close" aria-label="Close"></button><div class="sheet" role="dialog" aria-modal="true" aria-label="Page title">${SHEETS[S.sheet]()}</div>`:'',kw=open&&window.NB2&&NB2.keeps()?$('#app > .work'):null;
+  const sheet=S.sheet?`<button class="shscrim" data-do="close" aria-label="Close"></button><div class="sheet" role="dialog" aria-modal="true" aria-label="${SHEET_NAMES[S.sheet]}">${SHEETS[S.sheet]()}</div>`:'',kw=open&&window.NB2&&NB2.keeps()?$('#app > .work'):null;
   if(kw){
     /* the same page still open (keys, bar, Aa, a menu): only the frame around it is drawn again. The page, its scroll and its
        menu stay where they are, never taken out of the screen, so a page of 500 notes costs nothing here (spec PERF-03) */
@@ -24,12 +24,13 @@ function render(){
     pg.className=np.className;headSync(pg,np);
     kw.className=nw.className;
     const su=$('#selui');   /* the selection's bar and handles (nb2.js) stay too */
-    for(const c of [...kw.children])if(c!==st&&c!==bar&&c!==su)c.remove();
+    for(const c of [...kw.children])if(c!==st&&c!==bar&&c!==su&&c.id!=='rough'&&!c.classList.contains('pgst'))c.remove();
     ns.remove();kw.append(...nw.childNodes);if(bar)kw.appendChild(bar);if(su)kw.appendChild(su);
     app.querySelectorAll(':scope > .sheet,:scope > .shscrim').forEach(e=>e.remove());if(sheet)app.insertAdjacentHTML('beforeend',sheet);
-  }else app.innerHTML=open?V.book2()+sheet:'';
+  }else{if(open&&window.NB2)NB2.roughClose(true);app.innerHTML=open?V.book2()+sheet:''}
   const np=$('.pgtools');if(np&&wasPanel){np.style.animation='none';np.scrollTop=pscroll;[...np.querySelectorAll('.chips')].forEach((e,i)=>{if(prow[i])e.scrollLeft=prow[i]})}   /* a change made in Aa keeps its place in the panel */
   if(open){const n=FITN;if($('#stage')!==old)$('#stage')._top=top;if(window.NB2)NB2.mount();fit();$('#stage')._top=undefined;if(FITN===n){$('#stage').scrollTop=top;$('#stage').scrollLeft=left}pinch($('#stage'));if(window.NB2)NB2.follow();pillAfter()}
+  if(window.DESK)DESK.place();
   if(window.SHELL)SHELL.refresh();
   phoneSync();   /* keyboard.js: the phone keyboard is open only on the Phone tab with the keys open (PHONE-03) */
   noteKb();
@@ -48,13 +49,17 @@ function fitKeep(){const st=$('#stage'),f=$('#fit'),kb=$('#kb');if(!st||!f||!S.k
    in sight; else the line at the top stays the line at the top. FITW: the width and scale last drawn. NB2.tap leaves S.at, the
    point just tapped, which then stays under the finger */
 let FITW=null,FITN=0;
-function fitPlace(st,k){const was=FITW;FITW={w:st.clientWidth,k,h:st.clientHeight,p:S.bookId+':'+S.pg};
+/* the page's own width on the screen: a sheet of rough paper over it is drawn to the same scale, however wide it is pulled (RGH-01, RGH-02) */
+function stageW(){const p=$('.pgst')||$('#stage');return p?p.clientWidth:innerWidth}
+/* the cursor went to the other paper (nb2.js swap): what was measured belongs to the one before */
+function fitReset(){FITW=null;STMIN=Infinity}
+function fitPlace(st,k){const was=FITW;FITW={w:stageW(),k,h:st.clientHeight,p:S.bookId+':'+S.pg+':'+(S.rg||'')};
  if(!was||was.w===FITW.w||was.p!==FITW.p||!was.w)return null;
  const t=st._top??st.scrollTop,l=st.scrollLeft,c=$('#caret'),pg=$('#page');let u=t/was.k,off=0;st._top=undefined;FITN++;
  if(S.at){u=S.at.u;off=S.at.y}
  else if(c&&pg&&(pg.classList.contains('typing')||pg.classList.contains('rest'))){const r=c.getBoundingClientRect(),p=pg.getBoundingClientRect(),s=p.width/PW||k,cu=(r.top+r.height/2-p.top)/s,y=cu*was.k-t;if(r.height&&y>=0&&y<=was.h){u=cu;off=Math.min(y,FITW.h/2)}}
  return{top:Math.max(0,u*k-Math.min(off,FITW.h-24)),left:l*k/was.k}}
-function fit(){const st=$('#stage');if(!st)return;const w=st.clientWidth,k=w/PW*S.z,f=$('#fit'),to=fitPlace(st,k);
+function fit(){const st=$('#stage');if(!st)return;if(window.ROUGH)ROUGH.place();const w=stageW(),k=w/PW*S.z,f=$('#fit'),to=fitPlace(st,k);
  $('#page').style.transform=`scale(${k})`;f.style.width=PW*k+'px';f.style.height=(window.NB2?NB2.pageH():H)*k+'px';f.style.marginLeft='';
  /* while typing, two lines of room past the paper's foot, so the last line can sit above the keys (spec VIEW-09); otherwise
     12 units, so the ink of the last line (a descender, the padding under it) can still be scrolled into view */
@@ -65,20 +70,20 @@ function fit(){const st=$('#stage');if(!st)return;const w=st.clientWidth,k=w/PW*
  f.style.marginBottom=(S.kb?64:12)*k+(cov?cov.offsetHeight:0)+keep+'px';
  if(to){st.scrollTop=to.top;st.scrollLeft=to.left}
  if(window.NB2)NB2.inkhand.sharpen();      /* InkHand's pictures are drawn again at the new size (INK-08) */
- S.zoom=Math.abs(S.z-1)>.001;st.classList.toggle('zoom',S.zoom);zoomPill()}
+ S.zoom=Math.abs(S.z-1)>.001;st.classList.toggle('zoom',S.zoom);zoomPill();if(window.NB2)NB2.otherFit();if(window.DESK)DESK.place()}
 /* while zoomed: how far, and Fit to go back (also in the page tools) */
 const st0=()=>$('#stage');
 /* top-left under the bar (spec VIEW-11): over the margin, never over the keys or tools. Bright while zooming and for 1.5 s
    after, then a small badge that still answers a tap */
 function zoomPill(){let p=$('#zpill');const work=$('.work');if(!S.zoom||!work){if(p)p.remove();return}
  if(!p){p=document.createElement('button');p.id='zpill';p.onclick=e=>{e.stopPropagation();fitPage()};work.appendChild(p)}
- p.style.top=st0().offsetTop+8+'px';p.innerHTML=`${Math.round(S.z*100)}% <b>Fit</b>`;p.setAttribute('aria-label',`Zoom ${Math.round(S.z*100)} percent. Fit the page to the screen`);
+ {const r=st0().getBoundingClientRect(),o=work.getBoundingClientRect();p.style.top=r.top-o.top+8+'px';p.style.left=r.left-o.left+12+'px'}p.innerHTML=`${Math.round(S.z*100)}% <b>Fit</b>`;p.setAttribute('aria-label',`Zoom ${Math.round(S.z*100)} percent. Fit the page to the screen`);
  p.classList.remove('dim');clearTimeout(p._t);p._t=setTimeout(()=>p.classList.add('dim'),1500)}
 /* zoom to z, keeping the point (cx, cy) of the screen where it is (default: the middle of the screen) */
 function setZoom(z,cx,cy,band){const st=$('#stage');if(!st)return;z=Math.max(band?.9:ZMIN,Math.min(ZMAX,z));if(!band&&Math.abs(z-1)<.05)z=1;
- const r=st.getBoundingClientRect(),k0=st.clientWidth/PW*S.z;cx=cx??r.left+r.width/2;cy=cy??r.top+r.height/2;
+ const r=st.getBoundingClientRect(),k0=stageW()/PW*S.z;cx=cx??r.left+r.width/2;cy=cy??r.top+r.height/2;
  const px=(cx-r.left+st.scrollLeft-(parseFloat($('#fit').style.marginLeft)||0))/k0,py=(cy-r.top+st.scrollTop)/k0;
- S.z=z;fit();const k=st.clientWidth/PW*S.z;st.scrollLeft=px*k-(cx-r.left);st.scrollTop=py*k-(cy-r.top)}
+ S.z=z;fit();const k=stageW()/PW*S.z;st.scrollLeft=px*k-(cx-r.left);st.scrollTop=py*k-(cy-r.top)}
 /* two fingers: pinch to zoom (the page cannot be scrolled or written on while they are down) */
 function pinch(st){if(st._pinch)return;st._pinch=1;let g=null;
  const two=e=>{const[a,b]=e.touches;return{d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2}};
@@ -88,7 +93,7 @@ function pinch(st){if(st._pinch)return;st._pinch=1;let g=null;
  st.addEventListener('touchend',e=>{if(!sw||g||e.touches.length)return;const t=e.changedTouches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;
   const max=st.scrollWidth-st.clientWidth,edge=dx<0?st.scrollLeft>=max-2:st.scrollLeft<=2;
   if(S.zoom&&Math.abs(dx)>70&&Math.abs(dx)>1.6*Math.abs(dy)&&edge)turnHint();sw=null},{passive:true});
- st.addEventListener('touchstart',e=>{if(e.touches.length===2){sw=null;const t=two(e);g={d:t.d,z:S.z};S.pinch=Date.now()+99999;if(window.NB2)NB2.cancelGesture()}},{passive:true});
+ st.addEventListener('touchstart',e=>{if(e.touches.length===2){sw=null;if(window.NB2)NB2.wake(st);const t=two(e);g={d:t.d,z:S.z};S.pinch=Date.now()+99999;if(window.NB2)NB2.cancelGesture()}},{passive:true});
  st.addEventListener('touchmove',e=>{if(!g||e.touches.length!==2)return;e.preventDefault();const t=two(e);g.x=t.x;g.y=t.y;setZoom(g.z*t.d/g.d,t.x,t.y,true)},{passive:false});
  /* let go below 100%: the page settles back to the normal view (the rubber band, spec VIEW-02); then the camera follows the cursor */
  const end=e=>{if(g&&e.touches.length<2){const at=g;g=null;S.pinch=Date.now()+250;if(S.z<1)zoomTo(1,180,at.x,at.y);else if(window.NB2)NB2.follow()}};
@@ -110,7 +115,7 @@ function openBook(id,pg){
   const b=DATA.books.find(x=>x.id===id);if(!b||!window.NB2)return false;
   exitDisarm();S.bookId=id;S.pg=Math.max(0,Math.min(pg==null?b.last:pg,b.pages.length-1));b.used=Date.now();S.z=1;S.hinted=false;/* zoom is never remembered (spec D-17) */
   if(TABS.includes(DATA.tab)&&DATA.tab!=='Phone')S.tab=DATA.tab;else if(S.tab==='Phone'||S.tab==='Num')S.tab='Basic';   /* the last tab, app-wide (KEY-14) */
-  turnable(true);S.screen='book2';S.pnav=false;S.sel=null;S.kb=false;S.cur=false;S.sheet=null;S.bars=false;S.panel=false;pillReset();render();pillShow();save();return true;   /* the pill shows for a moment (D-29) */
+  turnable(true);S.screen='book2';S.rg=null;S.desk=false;S.pnav=false;S.sel=null;S.kb=false;S.cur=false;S.sheet=null;S.bars=false;S.panel=false;pillReset();render();pillShow();save();return true;   /* the pill shows for a moment (D-29) */
 }
 /* back to the shelf: the shell plays the closing motion into the book's place */
 function closeBook(){
@@ -120,11 +125,11 @@ function closeBook(){
 /* the phone may be turned while a notebook is open (Android's own auto-rotate decides); the shelves are upright only */
 function turnable(on){if(NativeScreen)try{const p=NativeScreen.turnable({on});if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 const DO={
+  desk:a=>DESK.act(a),rough:a=>ROUGH.act(a),
   undo:()=>NB2.undo(),redo:()=>NB2.redo(),pages:()=>NB2.pages.toggle(),prev:()=>NB2.turn(-1),next:()=>NB2.turn(1),closeBook,
   bars:()=>{S.bars=!S.bars;if(S.bars&&window.NB2)NB2.menusOff();render()},tools:()=>{noteKb();S.pnav=false;S.panel=!S.panel;if(S.panel&&window.NB2)NB2.menusOff();if(S.panel&&window.NB2&&NB2.inkhand)NB2.inkhand.stop();render()},smaller:()=>setSize(DATA.fs-2),larger:()=>setSize(DATA.fs+2),sizeReset:()=>setSize(18),close:()=>{S.sheet=null;render()},
-  /* this page's title (PAGE-13), rough-work line (PAGE-15), and its paper for the whole notebook (PAGE-14) */
+  /* this page's title (PAGE-13) and its paper for the whole notebook (PAGE-14) */
   title:()=>openTitle(),titleOk:()=>saveTitle($('#ptin').value),titleOff:()=>saveTitle(''),
-  rough:()=>{if(ro())return;setSheet(book(),S.pg,{rough:!sheetOf(book(),S.pg).rough});render();save()},
   paperAll:()=>{if(ro())return;const p=S.paper;paperAll(book(),p);render();save();NB2.hint(`${PAPER_NAMES[p]} paper on every page of this notebook, and on new ones.`)},
   /* ▾ closes whichever keyboard is open (spec KEY-04, D-06): the cursor stays, shown and still; the page does not move.
      With the keys closed the same place shows ▴, which opens them again (so does a tap on the page) */
@@ -208,7 +213,7 @@ function liftForKeyboard(){
 let TABH=0;
 function shortCheck(){if(wide()){if(S.short){S.short=false;keys()}return}   /* the keys are beside the page, not under it */
  if(!B2()||!S.kb||S.panel){if(S.short&&!S.kb){S.short=false}return}
- const st=$('#stage'),tb=$('#kb #tabs');if(!st)return;if(tb&&!S.short&&tb.offsetHeight)TABH=tb.offsetHeight;
+ const st=$('.pgst'),tb=$('#kb #tabs');if(!st)return;if(tb&&!S.short&&tb.offsetHeight)TABH=tb.offsetHeight;
  const full=FULLH[innerWidth]||innerHeight,room=st.getBoundingClientRect().height-(S.short?(TABH||36):0);
  const want=room<full*.3;if(want===!!S.short)return;S.short=want;keys();fit();if(B2()&&!camHeld())NB2.follow()}
 function sfKeyboard(css){IME_NATIVE=Math.max(0,+css||0);liftForKeyboard()}

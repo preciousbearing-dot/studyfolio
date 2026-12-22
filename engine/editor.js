@@ -1,8 +1,9 @@
 /* The editor: state plus history, and one entry point for every key. */
-import { createDoc, freeCursor, isFree, locate, sameCursor } from './doc.js';
+import { createDoc, cursorAt, freeCursor, isFree, locate, sameCursor } from './doc.js';
 import * as C from './commands.js';
 import * as CL from './clip.js';
 import { move as navMove, matrixDown } from './nav.js';
+import * as TB from './table.js';
 import * as B from './blocks.js';
 import * as LN from './lines.js';
 import { setNums, cleanNum } from './numbering.js';
@@ -166,6 +167,23 @@ export function createEditor(opts = {}) {
     },
     /* next line inside a matrix cell: the cell below, or out after the last row (KEY-10). false when not in a matrix */
     matrixDown() { const n = matrixDown(ed.doc, ed.cursor); if (!n) return false; breakGroup(ed.history); ed.cursor = n; ed.sel = null; return true; },
+    /* next line inside a working table: the next box, growing the table when it has to (TAB-03, TAB-04). 'moved', 'out' when he
+       is done with it (the cursor stays), or null when the cursor is not in a table */
+    tableNext() {
+      const n = TB.nextBox(ed.doc, ed.cursor); if (!n || n === 'out') return n;
+      if (n.doc === ed.doc) { breakGroup(ed.history); ed.cursor = n.cursor; ed.sel = null; } else run('grow', () => n);
+      return 'moved';
+    },
+    /* he left the note: a table in it gives up the empty rows it grew. No step of its own (a row that only came and went leaves
+       no trace in Undo). The cursor, if it stood in one of them, goes to the end of the note */
+    trimTables(id) {
+      const d = TB.trimmed(ed.doc, id); if (!d) return false;
+      const h = ed.history, last = h.undo[h.undo.length - 1], was = last && last.kind === 'grow' && !last.order && Object.keys(last.blocks).length === 1 && last.blocks[id] && last.blocks[id][0];
+      if (was && JSON.stringify(was) === JSON.stringify(d.blocks[id])) { h.undo.pop(); breakGroup(h); ed.doc = { ...d, blocks: { ...d.blocks, [id]: was } }; }
+      else api.amend(() => d);
+      if (!isFree(ed.cursor) && ed.cursor.block === id) { const s = {}; s.safetyNet = 0; const loc = locate(ed.doc, ed.cursor, s); if (!loc || loc.fell || s.safetyNet) { const b = ed.doc.blocks[id]; ed.cursor = cursorAt(id, 'root', b.row, b.row.length); } }
+      return true;
+    },
     select(a, b) { ed.sel = C.makeSelection(ed.doc, a, b); return !!ed.sel; },
     /* selection and the clipboard (spec CUR-12..14, TYPE-10, TYPE-11) */
     selectSpan(a, b) { const s = CL.spanSelection(ed.doc, a, b); if (!s) return false; breakGroup(ed.history); ed.sel = s; return true; },

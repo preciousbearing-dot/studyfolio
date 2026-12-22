@@ -20,6 +20,7 @@ async function goBack(){
     const gs=window.NB2&&NB2.state.gesture;
     if(gs&&(gs.held||gs.drag||gs.curl)){NB2.cancelGesture();return}
     if(document.getElementById('fpop')){stopHolds();return}
+    if(S.desk&&window.DESK){DESK.close();return}   /* the toolbar (DESK-05) */
     if(S.sheet){S.sheet=null;return render()}
     if(S.pnav&&window.NB2&&NB2.pages.back())return;   /* Pages: its question, Recently deleted, then Pages itself */
     if(window.NB2&&NB2.back())return;
@@ -27,6 +28,7 @@ async function goBack(){
     if(S.bars){S.bars=false;return render()}
     if(window.NB2&&NB2.backMargin())return;
     if(S.kb){stopHolds();S.kb=false;S.cur=true;render();return save()}
+    if(window.ROUGH&&ROUGH.back())return;   /* rough paper, after the keyboard (DESK-05) */
     if(S.cur){S.cur=false;return render()}
     return closeBook();
   }

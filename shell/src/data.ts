@@ -79,10 +79,11 @@ export function createBook(n: NewBook): Book {
   return b;
 }
 
-/** Has the last page been used: writing on it, or a title of its own (PAGE-13)? */
+/** Has the last page been used: writing on it or on its rough paper, or a title of its own (PAGE-13)? */
 export function lastUsed(b: Book): boolean {
   const i = b.pages.length - 1;
-  return !!b.pages[i]?.order?.length || !!b.looks?.[b.pids?.[i] ?? String(i)]?.title;
+  const pid = b.pids?.[i] ?? String(i);
+  return !!b.pages[i]?.order?.length || !!b.looks?.[pid]?.title || !!b.sheets?.[pid]?.some(s => s.page?.order?.length);
 }
 
 /** Quick page: a fresh page at the end of the "Rough work" notebook (made the first time). Returns the notebook and page. */

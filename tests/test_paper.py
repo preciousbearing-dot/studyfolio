@@ -1,6 +1,5 @@
-"""How each page looks (0.9.1, spec PAGE-13, PAGE-14, PAGE-15). The paper sits in Aa's Page row beside Match app / Light / Dark:
-ruled, squared, graph, dotted or plain, for the open page only, or for every page at the tap of one button. The rough-work line is
-a faint line down the right third, for the open page. A page's title is typed in its own small sheet and stands in the header.
+"""How each page looks (0.9.1, spec PAGE-13, PAGE-14). The paper sits in Aa's Page row beside Match app / Light / Dark:
+ruled, squared, graph, dotted or plain, for the open page only, or for every page at the tap of one button. A page's title is typed in its own small sheet and stands in the header.
 None of it is ever writing: the page's document stays exactly the same.
 Run: tools/build_www.sh <node_modules> && python3 tests/test_paper.py"""
 import functools, http.server, io, json, pathlib, sys, threading
@@ -82,17 +81,12 @@ with sync_playwright() as p:
     check('... then the button has nothing left to offer', pg.locator('.pgtools [data-do="paperAll"]').count() == 0)
     ev("paperAll(book(),'ruled');S.paper='grid';render()"); w(100)
 
-    # ---- PAGE-15: the rough-work line
-    pg.click('.pgtools [data-do="rough"]'); w(200)
-    check('PAGE-15 the rough-work line is on, and its button says so', ev("document.querySelector('.pgtools [data-do=\"rough\"]').getAttribute('aria-pressed')") == 'true' and pg.locator('#page .rgh').count() == 1)
-    aa(False); ev("S.paper='blank';render()"); w(3200); im = shot(); x = int(400 * K * 2)
-    col = sum(any(pink(im.getpixel((x + d, y))) for d in range(-2, 4)) for y in range(400, 1000))
-    check('... a faint broken line where the right third starts', 200 < col < 560, col)
-    check('... and it changes nothing that is written', doc() == d0)
-    tap(400 * K + 40, 96 * K + 32 * K * 8.5); write('7'); r7 = ev("(d=>{const k=d.order[d.order.length-1];return d.blocks[k]})(NB2.state.ed.ed.doc)")
-    check('... writing there is ordinary writing', r7['x'] >= 400 and r7['row'][0]['v'] == '7', r7)
-    ev("NB2.act('del')"); w(80); ev('S.kb=false;S.cur=false;render()'); check('(taken off again)', len(json.loads(doc())['order']) == 2)
-    check('PAGE-15 it is for this page only', ev("sheetOf(book(),1).rough") is False)
+    # ---- PAGE-15 withdrawn (0.9.5, RGH-10): the line is gone; a page that had it keeps its writing where it stands
+    check('RGH-10 no rough-work line to turn on', pg.locator('.pgtools [data-do="rough"]').count() == 0)
+    aa(False); tap(400 * K + 40, 96 * K + 32 * K * 8.5); write('7'); ev('S.kb=false;S.cur=false;render()')
+    d7 = doc(); ev("book().looks={...book().looks,[book().pids[0]]:{paper:'blank',rough:1}};render()"); w(150)
+    check('RGH-10 a page that had it draws no line, and all its writing stays', pg.locator('#page .rgh').count() == 0 and doc() == d7 and ev("sheetOf(book(),0).paper") == 'blank' and 'rough' not in ev("sheetOf(book(),0)"))
+    ev("NB2.undo()"); w(100); ev('S.kb=false;S.cur=false;render()')
 
     # ---- PAGE-13: the title
     before = doc(); aa(); pg.click('.pgtools [data-do="title"]'); w(350)
@@ -100,8 +94,8 @@ with sync_playwright() as p:
     pg.keyboard.type('Linear <b>equations</b>'); pg.click('[data-do="titleOk"]'); w(250)
     check('... the title stands on the page, as plain text', ev("document.querySelector('#page .ptitle span').textContent") == 'Linear <b>equations</b>' and pg.locator('#page .ptitle b').count() == 0)
     check('PAGE-13 the writing, line 1 with it, is exactly as it was', doc() == before)
-    t, d1, sp = rect('#page .ptitle'), rect('#page .pdate'), rect('#page .rgh span')
-    check('... in the header: under the date, over line 1, clear of the rough-work name', t['t'] >= d1['b'] - 1 and t['b'] <= 96 * K and t['b'] <= sp['t'] + 1, (t, d1, sp))
+    t, d1 = rect('#page .ptitle'), rect('#page .pdate')
+    check('... in the header: under the date, over line 1', t['t'] >= d1['b'] - 1 and t['b'] <= 96 * K, (t, d1))
     tap(t['l'] + 30, (t['t'] + t['b']) / 2)
     check('a tap on the title opens it to change', ev("S.sheet") == 'title' and ev("document.querySelector('#ptin').value") == 'Linear <b>equations</b>')
     pg.fill('#ptin', 'Something else'); ev('goBack()'); w(200)
@@ -126,10 +120,10 @@ with sync_playwright() as p:
     ev("NB2.pages.open()"); w(700)
     labs = ev("[...document.querySelectorAll('#pnav .pnt')].map(e=>e.getAttribute('aria-label'))")
     check('Pages names each page by its title', labs == ['Page 1: Indices', 'Page 2: Vectors', 'Page 3, open'], labs)
-    kinds = ev("[...document.querySelectorAll('#pnav .pnpaper .pgcopy')].map(e=>e.className.split(' ')[2]+(e.querySelector('.ptitle')?'+t':'')+(e.querySelector('.rgh')?'+r':''))")
-    check('each little page has its own paper, title and line', kinds == ['blank+t+r', 'ruled+t', 'ruled'], kinds)
+    kinds = ev("[...document.querySelectorAll('#pnav .pnpaper .pgcopy')].map(e=>e.className.split(' ')[2]+(e.querySelector('.ptitle')?'+t':''))")
+    check('each little page has its own paper and title', kinds == ['blank+t', 'ruled+t', 'ruled'], kinds)
     pg.click('#pnav .pnt[data-i="0"]'); w(500); pg.click('#pnav [data-pn="dup"]'); w(400)
-    check('a copied page looks the same', ev("JSON.stringify([sheetOf(book(),0),sheetOf(book(),1)].map(l=>[l.paper,l.rough,l.title]))") == '[["blank",true,"Indices"],["blank",true,"Indices"]]')
+    check('a copied page looks the same', ev("JSON.stringify([sheetOf(book(),0),sheetOf(book(),1)].map(l=>[l.paper,l.title]))") == '[["blank","Indices"],["blank","Indices"]]')
     pg.click('#pnav [data-pn="del"]'); w(200); pg.click('#pnav [data-pn="delok"]'); w(400)
     pg.click('#pnav [data-pn="bin"]'); w(400)
     check('Recently deleted says its title', 'Indices' in pg.locator('#pnav .pnrow').inner_text())
@@ -144,9 +138,9 @@ with sync_playwright() as p:
     check('STYLE-02 after a restart every page looks as it did', ev("JSON.stringify(book().pages.map((_,i)=>sheetOf(book(),i)))") == want, want)
     got = ev("(t=>{const f=JSON.parse(t);const n=cleanBook(f.books[0]);return JSON.stringify(n.pages.map((_,i)=>sheetOf(n,i)))})(%s)" % json.dumps(text))
     check('a saved copy opened again has them too', got == want, got)
-    bad = ev("""(t=>{const f=JSON.parse(t),b=f.books[0];b.looks={[b.pids[0]]:{paper:'x" onload=1',rough:'yes',title:{a:1}},[b.pids[1]]:{title:'<img src=x onerror=1>'+'z'.repeat(200)},__proto__x:{title:'no'}};const n=cleanBook(b);return JSON.stringify([sheetOf(n,0),sheetOf(n,1),Object.keys(n.looks).length])})(%s)""" % json.dumps(text))
+    bad = ev("""(t=>{const f=JSON.parse(t),b=f.books[0];b.looks={[b.pids[0]]:{paper:'x" onload=1',title:{a:1}},[b.pids[1]]:{title:'<img src=x onerror=1>'+'z'.repeat(200)},__proto__x:{title:'no'}};const n=cleanBook(b);return JSON.stringify([sheetOf(n,0),sheetOf(n,1),Object.keys(n.looks).length])})(%s)""" % json.dumps(text))
     bad = json.loads(bad)
-    check('a file cannot bring in anything else: unknown paper is the notebook\'s, a title is short plain text', bad[0]['paper'] == 'ruled' and bad[0]['title'] == '' and len(bad[1]['title']) == 60 and bad[2] == 2, bad)
+    check('a file cannot bring in anything else: unknown paper is the notebook\'s, a title is short plain text', bad[0]['paper'] == 'ruled' and bad[0]['title'] == '' and len(bad[1]['title']) == 60 and bad[2] == 1, bad)
 
     # ---- a notebook from before 0.9.1, with one paper for all its pages
     ev("DATA.books.unshift(Object.assign(cleanBook({engine:2,geo:2,title:'Old',paper:'grid',pages:[emptyDoc(),emptyDoc()]})));openBook(DATA.books[0].id,1)"); w(300)
@@ -155,8 +149,8 @@ with sync_playwright() as p:
     ev('SHELL.openBook(DATA.books[0].id,1)'); w(1200); until(pg, OPEN); ev('S.bars=false;render()'); w(400); tap(150, 24); write('5'); ev('S.kb=false;S.cur=false;render();openTitle()'); w(200)
     check('writing at the top of the page: he is told to move it first', ev('S.sheet') is None and 'Move it down' in (ev("(document.querySelector('#nbnote')||{}).textContent") or ''))
     # ---- a dark page
-    ev("DATA.pagelook='dark';S.paper='graph';setSheet(book(),1,{rough:1});render()"); w(200)
-    check('a dark page draws them in its own soft colours', ev("getComputedStyle(document.querySelector('#page')).backgroundColor") == 'rgb(22, 33, 29)' and cls() == 'graph' and pg.locator('#page .rgh').count() == 1)
+    ev("DATA.pagelook='dark';S.paper='graph';render()"); w(200)
+    check('a dark page draws them in its own soft colours', ev("getComputedStyle(document.querySelector('#page')).backgroundColor") == 'rgb(22, 33, 29)' and cls() == 'graph')
     check('no page errors', not errs, errs)
     b.close()
 print('\n' + ('ALL PASS' if not fails else f'{len(fails)} FAILED: ' + ' | '.join(fails)))
