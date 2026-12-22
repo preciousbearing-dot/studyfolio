@@ -1,4 +1,4 @@
 {
-  "version": "0.9.7",
-  "notes": "Press and hold a tool to open its settings: the calculator's design, angles and decimal places; the paper and width of rough paper; the tables' sizes. Two quick taps on the handle of the rough paper close it, and it slides away into the tools handle. Pulling the rough paper wider or narrower is smoother with the keyboard open, its writing no longer stays hidden at the left, and at its widest the handle stays clear of the edge of the screen."
+  "version": "0.9.8",
+  "notes": "The rough paper now ends exactly where your finger lifts, also when the phone is busy. New since 0.9.6: press and hold a tool to open its settings: the calculator's design, angles and decimal places; the paper and width of rough paper; the tables' sizes. Two quick taps on the handle of the rough paper close it, and it slides away into the tools handle. Pulling the rough paper wider or narrower is smoother with the keyboard open, its writing no longer stays hidden at the left, and at its widest the handle stays clear of the edge of the screen."
 }

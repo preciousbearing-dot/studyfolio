@@ -2,6 +2,11 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.9.8 (22 December 2026): the rough paper ends where the finger lifts (test app only)
+- Found by the Android check of 0.9.7 (CI run 106): on that slow device the sheet stopped up to 43 px short of the finger. The lift itself carries the last position, and `rough.js` did not read it; now it does. Nothing stuck and nothing was lost in that run.
+- Tests: two checks more in `tests/test_toolset.py` (they fail on 0.9.7).
+- Not verified on his phone: the same points as 0.9.7.
+
 ## 0.9.7 (22 December 2026): a tool's settings, and the rough paper's handle (test app only)
 - His words after trying 0.9.5: hold a tool for its settings (TD-13); two taps on the rough paper's handle close it (TD-14); pulling it is not smooth with the keyboard on; "it got hidden and got stuck".
 - Tool settings (DESK-09, `desk.js` `settings`/`toolset`): a tool held for half a second opens its card. Calculator: design, angles, decimal places (2, 3, 4, 6; `DATA.calc.dp`), back to its corner. Rough paper: paper for new sheets (`DATA.rgpaper`), width. Tables: their own sheet, which has their sizes. The toolbar says "Hold for settings".

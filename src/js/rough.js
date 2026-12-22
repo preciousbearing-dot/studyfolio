@@ -113,8 +113,15 @@ function toWidth(px, from) {
 const TAP = 7, TWICE = 380;
 function edge(e) {
   let d = null, last = 0;
+  const go = ev => {
+    if (!d || ev.pointerId !== d.id) return;
+    if (!d.on) { const m = ev.clientX - d.x; if (Math.abs(m) < TAP) return; d.on = true; d.off = R.el.getBoundingClientRect().left - d.x - Math.sign(m) * TAP; d.from = begin(); d.right = g$('.pgst').getBoundingClientRect().right; g$('#app').classList.add('pulling'); }
+    toWidth(d.right - ev.clientX - d.off, d.from);
+  };
   const end = ev => {
-    if (!d || (ev.pointerId !== undefined && ev.pointerId !== d.id)) return; const was = d; d = null;
+    if (!d || (ev.pointerId !== undefined && ev.pointerId !== d.id)) return;
+    if (ev.type === 'pointerup') go(ev);   // a slow phone tells of the last stretch only here
+    const was = d; d = null;
     R.el?.classList.remove('pull'); g$('#app').classList.remove('pulling');
     if (was.on) { last = 0; return save(); }
     if (ev.type !== 'pointerup') return;
@@ -125,11 +132,7 @@ function edge(e) {
     try { e.setPointerCapture(ev.pointerId); } catch (x) { /* a test's own pointer */ }
     d = { id: ev.pointerId, x: ev.clientX, on: false }; R.el.classList.add('pull');
   });
-  e.addEventListener('pointermove', ev => {
-    if (!d || ev.pointerId !== d.id) return;
-    if (!d.on) { const m = ev.clientX - d.x; if (Math.abs(m) < TAP) return; d.on = true; d.off = R.el.getBoundingClientRect().left - d.x - Math.sign(m) * TAP; d.from = begin(); d.right = g$('.pgst').getBoundingClientRect().right; g$('#app').classList.add('pulling'); }
-    toWidth(d.right - ev.clientX - d.off, d.from);
-  });
+  e.addEventListener('pointermove', go);
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) e.addEventListener(t, end);
   e.addEventListener('contextmenu', ev => ev.preventDefault());
   e.addEventListener('keydown', ev => { const s = { ArrowLeft: 24, ArrowRight: -24 }[ev.key]; if (s) { ev.preventDefault(); toWidth(widthNow() + s, begin()); save(); } });

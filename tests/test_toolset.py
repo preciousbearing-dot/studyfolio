@@ -89,6 +89,10 @@ with sync_playwright() as p:
     # as wide as it goes the handle is clear of Android's own Back swipe, and it always comes back
     pull(-80); e = rect('.rg-edge'); check('RGH-02 at its widest the handle is 44 from the side of the screen', round(e['l']) == 44, e)
     pull(200); check('... and can be pulled back', 180 < rect('#rough')['l'] < 212, rect('#rough'))
+    # a slow phone tells of the last stretch only with the lift itself (seen on Android in CI, 0.9.7)
+    lift = lambda dx: ev("dx=>{const e=document.querySelector('.rg-edge'),r=e.getBoundingClientRect(),x=r.left+9,y=r.top+200,p=(t,x)=>e.dispatchEvent(new PointerEvent(t,{pointerId:77,isPrimary:true,bubbles:true,cancelable:true,clientX:x,clientY:y}));p('pointerdown',x);if(dx[0])p('pointermove',x+dx[0]);p('pointerup',x+dx[1]);return x+dx[1]}", dx)
+    for dx, how in (([-20, -70], 'heard late'), ([0, 60], 'heard only at the lift')):
+        to = lift(dx); w(100); check(f'the edge ends where the finger lifted, {how}', abs(rect('#rough')['l'] + 9 - to) < 9 and not ev("document.querySelector('.pulling,.pull')"), (to, rect('#rough')))
     # Android takes the touch away in the middle of a pull; a second finger comes down
     x, y = mid('.rg-edge'); touch('Start', (x, y)); touch('Move', (x - 30, y)); touch('Move', (x - 60, y)); touch('Cancel'); w(100)
     check('a pull that Android breaks off leaves nothing behind', not ev("document.querySelector('.pulling,.pull')") and ev('NB2.rough.on'))
