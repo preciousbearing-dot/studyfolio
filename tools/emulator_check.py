@@ -82,6 +82,8 @@ adb('shell', 'settings', 'put', 'secure', 'show_ime_with_hard_keyboard', '1', ch
 # Android's WebView keeps a link to Google's font provider (Play services). A fresh emulator updates and restarts Play services within
 # its first minutes, and Android then closes every app that holds the link: "am_kill ... depends on provider ... FontsProvider in dying
 # proc" (CI run 95, 22 Dec). It is not ours to prevent, so Play services is off here, and the kill is tested on purpose further down.
+# (and no notices: other Google apps then ask for Play services in a box over the top of the page, where the pill is tapped)
+adb('shell', 'settings', 'put', 'global', 'heads_up_notifications_enabled', '0'); adb('shell', 'cmd', 'notification', 'set_dnd', 'none', check=False)
 adb('shell', 'pm', 'disable-user', '--user', '0', 'com.google.android.gms', check=False)
 adb('install', '-r', apk)
 

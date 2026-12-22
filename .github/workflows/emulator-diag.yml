@@ -1,5 +1,5 @@
 name: Emulator diagnosis (temporary)
-# Why the stress notebook step loses the app (run 95): a fresh APK, several times. Remove when answered.
+# Why the stress notebook step loses the app (run 95): a fresh APK, several times. Remove when answered (run 4: notices off).
 on:
   push:
     branches: ['claude/**']
