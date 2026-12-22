@@ -219,6 +219,13 @@ if True:
         ev('closeBook()'); time.sleep(4)
         check('0.9.2: the shelves are upright again', ev('innerWidth<innerHeight'))
         adb('shell', 'settings', 'put', 'system', 'user_rotation', '0'); time.sleep(2); shot('12c_upright_again')
+    # 0.9.4: Google Play services restarting (it updates itself when it likes) must not close the app
+    pid = adb('shell', 'pidof', app, check=False).strip()
+    gms = adb('shell', 'pidof', 'com.google.android.gms.persistent', check=False).strip()
+    if gms: adb('shell', 'su', '0', 'kill', '-9', *gms.split(), check=False); time.sleep(3)
+    now = adb('shell', 'pidof', 'com.google.android.gms.persistent', check=False).strip()
+    check(f'0.9.4: Play services was really restarted ({gms or "not running"} -> {now or "not running"})', bool(gms) and now != gms)
+    check('0.9.4: the app stays open when Play services restarts', bool(pid) and adb('shell', 'pidof', app, check=False).strip() == pid)
     # the stress notebook on a real WebView (times only: the emulator draws in software)
     ev("S.screen==='book2'&&closeBook()"); time.sleep(1.5)
     t = ev("(async()=>{const t=performance.now();await SAFE_API.loadStressBook();return performance.now()-t})()")

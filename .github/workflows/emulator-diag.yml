@@ -1,5 +1,5 @@
 name: Emulator diagnosis (temporary)
-# Why the stress notebook step loses the app (run 95): the APK of that run, four times. Remove when answered.
+# Why the stress notebook step loses the app (run 95): a fresh APK, several times. Remove when answered.
 on:
   push:
     branches: ['claude/**']
@@ -8,7 +8,19 @@ permissions:
   contents: read
   actions: read
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: tools/ci_web.sh && tools/ci_android.sh debug
+      - uses: actions/upload-artifact@v4
+        with: { name: debug-apk, path: build/android-project/android/app/build/outputs/apk/debug/app-debug.apk, retention-days: 3 }
   try:
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -19,7 +31,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { name: debug-apk, path: apk, run-id: 51052542719, github-token: '${{ github.token }}' }
+        with: { name: debug-apk, path: apk }
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm

@@ -2,6 +2,10 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.9.4 (22 December 2026): the app no longer closes when Google Play services restarts (test app only)
+- Found by the emulator job of CI run 95 (0.9.3), which lost the app twice; a traced repeat lost it 4 times in 6, with and without the turn. Android's log: `am_kill app.studyfolio.notebook: depends on provider com.google.android.gms/.fonts.provider.FontsProvider in dying proc`. AndroidX's `EmojiCompatInitializer` (it comes with the app shell) asks Google for an emoji font at every start and keeps the link, so when Play services restarts or updates itself, Android closes the app too. Nothing in StudyFolio used it. Earlier versions, the stable 0.8.9 included, have the same link.
+- Fixed in `patch_android.py` (the initializer is taken out of the manifest). `emulator_check.py` restarts Play services on purpose and expects the app to stay open, and keeps `logcat.txt` when a run breaks off.
+
 ## 0.9.3 (22 December 2026): the column beside the page on a small phone (test app only)
 - Seen in the CI emulator's pictures of 0.9.2 (640 wide on its side): the ink dots ran into the highlighter and Aa, and "space" and "next line" spilled out of their keys. The column is at least 322 wide now, with smaller inks and a better shared last row (`app.css`). `test_land.py` measures both on three phone sizes.
 

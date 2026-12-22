@@ -56,6 +56,13 @@ edit(manifest, r'</application>', '''    <provider android:name=".StudyFolioUpda
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/update_paths" />
         </provider>
     </application>''')
+# No emoji font from Google Play services: AndroidX asks for one at every start, and the link stays open, so Android closed the
+# app whenever Play services restarted or updated itself (seen in CI, 22 Dec). The WebView has its own emoji; nothing here uses it.
+edit(manifest, r'<manifest\b(?![^>]*xmlns:tools)', '<manifest xmlns:tools="http://schemas.android.com/tools"')
+edit(manifest, r'</application>', '''    <provider android:name="androidx.startup.InitializationProvider" android:authorities="${applicationId}.androidx-startup" android:exported="false" tools:node="merge">
+            <meta-data android:name="androidx.emoji2.text.EmojiCompatInitializer" tools:node="remove" />
+        </provider>
+    </application>''')
 # Upright (spec EDGE-31): Home, Library and the other screens are laid out for a phone held upright. An open notebook lets the
 # phone turn (EDGE-30, StudyFolioScreenPlugin).
 edit(manifest, r'(<activity\b[^>]*?android:name="\.MainActivity")', r'\1 android:screenOrientation="portrait"')
