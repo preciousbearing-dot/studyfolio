@@ -3,7 +3,7 @@
 An offline notebook for Android with a mathematics keyboard, made for solving school maths on a phone.
 
 ## What works
-- One app (0.8.9, stable and test app): Home with a greeting for the time of day, a bottom bar (Home, Library, School, Classroom) and a ＋ button for a new notebook or a quick page of rough work
+- One app (0.9.8, stable and test app): Home with a greeting for the time of day, a bottom bar (Home, Library, School, Classroom) and a ＋ button for a new notebook or a quick page of rough work
 - A Library of wooden shelves, one per subject: tap a notebook and it opens like a real book; hold it to rename it, change its cover, move it, arrange the shelves by dragging, save a copy or delete it
 - Fifteen covers and a Library style (walls, woods, name plates, spacing); four themes (Forest, Midnight, Cocoa, Pure) in light, dark or auto
 - The maths page: a free cursor, stacked, slanted and mixed fractions, powers, roots, the structured maths keyboard, hold a note to move, duplicate or delete it, undo and redo, pages and swipes
