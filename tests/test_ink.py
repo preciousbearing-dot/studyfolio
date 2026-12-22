@@ -103,8 +103,12 @@ with sync_playwright() as p:
     red = lambda r, g, z: r > 130 and g < 110 and z < 110
     green = lambda r, g, z: g > r + 25 and g > z + 5 and r < 110
     def area(i): r = ev(f"(()=>{{const r=document.querySelectorAll('#page .blk')[{i}].getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]}})()"); return [int(v * 2) for v in r]
+    # some machines smooth the edges of any font text with coloured dots: the same blue note in Kalam shows how many are normal here
+    stray = lambda im: [(i % (q[2] - q[0]), i // (q[2] - q[0]), v) for q in [area(0)] for i, v in enumerate(im.crop(q).getdata()) if red(*v)]
+    usual = len(stray(kalam))
     for v in WAYS:
-        check(f'{v}: the red note is red, the green part of a blue note green', ink(pic[v], area(2), red) > 80 and ink(pic[v], area(3), green) > 40 and ink(pic[v], area(0), red) == 0, (ink(pic[v], area(2), red), ink(pic[v], area(3), green)))
+        odd = stray(pic[v]); ok = ink(pic[v], area(2), red) > 80 and ink(pic[v], area(3), green) > 40 and len(odd) <= (usual * 1.5 if v == 'font' else 0)
+        check(f'{v}: the red note is red, the green part of a blue note green, a blue note not red', ok, (ink(pic[v], area(2), red), ink(pic[v], area(3), green), f'stray {len(odd)}, in Kalam {usual}', '' if ok else odd[:12]))
     light = lambda r, g, z: r > 170 and g > 170 and z > 170
     for v in WAYS:
         way(v); ev("DATA.pagelook='dark';SHELL.applyTheme();render()"); w(400); im = shot('dark_' + v); n = ink(im, area(0), light)
