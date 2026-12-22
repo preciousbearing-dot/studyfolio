@@ -25,6 +25,8 @@ const SKINS = [
 const ONOFF = [{ id: '1', name: 'On' }, { id: '0', name: 'Off' }] as const;
 const HSIZE = [{ id: '0.075', name: 'Small' }, { id: '0.095', name: 'Medium' }, { id: '0.115', name: 'Big' }] as const;
 const SIDE = [{ id: '0', name: 'Right' }, { id: '1', name: 'Left' }] as const;
+/* how InkHand is drawn (spec INK-08), the same names as in Aa (screens.js INKWAYS) */
+const WAYS = [{ id: 'strokes', name: '1 · Original' }, { id: 'picture', name: '2 · Picture' }, { id: 'font', name: '3 · Font' }] as const;
 const PACE = [{ id: '1', name: 'Keeps up with you' }, { id: '0.5', name: 'Slow, to watch' }] as const;
 
 function Message() {
@@ -81,6 +83,9 @@ export function Settings() {
           <Chips label="Writing hand" items={SIDE} value={ink.left ? '1' : '0'} onPick={v => setInk({ left: +v })} />
           <p className="sh-sub">Pace</p>
           <Chips wrap label="Pace" items={PACE} value={ink.rate === 0.5 ? '0.5' : '1'} onPick={v => setInk({ rate: +v })} />
+          <p className="sh-sub">InkHand drawing</p>
+          <Chips wrap label="InkHand drawing" items={WAYS} value={WAYS.find(x => x.id === ink.way)?.id ?? 'picture'} onPick={way => setInk({ way })} />
+          <p className="sh-note">The same writing, drawn three ways. Keep the one that stays clean on your phone.</p>
         </div>
       )}
       <p className="sh-sub">Writing size</p>

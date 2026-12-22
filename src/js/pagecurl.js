@@ -4,6 +4,7 @@
    shows (with the writing faintly through it). What lies under the lifted part is the next page.
    Everything is in the coordinates of a box over the page area (w x h); the pages are copies of the drawn page, so the
    real page is never moved. */
+import { copyInk } from './inkways.js';
 
 /* keep the part of a polygon on one side of a line: points X with (X - m) . d >= 0 */
 function clipPoly(poly, m, d, keepPositive) {
@@ -29,7 +30,7 @@ export function makeCurl(box, top, under, corner) {
   /* the lifted part: a second copy, mirrored across the fold, with the paper's back over it and a soft shade */
   const flap = document.createElement('div'); flap.className = 'cl-flap';
   const inner = document.createElement('div'); inner.className = 'cl-inner';
-  inner.appendChild(top.cloneNode(true)); inner.firstChild.className = 'cl-copy';
+  inner.appendChild(copyInk(top, top.cloneNode(true))); inner.firstChild.className = 'cl-copy';
   const back = document.createElement('i'); back.className = 'cl-back'; inner.appendChild(back);
   const fshade = document.createElement('i'); fshade.className = 'cl-fshade'; inner.appendChild(fshade);
   flap.appendChild(inner); box.appendChild(flap);

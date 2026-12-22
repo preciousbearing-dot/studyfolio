@@ -116,7 +116,7 @@ with sync_playwright() as p:
     check(f'NOTE-14 tapping another dot ends the borrow and that ink is the pen from then on {pressed()}', not ev('NB2.state.borrow') and pressed() == ['green'] and ev('DATA.pen') == 'green')
     check('Q-07 a dot tap leaves what is written as it is', look(A) == {'ink': 'red'})
     # InkHand draws each character in its own ink
-    ev("setWriting('InkHand');render()"); w(500)
+    ev("setWriting('InkHand');DATA.ink.way='strokes';render()"); w(500)
     gid = blk(A)['row'][4]['id']
     col = ev(f"(()=>{{const g=document.querySelector('#page svg.ih g[data-n=\"{gid}\"]');return g?getComputedStyle(g).color:null}})()")
     xcol = ev(f"(()=>{{const g=document.querySelector('#page svg.ih g[data-n=\"{blk(A)['row'][0]['id']}\"]');return g?getComputedStyle(g).color:null}})()")

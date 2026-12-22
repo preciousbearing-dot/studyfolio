@@ -200,7 +200,7 @@ with sync_playwright() as p:
     def glyphs(): return ev("[...document.querySelectorAll('#page .blk .row[data-ref=root] > .c')].map(e=>{const r=e.getBoundingClientRect();return {n:(e.closest('[data-id]')||e).dataset.id,t:e.textContent,x:r.x,y:r.y,w:r.width,h:r.height}})")
     for ink in (0, 1):
         for z in (1, 3):
-            book(); ev(f"DATA.ink={{...(DATA.ink||{{}}),on:{ink},hand:1}};render()"); w(200)
+            book(); ev(f"DATA.ink={{...(DATA.ink||{{}}),on:{ink},hand:1,way:'strokes'}};render()"); w(200)
             tap(*at(160, 96 + 32 * 4))
             for ch in '589655': k(ch); w(120)
             w(900)

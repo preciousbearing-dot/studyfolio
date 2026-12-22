@@ -215,6 +215,8 @@ with sync_playwright() as p:
     ev("S.bars=true;S.panel=true;render()"); w(200)
     check('InkHand is a writing style in the page tools', pg.locator('.pgtools [data-set="writing"][data-v="InkHand"]').count() == 1)
     pg.click('.pgtools [data-set="writing"][data-v="InkHand"]'); w(300)
+    # the checks below look at the pen strokes one by one, so they use the first way of drawing; the other two: test_ink.py
+    pg.click('.pgtools [data-set="inkway"][data-v="strokes"]'); w(300)
     ev("S.bars=false;S.panel=false;render()"); w(400)
     drawn = ev("document.querySelectorAll('#page svg.ih g').length"); hidden = ev("document.querySelectorAll('#page .ih-g').length")
     check(f'every character is drawn as pen strokes ({drawn} drawn, {hidden} printed glyphs hidden)', ev('DATA.ink.on') == 1 and drawn > 20 and drawn == hidden)

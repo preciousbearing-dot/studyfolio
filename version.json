@@ -1,4 +1,4 @@
 {
-  "version": "0.9.3",
-  "notes": "New in this test: turn your phone on its side with a notebook open (your phone's auto-rotate must be on). The page and the cursor stay where they were. With the keys closed the page fills the width; with the keys, Aa or Pages open they stand beside the page, never over it. The shelves stay upright. For screen readers such as TalkBack, every key and button now says its name in words. From 0.9.1: Ruled, Squared, Graph, Dotted or Plain paper for each page, a page title, and a rough-work line, all in Aa."
+  "version": "0.9.4",
+  "notes": "InkHand can now be drawn in three ways, so you can find the one that stays free of dark blocks on your phone. With a notebook open: Aa, choose InkHand, then InkHand drawing. 1 Original is the way it was until now. 2 Picture draws the same pen strokes without the phone's graphics chip. 3 Font turns the strokes into a real font, drawn like Kalam. The writing, the colours and the moving hand are the same in all three. The app starts on 2 Picture. The same choice is in Settings."
 }

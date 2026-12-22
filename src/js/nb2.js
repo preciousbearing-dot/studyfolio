@@ -739,7 +739,7 @@ export function turn(d, keepKeys) {
 /* a picture of the page as it is now (a copy of its drawing, without ids, caret or menus), and where it was on the screen */
 function pageSnap() {
   const fit = g$('#fit'), st = g$('#stage'); if (!fit || !st) return null;
-  const c = fit.cloneNode(true); c.removeAttribute('id');
+  const c = INKH.copyInk(fit, fit.cloneNode(true)); c.removeAttribute('id');   /* a copied canvas is empty: InkHand's pictures go with it */
   c.querySelectorAll('#nbbar, #caret, #zpill, .lnhl').forEach(e => e.remove());
   c.querySelectorAll('[id]').forEach(e => { if (e.id === 'page') e.classList.add('pgcopy'); e.removeAttribute('id'); });
   c.querySelectorAll('.blk.act, .blk.pick').forEach(e => e.classList.remove('act', 'pick'));

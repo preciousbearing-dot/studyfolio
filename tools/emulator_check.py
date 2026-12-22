@@ -213,6 +213,14 @@ if True:
         ev("S.bars=false;render()"); time.sleep(0.3)
         time.sleep(3.2)
         check('0.8.9: the pill fades by itself', not ev(vis))
+    # InkHand's three ways of drawing (INK-08) on a real WebView: compare the pictures with each other
+    ev("S.bars=false;S.kb=false;S.panel=false;window._way=JSON.stringify([DATA.ink||null,S.hand]);document.querySelector('#stage').scrollTop=0")
+    for i, v in enumerate(('strokes', 'picture', 'font')):
+        ev(f"DATA.ink={{...DATA.ink,on:1,way:'{v}'}};render()"); time.sleep(2)
+        n = ev("['svg.ih','canvas.ih','.ihf'].map(q=>document.querySelectorAll('#page '+q).length)")
+        check(f'0.9.4: InkHand is drawn in the way chosen: {v} {n}', n[i] > 0 and sum(n) == n[i])
+        shot(f'14_ink_{i + 1}_{v}')
+    ev("[DATA.ink,S.hand]=JSON.parse(window._way);DATA.ink=DATA.ink||undefined;render()"); time.sleep(0.5)
     # the phone turned on its side with a notebook open (EDGE-30), as Android's own rotation does it
     if os.environ.get('SF_TURN', '1') == '1':
         ev("S.bars=false;S.tab='Basic';S.kb=true;render();keys()"); time.sleep(0.5)

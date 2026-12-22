@@ -59,7 +59,7 @@ export interface SavedData {
   /** The writing font, for example "'Kalam'". */
   hand?: string;
   /** InkHand: pen strokes over the writing (src/js/inkpen.js). on 1 = chosen; the rest is the virtual hand. */
-  ink?: { on?: number; skin?: string; hand?: number; size?: number; left?: number; rate?: number };
+  ink?: { on?: number; skin?: string; hand?: number; size?: number; left?: number; rate?: number; way?: string };
   fs: number;
   /** The student's first name, for the greetings. */
   name: string;

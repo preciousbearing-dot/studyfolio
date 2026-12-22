@@ -64,6 +64,7 @@ function fit(){const st=$('#stage');if(!st)return;const w=st.clientWidth,k=w/PW*
  if(!S.kb||!B2())STMIN=Infinity;else STMIN=Math.min(STMIN,sh);const keep=S.kb&&isFinite(STMIN)?Math.max(0,sh-STMIN):0;
  f.style.marginBottom=(S.kb?64:12)*k+(cov?cov.offsetHeight:0)+keep+'px';
  if(to){st.scrollTop=to.top;st.scrollLeft=to.left}
+ if(window.NB2)NB2.inkhand.sharpen();      /* InkHand's pictures are drawn again at the new size (INK-08) */
  S.zoom=Math.abs(S.z-1)>.001;st.classList.toggle('zoom',S.zoom);zoomPill()}
 /* while zoomed: how far, and Fit to go back (also in the page tools) */
 const st0=()=>$('#stage');
@@ -136,6 +137,7 @@ app.addEventListener('click',e=>{
   if(d.set==='writing')setWriting(d.v);else if(d.set==='paper'&&PAPERS.includes(d.v)){if(ro())return;S.paper=d.v}else if(d.set==='flip')DATA.flip=d.v==='off'?'off':'curl';
   else if(d.set==='pagelook'&&PAGE_LOOKS[d.v])DATA.pagelook=d.v;
   else if(d.set==='speed'&&SPEEDS[d.v]){if(window.NB2)NB2.inkhand.prefs();DATA.ink=Object.assign({},DATA.ink,{speed:d.v})}
+  else if(d.set==='inkway'&&INKWAYS[d.v]){if(window.NB2)NB2.inkhand.prefs();DATA.ink=Object.assign({},DATA.ink,{way:d.v})}
   render();save()});
 const ro=()=>RO?(NB2.hint(RO_HINT),true):false;
 /* the page's title: typed with the phone's keyboard in a small sheet, kept apart from the writing. Back or Cancel leaves it as it was */

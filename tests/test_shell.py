@@ -119,7 +119,7 @@ with sync_playwright() as p:
     # InkHand is a handwriting choice; its hand's options show only when it is chosen
     check('hand options are hidden until InkHand is chosen', pg.locator('#shell .sh-inkhand').count() == 0)
     pg.click('#shell [aria-label="Handwriting"] >> text=InkHand'); w(250)
-    check('choosing InkHand shows the hand, its size, side and pace', ev('DATA.ink.on') == 1 and pg.locator('#shell .sh-inkhand [role="radiogroup"]').count() == 5)
+    check('choosing InkHand shows the hand, its size, side, pace and way of drawing', ev('DATA.ink.on') == 1 and pg.locator('#shell .sh-inkhand [role="radiogroup"]').count() == 6)
     pg.click('#shell [aria-label="The hand"] >> text=Outline'); w(150); pg.click('#shell [aria-label="Writing hand"] >> text=Left'); w(150)
     check('the hand and side are saved', ev('[DATA.ink.skin,DATA.ink.left]') == ['line', 1])
     shot('settings-inkhand')
