@@ -79,28 +79,33 @@ sys.excepthook = died
 adb('wait-for-device')
 adb('shell', 'wm', 'size', '720x1280'); adb('shell', 'wm', 'density', '320')
 adb('shell', 'settings', 'put', 'secure', 'show_ime_with_hard_keyboard', '1', check=False)   # the on-screen keyboard shows, as on a phone
+# Android's WebView keeps a link to Google's font provider (Play services). A fresh emulator updates and restarts Play services within
+# its first minutes, and Android then closes every app that holds the link: "am_kill ... depends on provider ... FontsProvider in dying
+# proc" (CI run 95, 22 Dec). It is not ours to prevent, so Play services is off here, and the kill is tested on purpose further down.
+adb('shell', 'pm', 'disable-user', '--user', '0', 'com.google.android.gms', check=False)
 adb('install', '-r', apk)
-adb('shell', 'monkey', '-p', app, '-c', 'android.intent.category.LAUNCHER', '1')
-time.sleep(6)
-# the WebView's DevTools socket (debug builds only)
-sock = None
-for _ in range(30):
-    m = re.search(r'@(webview_devtools_remote_\d+)', adb('shell', 'cat', '/proc/net/unix'))
-    if m: sock = m.group(1); break
-    time.sleep(1)
-check('the app starts and its page can be reached', sock is not None)
-if not sock:
+
+def start_app():
+    """starts the app and attaches to its page through the WebView's DevTools socket (debug builds only)"""
+    adb('shell', 'monkey', '-p', app, '-c', 'android.intent.category.LAUNCHER', '1')
+    time.sleep(6)
+    for _ in range(30):
+        pid = adb('shell', 'pidof', app, check=False).strip()
+        if pid and f'@webview_devtools_remote_{pid}' in adb('shell', 'cat', '/proc/net/unix'): break
+        time.sleep(1)
+    else: return None
+    adb('forward', 'tcp:9333', f'localabstract:webview_devtools_remote_{pid}')
+    return app_page(9333)
+
+pg = start_app()
+check('the app starts and its page can be reached', pg is not None)
+if not pg:
     shot('01_start'); (out / 'summary.txt').write_text('\n'.join(lines) + '\n'); sys.exit(1)
-adb('forward', 'tcp:9333', f'localabstract:{sock}')
-for _ in range(20):
-    try: urllib.request.urlopen('http://127.0.0.1:9333/json/version', timeout=2); break
-    except Exception: time.sleep(1)
 
 def tap(x, y):  # css pixels -> screen pixels (density 2)
     adb('shell', 'input', 'tap', str(int(x * 2)), str(int(y * 2))); time.sleep(0.6)
 
 if True:
-    pg = app_page(9333)
     ev = pg.evaluate
     enter(pg, 30000)
     shot('01_home')
@@ -219,13 +224,24 @@ if True:
         ev('closeBook()'); time.sleep(4)
         check('0.9.2: the shelves are upright again', ev('innerWidth<innerHeight'))
         adb('shell', 'settings', 'put', 'system', 'user_rotation', '0'); time.sleep(2); shot('12c_upright_again')
-    # 0.9.4: Google Play services restarting (it updates itself when it likes) must not close the app
+    # Android may close the app at any moment (memory, or Play services restarting: see below). What was written must be there
+    # after it: write, kill the process without warning, start the app again, open the same page.
+    ev("S.screen==='book2'&&closeBook()"); time.sleep(1.5)
+    bid = ev("DATA.books.find(b=>/test/i.test(b.title)).id")
+    ev(f"SHELL.openBook({json.dumps(bid)},0)")
+    until(pg, "S.screen==='book2' && !!document.querySelector('#page .blk')", 20000); time.sleep(1)
+    ev("for(const c of '86421357')NB2.act('ch',c)"); time.sleep(1)
+    wrote = ev("JSON.stringify(NB2.state.ed.ed.doc.blocks)")
     pid = adb('shell', 'pidof', app, check=False).strip()
-    gms = adb('shell', 'pidof', 'com.google.android.gms.persistent', check=False).strip()
-    if gms: adb('shell', 'su', '0', 'kill', '-9', *gms.split(), check=False); time.sleep(3)
-    now = adb('shell', 'pidof', 'com.google.android.gms.persistent', check=False).strip()
-    check(f'0.9.4: Play services was really restarted ({gms or "not running"} -> {now or "not running"})', bool(gms) and now != gms)
-    check('0.9.4: the app stays open when Play services restarts', bool(pid) and adb('shell', 'pidof', app, check=False).strip() == pid)
+    adb('shell', 'su', '0', 'kill', '-9', pid, check=False); time.sleep(2)
+    after = adb('shell', 'pidof', app, check=False).strip()
+    pg2 = start_app(); errs1 = pg.errors; pg = pg2; pg.errors = errs1; ev = pg.evaluate
+    enter(pg, 30000)
+    ev(f"SHELL.openBook({json.dumps(bid)},0)")
+    until(pg, "S.screen==='book2' && !!document.querySelector('#page .blk')", 20000); time.sleep(1)
+    shot('13_after_kill')
+    check('the app was really killed', bool(pid) and after != pid)
+    check('what was written a second before the kill is still on the page', '8' in wrote and ev("JSON.stringify(NB2.state.ed.ed.doc.blocks)") == wrote)
     # the stress notebook on a real WebView (times only: the emulator draws in software)
     ev("S.screen==='book2'&&closeBook()"); time.sleep(1.5)
     t = ev("(async()=>{const t=performance.now();await SAFE_API.loadStressBook();return performance.now()-t})()")

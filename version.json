@@ -1,4 +1,4 @@
 {
-  "version": "0.9.4",
-  "notes": "Fixed: the app could close by itself when Google Play services restarted or updated in the background. Also new in this test: turn your phone on its side with a notebook open (your phone's auto-rotate must be on). The page and the cursor stay where they were. With the keys closed the page fills the width; with the keys, Aa or Pages open they stand beside the page, never over it. The shelves stay upright. For screen readers such as TalkBack, every key and button now says its name in words. From 0.9.1: Ruled, Squared, Graph, Dotted or Plain paper for each page, a page title, and a rough-work line, all in Aa."
+  "version": "0.9.3",
+  "notes": "New in this test: turn your phone on its side with a notebook open (your phone's auto-rotate must be on). The page and the cursor stay where they were. With the keys closed the page fills the width; with the keys, Aa or Pages open they stand beside the page, never over it. The shelves stay upright. For screen readers such as TalkBack, every key and button now says its name in words. From 0.9.1: Ruled, Squared, Graph, Dotted or Plain paper for each page, a page title, and a rough-work line, all in Aa."
 }
