@@ -24,5 +24,10 @@ His vision: the student never has to leave StudyFolio. He learns, practises, dra
 ## Order proposed
 1. The ink glitch (below), side toolbar, rough paper with working tables. 2. Calculator. 3. Shapes and labels, both modes. 4. Bearings, constructions, graphs. 5. Amani. 6. Check my working, then School (roadmap of 17 December, in Notion).
 
-## Open bug (his report, 22 December, 0.9.3)
-With the rough-work line on, small black ink marks flash around letters on the page while typing, on notes already written too. Not reproduced; cause unknown. First suspect: the page-tall dashed line (`.rgh` in `app.css`) being repainted. He is making a screen recording; ask whether it stops with the line off.
+## Open bug: dark blocks on the page with InkHand (his report and recording, 22 December, 0.9.3)
+Not built yet; the fix below is proposed to him.
+- **Seen in the recording** (720x1640, 2:44): small dark grey blocks with straight edges, some with a cyan speck, lined up in columns and rows across different notes. They stand still, then change or go when that part of the page is drawn again. Printed fonts (about 1:35 to 1:53, Kalam and Patrick Hand): none, with the same notes and the rough-work line on. At about 1:54 he taps InkHand and about ten appear at once, on nothing newly typed. With two or three notes (0:00 to 0:28) none were found.
+- **So not the rough-work line** (the first suspect, wrong). InkHand is the only style drawn as many stroked SVG paths; fonts are drawn from ready glyph pictures. Most likely the phone's graphics chip or its driver damages small tiles while drawing those paths. Not reproduced: CI and the emulator draw in software.
+- **Proposed fix** (`src/js/inkpen.js`): draw each note's strokes with the processor into a canvas (`getContext('2d', { willReadFrequently: true })`) instead of an SVG, so the graphics chip only shows a finished picture. Same strokes, wobble, colours, hand and live writing. To mind: sharpness at every zoom (redraw at the new scale, a cap on size), memory (only notes near the view), the little pages in Pages and the page curl (a cloned canvas is empty: copy its picture), dark page, colours per character, typing speed (PERF-01).
+- **Fallback** if a phone still shows blocks: build the strokes into a real font, drawn by the same path as Kalam, which showed none.
+- **Proof**: old and new compared by pixels; a test that InkHand leaves no SVG strokes on the page; then his phone, with the steps of the recording.
