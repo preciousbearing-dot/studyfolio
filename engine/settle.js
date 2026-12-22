@@ -24,13 +24,29 @@ export function pushPlan(doc, boxes, sources, opts = {}) {
   const bx = id => { const b = boxes[id], d = dy[id] || 0; return { l: b.l, r: b.r, t: b.t + d, b: b.b + d }; };
   const ids = doc.order.filter(id => boxes[id]);
   const src = new Set(live);
+  const order = new Map(ids.map((id, i) => [id, i]));
+  let tall = 0; for (const id of ids) tall = Math.max(tall, boxes[id].b - boxes[id].t);
   let rounds = 0;
   for (; rounds < 200; rounds++) {
     let pair = null;
+    /* the notes by where their tops are now, so each note is checked only against the few near it in height, not the whole
+       page (a page of 500 notes, spec PERF-03); among those, the first in the page's order is taken, as a plain scan would */
+    const tops = ids.map(id => [boxes[id].t + (dy[id] || 0), id]).sort((p, q) => p[0] - q[0]);
     for (const a of live) {
-      /* writing that already overlapped before (an old page) is left for the page check (EDGE-28), not pushed here */
-      for (const q of ids) if (q !== a && shares(bx(a), bx(q)) && (src.has(a) || src.has(q) || !shares(boxes[a], boxes[q]))) { pair = [a, q]; break; }
-      if (pair) break;
+      const A = boxes[a], da = dy[a] || 0, sa = src.has(a), at = A.t + da, ab = A.b + da;
+      let lo = 0, hi = tops.length;
+      while (lo < hi) { const m = (lo + hi) >> 1; if (tops[m][0] < at - tall) lo = m + 1; else hi = m; }
+      let best = null;
+      for (let i = lo; i < tops.length && tops[i][0] < ab; i++) {
+        const q = tops[i][1]; if (q === a || (best !== null && order.get(q) > order.get(best))) continue;
+        /* writing that already overlapped before (an old page) is left for the page check (EDGE-28), not pushed here. Two
+           notes moved by the same amount, neither of them new, share ink now only if they did before */
+        const dq = dy[q] || 0, sq = src.has(q);
+        if (dq === da && !sa && !sq) continue;
+        const Q = boxes[q];
+        if (Math.min(A.r, Q.r) - Math.max(A.l, Q.l) > TOL && Math.min(ab, Q.b + dq) - Math.max(at, Q.t + dq) > TOL && (sa || sq || !shares(A, Q))) best = q;
+      }
+      if (best !== null) { pair = [a, best]; break; }
     }
     if (!pair) break;
     const [a, q] = pair;

@@ -76,6 +76,9 @@ async function newStore() { const s = memoryStore(); await s.apply([{ op: 'put',
   };
   for (const [name, raw] of Object.entries(cases)) { const r = repairRecord(raw); check('D repair: ' + name, r && validateDoc(r.doc).length === 0, r && validateDoc(r.doc)); }
   eq('D repair: duplicate ids keep both digits', leaf(repairRecord(cases['duplicate ids']).doc), '12');
+  /* SAVE-07: two notes with one id, and a node id used in both: each keeps its own id and content, nothing is merged */
+  const twin = repairRecord({ nextId: 4, blocks: [{ id: 'b1', x: 68, y: 96, row: [{ id: 'n2', type: 'char', v: 'a', mode: 'math' }] }, { id: 'b1', x: 68, y: 128, row: [{ id: 'n2', type: 'char', v: 'b', mode: 'math' }] }] }).doc;
+  check('D repair (SAVE-07): two notes with one id stay two notes, each with its own content', twin.order.length === 2 && new Set(twin.order).size === 2 && leaf(twin) === 'a|b' && validateDoc(twin).length === 0);
   check('D repair: a block without a row list is dropped, not invented', repairRecord({ nextId: 2, blocks: [{ id: 'b1' }] }).doc.order.length === 0);
 }
 function leaf(doc) { return doc.order.map(id => doc.blocks[id].row.map(n => n.v || '').join('')).join('|'); }

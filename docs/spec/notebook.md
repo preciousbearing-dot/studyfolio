@@ -84,6 +84,11 @@ These twelve rules sit above everything else. A change that breaks one is a bug,
 | D-24 | **Tapping an ink dot** chooses the ink for what is written next; it does not recolour the note being written (with the borrowed colour it would also recolour what was borrowed). The pressed dot always shows that ink. To recolour a note: hold it, Style, Colour (NOTE-16). Closes Q-07 ("Keep it"). | P | 19 Dec |
 | D-25 | **Aa docks where the keyboard sits** (his idea, 20 Dec, "Yes, add the Aa card"): Aa takes the keyboard's place at the keyboard's own height (our keys or Gboard), with the bar above it where it was; the page stays in view above it with the line being written kept above it, so every change shows on the writing while he makes it. It is frosted glass: the page shows through, softly blurred, controls crisp in light and dark. A tap on the page, a swipe down on it, its handle or Back closes it, and the keyboard that was up comes back. See STYLE-01, STYLE-06. | P | 20 Dec |
 | D-26 | **0.8.4 goes to `main` before S5** (his word, 20 Dec: "they all pass. So you can merge now"): every test release up to 0.8.4 passed his phone checks, so the stable app moves from 0.5.1 to 0.8.4. The MVP items of S4 part 2 and S5 are still open and reach the stable app in later merges, each after his phone check. Replaces the rule that nothing goes to `main` before S5 (section 10, S5 row). | P | 20 Dec |
+| D-27 | **The top bar within easy reach** (his 21 Dec report: tapping the very top edge is hard, and a new user would not know the bar is there; his word: "include the pill build and the thumb button" in 0.8.8). A **page pill** is always in sight just under the top of the screen (page number and save dot): a tap opens the top bar, and with the bar open it hangs under the bar as a handle that closes it. A **menu button** at the right end of the tool row opens the same bar within the thumb's reach. A tap on the page, the pill or Back closes the bar (Back after Aa, before the keys, GEST-02). No swipe down from the top edge: it would clash with Android's notification shade. The page number inside the bar opens Pages (BOOK-07). See BOOK-12. | P | 21 Dec |
+| D-28 | **A guided tour for new users, later** (his words, 21 Dec: once the app is built well): coach marks that point out every key, tab and feature (labels on buttons) so a new student finds everything. Not before the app is complete; listed in S6 Later. | P | 21 Dec |
+| D-29 | **A smaller page pill, out of the way** (his 22 Dec report, with a screenshot: the 0.8.8 pill sat on his first line and hid what he wrote; "it's too big, and it's kind of like taking more attention ... the attention should be on the pages"; his word on the plan: "I like your plan", built alone as 0.8.9 before the merge). The pill shows only the page number and the save dot (no arrow), small and in a soft see-through tint, at the top right just under the date. It is hidden until a notebook opens, a page turns, he scrolls the page himself or the keys close; then it shows and fades after about 2.6 s, the keys staying as they are. It does not show on taps or keys while writing (it would flicker). If the cursor or any writing is under it, it goes at once. A failed save keeps it in sight with its red dot until saving works. While it shows, a tap opens the top bar; faded, it takes no taps. The menu button in the tool row (D-27) opens the bar at any time. With the bar open there is no pill (the bar has the page number and the save dot); the bar closes by the menu button, a tap on the page, Back or a swipe. Replaces the always-visible pill of D-27. See BOOK-12. | P | 22 Dec |
+| D-30 | **0.8.5 to 0.8.9 go to `main`** (his word, 22 Dec, after every phone check of 0.8.5 to 0.8.9 passed: "All the tests passed ... you are going to merge this, to the main app"; "Merge, page in session 1"). The stable app moves from 0.8.4 to 0.8.9, with S4 and S5 complete. S6 starts after the merge. | P | 22 Dec |
+| D-31 | **The page has its own light or dark, apart from the app** (his idea, 22 Dec: "sometimes I might want the app to be in dark mode ... and maybe the keyboard as well ... But I would like the page itself, to be in light mode ... a settings included in the AA card ... so that irrespective of any theme I'm using or any mode I'm using in the app, I'm able to change the page itself either to ... light mode or dark mode"; his word on Claude's plan: "Merge, page in session 1"). Aa gets a **Page** row: **Match app** (as today, the default), **Light**, **Dark**. One setting for all notebooks, kept with the other look settings (STYLE-02). It works with every theme (Forest, Midnight, Cocoa, Pure) in either mode: the keys, bars, panels and screens follow the app; only the page (paper, rules, margin, writing) follows this choice. On a light page the inks keep their real colours (no lighter redraw of navy and black, as dark mode does today); on a dark page they are drawn lighter as now. Built in S6 session 1 with items 1 to 3; paper styles (PAGE-14) join the same Page row in session 2. See STYLE-07. | P | 22 Dec |
 
 ## 3. Conflicts between the drafts, and the rulings
 
@@ -511,6 +516,8 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [x] **BOOK-03** Page count and label · MVP · S1 · Built · auto · R · C1 PAG-03 · C2 PGE-06
   - Rule: a small pill `2 / 5` sits top-right in the bar, not over the writing, and shows the right numbers after every change.
   - Done when: the label never overlaps ink (pixel check), and it matches after add, delete and turn.
+  - 0.8.8 (D-27): the count is always on the page pill at the top of the screen, and in the bar when it is open. After a turn the pill shows the new number and glows for a moment (it replaces the label that showed for a moment where the bar's count sits).
+  - 0.8.9 (D-29): the pill shows the count for a moment (after a turn, on opening, on his scroll, when the keys close) at the top right under the date, and goes at once if writing or the cursor is under it, so it never covers ink. The bar's count is always there when the bar is open.
 - [ ] **BOOK-04** Turn pages · MVP · — · Built · both · P D-14 · G PAG-04 · C1 PAG-05, PAG-06 · C2 EDGE-57, EDGE-58
   - Rule: at 100%, a sideways swipe drags a curl that follows the finger. Letting go past 18% of the width turns the page; earlier, it lies back. Off gives an instant change. Reduce-motion acts like Off.
   - Done when: the curl tests pass.
@@ -520,12 +527,16 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [x] **BOOK-06** Every page opens at the normal view · MVP · S1 · Built · auto · P D-17
   - Rule: a page is always reached at 100% (turning happens only at 100%, VIEW-14), showing its remembered scroll position (top if new).
   - Done when: a turn and a turn back both arrive at 100%.
-- [ ] **BOOK-07** Page navigator · Next · S5 · Not built · both · G PAG-03 · C1 PAG-07, PAG-09
+- [x] **BOOK-07** Page navigator · Next · S5 · Built · both · G PAG-03 · C1 PAG-07, PAG-09 · Phone ✓ 21 Dec
   - Rule: tapping the page pill opens a strip of page thumbnails with Add page (after this one), Duplicate, Reorder (drag) and Delete.
   - Done when: a page can be added in the middle, moved and deleted.
-- [ ] **BOOK-08** Delete a page safely · MVP · S5 · Not built · both · C1 PAG-08, Q-09 · C2 PGE-05, SAV-14
+- [x] **BOOK-08** Delete a page safely · MVP · S5 · Built · both · C1 PAG-08, Q-09 · C2 PGE-05, SAV-14 · Phone ✓ 21 Dec
   - Rule: deleting a page with writing asks first. The page goes to Recently deleted for 30 days (like notebooks). The only page cannot be deleted.
   - Done when: a deleted page can be restored with its content.
+- [x] **BOOK-12** The top bar within reach · MVP · S5 · Built · both · P D-27, D-29 · Phone ✓ 22 Dec
+  - Rule (0.8.9, D-29): a small page pill (page number and save dot, soft tint, no arrow) at the top right under the date shows for about 2.6 s when a notebook opens, a page turns, he scrolls the page or the keys close, then fades; never on a tap or key while writing. It goes at once if the cursor or writing is under it. A failed save keeps it with its red dot until saving works. While it shows a tap opens the top bar; faded it takes no taps. The tool row has a menu button at its right end that opens and closes the same bar. A tap on the page with the bar open closes it and does nothing else (as Aa and Pages); a sideways swipe still turns the page and puts the bar away; Back closes the bar after Aa and before the keys. The page number in the bar opens Pages.
+  - 0.8.8 (D-27, replaced): the pill was always in sight at the top centre and hung under the open bar as a handle.
+  - Done when: `tests/test_pill.py` passes and he finds the bar on his phone without help, and the pill never covers his writing.
 - [ ] **BOOK-09** Back to where you were · MVP · — · Built · auto · C2 PGE-07 · C1 PAG-10
   - Rule: a notebook reopens on its last page.
   - Done when: close on page 3; it reopens on page 3.
@@ -591,6 +602,7 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [ ] **KEY-15** Touch size · MVP · S4 · Partly · phone · C1 ACC-01, ACC-02 · C2 KEY-12 · G ACC-01
   - Rule: keys are at least 40 × 44 px on a 360 px wide screen; labels stay readable.
   - Done when: on the Redmi, 100 taps hit no neighbouring key.
+  - 0.8.5: the arrow row's ◀ ▲ ▼ ▶ and ⌫ are at least 40 px wide (were 33); the 100-tap check on the Redmi is still his.
 
 ### 5.11 PHONE: the Android keyboard
 
@@ -607,15 +619,18 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [x] **PHONE-04** Enter is next line · MVP · S4 · Built · both · G PHN-03 · Phone ✓ 20 Dec
   - Rule: Gboard's Enter does our next line (including the numbering loop).
   - Done when: Enter on Gboard moves to the next line at the note's x.
-- [ ] **PHONE-05** Autocorrect and swipe typing · MVP · S4 · Partly · phone · G PHN-04 · C2 TYP-13, EDGE-12, EDGE-45
+- [x] **PHONE-05** Autocorrect and swipe typing · MVP · S4 · Built · phone · G PHN-04 · C2 TYP-13, EDGE-12, EDGE-45 · Phone ✓ 21 Dec
   - Rule: composition, autocorrect, suggestions and swipe typing replace the right letters, with no doubles and no losses. Switching tabs mid-word finishes the word first.
   - Done when: swiping `therefore` and accepting a suggestion gives exactly one word.
-- [ ] **PHONE-06** Swapping keyboards doesn't bounce · MVP · S4 · Not built · both · G PHN-05
+  - 0.8.5: the box is compared in characters (an emoji is never cut in two); a word being written is kept where it is when the tab changes, the app is left or the page is tapped (`test_phone.py`, with Chromium's own input method). Only his phone can tick it.
+- [x] **PHONE-06** Swapping keyboards doesn't bounce · MVP · S4 · Built · both · G PHN-05 · Phone ✓ 21 Dec
   - Rule: switching Basic ↔ Phone keeps the cursor line still on screen; if the heights differ, the camera rule (VIEW-08) applies once.
   - Done when: the cursor line moves no more than the height difference, and only when it would be covered.
-- [ ] **PHONE-07** Other keyboards · Next · S4 · Not built · phone · C1 PHONE-12 · C2 PHN-08
+  - 0.8.5: the camera waits for the swap to settle (160 ms with no change of size, 900 ms at most), then moves once; while the keys are open the room past the page's foot never shrinks, so nothing pulls the page down (`test_phone.py`).
+- [x] **PHONE-07** Other keyboards · Next · S4 · Built · phone · C1 PHONE-12 · C2 PHN-08 · Phone ✓ 21 Dec
   - Rule: SwiftKey and Samsung keyboards work; changing height (emoji panel, suggestions) re-applies the camera rule.
   - Done when: checked with a second keyboard.
+  - 0.8.5: a change of the keyboard's height while it is open re-applies the camera (Android's report, 200 to 420 px, `test_phone.py`). SwiftKey and Samsung: his phone check.
 - [ ] **PHONE-08** Text never lost when Gboard closes · MVP · S4 · Built · both · C1 PHONE-11, EDGE-52 · C2 EDGE-11
   - Rule: if Gboard closes unexpectedly, what was typed stays.
   - Done when: a closing in the middle of a word keeps the word.
@@ -645,10 +660,10 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [ ] **UNDO-07** No full copies · MVP · — · Built · auto · C2 UND-08
   - Rule: history holds the immutable versions of the page; nothing is copied per keystroke.
   - Done when: memory stays flat over 1,000 edits.
-- [ ] **UNDO-08** History survives a page turn · Next · S5 · Not built · auto · C2 SAV-27
+- [x] **UNDO-08** History survives a page turn · Next · S5 · Built · auto · C2 SAV-27 · Phone ✓ 21 Dec
   - Rule: while a notebook is open, each page keeps its history when you turn away and back.
   - Done when: type on page 1, turn to 2 and back, Undo removes the typing.
-- [ ] **UNDO-09** Page actions recoverable · Next · S5 · Not built · auto · C1 HIST-07
+- [x] **UNDO-09** Page actions recoverable · Next · S5 · Built · auto · C1 HIST-07 · Phone ✓ 21 Dec
   - Rule: page add, delete and reorder are undone with Recently deleted (pages) and Undo in the page navigator.
   - Done when: tested.
 
@@ -657,10 +672,11 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [x] **STYLE-01** Aa Style panel · MVP · S4 · Built · both · G SET-01 · C1 SET-01..04, SET-07, SET-08 · Phone ✓ 20 Dec
   - Rule: Aa opens a panel in the keyboard's place (D-25: same height, frosted glass, the page live above it) with: Writing style (InkHand, Kalam, Patrick Hand, Caveat, Standard), InkHand speed (Off/Normal/Fast), Text size (A− / A+, 18–32, with Reset), Zoom (−, %, +, Fit), Page turn (Curl/Off) and Paper. Changes show live behind it; a tap outside closes it.
   - Done when: every control is reachable on 360 px, with live preview.
+  - 0.8.5: text size goes up to 32; 14 and 16 stay (Q-08).
 - [x] **STYLE-06** The Aa panel closes easily · MVP · S2 · Built · both · P · Phone ✓ 19 Dec; docked (0.8.4) Phone ✓ 20 Dec
   - Rule: a tap anywhere outside the panel, a swipe down on it (a swipe up until 0.8.4, when it moved to the foot, D-25), its handle, or Back closes it; the tap that closes it does nothing else (no cursor, no key). With the phone keyboard, Aa closes Gboard while it is open and Gboard comes back when Aa closes (B-26).
   - Done when: each of the three closes it, and the page and cursor are unchanged.
-- [ ] **STYLE-02** Settings remembered, with clear scope · MVP · S5 · Partly · auto · G SET-02 · C1 SET-09, SET-11 · C2 PGE-08, SET-01..02
+- [x] **STYLE-02** Settings remembered, with clear scope · MVP · S5 · Built · auto · G SET-02 · C1 SET-09, SET-11 · C2 PGE-08, SET-01..02 · Phone ✓ 21 Dec
   - Rule: style, size, InkHand speed and page turn are app-wide; scroll and cursor are per page; zoom is not stored (D-17).
   - Done when: after a restart, each comes back at its scope.
 - [x] **STYLE-03** Reset · Next · S4 · Built · auto · C1 SET-05 · C2 SET-07 · Phone ✓ 20 Dec
@@ -672,6 +688,9 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [ ] **STYLE-05** Fonts honest and licensed · MVP · — · Built · auto · C1 SET-02 · C2 Q-19, PER-14, EDGE-29
   - Rule: only fonts shipped in the app (offline, open licence) are offered. If one fails to load, Standard is used and the page re-wraps.
   - Done when: fonts are bundled; a missing-font test still draws text.
+- [ ] **STYLE-07** Page light or dark, apart from the app · Next · S6 · Not built · both · P D-31
+  - Rule: Aa has a Page row: Match app (default), Light, Dark. One setting for all notebooks, remembered (STYLE-02). With any theme and either app mode, only the page (paper, rules, margin, writing, InkHand) follows it; the keys, bars, Aa, Pages and every other screen follow the app. On a light page the inks keep their real colours; on a dark page they are drawn lighter (NOTE-15). The change shows live behind Aa and never moves or re-wraps the writing.
+  - Done when: in each theme, dark app with a light page and light app with a dark page are drawn as chosen (pixels), the keys and bars keep the app's mode, a navy note on a light page in a dark app keeps its navy, and the choice comes back after a restart.
 
 ### 5.14 INK: InkHand
 
@@ -699,17 +718,19 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 
 ### 5.15 GEST: input states and the back button
 
-- [ ] **GEST-01** One input mode at a time · MVP · S4 · Partly · auto · C1 GEST-01
+- [x] **GEST-01** One input mode at a time · MVP · S4 · Built · auto · C1 GEST-01 · Phone ✓ 21 Dec
   - Rule: the modes are: none, our keyboard, numbering pad, Phone, note menu, line menu, selection. Switching ends the last mode cleanly.
   - Done when: no two focus targets at once.
+  - 0.8.5: Aa ends a note's or line's menu; the line menu closes the keyboard; Aa closes the phone keyboard; the numbering pad takes the keys' place. A note's menu rests over open keys and the next key closes it (Q-09). `NB2.mode()` lists where input can go (never two, `test_phone.py`).
 - [x] **GEST-02** Back order · MVP · S4 · Built · both · P · G KEY-03 · C1 GEST-03, EDGE-24..27, EDGE-32 · C2 PHN-06, ACC-09, EDGE-13..15 · Phone ✓ 20 Dec
   - Rule: Back closes, in order:
     1. Pop-up or confirmation.
     2. Menu or selection.
     3. Aa panel.
-    4. Keyboard (either kind).
-    5. Cursor.
-    6. The notebook, back to the shelf.
+    4. The top bar (0.8.8, D-27).
+    5. Keyboard (either kind).
+    6. Cursor.
+    7. The notebook, back to the shelf.
 
     Then the existing press-twice-to-exit.
   - Done when: each layer closes with exactly one Back, with the page still.
@@ -719,19 +740,21 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [x] **GEST-04** Leaving the app mid-gesture · MVP · S4 · Built · both · G EDG-05 · C1 GEST-13, EDGE-49, EDGE-50 · C2 EDGE-20
   - Rule: going to the background (Home, a call) cancels any hold, move, pop-up or curl; the page rests; the work is saved.
   - Done when: Home while holding a key, then returning, shows no stuck pop-up.
-- [ ] **GEST-05** Focus after menus · Next · S4 · Partly · auto · C1 GEST-12 · C2 EDGE-56
+- [x] **GEST-05** Focus after menus · Next · S4 · Built · auto · C1 GEST-12 · C2 EDGE-56 · Phone ✓ 21 Dec
   - Rule: closing a menu returns to the same cursor, without opening a keyboard.
   - Done when: tested.
+  - 0.8.5: the line menu leaves the cursor shown and still when it closes the keyboard, so closing the menu goes back to it (`test_phone.py`).
 
 ### 5.16 A11Y: accessibility
 
 - [ ] **A11Y-01** Touch targets ≥ 44 px · MVP · S4 · Partly · phone · G ACC-01 · C1 ACC-01 · C2 ACC-01
 - [ ] **A11Y-02** Contrast · MVP · S4 · Built · auto · C1 ACC-04 · C2 ACC-02
   - Rule: ink and controls meet 4.5:1 on paper.
-- [ ] **A11Y-03** Not colour alone · Next · S4 · Partly · auto · C1 ACC-03 · C2 ACC-04
+- [x] **A11Y-03** Not colour alone · Next · S4 · Built · auto · C1 ACC-03 · C2 ACC-04 · Phone ✓ 21 Dec
+  - 0.8.5: what is chosen or on shows a ring, a tick, a line or a weight as well as its colour (tools, inks, tabs, Aa, the shell's chips, covers and papers; `test_phone.py`).
 - [ ] **A11Y-04** Animations optional · MVP · — · Built · auto · C1 ACC-12, SET-10 · C2 ACC-07, ACC-15 · G ACC-03
   - Rule: curl, InkHand and flights can be turned off, and Reduce motion turns them off.
-- [ ] **A11Y-05** Plain-language errors · MVP · S5 · Partly · auto · C2 ACC-08 · C1 SAV-18
+- [x] **A11Y-05** Plain-language errors · MVP · S5 · Built · auto · C2 ACC-08 · C1 SAV-18 · Phone ✓ 21 Dec
   - Rule: every failure says what happened and what to do, and keeps the work.
 - [ ] **A11Y-06** Destructive actions are clear · MVP · — · Built · auto · C2 ACC-11
   - Rule: delete is red, confirmed when it matters, and recoverable.
@@ -750,18 +773,22 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [ ] **PERF-02** Only the changed note is re-measured · MVP · S2 · Partly · auto · G mistake 5 · C1 PER-07, PER-15 · C2 PER-03, PER-06
   - Rule: typing re-lays-out only the note being written, plus the notes pushed down.
   - Done when: a counter shows one measurement per keystroke.
-- [ ] **PERF-03** Large pages · MVP · S5 · Not built · auto · C1 PER-11, PER-12 · C2 PER-13 · AT-22
+- [x] **PERF-03** Large pages · MVP · S5 · Built · auto · C1 PER-11, PER-12 · C2 PER-13 · AT-22 · Phone ✓ 22 Dec
   - Rule: a 500-note page and a 100-page notebook open and edit without lag.
   - Done when: the stress fixture meets PERF-01.
-- [ ] **PERF-04** Only nearby pages in memory · Next · S5 · Partly · auto · G PRF-03 · C1 PER-13, PER-16 · C2 PER-04, PER-10
+  - 0.8.8 (`tests/test_stress.py`, CI run 86 at a 4x slower CPU): the 500-note page opens in 223 ms; the bar and the keys open over it in 13 and 38 ms (the page stays drawn); a key takes 9.8 ms typically and 18 ms for the slowest 5%; a wrap that pushes the 250 notes below takes 44 ms at worst; a save in the 100-page notebook 10 ms; a turn 29 ms.
+- [x] **PERF-04** Only nearby pages in memory · Next · S5 · Built · auto · G PRF-03 · C1 PER-13, PER-16 · C2 PER-04, PER-10
   - Rule: only the open page (and the curl copies) are drawn; others are data only.
   - Done when: memory is flat after 50 page turns.
+  - 0.8.8: the heap is flat over 50 turns (9.1 MB after 10, 9.0 MB after 50) and a page turned away from is freed (checked with a weak reference). Undo is kept for the 30 pages used last, Pages keeps 40 little pages.
 - [ ] **PERF-05** Smooth gestures · MVP · S1 · Partly · phone · C1 PER-04, PER-05 · C2 PER-07, PER-17
   - Rule: pinch, pan and curl at 60 fps on the Redmi.
 - [ ] **PERF-06** Opens fast, offline · MVP · — · Built · auto · C2 PER-12, PER-16
   - Rule: no network wait at start.
-- [ ] **PERF-07** Long session · MVP · S5 · Not built · phone · C1 PER-17, PER-21 · C2 PER-21
+- [x] **PERF-07** Long session · MVP · S5 · Built · phone · C1 PER-17, PER-21 · C2 PER-21 · Phone ✓ 22 Dec
   - Rule: 30 minutes of writing with no slowdown or heating.
+  - 0.8.8: the test app's Settings > For testing > Load stress notebook gives him the 100-page notebook for this check on the Redmi.
+  - 22 Dec: he wrote in the stress notebook on his phone (0.8.9) and reported no lag.
 - [x] **PERF-08** Timing in test builds · Next · S0 · Built · auto · C2 PER-22
   - Rule: test builds log key and draw times, never the content.
 
@@ -773,24 +800,24 @@ Already built and kept: IndexedDB per page, daily copies (7), Recently deleted (
   - Rule: 200 ms after the last change; at once on a page turn, when the notebook closes and when the app is hidden.
 - [ ] **SAVE-02** All or nothing · MVP · — · Built · auto · C1 SAV-06, SAV-23 · C2 SAV-07
   - Rule: one transaction per save.
-- [ ] **SAVE-03** Newest save wins · MVP · S5 · Partly · auto · C2 SAV-26, EDGE-54, EDGE-60
+- [x] **SAVE-03** Newest save wins · MVP · S5 · Built · auto · C2 SAV-26, EDGE-54, EDGE-60 · Phone ✓ 21 Dec
   - Rule: an older save can never finish after a newer one and overwrite it; duplicate saves change nothing.
   - Done when: an artificially delayed write test keeps the newest.
 - [ ] **SAVE-04** Version marks · MVP · — · Built · auto · C1 SAV-20 · C2 SAV-08
-- [ ] **SAVE-05** Newer data opened read-only · MVP · S5 · Not built · auto · C1 SAV-25 · C2 EDGE-35
+- [x] **SAVE-05** Newer data opened read-only · MVP · S5 · Built · auto · C1 SAV-25 · C2 EDGE-35 · Phone ✓ 21 Dec
   - Rule: data written by a newer app version is opened read-only, with a message; it is never overwritten.
 - [ ] **SAVE-06** Damaged page isolated · MVP · — · Built · auto · C2 SAV-10, SAV-25, EDGE-34, EDGE-62 · C1 EDGE-62
   - Rule: it is repaired as far as possible, the original kept, the student told, and other pages unaffected.
-- [ ] **SAVE-07** Duplicate IDs repaired · MVP · S5 · Partly · auto · C2 EDGE-36
+- [x] **SAVE-07** Duplicate IDs repaired · MVP · S5 · Built · auto · C2 EDGE-36 · Phone ✓ 21 Dec
   - Rule: `cleanDoc` gives repeated IDs new ones without merging content.
 - [ ] **SAVE-08** Cursor reference repaired · MVP · — · Built · auto · C2 EDGE-37
-- [ ] **SAVE-09** Storage full · MVP · S5 · Partly · both · C1 SAV-26, EDGE-57 · C2 SAV-20, EDGE-32, EDGE-33
+- [x] **SAVE-09** Storage full · MVP · S5 · Built · both · C1 SAV-26, EDGE-57 · C2 SAV-20, EDGE-32, EDGE-33 · Phone ✓ 21 Dec
   - Rule: a failed save keeps the work in memory, shows a lasting warning with "Save a copy", and never reports success.
 - [ ] **SAVE-10** Survives kill, reboot, update · MVP · — · Built · both · C1 SAV-11, SAV-19 · C2 SAV-24, EDGE-51, EDGE-52
 - [ ] **SAVE-11** Copies and restore · MVP · — · Built · both · C2 SAV-11..13, SAV-21, SAV-29
 - [ ] **SAVE-12** Private · MVP · — · Built · auto · C2 SAV-18, SAV-22 · D-16
   - Rule: no keys in the app; nothing is sent anywhere without the student's action.
-- [ ] **SAVE-13** Save status · Next · S5 · Not built · auto · C1 SAV-07 · C2 SAV-05
+- [x] **SAVE-13** Save status · Next · S5 · Built · auto · C1 SAV-07 · C2 SAV-05 · Phone ✓ 21 Dec
   - Rule: a small dot in the bar shows saving, saved, or failed.
 - [ ] **SAVE-14** Checksums · Later · S6 · Not built · auto · C2 SAV-09
 - [ ] **SAVE-15** AI never overwrites work · MVP (rule for later features) · — · — · — · C2 SAV-16
@@ -816,10 +843,11 @@ Each of these rules has a test. Cases already covered above are not repeated her
 - [x] **EDGE-13** Largest and smallest text sizes keep everything readable and re-wrapped · MVP · S2 · Built · auto · C1 EDGE-39, EDGE-40 · Phone ✓ 20 Dec
 - [ ] **EDGE-14** Big paste is handled in chunks without a freeze · Next · S6 · Not built · auto · C1 EDGE-41
 - [x] **EDGE-15** Toolbars never make the top or bottom lines unreachable · MVP · S1 · Built · auto · C1 EDGE-46
-- [ ] **EDGE-16** Switching Android keyboards in settings keeps the session · Next · S4 · Not built · phone · C1 EDGE-51
+- [x] **EDGE-16** Switching Android keyboards in settings keeps the session · Next · S4 · Built · phone · C1 EDGE-51 · Phone ✓ 21 Dec
 - [ ] **EDGE-17** Copy and paste from other apps keeps the notebook open · Next · S6 · Not built · phone · C1 EDGE-53
-- [ ] **EDGE-18** Unexpected keyboard height (floating or split): the camera uses the real visible area · Next · S4 · Not built · phone · C1 EDGE-54, EDGE-55 · C2 PHN-08
-- [ ] **EDGE-19** Five forced restarts: no duplicate notebooks or pages · MVP · S5 · Built · auto · C1 EDGE-61
+- [x] **EDGE-18** Unexpected keyboard height (floating or split): the camera uses the real visible area · Next · S4 · Built · phone · C1 EDGE-54, EDGE-55 · C2 PHN-08 · Phone ✓ 21 Dec
+  - 0.8.5: the larger of Android's report and the browser's visible area is used, and every change re-applies the camera. A floating keyboard is reported by neither (Android gives it no inset), so it can still cover the page.
+- [x] **EDGE-19** Five forced restarts: no duplicate notebooks or pages · MVP · S5 · Built · auto · C1 EDGE-61 · Phone ✓ 21 Dec
 - [ ] **EDGE-20** Unknown command rejected with nothing changed · MVP · — · Built · auto · C2 EDGE-61
 - [x] **EDGE-21** Back during a move or curl ends it whole (put back, or finished) · MVP · S4 · Built · auto · C1 EDGE-29, EDGE-30
 - [x] **EDGE-22** The opening tap lands on the margin: it opens the numbering pad and types nothing · MVP · S3 · Built · auto · Phone ✓ 20 Dec
@@ -833,7 +861,8 @@ Each of these rules has a test. Cases already covered above are not repeated her
 - [ ] **EDGE-30** Landscape: page and cursor kept (portrait-locked in MVP) · Next · S6 · Not built · phone · R-12 · G LAY-05 · C1 EDGE-16..23 · C2 EDGE-30, PER-18
 - [ ] **EDGE-31** Lock to portrait in MVP · MVP · S1 · Partly · phone · R-12
 - [ ] **EDGE-32** Gesture bar and system bars never cover keys · MVP · S4 · Partly · phone · C2 KEY-08, EDGE-48
-- [ ] **EDGE-33** Very short screen (keyboard + bar leave < 30%): the bar collapses to one row · Next · S4 · Not built · auto · C2 EDGE-47, PHN-10
+- [x] **EDGE-33** Very short screen (keyboard + bar leave < 30%): the bar collapses to one row · Next · S4 · Built · auto · C2 EDGE-47, PHN-10 · Phone ✓ 21 Dec
+  - 0.8.5: the tab strip folds into the tool bar, one row that scrolls sideways with ▾ fixed at its left; judged on the room the usual two rows would leave, so it never flips back and forth.
 
 ---
 
@@ -905,7 +934,7 @@ Worked on his phone (19 Dec): the opening tap types nothing; pinch zoom and Fit;
 6. **Numbered working**: steps 1–3 with a wrapped step 2, then an (a)(b) list.
 7. **Crowded page**: 40 notes side by side for collision tests, a structure 1.5 lines wide, writing on the last line.
 8. **Old notebook**: a real 0.7.3-shaped page with notes past the edge and in the margin.
-9. **Stress**: 500 notes and 100 pages (generated, not stored).
+9. **Stress**: 500 notes and 100 pages (generated, not stored): `engine/stress.js` makes it with the engine's own editor (words, sums, stacked fractions, powers; five notes to a line, 100 lines on the first page, 40 notes on each other page). The tests use it (`tests/engine/stress.mjs`, `tests/test_stress.py`) and the test app offers it in Settings > For testing (Load stress notebook).
 
 ## 8. Acceptance scenarios (run before every test release)
 
@@ -961,9 +990,9 @@ Each stage ends with: all its items built, its tests passing, a test release, an
 | **S1 Page, view and cursor** | PAGE-02..05, PAGE-11, SAVE-16 (600-wide page and migration), VIEW-02..14, CUR-01, CUR-02, CUR-11, BOOK-03, BOOK-06, VIEW-05, KEY-11, EDGE-11, EDGE-15, EDGE-31. | AT-01, AT-08, AT-09, AT-10 pass. |
 | **S2 Writing without collisions** | First: B-20, B-21, B-22 (INK-07, VIEW-09, STYLE-06; D-18), as a release of their own. Then NOTE-02..06, NOTE-10, PAGE-07..09, PAGE-12, TYPE-07, MATH-12, LINE-02..06, UNDO-01, EDGE-04, EDGE-08..10, EDGE-13, EDGE-23..25, EDGE-27, EDGE-28. Added 19 Dec (D-21..23): the colours NOTE-14..18, released with the wrapping as 0.8.0. | AT-04, AT-05, AT-07 pass (all three green in CI, 19 Dec). |
 | **S3 Numbering margin** | NUM-01..11, KEY-10, EDGE-22, EDGE-26. Built in 0.8.1 (KEY-10 but its matrix case). | AT-06 passes (green in CI, 20 Dec). |
-| **S4 Keyboard and Phone** | Part 1 built in 0.8.3 (AT-02, AT-03, AT-11, AT-19, AT-20 green in CI, 20 Dec). KEY-02..08, KEY-12, KEY-14, KEY-15, MATH-10, MATH-15, PHONE-02..07, STYLE-01..04, INK-05, GEST-01, GEST-02, GEST-04, GEST-05, TYPE-03, TYPE-09, A11Y-01..03, EDGE-02, EDGE-16, EDGE-18, EDGE-21, EDGE-32, EDGE-33. | AT-02, AT-03, AT-11, AT-19, AT-20 pass. |
-| **S5 Saving and pages** | STYLE-02, BOOK-07, BOOK-08, UNDO-08, UNDO-09, SAVE-03, SAVE-05, SAVE-07, SAVE-09, SAVE-13, PERF-03, PERF-04, PERF-07, A11Y-05, EDGE-19. | AT-13..AT-18 pass. **Then 0.8 can be proposed for main.** (0.8.4 went to main early, D-26.) |
-| **S6 Later** | Selection and clipboard, cursor handle, matrices 3×3 and calculus forms, typing maths with Gboard, paper styles, rough work, page titles, screen-reader names, landscape. | Each when Precious asks. |
+| **S4 Keyboard and Phone** | Part 1 built in 0.8.3 (AT-02, AT-03, AT-11, AT-19, AT-20 green in CI, 20 Dec); part 2 in 0.8.5 (PHONE-05..07, EDGE-16, EDGE-18, EDGE-33, GEST-01, GEST-05, A11Y-03, the arrow row, size 32). KEY-02..08, KEY-12, KEY-14, KEY-15, MATH-10, MATH-15, PHONE-02..07, STYLE-01..04, INK-05, GEST-01, GEST-02, GEST-04, GEST-05, TYPE-03, TYPE-09, A11Y-01..03, EDGE-02, EDGE-16, EDGE-18, EDGE-21, EDGE-32, EDGE-33. | AT-02, AT-03, AT-11, AT-19, AT-20 pass. |
+| **S5 Saving and pages** | STYLE-02, BOOK-07, BOOK-08, UNDO-08, UNDO-09, SAVE-03, SAVE-05, SAVE-07, SAVE-09, SAVE-13, PERF-03, PERF-04, PERF-07, A11Y-05, EDGE-19. | AT-13..AT-18 pass. **Then 0.8 can be proposed for main.** (0.8.4 went to main early, D-26.) Done: all built in 0.8.6 to 0.8.9, phone-checked 21 and 22 Dec, merged to `main` as 0.8.9 on 22 Dec (D-30). |
+| **S6 Later** | His plan (22 Dec), two sessions. **Session 1:** (1) selection and clipboard: select, copy, cut, paste with handles, paste from other apps (CUR-10, CUR-12..14, TYPE-10, TYPE-11, EDGE-14, EDGE-17, EDGE-29); (2) matrices 3×3 and calculus forms, with the greyed vector and segment marks (MATH-16, MATH-17); (3) typing maths with Gboard (TYPE-12); plus the Page light or dark choice in Aa (STYLE-07, D-31). **Session 2:** (4) page looks: paper styles, rough work, page titles (PAGE-13..15); (5) landscape and screen-reader names (EDGE-30, A11Y-08). After the app is built well: a guided tour with coach marks for new users (D-28). | Each part to the test app first, to `main` after his phone check and his word. |
 
 ## 11. Questions still open (Claude's default applies until Precious says otherwise)
 
@@ -976,6 +1005,12 @@ Each stage ends with: all its items built, its tests passing, a test release, an
 | Q-05 | Does a list on the next page continue numbering? | No (NUM-11). |
 | Q-06 | Long-press on a structure: its own menu (e.g. Convert to mixed)? | Later. |
 | Q-07 | Does tapping an ink dot recolour the note being written? (0.7.1 did; with the borrowed colour it would also recolour what was borrowed.) | No: a tap chooses the ink for what is written next, and the pressed dot always shows that ink. Recolouring is the hold menu's Colour row (NOTE-16). Settled by him: D-24. |
+| Q-08 | Text size range: the spec says 18–32, the app had 14–28. | 14–32: the top goes to 32, and 14 and 16 stay so nobody who chose them loses their size. Settled by Claude, 20 Dec (0.8.5). |
+| Q-09 | GEST-01: does a note's menu close the keyboard, as the line menu does (EDGE-23)? | No: the menu rests over open keys and the next key closes it and writes, as since 0.7 (phone-checked). Aa ends any menu. Settled by Claude, 20 Dec (0.8.5). |
+| Q-10 | S5 in one release or more? | Three, like S2 and S4: part 1 saving (0.8.6: SAVE-03, SAVE-05, SAVE-07, SAVE-09, SAVE-13, STYLE-02, A11Y-05, EDGE-19), part 2 pages (BOOK-07, BOOK-08, UNDO-08, UNDO-09), part 3 speed (PERF-03, PERF-04, PERF-07, AT-18). Settled by Claude, 21 Dec. |
+| Q-11 | Read only (SAVE-05) and the not-saved bar (SAVE-09): may he still type, and can the bar be closed? | Read only: the keys do not open and any change is taken back at once, so nothing is typed that would be lost. The bar cannot be closed while saving fails: Hide folds it into a small pill at the top right that opens it again. Settled by Claude, 21 Dec (0.8.6). |
+| Q-12 | Pages (BOOK-07, BOOK-08, UNDO-09): what does Undo in Pages cover, which page opens after Add and Duplicate, and what happens to an empty page that is deleted? | Undo in Pages takes back the page changes made since Pages was opened (add, duplicate, move, delete, restore), newest first; after it closes, Recently deleted and moving back cover the rest. Add page and Duplicate open the new page, and Pages stays open over the page until a tap outside it, its handle or Back. An empty page is deleted without the question and is not kept in Recently deleted (Undo still brings it back while Pages is open). Recently deleted has Restore only: pages go for good after 30 days, with no "delete now". The data version becomes 8, so an older app opens such a library read only instead of losing deleted pages (SAVE-05). Settled by Claude, 21 Dec (0.8.7). |
+| Q-13 | The page pill and the top bar (0.8.8, D-27): what does a tap on the page do with the bar open, does the pill hide while typing, and how much is kept in memory in a big notebook? | A tap on the page with the bar open only closes the bar (as Aa and Pages), so the closing tap never moves the cursor or opens the keys; a sideways swipe still turns the page and puts the bar away. The pill stays in sight while typing too (frosted, small); the camera keeps the line being written below it and menus open below it (changed by D-29 in 0.8.9: the pill shows only for a moment and gets out of the way instead). The page number in the bar opens Pages, and the pill hides while Pages is open. Undo is kept for the 30 pages used last while the notebook is open (UNDO-08), and Pages keeps the 40 little pages drawn last; a little page draws only the notes in its top 800. Settled by Claude, 21 Dec. |
 
 ## 12. Where each draft section went
 

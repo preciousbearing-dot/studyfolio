@@ -62,15 +62,15 @@ with sync_playwright() as p:
     book(); tap(*at(120, 224))
     tl = box('.tools'); parts = boxes('.tools > *')
     check(f'KEY-03 the bar never scrolls sideways at 360 px', ev("(()=>{const t=document.querySelector('.tools');return t.scrollWidth<=t.clientWidth+1})()"))
-    check(f'KEY-03 every tool is fully on screen ({len(parts)} parts)', all(b['x'] >= 0 and b['x'] + b['width'] <= 360.5 for b in parts) and len(parts) == 8)
+    check(f'KEY-03 every tool is fully on screen ({len(parts)} parts)', all(b['x'] >= 0 and b['x'] + b['width'] <= 360.5 for b in parts) and len(parts) == 9)
     labels = ev("[...document.querySelectorAll('.tools > button')].map(e=>e.getAttribute('aria-label'))")
-    check(f'KEY-03 ▾ on the left, then Undo, Redo, Box, Underline, Highlight, the inks, Aa on the right ({labels})',
-          labels[:6] == ['Close the keys', 'Undo', 'Redo', 'Box', 'Underline', 'Highlight'] and labels[-1].startswith('Aa') and pg.locator('.tools .dots [data-ink]').count() == 4)
+    check(f'KEY-03 ▾ on the left, then Undo, Redo, Box, Underline, Highlight, the inks, Aa, and the menu on the right (0.8.8) ({labels})',
+          labels[:6] == ['Close the keys', 'Undo', 'Redo', 'Box', 'Underline', 'Highlight'] and labels[-2].startswith('Aa') and labels[-1].startswith('Show the top bar') and pg.locator('.tools .dots [data-ink]').count() == 4)
     check('KEY-03 Paper is no longer in the bar (it is in Aa)', pg.locator('.tools [data-do="paper"]').count() == 0)
     kbx = box('.tools [data-do="kb"]')
     check(f'KEY-04 ▾ is a 44 x 44 target ({kbx})', kbx['width'] >= 43.5 and kbx['height'] >= 43.5)
     check('A11Y-01 every tool in the bar is 44 px tall', all(b['height'] >= 43.5 for b in boxes('.tools > button')))
-    check('KEY-15 A11Y-01 the keys are at least 44 px tall, and 40 px wide on Basic (but the arrow row)', all(b['height'] >= 43.5 for b in boxes('#kb .row .k')) and all(b['width'] >= 39.5 for b in boxes('#kb .row:not(:last-child) .k')))
+    check('KEY-15 A11Y-01 the keys are at least 44 px tall, and 40 px wide on Basic (the arrow row too since 0.8.5; space and next line share the rest)', all(b['height'] >= 43.5 for b in boxes('#kb .row .k')) and all(b['width'] >= 39.5 for b in boxes('#kb .row:not(:last-child) .k')) and all(b['width'] >= 39.5 for b in boxes('#kb .row.nav .k:not([aria-label="space"])')))
 
     # ================= KEY-12: Undo and Redo greyed when there is nothing =================
     none = lambda d: pg.locator(f'.tools [data-do="{d}"]').get_attribute('data-none') is not None

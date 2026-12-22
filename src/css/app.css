@@ -49,8 +49,6 @@ h3{font:600 15px var(--disp);margin:20px 0 10px}
 /* the first 3 lines (96 px) are the free topic area: no ruling there, the blue lines start below it */
 :is(#page,.pgcopy).ruled:after{content:"";position:absolute;left:0;right:0;top:96px;bottom:0;pointer-events:none;background:linear-gradient(transparent 30.8px,var(--line) 30.8px) 0 0/100% 32px repeat-y}
 .pdate{position:absolute;right:14px;top:10px;font:13px var(--hand);opacity:.8;pointer-events:none}
-.pull{position:absolute;top:0;left:50%;transform:translateX(-50%);width:84px;height:18px;z-index:6}
-.pull:after{content:"";position:absolute;left:22px;right:22px;top:6px;height:4px;border-radius:4px;background:#1535;}
 .top.over{position:absolute;left:0;right:0;top:0;z-index:8;background:color-mix(in srgb,var(--bar) 82%,transparent);backdrop-filter:blur(14px);animation:drop .25s ease-out}
 .top.over .ib{min-width:34px}
 @keyframes drop{from{transform:translateY(-100%)}}
@@ -239,8 +237,24 @@ body{--keyboard-zindex:15}
 #flip .cl-fshade,#flip .cl-ushade{position:absolute;left:0;top:0;width:90px;transform-origin:0 0;pointer-events:none}
 #flip .cl-fshade{background:linear-gradient(90deg,#0003 0,#fff7 18%,#0000 45%,#0001 100%);width:140px}
 #flip .cl-ushade{background:linear-gradient(90deg,#0005 0,#0002 18%,#0000 60%);width:70px}
-#pglabel{position:fixed;right:12px;top:22px;transform:translate(0,-8px);z-index:9;padding:3px 10px;border-radius:999px;background:var(--bar);color:var(--onbar);font:600 12px var(--ui);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
-#pglabel.show{opacity:.94;transform:translate(0,0)}
+/* the page pill (0.8.9, D-29): small and soft at the top right, just under the date (clear of a centred camera); the page number and the save dot. Hidden
+   (and not in the way of a tap) until a notebook opens, a page turns or he scrolls; then it shows and fades after 2.6 s.
+   .gone: the cursor or writing came under it, so it goes at once. Its touch area is 38 px tall though it looks small */
+.pgpill{position:absolute;top:20px;right:10px;z-index:7;display:flex;align-items:center;gap:5px;
+ height:18px;padding:0 7px;border-radius:999px;border:0;color:color-mix(in srgb,var(--fg) 62%,transparent);font:600 10.5px/1 var(--ui);white-space:nowrap;
+ background:color-mix(in srgb,var(--fg) 7%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+ opacity:0;pointer-events:none;transition:opacity .45s ease;touch-action:manipulation}
+.pgpill.on{opacity:1;pointer-events:auto;transition:opacity .18s ease}
+.pgpill.on.gone,.pgpill.gone{opacity:0;pointer-events:none;transition:opacity .12s ease}
+.pgpill:before{content:"";position:absolute;left:-8px;right:-6px;top:-10px;bottom:-10px}
+.pgpill .sdot{flex:none;width:6px;height:6px;border-radius:50%;box-sizing:border-box;background:color-mix(in srgb,var(--fg) 30%,transparent);transition:background .3s}
+.pgpill .sdot[data-st=saving]{background:none;border:1.2px solid color-mix(in srgb,var(--fg) 45%,transparent)}
+.pgpill .sdot[data-st=failed]{width:7px;height:7px;background:#d6453a}
+.pgpill .sdot[data-st=ro]{width:10px;height:4px;border-radius:2px;background:#c9a227}
+@media (prefers-reduced-motion:reduce){.pgpill,.pgpill.on,.pgpill.gone{transition:none}}
+/* the menu button at the right end of the tool row opens the same bar, within the thumb's reach */
+.tools>.mn[aria-expanded=true]{background:color-mix(in srgb,var(--fg) 12%,transparent)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .top .pgn{flex:none;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--onbar) 14%,transparent);font:600 12px var(--ui);color:var(--onbar);white-space:nowrap}
 /* a key that holds related keys: a small mark in its corner; held, they open above it (keyboard.js GROUPS) */
 .k.more{position:relative}
@@ -261,7 +275,7 @@ body{--keyboard-zindex:15}
 .tools>.tb svg{display:block}
 .tools>.aa{font:700 16px var(--ui);letter-spacing:-.02em}
 .tools>.kbx{background:color-mix(in srgb,var(--fg) 8%,transparent)}
-.tools .dots{flex:4.2 1 0;min-width:0;display:flex;align-items:center;justify-content:space-evenly;height:44px}
+.tools .dots{flex:4 1 0;min-width:0;display:flex;align-items:center;justify-content:space-evenly;height:44px}
 .tools .dots .dot{width:24px;height:24px;flex:none}
 /* a tool that is on shows it by shape too, not by colour alone (STYLE-04): a ring inside it */
 .tools button[data-do=lk][aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--fg)}
@@ -313,3 +327,97 @@ body{--keyboard-zindex:15}
 .pgtools.dock .chip.on{background:var(--forest);border-color:var(--forest);color:var(--onp)}
 .pgtools.dock .szrow button{background:color-mix(in srgb,var(--card) 78%,transparent);border:1px solid color-mix(in srgb,var(--fg) 14%,transparent)}
 .pgtools.dock .pgreset button{background:color-mix(in srgb,var(--card) 78%,transparent)}
+/* the arrow row (spec KEY-15, A11Y-01): ◀ ▲ ▼ ▶ and ⌫ at least 40 px wide on a 360 px screen; space and next line share
+   the rest (0.8.5; they were 33 px wide) */
+#kb .row.nav .k{flex:1 1 0;min-width:40px}
+#kb .row.nav .k[aria-label=space]{flex:1.4 1 0;min-width:0}
+#kb .row.nav .k[aria-label="↵ next line"]{flex:1.8 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1;font-size:17px}
+#kb .row.nav .k[aria-label="↵ next line"] small{font:600 10px var(--ui);opacity:.8;margin-top:2px;white-space:nowrap}
+/* a very short screen (spec EDGE-33): the bar and the tab strip are one row that scrolls sideways; ▾ stays at the left */
+#kb.short #tabs{display:none}
+.tools.one{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;gap:2px}
+.tools.one::-webkit-scrollbar{display:none}
+.tools.one>.tb{flex:0 0 44px}
+.tools.one>.kbx{position:sticky;left:0;z-index:1;background:var(--card);box-shadow:4px 0 6px -4px #0004}
+.tools.one .dots{flex:0 0 132px}
+.tools.one .ttabs{display:flex;flex:none;align-items:center;gap:2px;padding-left:6px;margin-left:2px;border-left:1px solid color-mix(in srgb,var(--fg) 15%,transparent)}
+.tools.one .ttabs button{height:36px;padding:0 10px;border-radius:9px;font:12.5px var(--ui);white-space:nowrap;color:var(--mute);background:transparent}
+.tools.one .ttabs button.on{color:var(--fg);font-weight:600;box-shadow:inset 0 -2px 0 var(--brass);background:color-mix(in srgb,var(--brass) 22%,transparent)}
+.tools.one .ttabs .pshow{background:var(--forest);color:var(--onp);font-weight:600}
+/* how saving stands (spec SAVE-13): a dot beside the page count. Saved: a calm filled dot; saving: a ring; not saved: red with
+   "!", read only: a bar; the shape says it too, not the colour alone (A11Y-03) */
+.top .sdot{flex:none;width:9px;height:9px;border-radius:50%;box-sizing:border-box;margin-right:-4px;background:color-mix(in srgb,var(--onbar) 45%,transparent);transition:background .3s}
+.top .sdot[data-st=saving]{background:none;border:2px solid color-mix(in srgb,var(--onbar) 60%,transparent)}
+.top .sdot[data-st=failed]{width:17px;height:17px;background:#c0392b;color:#fff;font:700 12px/17px var(--ui);text-align:center}
+.top .sdot[data-st=failed]::after{content:'!'}
+.top .sdot[data-st=ro]{width:14px;height:6px;border-radius:3px;background:#c9a227}
+/* the lasting bar (spec SAVE-09, SAVE-05, A11Y-05): over every screen, at the top, until saving works again; Hide folds it */
+#savebar{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:5000;background:#7a2b2b;color:#fff;border-radius:16px;padding:12px 14px 12px;font:14px/1.4 var(--ui,system-ui),system-ui,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.32)}
+#savebar.ro{background:#4d3f12}
+#savebar b{display:block;font-size:15px}
+#savebar p{margin:4px 0 0}
+#savebar p.note{font-style:italic;opacity:.92}
+#savebar div{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#savebar button{min-height:40px;padding:0 16px;border-radius:20px;border:1px solid rgba(255,255,255,.55);background:transparent;color:#fff;font:600 14px var(--ui,system-ui),system-ui,sans-serif}
+#savebar div button:first-child{background:#fff;color:#7a2b2b;border-color:#fff}
+#savebar.ro div button:first-child{color:#4d3f12}
+#savebar.min{left:auto;padding:0;background:none;box-shadow:none}
+#savebar.min button{background:#7a2b2b;border:0;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+#savebar.min.ro button{background:#4d3f12}
+/* Pages (0.8.7, spec BOOK-07, BOOK-08): the page count in the bar opens a strip of little pages, docked at the foot like Aa,
+   frosted glass over the page */
+.top .pgn{cursor:pointer;min-height:30px}
+.top .pgn[aria-expanded=true]{background:var(--onbar);color:var(--bar)}
+.pnwrap{position:absolute;left:0;right:0;bottom:0;z-index:9}
+.pnav{position:relative;border-radius:18px 18px 0 0;padding:0 14px calc(12px + env(safe-area-inset-bottom,0px));color:var(--fg);
+ background:color-mix(in srgb,var(--card) 74%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);
+ box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 45%,transparent),0 -12px 28px -16px #0007;border-top:1px solid color-mix(in srgb,var(--fg) 12%,transparent);
+ overscroll-behavior:contain;animation:dockup .24s cubic-bezier(.2,.8,.2,1);max-height:70vh;overflow-y:auto}
+:root[data-dark] .pnav{background:color-mix(in srgb,var(--card) 66%,transparent);box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 10%,transparent),0 -12px 28px -16px #000a}
+@media (prefers-reduced-motion:reduce){.pnav{animation:none}}
+.pnav .grab{position:relative;display:block;width:100%;height:20px;background:none}
+.pnav .grab:after{content:"";position:absolute;left:50%;top:8px;width:40px;height:4px;margin-left:-20px;border-radius:4px;background:color-mix(in srgb,var(--fg) 28%,transparent)}
+.pnhead{display:flex;align-items:center;gap:10px;min-height:36px}
+.pnhead b{font:600 16px var(--disp)}
+.pncount{flex:1;font:12px var(--ui);color:var(--mute)}
+.pnhead button{display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border-radius:999px;font:600 13px var(--ui);background:color-mix(in srgb,var(--fg) 8%,transparent)}
+.pnhead button:disabled{opacity:.35}
+.pnhead .pnbackto{padding-left:6px}
+.pnstrip{position:relative;display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;margin:6px -14px 4px;padding:6px 14px 4px;scroll-padding:14px}
+.pnstrip::-webkit-scrollbar{display:none}
+.pnt{flex:none;display:flex;flex-direction:column;align-items:center;gap:5px;transition:transform .15s;touch-action:pan-x;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.pnpaper{display:block;position:relative;width:84px;height:112px;overflow:hidden;border-radius:5px;background:var(--paper);
+ box-shadow:0 1px 2px #0002,0 4px 12px -6px #0005;outline:1px solid color-mix(in srgb,var(--fg) 12%,transparent)}
+.pnpaper>.pgcopy{transform:scale(.14);pointer-events:none}
+.pnn{font:600 12px var(--ui);color:var(--mute);padding:1px 8px;border-radius:999px}
+.pnt.cur .pnpaper{outline:2.5px solid var(--forest);outline-offset:2px}
+.pnt.cur .pnn{background:var(--forest);color:var(--onp)}
+:root[data-dark] .pnt.cur .pnpaper{outline-color:var(--brass)}:root[data-dark] .pnt.cur .pnn{background:var(--brass);color:#1b1408}
+.pnt.lift{position:relative;z-index:2;transition:none}
+.pnt.lift .pnpaper{box-shadow:0 14px 28px -8px #0009}
+.pnstrip.dragging{scroll-behavior:auto}
+.pnmark{position:absolute;top:6px;width:3px;height:112px;border-radius:3px;background:var(--brass);pointer-events:none}
+.pnacts{display:flex;gap:6px;margin-top:6px;overflow-x:auto;scrollbar-width:none}
+.pnacts::-webkit-scrollbar{display:none}
+.pnacts button{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 13px;border-radius:12px;font:600 13px var(--ui);
+ background:color-mix(in srgb,var(--card) 80%,transparent);border:1px solid color-mix(in srgb,var(--fg) 14%,transparent);margin:0}
+.pnacts .pnmv{padding:0 10px}
+.pnacts .danger{color:#b8434c;border-color:color-mix(in srgb,#b8434c 45%,transparent)}
+.pnacts button:disabled{opacity:.35}
+.pnhint{margin:8px 0 0;font:12px var(--ui);color:var(--mute)}
+.pnask{margin-top:8px;padding:12px;border-radius:14px;background:color-mix(in srgb,var(--card) 88%,transparent);border:1px solid color-mix(in srgb,#b8434c 35%,transparent)}
+.pnask p{margin:0 0 10px;font:13px/1.4 var(--ui)}
+.pnask div{display:flex;gap:8px;justify-content:flex-end}
+.pnask button{min-height:38px;padding:0 16px;border-radius:12px;font:600 13px var(--ui);background:color-mix(in srgb,var(--fg) 8%,transparent);margin:0}
+.pnask .danger{background:#b8434c;color:#fff;border:0}
+.pnbinbtn{display:block;margin:10px 0 0;padding:6px 0;font:600 13px var(--ui);color:var(--forest);text-decoration:underline;text-underline-offset:3px}
+:root[data-dark] .pnbinbtn{color:var(--brass)}
+.pnbin{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.pnrow{display:flex;align-items:center;gap:12px}
+.pnrow .pnpaper{width:54px;height:72px}
+.pnrow .pnpaper>.pgcopy{transform:scale(.09)}
+.pnwhat{flex:1;display:flex;flex-direction:column;font:13px var(--ui)}
+.pnwhat small{color:var(--mute);font-size:12px}
+.pnrow button{min-height:38px;padding:0 14px;border-radius:12px;font:600 13px var(--ui);background:var(--forest);color:var(--onp)}
+.pnrow button:disabled{opacity:.4}
+.pnlive{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}

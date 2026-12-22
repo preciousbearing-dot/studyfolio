@@ -110,7 +110,7 @@ with sync_playwright() as p:
     pg.set_viewport_size({'width': 360, 'height': 800}); w(300)
     check('AT-10 the phone keyboard closing moves nothing', max([abs(a - b['y']) for a, b in zip(ys, boxes('#page .blk')[:4])] or [0]) < 1)
 
-    # ---- AT-04 (TYPE-07, NOTE-04): size 18 -> 28 (the largest) and each font on page 7: no overlap, nothing past the edge,
+    # ---- AT-04 (TYPE-07, NOTE-04): size 18 -> 32 (the largest since 0.8.5), 28 and each font on page 7: no overlap, nothing past the edge,
     #      identical text (spaces aside: a break drops the one it falls on)
     def chars():
         out = {}
@@ -130,7 +130,7 @@ with sync_playwright() as p:
         tx = ev("[...document.querySelectorAll('#page .blk')].map(e=>e.textContent.slice(0,8))")
         return [(tx[i], tx[i + 1 + j], round(a['y']), round(b_['y'])) for i, a in enumerate(bl) for j, b_ in enumerate(bl[i + 1:]) if a['x'] + 2 < b_['x'] + b_['width'] and b_['x'] + 2 < a['x'] + a['width'] and a['y'] + 2 < b_['y'] + b_['height'] and b_['y'] + 2 < a['y'] + a['height']]
     book(testbook[6:7]); t0 = chars()
-    for step_, js in (('size 28', 'setSize(28)'), ('Caveat', "setWriting('Caveat');render()"), ('Patrick Hand', "setWriting('Patrick Hand');render()"),
+    for step_, js in (('size 32', 'setSize(32)'), ('size 28', 'setSize(28)'), ('Caveat', "setWriting('Caveat');render()"), ('Patrick Hand', "setWriting('Patrick Hand');render()"),
                       ('Standard', "setWriting('Standard');render()"), ('Kalam', "setWriting('Kalam');render()"), ('size 18', 'setSize(18)')):
         ev(js); w(700)
         cl, edge_ = collide(), worst()
@@ -146,7 +146,7 @@ with sync_playwright() as p:
 
     # ---- KEY-11: nothing is drawn over the keys (zoom pill, page label, notices)
     book(); tap(200, 300); ev('setZoom(2)'); ev("NB2.hint('test note')"); w(300)
-    over = [s for s in ('#zpill', '#pglabel.show', '#nbnote') if overlap(box(s), box('#kb')) or overlap(box(s), box('.tools'))]
+    over = [s for s in ('#zpill', '.work > .pgpill', '#nbnote') if overlap(box(s), box('#kb')) or overlap(box(s), box('.tools'))]
     check(f'KEY-11 no overlay over the keys or tools {over}', not over)
     ev('setZoom(1)')
 
@@ -245,6 +245,7 @@ with sync_playwright() as p:
     check(f'B-22 a tap on the page above the panel closes it and places no cursor (opened {ok})', ok and shut() and not ev('S.kb') and not ev('NB2.state.ed.cursor'))
     check('B-22 the toolbar stays after the panel closes', pg.locator('.top.over').count() == 1)
     # with the keys open: Aa takes the keys' place; a tap on the page closes it, types nothing, and the keys come back
+    ev('S.bars=false;render()'); w(100)              # (0.8.8: with the bar open, a tap on the page only closes the bar)
     tap(200, 300); n0 = typed(); ok = aa()
     check('D-25 with the keys open, Aa takes their place (no keys under it)', ok and pg.locator('#kb').count() == 0 and ev('S.kb'))
     tap(200, 200)

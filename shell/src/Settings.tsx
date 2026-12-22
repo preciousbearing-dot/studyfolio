@@ -49,7 +49,7 @@ export function Settings() {
   const inkOn = ink.on === 1;
   const setInk = (p: Partial<NonNullable<typeof d.ink>>) => { data().ink = { ...(data().ink ?? {}), ...p }; changed(); };
   const size = (n: number) => {
-    data().fs = Math.max(14, Math.min(28, n));
+    data().fs = Math.max(14, Math.min(32, n));   /* the same range as the page's Aa (main.js FSMIN, FSMAX) */
     changed();
   };
   return (
@@ -132,6 +132,7 @@ function ForTesting() {
       <h3 className="sh-h">For testing</h3>
       <div className="sh-group">
         <Row icon="book" title="Load test notebook" sub="Eight pages that try every kind of writing" onClick={() => api?.loadTestBook()} />
+        <Row icon="book" title="Load stress notebook" sub="100 pages, the first with 500 notes: for speed checks" onClick={() => api?.loadStressBook()} />
         <Row icon="clock" title="Key speed" sub={k.n ? `Typical ${k.median} ms · slowest 5%: ${k.p95} ms · last ${k.n} keys` : 'Type in a notebook first'} onClick={() => changed()} />
       </div>
     </>

@@ -97,15 +97,15 @@ with sync_playwright() as p:
     # ================= TYPE-07, EDGE-13: the size and the font change; the page re-wraps =================
     first = testbook[0:1]; t0 = chars(first[0])
     book(first, geo=False)
-    for size in (28, 14, 18):
+    for size in (32, 28, 14, 18):
         ev(f'setSize({size})'); w(600)
         fs = ev("parseFloat(getComputedStyle(document.querySelector('#page .blk')).fontSize)")
         ov = overlaps()
         check(f'EDGE-13 size {size}: drawn at that size ({fs:.1f}), nothing past the edge ({right():.1f}), no overlap ({ov[:2]}), same text', abs(fs - size) < 0.6 and right() <= EDGE + 1 and not ov and chars() == t0)
     n18 = len(doc()['order'])
-    ev('setSize(28)'); w(600); n28 = len(doc()['order'])
+    ev('setSize(32)'); w(600); n28 = len(doc()['order'])
     ev('setSize(18)'); w(600)
-    check(f'TYPE-07 back to 18 the wrapped lines join up again ({n18} notes at 18, {n28} at 28, {len(doc()["order"])} after)', len(doc()['order']) < n28 and chars() == t0)
+    check(f'TYPE-07 back to 18 the wrapped lines join up again ({n18} notes at 18, {n28} at 32, {len(doc()["order"])} after)', len(doc()['order']) < n28 and chars() == t0)
     check('TYPE-07 a size change is one step: Undo takes back the re-wrap only, never the writing', (ev('NB2.undo()'), w(300), chars() == t0)[-1])
     ev('NB2.redo()'); w(300)
     for font in ('Caveat', 'Patrick Hand', 'Standard', 'Kalam'):

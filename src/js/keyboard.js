@@ -62,14 +62,23 @@ function keys(){const kb=$('#kb');if(!kb)return phoneSync();const t=TABS;
  let rows;if(S.tab==='ABC'){rows=['qwertyuiop','asdfghjkl','zxcvbnm'].map(r=>[...r].map(x=>{const v=S.shift?x.toUpperCase():x;return{label:v,run:()=>{S.shift=false;act('tx',v)}}}));rows[2].unshift({label:'⇧',f:1,run:()=>{S.shift=!S.shift;keys()}});rows[2].push(del());
   const typed=x=>({label:x,run:()=>act('tx',x)});rows.unshift([...'1234567890'].map(typed));rows.push([...'.,;:?-()'].map(typed))}else if(S.tab==='Phone')rows=[];else if(S.tab==='Num')rows=NUMPAD.map(r=>r.slice());else rows=LAY[S.tab].map(r=>S.tab==='Basic'?r.map(grouped):r);
  if(S.tab==='Num')rows.push(NUMEND());else if(S.tab!=='Phone')   /* Phone: Gboard has its own arrows, Enter and ⌫ (PHONE-02) */
- rows.push([{label:'◀',f:1,run:()=>act('left')},{label:'▲',f:1,run:()=>act('up')},{label:'▼',f:1,run:()=>act('down')},{label:'▶',f:1,run:()=>act('right')},{label:'space',run:()=>act(S.tab==='ABC'?'tx':'ch',S.tab==='ABC'?' ':'\\ ')},{label:'↵ next line',f:1,run:nextLine},...(S.tab==='ABC'?[]:[del()])]);
+ rows.push(Object.assign([{label:'◀',f:1,run:()=>act('left')},{label:'▲',f:1,run:()=>act('up')},{label:'▼',f:1,run:()=>act('down')},{label:'▶',f:1,run:()=>act('right')},{label:'space',run:()=>act(S.tab==='ABC'?'tx':'ch',S.tab==='ABC'?' ':'\\ ')},{label:'↵ next line',html:'↵<small>next line</small>',f:1,run:nextLine},...(S.tab==='ABC'?[]:[del()])],{nav:1}));
+ if(typeof fitKeep==='function')fitKeep();
  const tb=(x,l=x)=>`<button class="${x===S.tab?'on':''}" data-tab="${x}" aria-pressed="${x===S.tab}">${l}</button>`;
  kb.innerHTML=`<div id="tabs"><div class="tscroll">${S.tab==='Num'?tb('Num','1. Numbering'):''}${t.map(x=>tb(x)).join('')}</div>${S.tab==='Phone'?'<span class="phint"><button type="button" aria-label="Show the phone keyboard">⌨ Show</button></span>':''}</div>`;
- kb.classList.toggle('numpad',S.tab==='Num');kb.classList.toggle('phone',S.tab==='Phone');
- rows.forEach(r=>{const d=document.createElement('div');d.className='row';r.forEach(k=>{const b=document.createElement('button');b.className='k'+(k.f?' f':'')+(k.pop?' more':'');if(k.tex)b.innerHTML=K(k.tex);else b.textContent=k.label;b.setAttribute('aria-label',k.aria||k.label||(k.code==='ch'&&NB2.chars(k.arg))||k.tex);if(k.label==='space'||k.label==='↵ next line'||k.label==='→ Write')b.style.flex=2.4;if(k.code&&!NB2.can(k.code,k.arg)){b.disabled=true;b.classList.add('off');b.title='Not in the new engine yet'}hold(b,k);d.appendChild(b)});kb.appendChild(d)});
+ kb.classList.toggle('numpad',S.tab==='Num');kb.classList.toggle('phone',S.tab==='Phone');kb.classList.toggle('short',!!S.short);
+ /* a very short screen (spec EDGE-33, main.js shortCheck): the tab strip moves into the tool bar, which becomes one row that
+    scrolls sideways (▾ stays at its left) */
+ const tl=document.querySelector('.work .tools');if(tl){tl.classList.toggle('one',!!S.short);let tt=tl.querySelector('.ttabs');
+  if(S.short){if(!tt){tt=document.createElement('span');tt.className='ttabs';tl.appendChild(tt)}tt.innerHTML=(S.tab==='Num'?tb('Num','1. Numbering'):'')+t.map(x=>tb(x)).join('')+(S.tab==='Phone'?'<button type="button" class="pshow" aria-label="Show the phone keyboard">⌨ Show</button>':'');
+   const ps=tt.querySelector('.pshow');if(ps)ps.onclick=()=>phoneFocus(true)}
+  else if(tt)tt.remove()}
+ rows.forEach(r=>{const d=document.createElement('div');d.className='row'+(r.nav?' nav':'');r.forEach(k=>{const b=document.createElement('button');b.className='k'+(k.f?' f':'')+(k.pop?' more':'');if(k.tex)b.innerHTML=K(k.tex);else if(k.html)b.innerHTML=k.html;else b.textContent=k.label;b.setAttribute('aria-label',k.aria||k.label||(k.code==='ch'&&NB2.chars(k.arg))||k.tex);if(k.label==='→ Write')b.style.flex=2.4;if(k.code&&!NB2.can(k.code,k.arg)){b.disabled=true;b.classList.add('off');b.title='Not in the new engine yet'}hold(b,k);d.appendChild(b)});kb.appendChild(d)});
  const ph=kb.querySelector('.phint button');if(ph)ph.onclick=()=>phoneFocus(true);
  tabInView(kb);
- kb.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>pickTab(b.dataset.tab));swipeTabs(kb,t);phoneSync()}
+ document.querySelectorAll('#kb [data-tab],.work .tools [data-tab]').forEach(b=>b.onclick=()=>pickTab(b.dataset.tab));swipeTabs(kb,t);phoneSync();
+ if(typeof fit==='function'&&typeof B2==='function'&&B2())fit();
+ if(typeof shortCheck==='function')shortCheck()}
 /* the marked tab is always the one whose keys show, fully in view (spec KEY-02): after Hide/Show, a page turn, reopening and Phone */
 function tabInView(kb){const sc=kb.querySelector('.tscroll');if(!sc)return;sc.scrollLeft=S.tabX||0;const on=sc.querySelector('.on');
  if(on){const l=on.offsetLeft,r=l+on.offsetWidth;if(l<sc.scrollLeft)sc.scrollLeft=Math.max(0,l-6);else if(r>sc.scrollLeft+sc.clientWidth)sc.scrollLeft=r-sc.clientWidth+6}
@@ -84,7 +93,7 @@ function swipeTabs(kb,t){
   const n=t.indexOf(S.tab)+(dx<0?1:-1);if(n<0||n>=t.length)return;
   SWIPED=Date.now();pickTab(t[n])}}
 /* the last tab is remembered for the whole app (KEY-14); the numbering pad never is, and Phone only while the app runs */
-function pickTab(t){if(t==='Num')return;if(S.tab==='Num'&&window.NB2)NB2.margin('leave');S.tab=t;if(t!=='Phone'&&TABS.includes(t)&&DATA.tab!==t){DATA.tab=t;save()}keys()}
+function pickTab(t){if(t==='Num')return;if(S.tab==='Num'&&window.NB2)NB2.margin('leave');if((S.tab==='Phone')!==(t==='Phone')){if(S.tab==='Phone')phoneAway();if(typeof camSwap==='function')camSwap()}S.tab=t;if(t!=='Phone'&&TABS.includes(t)&&DATA.tab!==t){DATA.tab=t;save()}keys()}
 let POPOFF=null;
 function closePop(){const p=document.getElementById('fpop');if(p)p.remove();if(POPOFF){document.removeEventListener('pointerdown',POPOFF,true);POPOFF=null}}
 /* after a choice the finger is still coming up: swallow that touch's click so it never reaches the key (or tab) underneath */
@@ -133,33 +142,50 @@ function hold(b,k){let t,iv,pt,popped=false,sx=null,slid=false,rpt=false,down=fa
    backspace on an empty box still reaches us. Moving the cursor on the page starts it afresh.
    The box lives outside the app's drawing (spec PHONE-03): the page and the keys are drawn again often, and a text box that is
    taken away loses the focus, which closes Gboard. Taps on the page, the tools and the keys never take the focus from it. */
-const PH={ta:null,prev:' '};
+const PH={ta:null,prev:' ',comp:false,busy:false};
 function phoneBox(){let ta=document.getElementById('phonein');if(ta)return PH.ta=ta;ta=document.createElement('textarea');ta.id='phonein';
  Object.assign(ta,{value:' ',spellcheck:true});ta.setAttribute('autocapitalize','sentences');ta.setAttribute('autocorrect','on');ta.setAttribute('autocomplete','off');ta.setAttribute('aria-label','Type with the phone keyboard');ta.setAttribute('enterkeyhint','enter');
  document.body.appendChild(ta);PH.ta=ta;PH.prev=' ';ta.addEventListener('input',phoneInput);
- ta.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();nextLine();phoneReset()}});
+ /* a word being written (spec PHONE-05): Gboard's suggestions, autocorrect and swipe typing replace the word as a whole while it
+    is "composing"; the page follows each change, and a fresh start waits until the word is finished */
+ ta.addEventListener('compositionstart',()=>{PH.comp=true});
+ ta.addEventListener('compositionend',()=>{PH.comp=false;phoneInput()});
+ ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();phoneInput();nextLine();phoneReset()}});
  return ta}
 /* the box takes the focus (in the tap itself, so Android shows its keyboard); again only when it lost it */
-function phoneFocus(again){const ta=phoneBox();if(document.activeElement===ta){if(!again)return;ta.blur()}else{ta.value=' ';PH.prev=' '}   /* Show: focus again, which brings the phone keyboard back */
+function phoneFocus(again){const ta=phoneBox();if(document.activeElement===ta){if(!again)return;ta.blur()}else{ta.value=' ';PH.prev=' ';PH.comp=false}   /* Show: focus again, which brings the phone keyboard back */
  try{ta.focus({preventScroll:true})}catch(e){ta.focus()}ta.setSelectionRange(ta.value.length,ta.value.length)}
 /* Phone is on only while its tab shows with the keys open: otherwise the phone keyboard is closed (▾, Back, another tab) */
 /* While Aa is open the phone keyboard is closed too (B-26): nothing typed may reach the page under the panel, and a tap where
    Gboard was is a tap outside the panel, which closes it (main.js) and brings Gboard back in that same tap */
 function phoneSync(){const on=typeof B2==='function'&&B2()&&S.kb&&S.tab==='Phone'&&!S.panel;const ta=document.getElementById('phonein');
- if(on)phoneFocus();else if(ta&&document.activeElement===ta)ta.blur()}
-function phoneInput(){const ta=PH.ta;if(!ta)return;
+ if(on)phoneFocus();else if(ta&&document.activeElement===ta){phoneInput();ta.blur()}}   /* the word being written is kept first (PHONE-05, PHONE-08) */
+/* what the box holds is compared with what it held: the characters after the part they share are taken off the page and the
+   new ones typed. Counted in characters, not UTF-16 halves, so an emoji or a rare symbol is never cut in two */
+function phoneInput(){const ta=PH.ta;if(!ta||PH.busy)return;
+ const cur=ta.value,prev=PH.prev;if(cur===prev)return;   /* nothing new (also when the box is only being read before a blur) */
  /* a letter that still arrives while Aa is open (the phone keyboard was slow to close) is dropped, and closes the panel */
  if(S.panel&&B2()){ta.value=PH.prev;ta.setSelectionRange(ta.value.length,ta.value.length);return panelShut()}
- const cur=ta.value,prev=PH.prev;
+ if(!B2()){PH.prev=cur;return}
  let p=0;while(p<cur.length&&p<prev.length&&cur[p]===prev[p])p++;
- const gone=prev.length-p,added=cur.slice(p);
- for(let i=0;i<gone;i++)act('del');
- let line=false;for(const ch of added){if(ch==='\n'){nextLine();line=true;continue}act('tx',ch)}
- if(line||!cur.length)return phoneReset();       /* a new line, or the space at the front was taken: start afresh */
- PH.prev=cur}
-/* the cursor moved on the page: what the box holds no longer matches what is around the cursor */
-function phoneReset(){if(PH.ta&&PH.ta.isConnected){PH.ta.value=' ';PH.prev=' ';PH.ta.setSelectionRange(1,1)}}
-function kbOpened(){KBOPEN=Date.now()}   /* nb2.js: the keyboard is about to appear under the finger */
+ if(p>0&&p<prev.length&&/[\uD800-\uDBFF]/.test(prev[p-1]))p--;   /* never split a surrogate pair */
+ const gone=[...prev.slice(p)].length,added=cur.slice(p);
+ /* busy: a new line inside what arrived starts the box afresh (nb2.js calls phoneReset), which must not read the box again
+    halfway through */
+ let line=false;PH.busy=true;try{for(let i=0;i<gone;i++)act('del');for(const ch of added){if(ch==='\n'){nextLine();line=true;continue}act('tx',ch)}}finally{PH.busy=false}
+ PH.prev=ta.value;   /* what the box holds now: a new line may have started it afresh already */
+ if(line||!cur.length)phoneReset();       /* a new line, or the space at the front was taken: start afresh */
+}
+/* the cursor moved on the page: what the box holds no longer matches what is around the cursor. A word still being written is
+   finished where it is first (PHONE-05): its letters are on the page already, and the phone keyboard is told the box is new */
+function phoneReset(){const ta=PH.ta;if(!ta||!ta.isConnected)return;if(document.activeElement===ta)phoneInput();
+ ta.value=' ';PH.prev=' ';PH.comp=false;ta.setSelectionRange(1,1)}
+/* leaving the app or coming back to it (spec PHONE-08, EDGE-16: the keyboard can be changed in Android's settings meanwhile):
+   what was typed is kept, and the phone keyboard is asked for again when the Phone tab is still the one open */
+function phoneAway(){if(PH.ta&&document.activeElement===PH.ta)phoneInput()}
+function phoneBack(){if(typeof B2==='function'&&B2()&&S.kb&&S.tab==='Phone'&&!S.panel){const ta=phoneBox();if(document.activeElement!==ta)phoneFocus();else phoneInput()}}
+function kbOpened(){KBOPEN=Date.now();   /* nb2.js: the keyboard is about to appear under the finger */
+ if(RO){S.kb=false;if(window.NB2)NB2.hint(RO_HINT)}}   /* read only (spec SAVE-05): the keys never open, so nothing is typed that would be lost */
 /* a finger on the page, the tools or the keys must never take the focus from the phone keyboard's box (PHONE-03): the
    mouse-down that would move the focus is cancelled; taps and holds still work (they are pointer events) */
 document.addEventListener('mousedown',e=>{const t=e.target;if(t&&t.closest&&t.closest('#page,.tools,#kb,#nbbar,#fpop')&&t.id!=='phonein')e.preventDefault()},true);

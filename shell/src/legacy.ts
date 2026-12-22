@@ -92,6 +92,7 @@ export interface SafeApi {
   channel(): string;
   keySpeed(): { n: number; median: number; p95: number };
   loadTestBook(): Promise<void>;
+  loadStressBook(): Promise<void>;
 }
 
 export interface UpdateState {
