@@ -1,6 +1,7 @@
 # StudyFolio: The Tools on the Desk, Specification
 
 **22 December 2026. Stages T1 (0.9.5) and T2 (0.9.6) are built, in the test app; Precious has seen the design and has not yet read this file in full, so T3 onwards can still change.**
+The design of T3 (shapes) is made and waits for his look: `docs/design/shapes/README.md`.
 Design (21 screens, two of them working): https://claude.ai/artifact/KJELpWEnD24TzBoJ7s68f2
 Made from Precious's vision (22 Dec), `docs/plan-tools.md` and ChatGPT's *Tools: Product and Behaviour Ideas* (213 ideas, read whole; what was taken and what was not is in section 9).
 It follows `notebook.md`: same item format, same rules, and the product contract there (section 1) stands above everything here. Once approved, the code changes to match this file, and this file changes only with his word.
