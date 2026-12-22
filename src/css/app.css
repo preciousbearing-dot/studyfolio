@@ -281,6 +281,7 @@ body{--keyboard-zindex:15}
 #phonein{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;resize:none;font-size:16px;caret-color:transparent}
 #kb .phint{margin:6px 12px 2px;font:13px var(--ui);color:var(--mute)}
 #kb .phint button{margin-left:6px;padding:4px 10px;border-radius:999px;background:var(--forest);color:var(--onp);font:600 12px var(--ui)}
+#kb .phint .mkm{background:var(--brass);color:#1b1408}#kb .phint .mkm[hidden]{display:none}
 #kb{position:relative}
 
 /* ---------- stage S4 (0.8.3): the keyboard bar, the keys, Aa ---------- */

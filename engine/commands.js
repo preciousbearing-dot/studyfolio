@@ -1,6 +1,6 @@
 /* Edits. Each command takes (doc, cursor, selection, ...) and returns { doc, cursor } or null when nothing happens.
    A command always returns the new cursor itself; nothing is patched up afterwards. */
-import { slotNames, SCRIPTS, LEAVES, canScript, capturable, OPERATORS, isStructure, BRACKET_PAIRS } from './registry.js';
+import { slotNames, SCRIPTS, LEAVES, canScript, capturable, OPERATORS, isStructure, BRACKET_PAIRS, MATRIX_OPEN, MATRIX_MAX, ACCENTS, BIGOPS, needSlots, isLetter } from './registry.js';
 import { getRow, findNode, editRow } from './rows.js';
 import { idMaker, withBlock, withRow, withoutBlock, cursorAt, locate, isFree } from './doc.js';
 
@@ -82,6 +82,21 @@ export function insertStructure(doc, cursor, sel, kind, opts = {}) {
       case 'root': return { node: { id, type: 'root', rad: cap }, into: 'rad', end: cap.length > 0 };
       case 'nroot': return { node: { id, type: 'root', index: [], rad: cap }, into: cap.length ? 'rad' : 'index', end: cap.length > 0 };
       case 'paren': { const [open, close] = opts.open && BRACKET_PAIRS[opts.open] === opts.close ? [opts.open, opts.close] : ['(', ')']; return { node: { id, type: 'paren', open, close, body: cap }, into: 'body', end: cap.length > 0 }; }
+      /* a matrix (MATH-16): rows x cols empty cells, the cursor in the first; a selection goes into the first cell */
+      case 'matrix': {
+        const rows = Number.isInteger(opts.rows) && opts.rows >= 1 && opts.rows <= MATRIX_MAX ? opts.rows : 2;
+        const cols = Number.isInteger(opts.cols) && opts.cols >= 1 && opts.cols <= MATRIX_MAX ? opts.cols : 2;
+        const node = { id, type: 'matrix', rows, cols, open: MATRIX_OPEN[opts.open] ? opts.open : '(' };
+        needSlots(node).forEach((c, i) => { node[c] = i === 0 ? cap : []; });
+        return { node, into: 'm00', end: cap.length > 0 };
+      }
+      /* a mark over letters: the letters just before it go under it (AB, then the vector key: →AB) */
+      case 'vec': case 'seg': case 'arc': return { node: { id, type: 'accent', mark: kind, body: cap }, into: 'body', end: cap.length > 0 };
+      /* lim with its approaches slot under it; Σ and Π with a limit under and over (MATH-17) */
+      case 'lim': case 'sum': case 'prod': {
+        const node = { id, type: 'bigop', op: kind }; for (const x of BIGOPS[kind]) node[x] = [];
+        return { node, into: 'under', end: false };
+      }
       default: throw new Error('unknown structure ' + kind);
     }
   };
@@ -98,6 +113,10 @@ export function insertStructure(doc, cursor, sel, kind, opts = {}) {
     from = r.from; to = r.to; cap = loc.row.slice(from, to);
   } else if ((kind === 'frac' || kind === 'slanted' || kind === 'mixed') && opts.capture !== false) {
     while (from > 0 && capturable(loc.row[from - 1], mixed)) from--;
+    cap = loc.row.slice(from, to);
+  } else if (ACCENTS.includes(kind) && opts.capture !== false) {
+    const letter = n => n.type === 'char' && isLetter(n.v) && n.sup === undefined && n.sub === undefined;
+    while (from > 0 && letter(loc.row[from - 1])) from--;
     cap = loc.row.slice(from, to);
   }
   const { node, into, end } = build(cap);

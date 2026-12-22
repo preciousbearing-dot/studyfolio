@@ -1,7 +1,7 @@
 /* The renderer: turns a document into DOM, and finds where the cursor is by measuring that DOM.
    One caret element exists for the whole page, so two carets cannot be drawn. Everything is positioned from the blue-line
    grid: the text baseline of a note sits ON the rule (ink on top of the line, never struck through). */
-import { slotNames, INK_NAMES, BRACKET_PAIRS, isLetter } from './registry.js';
+import { slotNames, INK_NAMES, BRACKET_PAIRS, isLetter, needSlots, MATRIX_OPEN } from './registry.js';
 import { isFree, locate, cursorAt } from './doc.js';
 import { refKey } from './rows.js';
 
@@ -76,8 +76,38 @@ function baseEl(n, depth) {
       const o = BRACKET_PAIRS[n.open] === n.close ? n.open : '(', q = BRACKET_PAIRS[o];
       const e = el('span', 'pa'); e.append(el('span', 'pl', { 'data-m': o }), slot('pb', n, 'body', depth), el('span', 'pq', { 'data-m': q })); return e;
     }
+    /* a matrix (MATH-16): a grid of cells between tall brackets that stretch with it; the marks come from a fixed list */
+    case 'matrix': {
+      const o = MATRIX_OPEN[n.open] ? n.open : '(', e = el('span', 'mtx');
+      const grid = el('span', 'mg mg-c' + (n.cols >= 1 && n.cols <= 3 ? n.cols : 2));
+      for (const c of needSlots(n)) grid.appendChild(slot('mc', n, c, d));
+      e.append(bracket(o, 'mo'), grid, bracket(MATRIX_OPEN[o], 'mq'));
+      return e;
+    }
+    /* a mark over letters: vector arrow, line segment bar or arc */
+    case 'accent': {
+      const e = el('span', 'ac ac-' + (['vec', 'seg', 'arc'].includes(n.mark) ? n.mark : 'vec'));
+      const m = el('span', 'am');
+      if (n.mark === 'arc') m.innerHTML = '<svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M1 9 Q50 -7 99 9" fill="none" stroke="currentColor" stroke-width="1.3" vector-effect="non-scaling-stroke"/></svg>';
+      e.append(m, slot('ab', n, 'body', depth)); return e;
+    }
+    /* lim with what x approaches under it; Σ and Π with their limits under and over (MATH-17). The name stands on the line */
+    case 'bigop': {
+      const e = el('span', 'bo bo-' + (n.op === 'sum' || n.op === 'prod' ? n.op : 'lim'));
+      if (n.over !== undefined) e.appendChild(slot('bv', n, 'over', d));
+      e.appendChild(el('span', 'bn', { 'data-m': n.op === 'sum' ? 'Σ' : n.op === 'prod' ? 'Π' : 'lim' }));
+      e.appendChild(slot('bu', n, 'under', d));
+      return e;
+    }
   }
   return el('span', 'c');
+}
+/* a tall bracket drawn as a line that stretches with what it holds */
+const BRACKET_PATH = { '(': 'M8 0.5 C1.5 5 1.5 15 8 19.5', ')': 'M2 0.5 C8.5 5 8.5 15 2 19.5', '[': 'M8 0.5 H3.5 V19.5 H8', ']': 'M2 0.5 H6.5 V19.5 H2', '|': 'M5 0.5 V19.5' };
+function bracket(m, cls) {
+  const b = el('span', 'mb ' + cls);
+  b.innerHTML = `<svg viewBox="0 0 10 20" preserveAspectRatio="none" aria-hidden="true"><path d="${BRACKET_PATH[m] || BRACKET_PATH['(']}" fill="none" stroke="currentColor" stroke-width="1.4" vector-effect="non-scaling-stroke"/></svg>`;
+  return b;
 }
 /* written in another ink than the one around it (spec NOTE-18): a known name only, as a class */
 function inked(e, n) { if (INK_NAMES.includes(n.ink)) { e.classList.add('ink-' + n.ink); e.setAttribute('data-ink', n.ink); } return e; }
@@ -101,7 +131,7 @@ function nodeEl(n, depth) {
 /* A structure wider than the whole writing line (a fraction with a 70-digit numerator) cannot wrap inside itself, so it is
    drawn smaller until it fits, but never below 70% (spec EDGE-10). A long expression of several parts wraps between them
    instead (nb2.js). Measured before the fraction bars are placed, set as a font size so everything inside scales with it. */
-const FIT_MIN = 0.7, WIDE = new Set(['frac', 'mixed', 'root', 'paren']);
+const FIT_MIN = 0.7, WIDE = new Set(['frac', 'mixed', 'root', 'paren', 'matrix', 'bigop']);
 function fitWide(dom, b, k) {
   const root = dom.querySelector(':scope > .row'); if (!root) return;
   const cs = getComputedStyle(dom), avail = WRITE_R - b.x - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);

@@ -3,7 +3,7 @@
    so a selection can never hold half of one (CUR-13). Two ends in different rows are lifted to the row that holds them both.
    What is copied is kept two ways: as plain text for other apps (toText) and as nodes, so a fraction copied in the notebook
    is pasted back as a fraction. Text from outside always comes in as plain characters (fromText): nothing becomes markup. */
-import { slotNames, CONSTRUCTS, SCRIPTS, LEAVES, INK_NAMES, BRACKET_PAIRS, FORMS } from './registry.js';
+import { slotNames, CONSTRUCTS, SCRIPTS, LEAVES, INK_NAMES, BRACKET_PAIRS, FORMS, needSlots, maySlots, fieldsOk, MATRIX_OPEN } from './registry.js';
 import { getRow, findNode, editRow, refKey } from './rows.js';
 import { idMaker, withBlock, withRow, cursorAt, locate, isFree } from './doc.js';
 import { makeSelection, deleteSelection, selRange } from './commands.js';
@@ -85,7 +85,11 @@ function nodeText(n) {
     case 'mixed': s = t('whole') + ' ' + t('num') + '/' + t('den'); break;
     case 'root': s = (n.index ? (t('index') === '3' ? '∛' : t('index') === '4' ? '∜' : small(t('index'), SUP, '') + '√') : '√') + wrap(t('rad')); break;
     case 'paren': { const o = BRACKET_PAIRS[n.open] === n.close ? n.open : '('; s = o + t('body') + BRACKET_PAIRS[o]; break; }
-    default: if (CONSTRUCTS[n.type] && CONSTRUCTS[n.type].text) s = CONSTRUCTS[n.type].text(n, toText);
+    case 'matrix': { const o = MATRIX_OPEN[n.open] ? n.open : '(', rows = [];
+      for (let r = 0; r < n.rows; r++) { const cells = []; for (let c = 0; c < n.cols; c++) cells.push(t('m' + r + c)); rows.push(cells.join(' ')); }
+      s = o + rows.join('; ') + MATRIX_OPEN[o]; break; }
+    case 'accent': s = n.mark === 'seg' ? [...t('body')].map(ch => ch + '\u0305').join('') : n.mark === 'arc' ? 'arc ' + t('body') : '→' + t('body'); break;
+    case 'bigop': s = n.op === 'lim' ? 'lim(' + t('under') + ') ' : (n.op === 'prod' ? 'Π' : 'Σ') + '(' + t('under') + (n.over ? ' to ' + t('over') : '') + ') '; break;
   }
   if (n.sub !== undefined) s += small(t('sub'), SUB, '_');
   if (n.sup !== undefined) s += small(t('sup'), SUP, '^');
@@ -133,10 +137,12 @@ export function cleanNodes(row, depth = 0) {
     if (n.type === 'tex') m.src = String(n.src || '').slice(0, 200);
     if (n.type === 'frac') { if (!FORMS.frac.includes(n.form)) return null; m.form = n.form; }
     if (n.type === 'paren') { const o = BRACKET_PAIRS[n.open] === n.close ? n.open : '('; m.open = o; m.close = BRACKET_PAIRS[o]; }
-    if (c && c.keep) for (const k of c.keep) if (n[k] !== undefined) m[k] = n[k];
+    if (c && c.fields) { for (const k of Object.keys(c.fields)) m[k] = n[k]; if (!fieldsOk(m)) return null; }
     if (INK_NAMES.includes(n.ink)) m.ink = n.ink;
-    for (const s of (c ? c.slots : []).concat(SCRIPTS)) {
-      if (n[s] === undefined) { if (c && c.slots.includes(s) && !(n.type === 'root' && s === 'index') && !(c.optional || []).includes(s)) return null; continue; }
+    if (c) { for (const s of needSlots(m)) if (n[s] === undefined) return null; }
+    const may = c ? maySlots(m) : [];
+    for (const s of may.concat(SCRIPTS)) {
+      if (n[s] === undefined) continue;
       const r = cleanNodes(n[s], depth + 1); if (!r) return null; m[s] = r;
     }
     out.push(m);

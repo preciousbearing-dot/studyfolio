@@ -18,6 +18,7 @@ import { pageLength, lineHasWriting } from '../engine/lines.js';
 import * as NUM from '../engine/numbering.js';
 import * as PN from './pagenav.js';
 import { selNodes, selEnds, wordAt, toText, fromText, cleanNodes } from '../engine/clip.js';
+import { mathify, looksLikeMaths } from '../engine/mathify.js';
 
 /* the page starts 1408 long and grows by whole lines as writing reaches its foot (spec PAGE-08, D-10): NB.h is its length
    as drawn now; MAX_ROW is the lowest line any page can have */
@@ -120,6 +121,9 @@ const WORDS = /^\\(sin|cos|tan|log|ln) $/;
 const SHAPES = { frac: 'frac', fracs: 'slanted', fracm: 'mixed', sqrt: 'root', nroot: 'nroot', paren: 'paren', brk: 'paren', brace: 'paren', abs: 'paren' };
 /* the four kinds of brackets (spec MATH-11): one structure, its two marks */
 const BRACKETS = { paren: ['(', ')'], brk: ['[', ']'], brace: ['{', '}'], abs: ['|', '|'] };
+/* matrices (spec MATH-16): rows, columns and the bracket; marks over letters (vector, segment, arc) */
+const MATS = { mat22: [2, 2, '('], mat33: [3, 3, '('], col2: [2, 1, '('], col3: [3, 1, '('], det2: [2, 2, '|'], det3: [3, 3, '|'], bmat22: [2, 2, '['] };
+const MARKS = { vec: 1, seg: 1, arc: 1 };
 const typeAll = (e, s) => { for (const ch of s) e.type(ch, 'math'); };
 const MACROS = {
   /* the cube root: a root with 3 written in its index, the cursor inside */
@@ -155,9 +159,13 @@ const MACROS = {
   d2ydx2: e => { e.structure('frac', { capture: false }); typeAll(e, 'd'); e.script('sup'); typeAll(e, '2'); e.move('right'); typeAll(e, 'y'); e.move('right'); typeAll(e, 'dx'); e.script('sup'); typeAll(e, '2'); e.move('right'); e.move('right'); },
   dydxp: e => { e.structure('frac', { capture: false }); typeAll(e, '∂y'); e.move('right'); typeAll(e, '∂x'); e.move('right'); },
   intab: e => { typeAll(e, '∫'); e.script('sub'); e.move('right'); e.script('sup'); },
-  lim: e => { typeAll(e, 'lim'); e.script('sub'); },
-  lim0: e => { typeAll(e, 'lim'); e.script('sub'); typeAll(e, 'x→0'); e.move('right'); typeAll(e, ' '); },
-  liminf: e => { typeAll(e, 'lim'); e.script('sub'); typeAll(e, 'x→∞'); e.move('right'); typeAll(e, ' '); },
+  /* lim with what x approaches written under it (MATH-17, 0.9.0; before, a subscript beside it) */
+  lim: e => { e.structure('lim'); },
+  lim0: e => { e.structure('lim'); typeAll(e, 'x→0'); e.move('right'); typeAll(e, ' '); },
+  liminf: e => { e.structure('lim'); typeAll(e, 'x→∞'); e.move('right'); typeAll(e, ' '); },
+  /* Σ and Π with their limits under and over: the cursor starts under, ▶ goes over */
+  sumab: e => { e.structure('sum'); },
+  prodab: e => { e.structure('prod'); },
 };
 /* the text a 'ch' key types, or null when the engine cannot write it yet */
 function charsFor(l) {
@@ -169,7 +177,7 @@ function charsFor(l) {
 /* can the engine do what this key asks? (keys it cannot do yet are shown greyed out) */
 export function can(code, arg) {
   if (code === 'ch') return charsFor(arg) !== null || !!MACROS[arg];
-  if (code === 's') return !!SHAPES[arg[0]] || arg[0] === 'sup' || arg[0] === 'sub';
+  if (code === 's') return !!SHAPES[arg[0]] || !!MATS[arg[0]] || !!MARKS[arg[0]] || arg[0] === 'sup' || arg[0] === 'sub';
   return true;
 }
 
@@ -251,6 +259,7 @@ function draw() {
   INKH.paint(NB.R.page, NB.R.scale(), NB.key);   /* InkHand, when chosen: pen strokes over the laid-out note */
   placeBar();
   placeSel();
+  syncMathChip();
   syncTools();
   if (S.kb) keepCaretInView();
   window.TIMING?.drawn();
@@ -358,6 +367,8 @@ export function act(code, arg) {
   else if (code === 's') {
     if (arg[0] === 'sup' || arg[0] === 'sub') e.script(arg[0]);
     else if (SHAPES[arg[0]]) e.structure(SHAPES[arg[0]], BRACKETS[arg[0]] ? { open: BRACKETS[arg[0]][0], close: BRACKETS[arg[0]][1] } : undefined);
+    else if (MATS[arg[0]]) { const [rows, cols, open] = MATS[arg[0]]; e.structure('matrix', { rows, cols, open }); }
+    else if (MARKS[arg[0]]) e.structure(arg[0]);
   } else if (code === 'sq' || code === 'sb') { e.script(code === 'sq' ? 'sup' : 'sub'); typeAll(e, arg); e.move('right'); }
   else if (code === 'del' || code === 'delword') {
     /* a word or term at a time (⌫ held, spec TYPE-03): the spaces before the cursor, then back to the last space */
@@ -538,6 +549,7 @@ export function nextLine() {
   cursorHandle(false);
   if (NB.mg) return margin('write');                       /* in the margin, next line is → Write (KEY-10) */
   if (NB.pend) { dropPend(); return draw(); }               /* next line on an empty step ends the list (NUM-05, D-13) */
+  if (!isFree(E().cursor) && NB.ed.matrixDown()) return draw();   /* in a matrix: the cell below, then out (KEY-10) */
   const c0 = E().cursor, st = !isFree(c0) && NUM.stepOf(E().doc, c0.block);
   if (st) return loop(st);
   const c = E().cursor; let x, y;
@@ -1234,7 +1246,7 @@ function placeSel() {
   if (!NB.R || !NB.ed) return;
   const quiet = !!(NB.pick || NB.line || NB.mark || NB.armMove || S.panel || S.pnav || NB.mg);
   const sel = E().sel, cur = E().cursor;
-  if (quiet || (!sel && !(SEL.show && !isFree(cur)))) { hideSel(); return; }
+  if (quiet || (!sel && !(SEL.show && S.kb && !isFree(cur)))) { hideSel(); return; }   /* the cursor's handle only with the keys open */
   const ui = selUI(), host = (ui.offsetParent || g$('.work') || document.body).getBoundingClientRect();
   const pr = NB.R.page.getBoundingClientRect(), k = NB.R.scale();
   let box;
@@ -1317,7 +1329,12 @@ function bindHandle(h) {
   const end = ev => {
     const d = SEL.drag; if (!d || d.h !== h.dataset.h) return;
     SEL.drag = null;
-    if (!d.moved && d.h === 'c' && ev.type === 'pointerup') { SEL.cur = !SEL.cur; clearTimeout(SEL.t); }
+    if (!d.moved && d.h === 'c' && ev.type === 'pointerup') {
+      /* the second tap of a double tap that lands on the handle (it sits just under the writing): the word, as on the text */
+      const last = NB.lastTap, c = E().cursor;
+      if (last && Date.now() - last.t <= DBL_MS && !isFree(c) && last.block === c.block && NB.ed.selectWord(c)) { NB.lastTap = null; cursorHandle(false); }
+      else { SEL.cur = !SEL.cur; clearTimeout(SEL.t); }
+    }
     else if (d.h === 'c') cursorHandle(true);
     draw();
   };
@@ -1411,6 +1428,42 @@ function doubleTap(c) {
   return true;
 }
 
+/* ---------- maths typed with the phone keyboard (spec TYPE-12) ----------
+   With the Phone tab, x^2, sqrt(16), 1/2 or log(10) typed with Gboard become the notebook's own maths with the "Make maths"
+   chip in the tab strip: it takes the selection, or the word just typed (back to the last space), and puts the structures
+   in its place as one undo step. Text that does not read as maths stays exactly as it was. */
+function mathSpan() {
+  if (!NB.ed) return null;
+  const sel = E().sel;
+  if (sel) {
+    const nodes = selNodes(E().doc, sel), en = selEnds(E().doc, sel);
+    if (!en || !nodes.length || !nodes.every(n => (n.type === 'char' || n.type === 'space') && n.sup === undefined && n.sub === undefined)) return null;
+    return { a: en.start, b: en.end, text: nodes.map(n => (n.type === 'space' ? ' ' : n.v)).join('') };
+  }
+  const c = E().cursor; if (isFree(c)) return null;
+  const loc = locate(E().doc, c); if (!loc || loc.fell) return null;
+  let i = loc.idx;
+  while (i > 0 && loc.row[i - 1].type === 'char' && loc.row[i - 1].v !== ' ' && loc.row[i - 1].sup === undefined && loc.row[i - 1].sub === undefined) i--;
+  if (i === loc.idx) return null;
+  return { a: cursorAt(loc.block.id, loc.ref, loc.row, i), b: c, text: loc.row.slice(i, loc.idx).map(n => n.v).join('') };
+}
+export function makeMaths() {
+  const sp = mathSpan(); if (!sp) return false;
+  const nodes = mathify(sp.text);
+  if (!nodes) { notice('This does not read as maths, so it stays as you typed it.'); draw(); return false; }
+  const prev = E().doc; cursorHandle(false);
+  NB.ed.batch('struct', () => { NB.ed.select(sp.a, sp.b); NB.ed.paste(nodes); });
+  commit(); draw(); wrap(); settle(prev);
+  window.phoneReset?.();
+  return true;
+}
+/* the chip shows only on the Phone tab, when what it would take looks like maths */
+function syncMathChip() {
+  const b = g$('#kb .mkm'); if (!b) return;
+  const sp = S.tab === 'Phone' && S.kb && mathSpan();
+  b.hidden = !(sp && looksLikeMaths(sp.text));
+}
+
 /* One input mode at a time (spec GEST-01). The places input can go: our keys, the numbering pad, the phone keyboard, a line's
    menu, Aa. Only one is ever live: the line menu closes the keyboard (EDGE-23), Aa closes the phone keyboard (B-26) and ends any
    menu, the numbering pad takes the place of the keys. A note's menu is not a place input goes: it rests over the keys, and the
@@ -1435,4 +1488,4 @@ export function mode() {
 /* the classic scripts reach this module through window.NB2 */
 /* the app's render(): is the page that is drawn still the one to show? Then only the frame around it is drawn again */
 const keeps = () => { const bk = book(); return !!(bk && NB.R && NB.ed && NB.bookId === bk.id && NB.pg === S.pg && NB.R.page.isConnected && g$('#page') === NB.R.page); };
-window.NB2 = { keeps, pasteText, texts: () => (NB.ed ? E().doc.order.map(id => toText(E().doc.blocks[id].row)) : []), clip: { copy: () => copySel(false), cut: () => copySel(true), paste: () => doPaste(), get last() { return CLIP; }, set last(v) { CLIP = v; } }, stressLibrary: () => import('../engine/stress.js').then(m => m.stressLibrary()), pages: { toggle: PN.toggle, back: PN.back, open: PN.open, close: PN.close, get isOpen() { return PN.isOpen(); } }, backMargin, margin, menusOff, mode, get inMargin() { return !!NB.mg; }, pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };
+window.NB2 = { keeps, pasteText, makeMaths, texts: () => (NB.ed ? E().doc.order.map(id => toText(E().doc.blocks[id].row)) : []), clip: { copy: () => copySel(false), cut: () => copySel(true), paste: () => doPaste(), get last() { return CLIP; }, set last(v) { CLIP = v; } }, stressLibrary: () => import('../engine/stress.js').then(m => m.stressLibrary()), pages: { toggle: PN.toggle, back: PN.back, open: PN.open, close: PN.close, get isOpen() { return PN.isOpen(); } }, backMargin, margin, menusOff, mode, get inMargin() { return !!NB.mg; }, pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };

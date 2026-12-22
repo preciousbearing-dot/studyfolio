@@ -61,8 +61,10 @@ with sync_playwright() as p:
     check('a note to work on', texts() == ['965855 + 3'], texts())
 
     # ---- double tap selects a word or number (CUR-12)
+    r5 = ch(0, '5', 1); tap(r5['x'] + r5['w'] / 2, r5['y'] + r5['h'] / 2, 500)
+    print('     (after one tap: caret', pg.locator('#caret').bounding_box(), 'handle', hbox('c'), 'char', r5, ')')
     dbl(ch(0, '5', 1))
-    check('a double tap on 965855 selects it all', sel() is not None and seltext() == '965855', seltext())
+    check('a double tap on 965855 selects it all', sel() is not None and seltext() == '965855', (seltext(), bar(), hbox('c')))
     bl = bar()
     check('the bar over it: Cut, Copy, Paste, Delete and the colours', bl and bl[:4] == ['Cut', 'Copy', 'Paste', 'Delete'] and 'Red' in bl, bl)
     ha, hb = hbox('a'), hbox('b')

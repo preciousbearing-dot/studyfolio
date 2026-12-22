@@ -1,5 +1,5 @@
 /* Validation and invariants. Used on load, in the tests, and after every step of the random tests. */
-import { CONSTRUCTS, SCRIPTS, LEAVES, INK_NAMES, BRACKET_PAIRS, slotNames } from './registry.js';
+import { CONSTRUCTS, SCRIPTS, LEAVES, INK_NAMES, BRACKET_PAIRS, slotNames, needSlots, maySlots, fieldsOk } from './registry.js';
 import { getRow, slotRefs, allNodes } from './rows.js';
 import { locate } from './doc.js';
 
@@ -20,13 +20,15 @@ export function validateDoc(doc) {
       if (!c && !LEAVES.includes(n.type)) { p.push('unknown type ' + n.type); continue; }
       if (n.type === 'char' && (typeof n.v !== 'string' || !['math', 'text'].includes(n.mode))) p.push('bad char ' + n.id);
       if (n.type === 'frac' && !['stacked', 'slanted'].includes(n.form)) p.push('bad form ' + n.id);
-      if (c) for (const s of c.slots) {
-        const optional = n.type === 'root' && s === 'index';
-        if (n[s] === undefined && !optional) p.push(n.type + ' ' + n.id + ' is missing slot ' + s);
+      if (c) {
+        if (!fieldsOk(n)) { p.push('bad fields ' + n.id); continue; }
+        for (const s of needSlots(n)) if (n[s] === undefined) p.push(n.type + ' ' + n.id + ' is missing slot ' + s);
+        const may = new Set(maySlots(n));
+        for (const s of c.slots) if (n[s] !== undefined && !may.has(s)) p.push(n.type + ' ' + n.id + ' has a slot it cannot have: ' + s);
       }
       if (n.ink !== undefined && !INK_NAMES.includes(n.ink)) p.push('bad ink ' + n.id);
       if (n.type === 'paren' && (n.open !== undefined || n.close !== undefined) && BRACKET_PAIRS[n.open ?? '('] !== (n.close ?? ')')) p.push('bad brackets ' + n.id);
-      const allowed = new Set(['id', 'type', 'v', 'mode', 'form', 'open', 'close', 'src', 'ink', ...SCRIPTS, ...(c ? c.slots : [])]);
+      const allowed = new Set(['id', 'type', 'v', 'mode', 'form', 'open', 'close', 'src', 'ink', ...SCRIPTS, ...(c ? c.slots : []), ...(c && c.fields ? Object.keys(c.fields) : [])]);
       for (const k of Object.keys(n)) if (!allowed.has(k)) p.push('unknown field ' + k + ' on ' + n.id);
       for (const s of slotNames(n)) walk(n[s], n.id + '.' + s);
     }

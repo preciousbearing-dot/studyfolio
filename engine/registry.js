@@ -1,10 +1,38 @@
 /* One entry per construct. Navigation, backspace and validation are all generated from this table. */
+/* matrices (spec MATH-16): up to 3 x 3 cells, named m<row><column>, in reading order (so ▶ goes cell by cell) */
+export const MATRIX_MAX = 3;
+export const cellName = (r, c) => 'm' + r + c;
+const CELLS = []; for (let r = 0; r < MATRIX_MAX; r++) for (let c = 0; c < MATRIX_MAX; c++) CELLS.push(cellName(r, c));
+export const MATRIX_OPEN = { '(': ')', '[': ']', '|': '|' };
+/* marks over letters (geometry, vectors): →AB a vector, AB with a bar a line segment, ⌒AB an arc */
+export const ACCENTS = ['vec', 'seg', 'arc'];
+/* a name with a limit under it, and a top limit for a sum or product (spec MATH-17): lim (x→0), Σ (i = 1 to n), Π */
+export const BIGOPS = { lim: ['under'], sum: ['under', 'over'], prod: ['under', 'over'] };
+const int3 = v => Number.isInteger(v) && v >= 1 && v <= MATRIX_MAX;
 export const CONSTRUCTS = {
   frac:  { slots: ['num', 'den'] },
   mixed: { slots: ['whole', 'num', 'den'] },
   root:  { slots: ['index', 'rad'] },   /* index is optional: a root without one simply has no 'index' field */
   paren: { slots: ['body'] },
+  /* fields: what else a node keeps (checked by name, with what a repaired one gets); need: the slots this node must have */
+  matrix: { slots: CELLS, fields: { rows: [int3, 2], cols: [int3, 2], open: [v => !!MATRIX_OPEN[v], '('] },
+    need: n => CELLS.filter(x => +x[1] < n.rows && +x[2] < n.cols) },
+  accent: { slots: ['body'], fields: { mark: [v => ACCENTS.includes(v), 'vec'] } },
+  bigop: { slots: ['under', 'over'], fields: { op: [v => !!BIGOPS[v], 'lim'] }, need: n => BIGOPS[n.op] || ['under'] },
 };
+/* the slots a node of this kind must have (a root's index and a matrix's unused cells are not needed) */
+export function needSlots(n) {
+  const c = CONSTRUCTS[n.type]; if (!c) return [];
+  if (c.need) return c.need(n);
+  return c.slots.filter(s => !(n.type === 'root' && s === 'index'));
+}
+/* the slots a node of this kind may have */
+export function maySlots(n) {
+  const c = CONSTRUCTS[n.type]; if (!c) return [];
+  return c.need ? c.need(n) : c.slots;
+}
+/* its fields are all known values */
+export const fieldsOk = n => { const c = CONSTRUCTS[n.type]; return !c || !c.fields || Object.entries(c.fields).every(([k, [ok]]) => ok(n[k])); };
 export const SCRIPTS = ['sup', 'sub'];
 /* the brackets a paren node may have (spec MATH-11): ( ), [ ], { } and | | */
 export const BRACKET_PAIRS = { '(': ')', '[': ']', '{': '}', '|': '|' };

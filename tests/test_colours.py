@@ -175,10 +175,10 @@ with sync_playwright() as p:
     hold_note(B); m = marks(B); t = m['text']; tap(*at((t['l'] + t['r']) / 2, (t['t'] + t['b']) / 2 - 2))
     check('with the note held, a tap on its writing closes the menu as before', not ev('NB2.state.mark') and not ev('NB2.state.pick'))
     # dark mode: the inks and the marks follow it
-    ev("document.documentElement.setAttribute('data-dark','');render()"); w(200)
+    ev("document.documentElement.setAttribute('data-dark','');document.documentElement.setAttribute('data-pdark','');render()"); w(200)   # a dark app, the page matching it (0.9.0: data-pdark)
     bc = ev(f"getComputedStyle(document.querySelector('#page .blk[data-b=\"{B}\"]'),':before').borderTopColor")
     check(f'a black box is drawn light in dark mode ({bc})', bc == 'rgb(233, 231, 226)')
-    ev("document.documentElement.removeAttribute('data-dark');render()"); w(150)
+    ev("document.documentElement.removeAttribute('data-dark');document.documentElement.removeAttribute('data-pdark');render()"); w(150)
 
     if errs: check('no page errors ' + '; '.join(errs[:3]), False)
     br.close()

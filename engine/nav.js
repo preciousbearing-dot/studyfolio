@@ -49,3 +49,13 @@ export function move(doc, cursor, dir) {
   if (dir === 'left') return moveLeft(block, ref, idx, row);
   return vertical(block, ref, idx, row, dir === 'up' ? -1 : 1);
 }
+/* Next line in a matrix cell (spec KEY-10): the same column of the next row, and after the last row out of the matrix.
+   null when the cursor is not in a matrix cell (next line then does what it always does) */
+export function matrixDown(doc, cursor) {
+  const loc = locate(doc, cursor); if (!loc || loc.ref === 'root') return null;
+  const o = findNode(loc.block.row, loc.ref.owner);
+  if (!o || o.node.type !== 'matrix' || !/^m\d\d$/.test(loc.ref.slot)) return null;
+  const r = +loc.ref.slot[1], c = +loc.ref.slot[2];
+  if (r + 1 < o.node.rows) return slotStart(loc.block, o.node.id, 'm' + (r + 1) + c);
+  return at(loc.block, o.ref, o.idx + 1);
+}

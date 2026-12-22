@@ -2,7 +2,7 @@
 import { createDoc, freeCursor, isFree, locate, sameCursor } from './doc.js';
 import * as C from './commands.js';
 import * as CL from './clip.js';
-import { move as navMove } from './nav.js';
+import { move as navMove, matrixDown } from './nav.js';
 import * as B from './blocks.js';
 import * as LN from './lines.js';
 import { setNums, cleanNum } from './numbering.js';
@@ -164,6 +164,8 @@ export function createEditor(opts = {}) {
       ed.sel = null; if (!t) return false;
       ed.cursor = t; return true;
     },
+    /* next line inside a matrix cell: the cell below, or out after the last row (KEY-10). false when not in a matrix */
+    matrixDown() { const n = matrixDown(ed.doc, ed.cursor); if (!n) return false; breakGroup(ed.history); ed.cursor = n; ed.sel = null; return true; },
     select(a, b) { ed.sel = C.makeSelection(ed.doc, a, b); return !!ed.sel; },
     /* selection and the clipboard (spec CUR-12..14, TYPE-10, TYPE-11) */
     selectSpan(a, b) { const s = CL.spanSelection(ed.doc, a, b); if (!s) return false; breakGroup(ed.history); ed.sel = s; return true; },

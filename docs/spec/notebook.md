@@ -317,9 +317,10 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
   - Rule: copy and cut work on the selection with the Android clipboard. If the clipboard fails, the content stays.
   - Done when: copying, then pasting in another app, gives readable text.
   - 0.9.0: Copy and Cut put plain text on the phone's clipboard (x², √16, (x+1)/2) and keep the maths for pasting here. If the phone's clipboard refuses, a cut takes nothing away.
-- [ ] **TYPE-12** Typing maths with the phone keyboard · Later · S6 · Not built · auto · C1 MATH-15, Q-06
+- [ ] **TYPE-12** Typing maths with the phone keyboard · Later · S6 · Built · auto · C1 MATH-15, Q-06
   - Rule: in Phone mode, `x^2`, `sqrt(16)`, `1/2` and `log(10)` can be turned into structures with a "Make maths" chip. If conversion fails, the original text stays.
   - Done when: each example becomes the right structure.
+  - 0.9.0 (part 2): on the Phone tab a **Make maths** chip shows in the tab strip when the word just typed (back to the last space), or the selection, has ^ _ / √ ( ) sqrt cbrt <= >= != +- -> pi theta inf. A tap puts the structures in its place as one undo step (`engine/mathify.js`): x^2, x^(n+1), x_1, sqrt(16), cbrt(27), 1/2, (x+1)/2, 2x/3, 1/2^3, log(10), log_2(8), * as ×, <= as ≤, pi as π. Anything that does not read as maths (an unmatched bracket, a sign with nothing after it) stays as typed, and he is told. Tests: `tests/engine/maths.mjs`, `test_maths.py`.
 
 ### 5.5 MATH: maths structures
 
@@ -368,12 +369,14 @@ All positions are in **page units**. The page is drawn scaled, so 1 unit is not 
 - [x] **MATH-15** Sets and statistics · MVP · S4 · Built · auto · C1 MATH-14 · C2 MAT-13 · Phone ✓ 20 Dec
   - Rule: ∈ ∉ ⊂ ⊆ ∪ ∩ ∅ ξ A′ n(A), x̄ σ Σ, ⁿPᵣ ⁿCᵣ, P(A) are available (KEY-05).
   - Done when: `n(A ∪ B) = 12` and `x̄ = Σfx/Σf` can be written.
-- [ ] **MATH-16** Matrices · Next · S6 · Partly · auto · G MTH-09 · C1 MATH-12 · C2 MAT-10
+- [ ] **MATH-16** Matrices · Next · S6 · Built · auto · G MTH-09 · C1 MATH-12 · C2 MAT-10
   - Rule: 2×2, 3×3 and columns are grids of cells; ▶ goes cell by cell and leaves after the last.
   - Done when: a 3×3 matrix can be filled and reopened.
-- [ ] **MATH-17** Limits, derivatives, integrals · Next · S6 · Partly · auto · C2 MAT-11, MAT-14
+  - 0.9.0 (part 2): a `matrix` node (`engine/registry.js`): rows and columns 1 to 3, cells m<row><col>, bracket ( [ or | (determinant). Algebra tab: the matrix key (2 × 2), held: 3 × 3, a column of 2 or 3, square brackets, 2 × 2 and 3 × 3 determinants. Drawn as a grid centred on its line, the brackets stretched to its height; a tall one pushes what is under it down. Copied as text (1 2; 3 4). Tests: `tests/engine/maths.mjs`, `test_maths.py`.
+- [ ] **MATH-17** Limits, derivatives, integrals · Next · S6 · Built · auto · C2 MAT-11, MAT-14
   - Rule: lim with an "approaches" slot; d/dx, dy/dx and d²y/dx²; ∫ with limits.
   - Done when: each can be written and reopened.
+  - 0.9.0 (part 2): lim is a `bigop` with its approaches slot under it (lim, lim x→0, lim x→∞ on the Calculus tab); Σ and Π with limits under and over (the Σ key's strip on Algebra). d/dx, dy/dx, d²y/dx², ∂y/∂x and ∫ₐᵇ were already structures (fractions and scripts). The marks over letters that were greyed before 0.8.3 are back as an `accent` node: vector →AB, line segment AB with a bar, arc ⌒AB (Geometry tab; letters just typed go under the mark). Tests: `tests/engine/maths.mjs`, `test_maths.py`.
 - [ ] **MATH-18** Unknown or broken maths degrades safely · MVP · S5 · Built · auto · C2 MAT-17, EDGE-34, PER-20 · C1 EDGE-42, EDGE-58
   - Rule: a damaged node is shown as plain text or a red ⚠ mark, the rest of the page works, and the original is kept.
   - Done when: a corrupted fixture opens with the notice, and the quarantine holds the original.
@@ -589,10 +592,11 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [ ] **KEY-09** Keys fire once, fast · MVP · S4 · Built · both · G KEY-07 · C1 KEY-14, EDGE-01 · C2 KEY-13, EDGE-08, EDGE-09, PER-19
   - Rule: a key reacts on press (highlight within 16 ms) and types once; no 300 ms delay; quick two-thumb typing loses nothing.
   - Done when: `1234567890` tapped within one second types all ten, in order.
-- [ ] **KEY-10** next line by context · MVP · S3 · Partly · auto · R-11 · C1 KEY-16, §22.7
+- [ ] **KEY-10** next line by context · MVP · S3 · Built · auto · R-11 · C1 KEY-16, §22.7
   - Rule: in a plain note, next line aligns a new note below (LINE-05). In a numbered step it is the loop (NUM-04). On an empty numbered step it ends the list (NUM-05). In a matrix cell it goes to the next row. In the margin it acts as → Write.
   - 0.8.1: every case but the matrix cell is built and tested (`test_num.py`); the matrix cell comes with matrices.
   - Done when: each case is tested.
+  - 0.9.0 (part 2): in a matrix cell next line goes to the cell below, and from the last row out after the matrix (`engine/nav.js` matrixDown).
 - [x] **KEY-11** Keys can't be covered · MVP · S1 · Built · auto · R · C1 KEY-15 · C2 SCR-06, EDGE-16
   - Rule: nothing (pill, page label, notices) is ever drawn over the keyboard.
   - Done when: a pixel check of every key with each overlay shown finds them all clear.
@@ -1023,6 +1027,7 @@ Each stage ends with: all its items built, its tests passing, a test release, an
 | Q-12 | Pages (BOOK-07, BOOK-08, UNDO-09): what does Undo in Pages cover, which page opens after Add and Duplicate, and what happens to an empty page that is deleted? | Undo in Pages takes back the page changes made since Pages was opened (add, duplicate, move, delete, restore), newest first; after it closes, Recently deleted and moving back cover the rest. Add page and Duplicate open the new page, and Pages stays open over the page until a tap outside it, its handle or Back. An empty page is deleted without the question and is not kept in Recently deleted (Undo still brings it back while Pages is open). Recently deleted has Restore only: pages go for good after 30 days, with no "delete now". The data version becomes 8, so an older app opens such a library read only instead of losing deleted pages (SAVE-05). Settled by Claude, 21 Dec (0.8.7). |
 | Q-13 | The page pill and the top bar (0.8.8, D-27): what does a tap on the page do with the bar open, does the pill hide while typing, and how much is kept in memory in a big notebook? | A tap on the page with the bar open only closes the bar (as Aa and Pages), so the closing tap never moves the cursor or opens the keys; a sideways swipe still turns the page and puts the bar away. The pill stays in sight while typing too (frosted, small); the camera keeps the line being written below it and menus open below it (changed by D-29 in 0.8.9: the pill shows only for a moment and gets out of the way instead). The page number in the bar opens Pages, and the pill hides while Pages is open. Undo is kept for the 30 pages used last while the notebook is open (UNDO-08), and Pages keeps the 40 little pages drawn last; a little page draws only the notes in its top 800. Settled by Claude, 21 Dec. |
 | Q-14 | Selection and the clipboard (0.9.0): how long is a double tap, how much may one paste hold, what is the selection bar's Style, and where is Paste when nothing is selected? | Two taps on one note within 400 ms. At most 3000 characters a paste, a long line put in 120 at a time and wrapped as it goes, one undo step. Style on the selection is its colour (four inks; box, underline and highlight stay whole-note in the hold menu). Paste is in the selection bar, in a bar that a tap on the cursor handle opens (Paste, Select, Select all), and in the line menu of a held empty line. The cursor handle shows after a tap into writing and goes after 5 s or at the next key. More than 24 characters arriving at once from the phone keyboard counts as a paste. Settled by Claude, 22 Dec. |
+| Q-15 | Matrices and the phone keyboard's maths (0.9.0, part 2): how big can a matrix be, where are the keys, and what does Make maths take? | Up to 3 × 3 (WAEC uses 2 × 2 and 3 × 3), with round or square brackets or determinant bars; the matrix key sits in Algebra's last row in place of % (% is still in the a/b and . strips). The vector, segment and arc keys take the place of ′ and ″ on Geometry's second row (both are still in the ° strip). Make maths takes the selection, or else the word just typed back to the last space, so a sentence around it stays text. Settled by Claude, 22 Dec. |
 
 ## 12. Where each draft section went
 

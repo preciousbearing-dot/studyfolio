@@ -173,10 +173,10 @@ with sync_playwright() as p:
     pg.click('.tools [data-do="undo"]'); w(150)
     check("one undo takes back one change (the underline's red)", look() == {'under': True, 'hl': 'yellow', 'ink': 'red', 'underInk': 'blue'})
     pg.click('.tools [data-do="redo"]'); w(150)
-    ev("document.documentElement.setAttribute('data-dark','');render()"); w(200)
+    ev("document.documentElement.setAttribute('data-dark','');document.documentElement.setAttribute('data-pdark','');render()"); w(200)   # a dark app, the page matching it (0.9.0: data-pdark)
     col = ev("getComputedStyle(document.querySelectorAll('#page .blk')[1]).color")
     check(f'red ink is lighter in dark mode ({col})', col == 'rgb(255, 138, 138)')
-    ev("document.documentElement.removeAttribute('data-dark');setZoom(1)"); w(150)
+    ev("document.documentElement.removeAttribute('data-dark');document.documentElement.removeAttribute('data-pdark');setZoom(1)"); w(150)
     # the tools bar acts on the note the cursor is in; its ink becomes the pen's
     ev("S.bars=false;S.kb=true;render()"); w(200)
     ev("NB2.state.ed.setCursor({block:'%s',row:'root',after:null,hint:0});render()" % sid); w(150)

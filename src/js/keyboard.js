@@ -12,6 +12,10 @@ const K=t=>katex.renderToString(t,{throwOnError:false,strict:false});
 const pw=(label,p)=>({label,code:'sq',arg:p,run:()=>act('sq',p)}), sb=(label,p)=>({label,code:'sb',arg:p,run:()=>act('sb',p)});
 /* a key with its hold strip: the key itself comes first in the strip */
 const h=(k,more)=>({...k,pop:[k,...more]});
+/* a matrix (spec MATH-16) and a mark over letters (vector, line segment, arc): structures, drawn on the key */
+const mx=(name,arg,tex)=>({tex,name,aria:name,f:1,code:'s',arg:[arg,1],run:()=>act('s',[arg,1])});
+const MATRIX=[mx('2 × 2','mat22','\\left(\\begin{smallmatrix}a&b\\\\c&d\\end{smallmatrix}\\right)'),mx('3 × 3','mat33','\\left(\\begin{smallmatrix}a&b&c\\\\d&e&f\\\\g&h&i\\end{smallmatrix}\\right)'),mx('Column','col2','\\left(\\begin{smallmatrix}x\\\\y\\end{smallmatrix}\\right)'),mx('Column of 3','col3','\\left(\\begin{smallmatrix}x\\\\y\\\\z\\end{smallmatrix}\\right)'),mx('Square brackets','bmat22','\\left[\\begin{smallmatrix}a&b\\\\c&d\\end{smallmatrix}\\right]'),mx('Determinant','det2','\\left|\\begin{smallmatrix}a&b\\\\c&d\\end{smallmatrix}\\right|'),mx('3 × 3 determinant','det3','\\left|\\begin{smallmatrix}a&b&c\\\\d&e&f\\\\g&h&i\\end{smallmatrix}\\right|')];
+const VEC=mx('Vector','vec','\\overrightarrow{AB}'),SEG=mx('Line segment','seg','\\overline{AB}'),ARC=mx('Arc','arc','\\overset{\\frown}{AB}');
 /* press and hold: the keys related to this one (marked in its corner), so most of algebra can be written from Basic */
 const LETTERS=[...'xyzabcmnkpqrtuvw'].map(x=>c(x));
 /* log (spec D-07, KEY-06, MATH-10): it took the place of xⁿ, which is in the x² strip */
@@ -38,9 +42,9 @@ const EQ=()=>grouped(c('='));
 const LAY={
  Basic:[[...nums('789'),c('÷','\\div '),{tex:'\\tfrac{a}{b}',aria:'a⁄b',f:1,run:()=>act('s',['frac',2]),pop:[...FRACS,sym('\\%')]},s('√','sqrt',1)],[...nums('456'),c('×','\\times '),{label:'x²',f:1,run:()=>act('sq','2')},{...mac('log','log'),f:1}],[...nums('123'),c('−','-'),s('( )','paren',1),c('=')],[c('0'),c('.'),c('x'),c('+'),c('y'),c('±','\\pm '),c(';')]],
  Algebra:[[...nums('abcnkm')],[sym('x'),sym('y'),sym('z'),s('xₙ','sub',1),s('ⁿ√','nroot',2),s('|x|','abs',1)],[c('<'),c('>'),sym('\\le'),sym('\\ge'),sym('\\ne'),sym('\\approx')],[{...h(mac('log','log'),LOGS.slice(1)),f:1},mac('ln','ln'),sym('\\propto'),sym('\\therefore'),sym('\\Rightarrow'),sym('\\infty')],
-  [h(c('Σ'),[c('Π')]),h(mac('f(x)','fx'),[mac('f⁻¹(x)','finv'),mac('g(x)','gx'),c('f∘g')]),h(sym('\\to'),[c('↦')]),sym('!','!'),sym('\\%'),sym('\\Delta')]],
+  [h(c('Σ'),[c('Π'),mac('Σ with limits','sumab','Sum with limits'),mac('Π with limits','prodab','Product with limits')]),h(mac('f(x)','fx'),[mac('f⁻¹(x)','finv'),mac('g(x)','gx'),c('f∘g')]),h(sym('\\to'),[c('↦')]),sym('!','!'),h(MATRIX[0],MATRIX.slice(1)),sym('\\Delta')]],
  'Geometry & trig':[[h(fn('sin'),[mac('sin⁻¹','asin'),mac('cosec','cosec')]),h(fn('cos'),[mac('cos⁻¹','acos'),mac('sec','sec')]),h(fn('tan'),[mac('tan⁻¹','atan'),mac('cot','cot')]),h(sym('\\theta'),[sym('\\alpha'),sym('\\beta'),sym('\\gamma'),sym('\\phi'),sym('\\lambda'),c('ω')]),sym('\\pi'),h(sym('^\\circ','^{\\circ}'),[c('′'),c('″')])],
-  [h(sym('\\angle'),[sym('\\triangle'),sym('\\perp'),sym('\\parallel'),sym('\\cong'),sym('\\sim'),sym('\\odot'),c('⌒')]),c('′'),c('″'),c('A'),c('B'),c('C')],[...nums('12345'),EQ()],[...nums('67890'),grouped(c('.'))]],
+  [h(sym('\\angle'),[sym('\\triangle'),sym('\\perp'),sym('\\parallel'),sym('\\cong'),sym('\\sim'),sym('\\odot'),c('⌒')]),h(VEC,[SEG,ARC]),SEG,c('A'),c('B'),c('C')],[...nums('12345'),EQ()],[...nums('67890'),grouped(c('.'))]],
  'Sets & stats':[[h(sym('\\in'),[sym('\\notin')]),h(sym('\\subset'),[sym('\\subseteq'),c('⊄'),c('⊃'),c('⊇')]),h(sym('\\cup'),[sym('\\cap')]),h(sym('\\emptyset'),[sym('\\xi')]),h(c('A′'),[c('B′')]),mac('n( )','nset','n(A)')],
   [mac('x\u0304','xbar'),h(sym('\\sigma'),[mac('σ²','sigma2'),sym('\\mu'),c('Σf'),c('Σfx')]),h(mac('ⁿPᵣ','{}^{n}P_{r}'),[mac('ⁿCᵣ','{}^{n}C_{r}'),sym('!','!')]),h(mac('P( )','prob','P(A)'),[mac('P(|)','probg','P(A|B)'),mac('P(′)','probc','P(A′)')]),h(c('ℕ'),[c('ℤ'),c('ℚ'),c('ℝ')]),s('{ }','brace',1)],
   [...nums('12345'),c(','),c(':')],[...nums('67890'),EQ(),h(sym('\\land'),[sym('\\lor'),sym('\\neg'),sym('\\Rightarrow'),sym('\\Leftrightarrow'),sym('\\forall'),sym('\\exists')])]],
@@ -65,7 +69,7 @@ function keys(){const kb=$('#kb');if(!kb)return phoneSync();const t=TABS;
  rows.push(Object.assign([{label:'◀',f:1,run:()=>act('left')},{label:'▲',f:1,run:()=>act('up')},{label:'▼',f:1,run:()=>act('down')},{label:'▶',f:1,run:()=>act('right')},{label:'space',run:()=>act(S.tab==='ABC'?'tx':'ch',S.tab==='ABC'?' ':'\\ ')},{label:'↵ next line',html:'↵<small>next line</small>',f:1,run:nextLine},...(S.tab==='ABC'?[]:[del()])],{nav:1}));
  if(typeof fitKeep==='function')fitKeep();
  const tb=(x,l=x)=>`<button class="${x===S.tab?'on':''}" data-tab="${x}" aria-pressed="${x===S.tab}">${l}</button>`;
- kb.innerHTML=`<div id="tabs"><div class="tscroll">${S.tab==='Num'?tb('Num','1. Numbering'):''}${t.map(x=>tb(x)).join('')}</div>${S.tab==='Phone'?'<span class="phint"><button type="button" aria-label="Show the phone keyboard">⌨ Show</button></span>':''}</div>`;
+ kb.innerHTML=`<div id="tabs"><div class="tscroll">${S.tab==='Num'?tb('Num','1. Numbering'):''}${t.map(x=>tb(x)).join('')}</div>${S.tab==='Phone'?'<span class="phint"><button type="button" class="pshow" aria-label="Show the phone keyboard">⌨ Show</button><button type="button" class="mkm" hidden aria-label="Make maths of what was typed">Make maths</button></span>':''}</div>`;
  kb.classList.toggle('numpad',S.tab==='Num');kb.classList.toggle('phone',S.tab==='Phone');kb.classList.toggle('short',!!S.short);
  /* a very short screen (spec EDGE-33, main.js shortCheck): the tab strip moves into the tool bar, which becomes one row that
     scrolls sideways (▾ stays at its left) */
@@ -74,7 +78,9 @@ function keys(){const kb=$('#kb');if(!kb)return phoneSync();const t=TABS;
    const ps=tt.querySelector('.pshow');if(ps)ps.onclick=()=>phoneFocus(true)}
   else if(tt)tt.remove()}
  rows.forEach(r=>{const d=document.createElement('div');d.className='row'+(r.nav?' nav':'');r.forEach(k=>{const b=document.createElement('button');b.className='k'+(k.f?' f':'')+(k.pop?' more':'');if(k.tex)b.innerHTML=K(k.tex);else if(k.html)b.innerHTML=k.html;else b.textContent=k.label;b.setAttribute('aria-label',k.aria||k.label||(k.code==='ch'&&NB2.chars(k.arg))||k.tex);if(k.label==='→ Write')b.style.flex=2.4;if(k.code&&!NB2.can(k.code,k.arg)){b.disabled=true;b.classList.add('off');b.title='Not in the new engine yet'}hold(b,k);d.appendChild(b)});kb.appendChild(d)});
- const ph=kb.querySelector('.phint button');if(ph)ph.onclick=()=>phoneFocus(true);
+ const ph=kb.querySelector('.phint .pshow');if(ph)ph.onclick=()=>phoneFocus(true);
+ /* Make maths (spec TYPE-12): x^2, sqrt(16), 1/2 typed with the phone keyboard become structures */
+ const mm=kb.querySelector('.phint .mkm');if(mm)mm.onclick=()=>{if(B2())NB2.makeMaths()};
  tabInView(kb);
  document.querySelectorAll('#kb [data-tab],.work .tools [data-tab]').forEach(b=>b.onclick=()=>pickTab(b.dataset.tab));swipeTabs(kb,t);phoneSync();
  if(typeof fit==='function'&&typeof B2==='function'&&B2())fit();
