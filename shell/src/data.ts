@@ -8,6 +8,7 @@ export const CLASSES = ['SS1', 'SS2', 'SS3'] as const;
 export const PAPERS = [
   { id: 'ruled', name: 'Ruled' },
   { id: 'grid', name: 'Squared' },
+  { id: 'graph', name: 'Graph' },
   { id: 'dotted', name: 'Dotted' },
   { id: 'blank', name: 'Plain' },
 ] as const;
@@ -78,13 +79,18 @@ export function createBook(n: NewBook): Book {
   return b;
 }
 
+/** Has the last page been used: writing on it, or a title of its own (PAGE-13)? */
+export function lastUsed(b: Book): boolean {
+  const i = b.pages.length - 1;
+  return !!b.pages[i]?.order?.length || !!b.looks?.[b.pids?.[i] ?? String(i)]?.title;
+}
+
 /** Quick page: a fresh page at the end of the "Rough work" notebook (made the first time). Returns the notebook and page. */
 export function quickPage(): { id: number; pg: number } {
   const d = data();
   let b = d.books.find(x => x.rough);
   if (!b) b = createBook({ title: ROUGH, cover: 'exercise', sub: 'Mathematics', cls: '', paper: 'ruled', rough: true });
-  const lastPage = b.pages[b.pages.length - 1];
-  if (lastPage && lastPage.order && lastPage.order.length) {
+  if (lastUsed(b)) {
     b.pages.push(newPage());
     b.dates.push(todayText());
   }

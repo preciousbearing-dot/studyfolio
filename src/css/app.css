@@ -44,11 +44,24 @@ h3{font:600 15px var(--disp);margin:20px 0 10px}
 :root[data-pdark] :is(#page,.pgcopy) .blk[style*="rgb(31, 43, 87)"],:root[data-pdark] :is(#page,.pgcopy) .blk[style*="rgb(29, 29, 29)"]{color:var(--ink)!important}
 :is(#page,.pgcopy):before{content:"";position:absolute;inset:0;pointer-events:none}
 :is(#page,.pgcopy).ruled:before{background:linear-gradient(90deg,transparent 59.3px,var(--margin) 59.3px,var(--margin) 61.3px,transparent 61.3px)}
-:is(#page,.pgcopy).grid:before{top:96px;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:16px 16px;opacity:.7}
-:is(#page,.pgcopy).dotted:before{top:96px;background-image:radial-gradient(var(--line) 1.4px,transparent 1.7px);background-size:16px 16px;background-position:-8px -8px}
+/* Squared (maths) paper (0.9.1, PAGE-14): 16 unit squares, two to a line, so writing stands on them as it does on ruled paper
+   (every second line is a writing line, 126.8, 158.8, ...); the red margin line falls on a square's edge */
+:is(#page,.pgcopy).grid:before{top:94.8px;background-image:linear-gradient(90deg,transparent 59.3px,var(--margin) 59.3px,var(--margin) 61.3px,transparent 61.3px),linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:100% 100%,16px 16px,16px 16px;background-position:0 0,0 0,11.8px 0;opacity:.8}
+/* Graph paper, as WAEC gives it: small squares, five to a big one, the big ones' lines stronger and on the writing lines */
+:is(#page,.pgcopy).graph:before{top:94.8px;background-image:linear-gradient(var(--line) 1.2px,transparent 1.2px),linear-gradient(90deg,var(--line) 1.2px,transparent 1.2px)}
+:is(#page,.pgcopy).graph:after{content:"";position:absolute;left:0;right:0;top:94.8px;bottom:0;pointer-events:none;opacity:.42;background-image:linear-gradient(var(--line) .9px,transparent .9px),linear-gradient(90deg,var(--line) .9px,transparent .9px);background-size:6.4px 6.4px;background-position:0 0,2.4px 0}
+:is(#page,.pgcopy).graph:before{background-size:32px 32px;background-position:0 0,28px 0;opacity:.72}
+:is(#page,.pgcopy).dotted:before{top:95.3px;background-image:radial-gradient(var(--line) 1.4px,transparent 1.7px);background-size:16px 16px;background-position:-8px -8px}
 /* the first 3 lines (96 px) are the free topic area: no ruling there, the blue lines start below it */
 :is(#page,.pgcopy).ruled:after{content:"";position:absolute;left:0;right:0;top:96px;bottom:0;pointer-events:none;background:linear-gradient(transparent 30.8px,var(--line) 30.8px) 0 0/100% 32px repeat-y}
 .pdate{position:absolute;right:14px;top:10px;font:13px var(--hand);opacity:.8;pointer-events:none}
+/* the page's title (PAGE-13): in the header, on its own, with a fine line under it; the rough-work line (PAGE-15): a faint line
+   down the page where its right third starts, with its name at the top. Neither is writing */
+.ptitle{position:absolute;left:68px;right:14px;top:34px;height:40px;line-height:40px;font-family:var(--hand);font-weight:400;color:var(--ink);white-space:nowrap;overflow:hidden;cursor:text;z-index:1}
+.ptitle span{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;line-height:1.3;vertical-align:bottom;padding:0 2px 1px;box-shadow:inset 0 -1.5px 0 color-mix(in srgb,var(--ink) 55%,transparent)}
+.ptitle:focus-visible{outline:2px solid var(--brass)}
+.rgh{position:absolute;left:400px;top:96px;bottom:0;border-left:1.6px dashed var(--margin);pointer-events:none;z-index:0}
+.rgh span{position:absolute;left:0;top:-19px;transform:translateX(-50%);font:12px var(--hand);color:var(--ink);opacity:.6;white-space:nowrap}
 .top.over{position:absolute;left:0;right:0;top:0;z-index:8;background:color-mix(in srgb,var(--bar) 82%,transparent);backdrop-filter:blur(14px);animation:drop .25s ease-out}
 .top.over .ib{min-width:34px}
 @keyframes drop{from{transform:translateY(-100%)}}
@@ -87,6 +100,14 @@ h3{font:600 15px var(--disp);margin:20px 0 10px}
 .k *{pointer-events:none}
 .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:20px 20px 0 0;padding:18px;box-shadow:0 -14px 40px #0006;max-height:75%;overflow:auto;z-index:20}
 .sheet h3{margin-top:0}
+/* the page title's sheet, above the phone's keyboard; a tap beside it closes it */
+.shscrim{position:absolute;inset:0;z-index:19;background:#0004;width:100%;animation:sfade .18s ease-out}
+@keyframes sfade{from{opacity:0}}
+#app>.sheet{bottom:var(--ime,0px);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));animation:dockup .22s cubic-bezier(.2,.8,.2,1)}
+@media (prefers-reduced-motion:reduce){#app>.sheet,.shscrim{animation:none}}
+#ptin{display:block;width:100%;min-height:48px;padding:10px 14px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--fg) 22%,transparent);background:var(--bg);color:var(--fg);font:18px var(--ui)}
+.sheet .hint{margin:8px 0 14px;font-size:12.5px;color:var(--mute)}
+.shacts{display:flex;align-items:center;gap:8px}.shacts span{flex:1}.shacts .chip{min-height:44px;padding:0 18px;font-weight:600}.shacts .quiet{border-color:transparent;color:#b8434c;padding:0 6px}:root[data-dark] .shacts .quiet{color:#f0a0a0}
 #jump{position:absolute;right:10px;top:10px;z-index:30;background:var(--forest);color:var(--onp);border-radius:99px;padding:7px 12px;font:600 12px var(--ui)}
 .menu button{display:block;width:100%;text-align:left;padding:11px 4px;border-bottom:1px solid color-mix(in srgb,var(--fg) 12%,transparent)}
 
@@ -165,7 +186,7 @@ body{--keyboard-zindex:15}
 /* edge to edge: the top bar runs under the camera cut-out and its buttons stay clear of it */
 .top{padding-top:calc(10px + env(safe-area-inset-top,0px))}
 /* the blue lines are paper: they sit under all writing (a ::after is painted last, so it used to lie over the ink) */
-:is(#page,.pgcopy):before,:is(#page,.pgcopy).ruled:after{z-index:0}
+:is(#page,.pgcopy):before,:is(#page,.pgcopy):is(.ruled,.graph):after{z-index:0}
 :is(#page,.pgcopy) .blk{z-index:1}
 :is(#page,.pgcopy) .blk.grabbed{z-index:5}
 /* press-and-hold fraction key: pop-up of formats */
@@ -343,6 +364,17 @@ body{--keyboard-zindex:15}
 .pgtools.dock .chip.on{background:var(--forest);border-color:var(--forest);color:var(--onp)}
 .pgtools.dock .szrow button{background:color-mix(in srgb,var(--card) 78%,transparent);border:1px solid color-mix(in srgb,var(--fg) 14%,transparent)}
 .pgtools.dock .pgreset button{background:color-mix(in srgb,var(--card) 78%,transparent)}
+/* the Page row: light or dark | the paper, each with a small picture of itself */
+.chsep{flex:none;width:1px;align-self:stretch;margin:6px 4px;background:color-mix(in srgb,var(--fg) 22%,transparent)}
+.pgtools .chip.pap{display:inline-flex;align-items:center;gap:7px;padding-left:8px}
+.pgtools .chip.pap.on:before{content:none}
+.pgtools .chip.pap.on:after{content:"✓";font-weight:700;margin-left:-2px}
+.psw{width:20px;height:20px;flex:none;border-radius:5px;background-color:var(--paper);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 25%,transparent)}
+.psw.ruled{background-image:linear-gradient(90deg,transparent 4px,var(--margin) 4px 5px,transparent 5px),repeating-linear-gradient(transparent 0 4px,var(--line) 4px 5px)}
+.psw.grid{background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:5px 5px;background-position:2px 2px}
+.psw.graph{background-image:linear-gradient(var(--line) 1.5px,transparent 1.5px),linear-gradient(90deg,var(--line) 1.5px,transparent 1.5px),linear-gradient(color-mix(in srgb,var(--line) 60%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--line) 60%,transparent) 1px,transparent 1px);background-size:9px 9px,9px 9px,3px 3px,3px 3px}
+.psw.dotted{background-image:radial-gradient(var(--line) 1px,transparent 1.3px);background-size:5px 5px}
+.pgrow2{margin-top:8px!important}
 /* the arrow row (spec KEY-15, A11Y-01): ◀ ▲ ▼ ▶ and ⌫ at least 40 px wide on a 360 px screen; space and next line share
    the rest (0.8.5; they were 33 px wide) */
 #kb .row.nav .k{flex:1 1 0;min-width:40px}

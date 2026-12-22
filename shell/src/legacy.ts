@@ -25,6 +25,9 @@ export interface Book {
   used?: number;
   /** The notebook that Quick page writes into. */
   rough?: boolean;
+  /** Each page's id, in page order, and what a page has of its own by that id (0.9.1): its paper, rough-work line and title. */
+  pids?: string[];
+  looks?: Record<string, { paper?: string; rough?: number; title?: string }>;
 }
 
 export interface Shelf {

@@ -2,6 +2,15 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.9.1 (22 December 2026): S6 session 2, part 1: page looks (test app only)
+- PAGE-14: five papers, Ruled, Squared, Graph, Dotted and Plain, in Aa's Page row after Match app / Light / Dark (one line that slides sideways, with a small picture of each). Each page has its own (`book.looks[pageId]`, `model.js` sheetOf, setSheet, paperAll); a page without one has the notebook's paper, so older notebooks look as they did. "Graph on every page" shows while pages differ. Squared and graph lines line up with the writing lines, with the red margin. New notebook offers the five too.
+- PAGE-13: a page title, kept apart from the writing (never in `blocks`, so line 1 and undo are untouched), at most 60 characters, cleaned as plain text. A small sheet with the phone keyboard (Save, Remove, Back or a tap outside leaves it). A tap on the title opens it. With a title the header is reserved: a tap, ▲ or a drop there goes to line 1. A page with only a title counts as used.
+- PAGE-15: the rough-work line, a faint broken line at x = 400 with its name at the top, per page, only a picture.
+- Looks follow the page: copy, move, delete, Recently deleted, restore, a saved copy opened again (`safe.js` cleanBook takes only known papers, a short title, a yes or no). Pages draws each little page with its own look and names it by its title.
+- Bugs found by the new test before release: a finger's tap on the title opened the sheet and the same tap's click closed it (it now opens on the click); Add a title failed on a helper that was not reachable.
+- Tests: `tests/test_paper.py` (new, in CI), `tests/engine/pagelist.mjs` (looks through every page operation).
+- Choices (spec Q-16).
+
 ## 0.9.0 (22 December 2026): S6 session 1: the page's own light or dark; select, copy, cut and paste; matrices, lim and Σ with limits, vector and segment marks; maths typed with Gboard (test app only)
 - His word, 22 Dec: "Merge, page in session 1" (D-30, D-31); S6 session 1 is items 1 to 3 plus the Page choice. Built in two parts and released together as one test release: the first push of part 1 failed four browser checks in CI (a tap on the cursor handle under the writing taken as a tap on the writing's word, and two old dark-mode tests that set only the app's dark), fixed before part 2 went in.
 - STYLE-07 (D-31): Aa has a **Page** row, Match app (default), Light, Dark, one setting for every notebook (`DATA.pagelook`, kept with the look; Reset the look puts it back). `shell/src/theme.ts` draws the page's own variables (paper, ink, lines, margin) by it and marks a dark page with `data-pdark`; the page's dark rules (lighter navy and black ink, highlights, InkHand strokes) go by `data-pdark`, everything else (keys, bars, Aa, Pages, screens) by `data-dark`. A key's hold strip now takes the app's card colour, not the paper's. Appearance's note says where the Page choice is.

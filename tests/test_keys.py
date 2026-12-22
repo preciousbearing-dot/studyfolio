@@ -201,7 +201,7 @@ with sync_playwright() as p:
     book([{'nextId': 3, 'order': ['b1'], 'blocks': {'b1': {'id': 'b1', 'x': 68, 'y': 160, 'row': [{'id': 'n1', 'type': 'char', 'v': '5', 'mode': 'math'}]}}}])
     tap(*at(300, 340)); pg.click('.tools [data-do="tools"]'); w(300)
     heads = ev("[...document.querySelectorAll('.pgtools h4')].map(h=>h.textContent)")
-    check(f'STYLE-01 Aa has Writing style, Text size, Zoom, Page turn and Paper ({heads})', all(x in heads for x in ['Writing style', 'Text size', 'Zoom', 'Page turn', 'Paper']))
+    check(f'STYLE-01 Aa has Writing style, Text size, Zoom, Page (with the papers in its row, PAGE-14) and Page turn ({heads})', all(x in heads for x in ['Writing style', 'Text size', 'Zoom', 'Page', 'Page turn']) and pg.locator('.pgtools [data-set="paper"]').count() == 5)
     reach = ev("[...document.querySelectorAll('.pgtools button')].every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=360||!!b.closest('.chips')})")
     check('STYLE-01 every control in Aa is within the 360 px screen (chip rows slide sideways, D-25)', reach)
     pg.click('.pgtools [data-set="writing"][data-v="Caveat"]'); w(250)

@@ -9,19 +9,19 @@ function render(){
   const open=S.screen==='book2'&&!!book();if(S.screen==='book2'&&!open)S.screen='home';
   app.hidden=!open;document.documentElement.toggleAttribute('data-book',open);
   const old=$('#stage'),same=lastScreen===S.screen,top=old&&same?old.scrollTop:0,left=old&&same?old.scrollLeft:0;lastScreen=S.screen;
-  const op=$('.pgtools'),pscroll=op?op.scrollTop:0,wasPanel=!!op;
-  const sheet=S.sheet?`<div class="sheet">${SHEETS[S.sheet]()}</div>`:'',kw=open&&window.NB2&&NB2.keeps()?$('#app > .work'):null;
+  const op=$('.pgtools'),pscroll=op?op.scrollTop:0,wasPanel=!!op,prow=op?[...op.querySelectorAll('.chips')].map(e=>e.scrollLeft):[];
+  const sheet=S.sheet?`<button class="shscrim" data-do="close" aria-label="Close"></button><div class="sheet" role="dialog" aria-modal="true" aria-label="Page title">${SHEETS[S.sheet]()}</div>`:'',kw=open&&window.NB2&&NB2.keeps()?$('#app > .work'):null;
   if(kw){
     /* the same page still open (keys, bar, Aa, a menu): only the frame around it is drawn again. The page, its scroll and its
        menu stay where they are, never taken out of the screen, so a page of 500 notes costs nothing here (spec PERF-03) */
     const t=document.createElement('div');t.innerHTML=V.book2();const nw=t.firstElementChild,ns=nw.querySelector('#stage'),st=$('#stage'),pg=$('#page'),np=ns.querySelector('#page'),bar=$('#nbbar');
-    pg.className=np.className;const d0=pg.querySelector(':scope > .pdate'),d1=np.querySelector(':scope > .pdate');if(d0&&d1)d0.textContent=d1.textContent;
+    pg.className=np.className;headSync(pg,np);
     const su=$('#selui');   /* the selection's bar and handles (nb2.js) stay too */
     for(const c of [...kw.children])if(c!==st&&c!==bar&&c!==su)c.remove();
     ns.remove();kw.append(...nw.childNodes);if(bar)kw.appendChild(bar);if(su)kw.appendChild(su);
-    app.querySelectorAll(':scope > .sheet').forEach(e=>e.remove());if(sheet)app.insertAdjacentHTML('beforeend',sheet);
+    app.querySelectorAll(':scope > .sheet,:scope > .shscrim').forEach(e=>e.remove());if(sheet)app.insertAdjacentHTML('beforeend',sheet);
   }else app.innerHTML=open?V.book2()+sheet:'';
-  const np=$('.pgtools');if(np&&wasPanel){np.style.animation='none';np.scrollTop=pscroll}   /* a change made in Aa keeps its place in the panel */
+  const np=$('.pgtools');if(np&&wasPanel){np.style.animation='none';np.scrollTop=pscroll;[...np.querySelectorAll('.chips')].forEach((e,i)=>{if(prow[i])e.scrollLeft=prow[i]})}   /* a change made in Aa keeps its place in the panel */
   if(open){if(window.NB2)NB2.mount();$('#stage').scrollTop=top;$('#stage').scrollLeft=left;pinch($('#stage'));if(window.NB2)NB2.follow();pillAfter()}
   if(window.SHELL)SHELL.refresh();
   phoneSync();   /* keyboard.js: the phone keyboard is open only on the Phone tab with the keys open (PHONE-03) */
@@ -99,7 +99,11 @@ function closeBook(){
 }
 const DO={
   undo:()=>NB2.undo(),redo:()=>NB2.redo(),pages:()=>NB2.pages.toggle(),prev:()=>NB2.turn(-1),next:()=>NB2.turn(1),closeBook,
-  bars:()=>{S.bars=!S.bars;if(S.bars&&window.NB2)NB2.menusOff();render()},tools:()=>{noteKb();S.pnav=false;S.panel=!S.panel;if(S.panel&&window.NB2)NB2.menusOff();if(S.panel&&window.NB2&&NB2.inkhand)NB2.inkhand.stop();render()},smaller:()=>setSize(DATA.fs-2),larger:()=>setSize(DATA.fs+2),sizeReset:()=>setSize(18),close:()=>{S.sheet=null;render()},paper:()=>{S.sheet='paper';S.kb=false;render()},
+  bars:()=>{S.bars=!S.bars;if(S.bars&&window.NB2)NB2.menusOff();render()},tools:()=>{noteKb();S.pnav=false;S.panel=!S.panel;if(S.panel&&window.NB2)NB2.menusOff();if(S.panel&&window.NB2&&NB2.inkhand)NB2.inkhand.stop();render()},smaller:()=>setSize(DATA.fs-2),larger:()=>setSize(DATA.fs+2),sizeReset:()=>setSize(18),close:()=>{S.sheet=null;render()},
+  /* this page's title (PAGE-13), rough-work line (PAGE-15), and its paper for the whole notebook (PAGE-14) */
+  title:()=>openTitle(),titleOk:()=>saveTitle($('#ptin').value),titleOff:()=>saveTitle(''),
+  rough:()=>{if(ro())return;setSheet(book(),S.pg,{rough:!sheetOf(book(),S.pg).rough});render();save()},
+  paperAll:()=>{if(ro())return;const p=S.paper;paperAll(book(),p);render();save();NB2.hint(`${PAPER_NAMES[p]} paper on every page of this notebook, and on new ones.`)},
   /* ▾ closes whichever keyboard is open (spec KEY-04, D-06): the cursor stays, shown and still; the page does not move.
      With the keys closed the same place shows ▴, which opens them again (so does a tap on the page) */
   kb:()=>{stopHolds();if(S.kb){S.kb=false;S.cur=true}else{S.kb=true;kbOpened()}S.bars=false;render();save()},
@@ -108,10 +112,18 @@ app.addEventListener('click',e=>{
   const t=e.target.closest('[data-do],[data-set],[data-ink]');if(!t||!B2())return;const d=t.dataset;
   if(d.ink)return NB2.ink(d.ink);
   if(d.do)return DO[d.do](d.arg);
-  if(d.set==='writing')setWriting(d.v);else if(d.set==='paper'&&PAPERS.includes(d.v))S.paper=d.v;else if(d.set==='flip')DATA.flip=d.v==='off'?'off':'curl';
+  if(d.set==='writing')setWriting(d.v);else if(d.set==='paper'&&PAPERS.includes(d.v)){if(ro())return;S.paper=d.v}else if(d.set==='flip')DATA.flip=d.v==='off'?'off':'curl';
   else if(d.set==='pagelook'&&PAGE_LOOKS[d.v])DATA.pagelook=d.v;
   else if(d.set==='speed'&&SPEEDS[d.v]){if(window.NB2)NB2.inkhand.prefs();DATA.ink=Object.assign({},DATA.ink,{speed:d.v})}
   render();save()});
+const ro=()=>RO?(NB2.hint(RO_HINT),true):false;
+/* the page's title: typed with the phone's keyboard in a small sheet, kept apart from the writing. Back or Cancel leaves it as it was */
+function openTitle(){if(ro())return;const at=sheetOf(book(),S.pg);
+  if(!at.title&&NB2.headWriting()){NB2.hint('There is writing at the top of this page, where the title goes. Move it down to the lines first.');return}
+  stopHolds();S.draft=at.title;S.panel=false;S.bars=false;S.cur=S.cur||S.kb;S.kb=false;S.sheet='title';render();const i=$('#ptin');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}}
+function saveTitle(t){if(S.sheet!=='title')return;t=cleanTitle(t);S.sheet=null;if(t!==sheetOf(book(),S.pg).title){setSheet(book(),S.pg,{title:t});save()}render()}
+app.addEventListener('input',e=>{if(e.target.id==='ptin')S.draft=e.target.value});
+app.addEventListener('keydown',e=>{if(e.target.id==='ptin'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();saveTitle(e.target.value)}});
 /* Reset the look (spec STYLE-03): writing style, InkHand speed, text size, page turn, the page's light or dark and zoom back to how they came; the
    writing itself is never touched */
 function lookReset(){S.hand="'Kalam'";DATA.ink=Object.assign({},DATA.ink,{on:0,speed:'normal'});DATA.fs=18;DATA.flip='curl';DATA.pagelook='app';S.z=1;render();save()}

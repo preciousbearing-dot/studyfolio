@@ -6,6 +6,12 @@
    Nothing here touches the screen or the storage. */
 export const hasWriting = p => !!(p && Array.isArray(p.order) && p.order.length);
 
+/* a page's own look (0.9.1: bk.looks[page id], its paper, rough-work line and title) goes with its page: these keep it so */
+const looked = (bk, pid) => (bk.looks && bk.looks[pid]) || null;
+function setLooked(bk, pid, l) { if (!bk.looks && !l) return; bk.looks = { ...bk.looks }; if (l) bk.looks[pid] = l; else delete bk.looks[pid]; }
+/* a page he has used: writing on it, or a title */
+export const inUse = (bk, i) => hasWriting(bk.pages[i]) || !!(looked(bk, (bk.pids || [])[i]) || {}).title;
+
 /* the deleted pages of a notebook, made a list if it was not one */
 export function binOf(bk) { if (!Array.isArray(bk.bin)) bk.bin = []; return bk.bin; }
 /* a page id used by no page and no deleted page of this notebook */
@@ -21,14 +27,16 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 /* a new page at place `at` (0 = first); returns its id */
 export function insertPage(bk, at, doc, date) {
   even(bk, date); at = clamp(at | 0, 0, bk.pages.length);
-  const pid = newPid(bk);
+  const pid = newPid(bk); setLooked(bk, pid, null);
   bk.pages.splice(at, 0, doc); bk.pids.splice(at, 0, pid); bk.dates.splice(at, 0, date);
   return pid;
 }
 /* a copy of page `at`, right after it; returns its id. Documents are never changed in place, but the copy is its own all the
    same, so nothing done to one can ever reach the other */
 export function duplicatePage(bk, at, date) {
-  return insertPage(bk, at + 1, JSON.parse(JSON.stringify(bk.pages[at])), date);
+  const l = looked(bk, bk.pids[at]), pid = insertPage(bk, at + 1, JSON.parse(JSON.stringify(bk.pages[at])), date);
+  if (l) setLooked(bk, pid, { ...l });
+  return pid;
 }
 /* page `from` moves to place `to`; its id, writing and date go with it */
 export function movePage(bk, from, to) {
@@ -38,20 +46,22 @@ export function movePage(bk, from, to) {
   for (const k of ['pages', 'pids', 'dates']) { const [x] = bk[k].splice(from, 1); bk[k].splice(to, 0, x); }
   return true;
 }
-/* page `at` is taken out (never the only page). With writing it goes to Recently deleted. Returns { pid, page, date, pos, at,
+/* page `at` is taken out (never the only page). With writing or a title it goes to Recently deleted. Returns { pid, page, date, pos, at,
    binned } so it can be put back, or null */
 export function removePage(bk, at, now) {
   even(bk); if (bk.pages.length < 2 || at < 0 || at >= bk.pages.length) return null;
+  const binned = inUse(bk, at);
   const e = { pid: bk.pids[at], page: bk.pages[at], date: bk.dates[at], pos: at, at: now };
   for (const k of ['pages', 'pids', 'dates']) bk[k].splice(at, 1);
-  const binned = hasWriting(e.page);
   if (binned) binOf(bk).unshift(e);
-  return { ...e, binned };
+  const look = looked(bk, e.pid); if (!binned && look) setLooked(bk, e.pid, null);   /* a binned page keeps its look under its id */
+  return { ...e, binned, look };
 }
 /* a page taken out goes back to where it was (or the end, if the notebook is shorter now), under its own id; returns its place */
 export function putBack(bk, e) {
   even(bk); const at = clamp(e.pos | 0, 0, bk.pages.length);
   const pid = bk.pids.includes(e.pid) || binOf(bk).some(x => x.pid === e.pid) ? newPid(bk) : e.pid;
+  if (e.look) setLooked(bk, pid, e.look);
   bk.pages.splice(at, 0, e.page); bk.pids.splice(at, 0, pid); bk.dates.splice(at, 0, e.date || '');
   return at;
 }

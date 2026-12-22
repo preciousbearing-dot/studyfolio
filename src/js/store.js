@@ -46,7 +46,7 @@ const pidsOk=a=>Array.isArray(a)&&a.length>0&&a.every(x=>typeof x==='string'&&/^
 function syncPids(b){
   if(!pidsOk(b.pids))b.pids=b.pages.map((_,i)=>String(i));
   b.pids.length=Math.min(b.pids.length,b.pages.length);
-  while(b.pids.length<b.pages.length)b.pids.push(newPid(b));
+  while(b.pids.length<b.pages.length){const pid=newPid(b);if(b.looks)delete b.looks[pid];b.pids.push(pid)}   /* a new page never takes the look of one that is gone */
   return b.pids}
 const valid=v=>!!v&&typeof v==='object'&&Array.isArray(v.books);
 function openDb(name,upgrade){return new Promise((ok,no)=>{const o=indexedDB.open(name,1);o.onupgradeneeded=()=>upgrade(o.result);o.onsuccess=()=>ok(o.result);o.onerror=()=>no(o.error);o.onblocked=()=>no(new Error('blocked'))})}
@@ -77,6 +77,7 @@ async function load(){
         b.bin=bin.filter(e=>!live.has(e.pid)&&e.at>limit&&got.has(b.id+':'+e.pid)).map(e=>Object.assign(e,{page:got.get(b.id+':'+e.pid)}));
         if(!b.bin.length)delete b.bin;
         if(b.spots&&typeof b.spots==='object'&&!Array.isArray(b.spots))for(const k of Object.keys(b.spots))if(!live.has(k)&&!(b.bin||[]).some(e=>e.pid===k))delete b.spots[k];
+        if(b.looks!==undefined)b.looks=cleanLooks(b.looks,[...live,...(b.bin||[]).map(e=>e.pid)]);
         if(!Array.isArray(b.dates))b.dates=[];while(b.dates.length<n)b.dates.push(today())};
       /* a library written by a newer StudyFolio (a higher data version) is shown, never written (spec SAVE-05) */
       if(+m.v>DATA.v)RO='newer';

@@ -165,7 +165,7 @@ function phoneFocus(again){const ta=phoneBox();if(document.activeElement===ta){i
 /* Phone is on only while its tab shows with the keys open: otherwise the phone keyboard is closed (▾, Back, another tab) */
 /* While Aa is open the phone keyboard is closed too (B-26): nothing typed may reach the page under the panel, and a tap where
    Gboard was is a tap outside the panel, which closes it (main.js) and brings Gboard back in that same tap */
-function phoneSync(){const on=typeof B2==='function'&&B2()&&S.kb&&S.tab==='Phone'&&!S.panel;const ta=document.getElementById('phonein');
+function phoneSync(){const on=typeof B2==='function'&&B2()&&S.kb&&S.tab==='Phone'&&!S.panel&&!S.sheet;const ta=document.getElementById('phonein');
  if(on)phoneFocus();else if(ta&&document.activeElement===ta){phoneInput();ta.blur()}}   /* the word being written is kept first (PHONE-05, PHONE-08) */
 /* what the box holds is compared with what it held: the characters after the part they share are taken off the page and the
    new ones typed. Counted in characters, not UTF-16 halves, so an emoji or a rare symbol is never cut in two */

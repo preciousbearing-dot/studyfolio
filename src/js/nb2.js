@@ -103,6 +103,10 @@ export function widen(bk) {
   bk.geo = 2;
   return true;
 }
+/* the page's title (spec PAGE-13) takes the header: with one, nothing new is written there and the cursor stops at line 1 */
+const titled = () => { const bk = book(); return !!(bk && sheetOf(bk, S.pg).title); };
+/* writing already in the header, where a title would stand */
+export function headWriting() { return !!NB.ed && E().doc.order.some(id => E().doc.blocks[id].y < TOP - 8); }
 const hasWriting = doc => !!(doc && Array.isArray(doc.order) && doc.order.length);
 
 /* ---------- the keys of the app's keyboard, in engine terms ---------- */
@@ -311,7 +315,7 @@ export function mount() {
   const kept = same && NB.R && NB.R.page;
   if (kept && kept !== page && !kept.isConnected) {
     kept.className = page.className;
-    const d0 = kept.querySelector(':scope > .pdate'), d1 = page.querySelector(':scope > .pdate'); if (d0 && d1) d0.textContent = d1.textContent;
+    headSync(kept, page);                 /* the date, the title and the rough-work line (screens.js) */
     page.replaceWith(kept); page = kept;
   }
   page.style.height = NB.h + 'px';
@@ -354,7 +358,7 @@ export function act(code, arg) {
   if (NB.mg) { if (code === 'del') return margin('del'); leaveMargin(); keys(); }
   if (SEL.show || SEL.cur) cursorHandle(false);
   const e = NB.ed, prev = E().doc, was = E().cursor; NB.pick = null; NB.mark = null; syncPen();
-  if (code === 'left' || code === 'right' || code === 'up' || code === 'down') { dropPend(); e.step(code, { ...NB.R.ctx(E().doc), last: lastRow }); window.phoneReset?.(); return draw(); }
+  if (code === 'left' || code === 'right' || code === 'up' || code === 'down') { dropPend(); e.step(code, { ...NB.R.ctx(E().doc), last: lastRow }); if (titled() && isFree(E().cursor) && E().cursor.y < TOP) e.setCursor(was); window.phoneReset?.(); return draw(); }
   /* a space on empty paper starts no note (an invisible note would be left behind, spec PAGE-12): the cursor moves on a little */
   if ((code === 'tx' || code === 'ch') && isFree(E().cursor) && (code === 'tx' ? arg === ' ' : charsFor(arg) === ' ')) {
     const c = E().cursor; NB.ed.setCursor(freeCursor(Math.min(WRITE_R - 24, c.x + 6), c.y)); return draw();
@@ -717,7 +721,7 @@ export function turn(d, keepKeys) {
   const to = S.pg + d;
   if (to < 0) return;
   if (to >= bk.pages.length) {
-    if (!hasWriting(bk.pages[S.pg])) return;           /* no new page after an empty one */
+    if (!hasWriting(bk.pages[S.pg]) && !sheetOf(bk, S.pg).title) return;   /* no new page after an empty one */
     bk.pages.push(createDoc()); bk.dates.push(today());
   }
   const snap = pageSnap();
@@ -776,7 +780,7 @@ function startCurl(d, gs) {
   const bk = book(); if (!bk || !curlOn() || S.zoom) return null;
   const to = S.pg + d, from = S.pg; if (to < 0) return null;
   let pushed = false;
-  if (to >= bk.pages.length) { if (!hasWriting(bk.pages[S.pg])) return null; bk.pages.push(createDoc()); bk.dates.push(today()); pushed = true; }
+  if (to >= bk.pages.length) { if (!hasWriting(bk.pages[S.pg]) && !sheetOf(bk, S.pg).title) return null; bk.pages.push(createDoc()); bk.dates.push(today()); pushed = true; }
   if (NB.ed) commit();
   const old = pageSnap(); if (!old) return null;
   S.bars = false;                                   /* a swipe on the page puts the top bar away (0.8.8) */
@@ -1111,13 +1115,16 @@ function bindTouches(page) {
   page.addEventListener('pointerup', ev => finish(ev, false));
   page.addEventListener('pointercancel', ev => finish(ev, true));
   page.addEventListener('contextmenu', ev => ev.preventDefault());
+  /* a screen reader or a hardware key on the title (no finger, so no pointer events) */
+  page.addEventListener('click', ev => { const t = NB.ttap; NB.ttap = 0; if (ev.target.closest('.ptitle') && (ev.detail === 0 || Date.now() - t < 700)) openTitle(); });
+  page.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.closest('.ptitle')) { ev.preventDefault(); openTitle(); } });
 }
 /* where a dragged note would land: on a line; at the x of the note on the line above when it is close (steps line up);
    never in the margin column (spec NOTE-06, EDGE-27) */
 const SNAP = 12;
 function dropAt(id, dx, dy) {
   const b = E().doc.blocks[id]; if (!b) return null;
-  const y = snapY(b.y + dy); let x = b.x + dx;
+  const y = Math.max(titled() ? TOP : 0, snapY(b.y + dy)); let x = b.x + dx;
   if (y >= TOP) {
     let best = null;
     for (const o of E().doc.order) { const q = E().doc.blocks[o]; if (o !== id && q.y === y - PITCH && Math.abs(q.x - x) <= SNAP && (best === null || Math.abs(q.x - x) < Math.abs(best - x))) best = q.x; }
@@ -1152,6 +1159,7 @@ function under(target, cx, cy) {
 function tap(target, cx, cy) {
   /* the top bar open (0.8.8): a tap on the page closes it and does nothing else, as for Aa and Pages */
   if (S.bars) { S.bars = false; return render(); }
+  if (!NB.pick && !NB.line && !NB.mark && target?.closest?.('.ptitle')) { NB.ttap = Date.now(); return; }   /* the page's title: its sheet opens on the click that follows, so that click cannot land on the sheet and close it */
   window.phoneReset?.();
   /* with a note held, a tap right on its box edge or underline picks just that line, for its colour (NOTE-17). Only then:
      on any other note, a tap there goes into the writing (NOTE-02) */
@@ -1172,7 +1180,7 @@ function tap(target, cx, cy) {
     const r = g$('#page').getBoundingClientRect(), x = (cx - r.left) / NB.R.scale(), y = (cy - r.top) / NB.R.scale();
     const p = tapPlace(E().doc, boxes(), x, y), b = p.enter && E().doc.blocks[p.enter];
     if (b) c = p.end ? cursorAt(b.id, 'root', b.row, b.row.length) : p.start ? cursorAt(b.id, 'root', b.row, 0) : NB.R.ctx(E().doc).enter(b.id, { x });
-    else c = freeCursor(p.x, p.y);
+    else c = titled() && p.y < TOP ? freeCursor(Math.max(MARGIN_X, p.x), TOP) : freeCursor(p.x, p.y);
   }
   /* the second of two quick taps on a note selects the word under it (CUR-12) */
   if (doubleTap(c)) { if (!S.kb) { S.kb = true; window.kbOpened?.(); return render(); } return draw(); }
@@ -1489,4 +1497,4 @@ export function mode() {
 /* the classic scripts reach this module through window.NB2 */
 /* the app's render(): is the page that is drawn still the one to show? Then only the frame around it is drawn again */
 const keeps = () => { const bk = book(); return !!(bk && NB.R && NB.ed && NB.bookId === bk.id && NB.pg === S.pg && NB.R.page.isConnected && g$('#page') === NB.R.page); };
-window.NB2 = { keeps, pasteText, makeMaths, texts: () => (NB.ed ? E().doc.order.map(id => toText(E().doc.blocks[id].row)) : []), clip: { copy: () => copySel(false), cut: () => copySel(true), paste: () => doPaste(), get last() { return CLIP; }, set last(v) { CLIP = v; } }, stressLibrary: () => import('../engine/stress.js').then(m => m.stressLibrary()), pages: { toggle: PN.toggle, back: PN.back, open: PN.open, close: PN.close, get isOpen() { return PN.isOpen(); } }, backMargin, margin, menusOff, mode, get inMargin() { return !!NB.mg; }, pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };
+window.NB2 = { keeps, headWriting, pasteText, makeMaths, texts: () => (NB.ed ? E().doc.order.map(id => toText(E().doc.blocks[id].row)) : []), clip: { copy: () => copySel(false), cut: () => copySel(true), paste: () => doPaste(), get last() { return CLIP; }, set last(v) { CLIP = v; } }, stressLibrary: () => import('../engine/stress.js').then(m => m.stressLibrary()), pages: { toggle: PN.toggle, back: PN.back, open: PN.open, close: PN.close, get isOpen() { return PN.isOpen(); } }, backMargin, margin, menusOff, mode, get inMargin() { return !!NB.mg; }, pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };

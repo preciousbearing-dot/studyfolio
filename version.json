@@ -1,4 +1,4 @@
 {
-  "version": "0.9.0",
-  "notes": "New in this test: the page can be light or dark on its own (Aa, Page: Match app, Light or Dark), with any theme. Select, copy, cut and paste: double-tap a word or number, drag the handles, and use the bar to cut, copy, paste, delete or colour it; copied writing pastes into other apps, and text from other apps pastes into your notes. Tap into your writing and drag the small handle under the cursor to put it exactly where you want. Matrices (2 × 2, 3 × 3, columns, determinants) on the Algebra tab, lim with x→0 under it on Calculus, sums with limits, and vector, line segment and arc marks on Geometry. With the phone keyboard, type x^2, sqrt(16) or 1/2 and tap Make maths to turn it into real maths."
+  "version": "0.9.1",
+  "notes": "New in this test: page looks. In Aa, the Page row now also has the paper: Ruled, Squared (maths paper), Graph, Dotted or Plain, for this page only, with one button to use it on every page. Under it, give the page a title, which sits at the top apart from your writing (tap it to change it), and switch on a faint Rough work line down the right third. Pages shows each page with its own paper and title."
 }

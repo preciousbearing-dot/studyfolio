@@ -82,13 +82,16 @@ function cleanBook(b) {
   if (!pages.length) pages.push(emptyDoc());
   const meta = b.meta && typeof b.meta === 'object' ? b.meta : {};
   const dates = pages.map((_, i) => str(Array.isArray(b.dates) ? b.dates[i] : '', 20) || today());
+  /* each page's own paper, rough-work line and title (0.9.1): in the file by the page's id; here the pages get fresh ids by place */
+  const from = pidsOk(b.pids) ? b.pids : pages.map((_, i) => String(i)), had = eng ? cleanLooks(b.looks, from) : {}, looks = {};
+  pages.forEach((_, i) => { if (had[from[i]]) looks[String(i)] = had[from[i]]; });
   const now = Date.now();
   return {
     id: DATA.uid++, title: str(b.title, 80) || 'Notebook', cover: cleanCover(b.cover),
     paper: PAPERS.includes(b.paper) ? b.paper : 'ruled', leaves: num(b.leaves, 1, 500, 40) | 0,
     meta: { who: str(meta.who, 80), sub: str(meta.sub, 80), cls: str(meta.cls, 80), date: str(meta.date, 20) || today() },
     pages, dates, last: num(b.last, 0, pages.length - 1, 0) | 0, engine: 2, made: num(b.made, 0, now, now), used: num(b.used, 0, now, 0),
-    ...(b.rough === true ? { rough: true } : {}),
+    ...(b.rough === true ? { rough: true } : {}), ...(Object.keys(looks).length ? { looks } : {}),
     ...(b.geo === 2 ? { geo: 2 } : {}),   /* already on the 600-wide page (nb2.js widen): never moved twice */
   };
 }

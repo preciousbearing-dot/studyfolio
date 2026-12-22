@@ -62,6 +62,7 @@ export function FlyingBook({ id, phase, from, done }: { id: number; phase: 'open
   }, [phase, id]);
   if (!b || !shown) return null;
   const full = screenRect();
+  const paper = b.looks?.[b.pids?.[b.last] ?? '']?.paper ?? b.paper;   /* the page he is opening or leaving */
   const slot = to ?? from;
   const style = {
     '--x': `${slot ? slot.x : full.x + full.w / 2 - 47}px`,
@@ -77,7 +78,7 @@ export function FlyingBook({ id, phase, from, done }: { id: number; phase: 'open
     <div className={'sh-flylayer' + (done ? ' out' : '')} aria-hidden="true">
       {phase === 'opening' && <div className="sh-dim" />}
       <div className={`sh-fly ${phase}${kind}`} style={style}>
-        <div className={'sh-fly-paper paper-' + b.paper} style={{ '--k': full.w / 360 } as CSSProperties} />
+        <div className={'sh-fly-paper paper-' + paper} style={{ '--k': full.w / 360 } as CSSProperties} />
         <div className="sh-fly-lid">
           <Cover kind={b.cover} title={b.title} sub={subline(b.meta, b.title)} />
         </div>
