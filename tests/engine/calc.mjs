@@ -1,0 +1,90 @@
+/* The calculator's arithmetic (spec tools.md CALC-02 to CALC-04, CALC-11), on the notebook's own nodes. */
+import { calcRow } from '../../engine/calc.js';
+import { check, eq, finish } from './dsl.mjs';
+
+/* a small notation for rows: F[a|b] a fraction, M[w|a|b] mixed, R[x] or R[n|x] a root, (x) brackets, |x| written A[x], ^{x}, _{x} */
+function row(s) {
+  let i = 0; const ch = v => ({ type: 'char', v, mode: 'math' });
+  const seq = stop => {
+    const o = [];
+    while (i < s.length && !stop.includes(s[i])) {
+      const c = s[i];
+      if ('FMRA'.includes(c) && s[i + 1] === '[') {
+        i += 2; const p = [seq('|]')]; while (s[i] === '|') { i++; p.push(seq('|]')); } i++;
+        o.push(c === 'F' ? { type: 'frac', form: 'stacked', num: p[0], den: p[1] } : c === 'M' ? { type: 'mixed', whole: p[0], num: p[1], den: p[2] }
+          : c === 'A' ? { type: 'paren', open: '|', close: '|', body: p[0] } : p[1] ? { type: 'root', index: p[0], rad: p[1] } : { type: 'root', rad: p[0] });
+      } else if (c === '(') { i++; const body = seq(')'); i++; o.push({ type: 'paren', open: '(', close: ')', body }); }
+      else if ((c === '^' || c === '_') && s[i + 1] === '{') { i += 2; const r = seq('}'); i++; o[o.length - 1][c === '^' ? 'sup' : 'sub'] = r; }
+      else if (c === ' ') { i++; o.push({ type: 'space' }); }
+      else if (c === '@') { i++; o.push(ch('Ans')); }
+      else { i++; o.push(c === '□' ? { type: 'gap' } : ch(c)); }
+    }
+    return o;
+  };
+  return seq('');
+}
+const text = r => r.map(n => {
+  const t = n.type === 'char' ? n.v : n.type === 'frac' ? '[' + text(n.num) + '/' + text(n.den) + ']' : n.type === 'root' ? '√' + (n.rad.length > 1 ? '(' + text(n.rad) + ')' : text(n.rad)) : '?';
+  return t + (n.sup ? '^' + text(n.sup) : '');
+}).join('');
+const calc = (s, o) => { const r = calcRow(row(s), o); return r.error ? '! ' + r.error : (r.exact ? text(r.exact) : '-') + (r.same ? ' = ' : ' ≈ ') + text(r.approx); };
+const is = (s, want, o) => eq(s, calc(s, o), want);
+
+/* exact first (CALC-02) */
+is('F[1|3]+F[1|6]', '[1/2] = 0.5');
+is('R[5^{2}+7^{2}−2×5×7×cos60°]', '√(39) ≈ 6.245');
+is('R[5^{2}+7^{2}]', '√(74) ≈ 8.602');
+is('3×450+2×150', '1650 = 1650');
+is('R[50]', '5√2 ≈ 7.071'); is('R[F[1|2]]', '[√2/2] ≈ 0.707'); is('R[F[9|16]]', '[3/4] = 0.75');
+is('2+R[3]', '2+√3 ≈ 3.732'); is('F[1|2+R[3]]', '2−√3 ≈ 0.268'); is('F[1+R[5]|2]', '[1+√5/2] ≈ 1.618');
+is('R[2]×R[8]', '4 = 4'); is('R[2]×R[2]−2', '0 = 0'); is('R[3|27]', '3 = 3'); is('R[3|−8]', '−2 = −2'); is('R[3|10]', '- ≈ 2.154');
+is('(R[3]+R[2])(R[3]−R[2])', '1 = 1'); is('2π', '2π ≈ 6.283'); is('π7^{2}', '49π ≈ 153.938'); is('F[4|3]π3^{3}', '36π ≈ 113.097'); is('F[1|π]', '[1/π] ≈ 0.318');
+is('0.1+0.2', '[3/10] = 0.3'); is('2^{10}', '1024 = 1024'); is('2^{−3}', '[1/8] = 0.125'); is('8^{F[2|3]}', '4 = 4'); is('(−8)^{F[1|3]}', '−2 = −2');
+is('F[1|3]×3', '1 = 1'); is('F[22|7]', '[22/7] ≈ 3.143');
+/* angles */
+is('sin30', '[1/2] = 0.5'); is('sin(45)', '[√2/2] ≈ 0.707'); is('cos30', '[√3/2] ≈ 0.866'); is('tan60', '√3 ≈ 1.732'); is('tan45', '1 = 1'); is('sin75', '[√6+√2/4] ≈ 0.966'); is('sin15', '[√6−√2/4] ≈ 0.259');
+is('sin150', '[1/2] = 0.5'); is('cos120', '−[1/2] = −0.5'); is('tan(−30)', '−[√3/3] ≈ −0.577'); is('cos90', '0 = 0'); is('sin−30', '−[1/2] = −0.5'); is('sin40', '- ≈ 0.643'); is('tan15', '2−√3 ≈ 0.268');
+is('sin^{2}35+cos^{2}35', '- ≈ 1'); is('sin^{2}30+cos^{2}30', '1 = 1'); is('sin(30)^{2}', '[1/4] = 0.25'); is('sin30cos60', '[1/4] = 0.25');
+is('sin^{−1}(F[1|2])', '30 = 30'); is('cos^{−1}0', '90 = 90'); is('tan^{−1}1', '45 = 45'); is('cos^{−1}(F[R[3]|2])', '30 = 30'); is('sin^{−1}0.6', '- ≈ 36.87'); is('tan^{−1}1000000', '- ≈ 90');
+is('sin(F[π|6])', '[1/2] = 0.5', { deg: false }); is('sin^{−1}1', '[π/2] ≈ 1.571', { deg: false }); is('sin30°', '[1/2] = 0.5', { deg: false });
+/* logs, factorials, choosing */
+is('log1000', '3 = 3'); is('log_{2}8', '3 = 3'); is('log_{8}4', '[2/3] ≈ 0.667'); is('log2', '- ≈ 0.301'); is('ln(e^{3})', '3 = 3'); is('lne', '1 = 1'); is('log0.01', '−2 = −2'); is('ln5', '- ≈ 1.609');
+is('5!', '120 = 120'); is('0!', '1 = 1'); is('5C2', '10 = 10'); is('5P2', '20 = 20'); is('52C5', '2598960 = 2598960'); is('3!+2', '8 = 8');
+/* order of working, signs, side by side */
+is('2+3×4', '14 = 14'); is('−3^{2}', '−9 = −9'); is('(−3)^{2}', '9 = 9'); is('3×−2', '−6 = −6'); is('12÷2π', '[6/π] ≈ 1.91'); is('20−5−3', '12 = 12'); is('48÷4÷3', '4 = 4'); is('2^{3^{2}}', '512 = 512'); is('3(4+1)', '15 = 15'); is('A[3−8]', '5 = 5');
+is('50%×80', '40 = 40'); is('15%', '[3/20] = 0.15'); is('M[2|1|2]+1', '[7/2] = 3.5'); is('2F[1|2]×2', '5 = 5'); is('12,500÷5', '2500 = 2500'); is('.5+1', '[3/2] = 1.5'); is('2 + 3', '5 = 5');
+/* large, small, rounding */
+is('1.5×10^{3}', '1500 = 1500'); is('6.02×10^{23}×2', '- = 1.204×10^24'); is('F[1|80000]', '[1/80000] = 1.25×10^−5'); is('0.0012345', '[2469/2000000] ≈ 0.00123'); is('1.0005', '[2001/2000] ≈ 1.001'); is('F[2|3]×1000000', '[2000000/3] ≈ 666666.667'); is('99999×99999', '9999800001 = 9999800001');
+/* last answer and letters with a value */
+const ans = calcRow(row('R[39]')).value;
+is('@^{2}', '39 = 39', { ans }); is('R[a^{2}+b^{2}]', '√(74) ≈ 8.602', { vars: { a: calcRow(row('5')).value, b: calcRow(row('7')).value } });
+eq('the letters it used are named', calcRow(row('2a'), { vars: { a: ans, b: ans } }).used.join(), 'a');
+check('0.1 + 0.2 shows the decimal first, 1/3 + 1/6 the fraction', calcRow(row('0.1+0.2')).decimal && !calcRow(row('F[1|3]+F[1|6]')).decimal);
+/* mistakes: a plain sentence, never a wrong number (CALC-04) */
+is('5÷0', '! You cannot divide by 0'); is('F[1|2−2]', '! You cannot divide by 0'); is('F[1|cos90]', '! You cannot divide by 0'); is('R[−4]', '! A negative number has no real square root'); is('tan90', '! tan has no value at this angle');
+is('sin^{−1}2', '! sin⁻¹ needs a number from −1 to 1'); is('log0', '! A log needs a number above 0'); is('2.5!', '! n! needs whole numbers, 0 or more'); is('171!', '! That number is too big for the calculator'); is('9^{9^{9^{9}}}', '! That number is too big for the calculator');
+is('3C5', '! nCr: the second number cannot be more than the first'); is('1.2.3', '! A number can have only one point'); is('3 4', '! There is a sign missing between two numbers'); is('2x', '! The calculator does not know the value of x'); is('2+3=', '! Leave the = out of the sum'); is('0^{0}', '! 0 to the power 0 has no fixed value'); is('×3', '! There is a sign with no number before it'); is('@', '! There is no last answer yet');
+for (const s of ['', '2+', 'F[1|]', 'R[]', '5^{}', 'sin', '3×(', '□+1', '2−']) check('unfinished, said quietly: ' + s, calcRow(row(s)).unfinished === true, calc(s));
+/* what it draws can go on the page: only known nodes, and it can read its own answers back */
+for (const s of ['F[1+R[5]|2]', 'sin15', 'F[7|3]π', 'R[3]−2', 'F[−22|7]']) { const a = calcRow(row(s)), b = calcRow(a.exact); check('its answer reads back the same: ' + s, b.value && Math.abs(a.value.n - b.value.n) < 1e-12 && text(b.exact) === text(a.exact)); }
+
+/* random sums against ordinary arithmetic: exact and decimal must always agree */
+let seed = 7; const rnd = n => (seed = (seed * 48271) % 2147483647) % n;
+function make(d) {
+  const k = d ? rnd(9) : 0;
+  if (k < 2) { const v = rnd(12) + 1; return [String(v), v]; }
+  const [a, x] = make(d - 1), [b, y] = make(d - 1);
+  if (k === 2) return [`(${a}+${b})`, x + y]; if (k === 3) return [`(${a}−${b})`, x - y]; if (k === 4) return [`(${a}×${b})`, x * y];
+  if (k === 5) return [`F[${a}|${b}]`, x / y]; if (k === 6) return [`R[${a}]`, Math.sqrt(x)]; if (k === 7) return [`(${a})^{2}`, x * x]; return [`(${a}÷${b})`, x / y];
+}
+let tried = 0, wrong = [], t0 = Date.now(), slow = 0;
+for (let i = 0; i < 6000; i++) {
+  const [s, want] = make(4), t = Date.now(), r = calcRow(row(s)); slow = Math.max(slow, Date.now() - t);
+  if (r.error) { if (Number.isFinite(want) && Math.abs(want) > 1e-6 && Math.abs(want) < 1e6 && !/divide|negative/.test(r.error)) wrong.push(s + ' ' + r.error); continue; }
+  tried++; const near = (p, q) => Math.abs(p - q) <= 1e-7 * Math.max(1, Math.abs(q));
+  if (Number.isFinite(want) && !near(r.value.n, want)) wrong.push(s + ' ' + r.value.n + ' ' + want);
+  if (r.exact) { const b = calcRow(r.exact); if (!b.value || !near(b.value.n, r.value.n)) wrong.push('exact ' + s + ' ' + text(r.exact)); }
+}
+check('6000 random sums agree with ordinary arithmetic (' + tried + ' with an answer)', !wrong.length && tried > 3000, wrong.slice(0, 5).join(' ; '));
+check('a sum is quick (slowest ' + slow + ' ms)', slow < 200);
+finish();

@@ -2,6 +2,12 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## Next release, begun 22 December 2026: the calculator, stage T2
+- `engine/calc.js`, the arithmetic only (CALC-02 to CALC-04): reads the notebook's own nodes; exact fractions, surds, powers of π, sin cos tan at every 15°; everything else only as a rounding. Not used by the app yet, so 0.9.5 is unchanged for him.
+- Settled while building: things side by side hold together before ÷ (12 ÷ 2π is 12/(2π)); a whole number written right before a fraction is a mixed number; sin(30)² is (sin 30)²; % is always ÷ 100.
+- Tests: `tests/engine/calc.mjs` (in CI), with 6000 random sums compared with ordinary arithmetic.
+- The look waits for his choice between two designs (Slip, Dial).
+
 ## 0.9.5 (22 December 2026): the tools on the desk, stage T1 (test app only)
 - `docs/spec/tools.md` T1 (DESK, RGH, TAB), begun on his word (D-33). PAGE-15's rough-work line is gone; pages that had it keep all their writing.
 - The toolbar (`src/js/desk.js`): a handle in the middle of the right edge, held to move it up, down or to the left side (`DATA.desk`); a tap opens Rough and Tables. A sideways drag from it still turns the page.

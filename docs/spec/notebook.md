@@ -728,7 +728,7 @@ How it works: a numbered step is a note with a `num` property (style + list). Th
 - [x] **INK-07** Ink always matches the note · MVP · S2 · Built · both · P · R · Phone ✓ 19 Dec
   - Rule: after any change to a note (typing in the middle, deleting, a style, a wrap, a move), its pen strokes are redrawn from the note's current layout, so every stroke stands on its own character and nothing is drawn twice.
   - Done when: with InkHand on, typing into the middle of a written number leaves no stroke over another (pixel check), and the cursor stands between two characters.
-- [ ] **INK-08** Three ways of drawing · MVP · S6 · Built · both · P D-32
+- [x] **INK-08** Three ways of drawing · MVP · S6 · Built · both · P D-32
   - Rule: Aa (with InkHand chosen) and Settings offer InkHand drawing: 1 Original, 2 Picture, 3 Font. The writing, its places, colours, wobble and the hand are the same in all three; only how the phone draws it differs. The choice is remembered; Picture until he picks one. Ways 2 and 3 leave no SVG strokes on the page.
   - Done when: the three match by pixels at 100% and 300% (`test_ink.py`), and on his phone, with a full page and the steps of his recording, he finds a way with no dark blocks. Then he decides whether the others stay.
 - [ ] **INK-06** Structures · Next · S6 · Partly · phone · C1 INK-09, Q-25
