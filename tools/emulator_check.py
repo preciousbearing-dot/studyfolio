@@ -5,7 +5,7 @@ browser events; the page is read through the WebView's DevTools socket with a sm
 (Playwright cannot attach to an Android WebView: it asks for browser contexts the WebView does not have).
 Usage (with an emulator running and the APK built): python3 tools/emulator_check.py <apk> <app id> <out dir>
 Writes screenshots and summary.txt into <out dir>; exits 1 if a check fails or the app shows an error."""
-import json, pathlib, re, subprocess, sys, time, urllib.request
+import json, os, pathlib, re, subprocess, sys, time, traceback, urllib.request
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / 'tests'))
 from sfenter import enter, until
 import websocket  # pip install websocket-client
@@ -61,6 +61,20 @@ def check(name, ok):
     if not ok: fails.append(name)
 def shot(name):
     (out / f'{name}.png').write_bytes(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True).stdout)
+
+def died(kind, err, tb):
+    """The run broke off (the app or its page went away): keep what Android says about it."""
+    traceback.print_exception(kind, err, tb)
+    pid = (adb('shell', 'pidof', app, check=False) or '').strip()
+    log = adb('logcat', '-d', '-b', 'all', check=False) or ''
+    (out / 'logcat.txt').write_text(log)
+    (out / 'meminfo.txt').write_text((adb('shell', 'cat', '/proc/meminfo', check=False) or '') + (adb('shell', 'dumpsys', 'meminfo', app, check=False) or ''))
+    shot('99_broke_off')
+    lines.append(f'FAIL the run broke off: {kind.__name__}: {err}; the app is ' + (f'still running (pid {pid})' if pid else 'gone')); print(lines[-1])
+    why = re.compile(r'FATAL|F DEBUG|lowmemorykiller|lmkd|am_kill|am_proc_died|am_crash|am_anr|ANR in|has died|OutOfMemory|Out of memory|renderer|render process|Fatal signal|SIGTRAP|SIGKILL|SIGSEGV', re.I)
+    for l in [l for l in log.splitlines() if why.search(l)][-60:]: print('  | ' + l[:260])
+    (out / 'summary.txt').write_text('\n'.join(lines) + '\n')
+sys.excepthook = died
 
 adb('wait-for-device')
 adb('shell', 'wm', 'size', '720x1280'); adb('shell', 'wm', 'density', '320')
@@ -193,17 +207,18 @@ if True:
         time.sleep(3.2)
         check('0.8.9: the pill fades by itself', not ev(vis))
     # the phone turned on its side with a notebook open (EDGE-30), as Android's own rotation does it
-    ev("S.bars=false;S.tab='Basic';S.kb=true;render();keys()"); time.sleep(0.5)
-    before = ev("JSON.stringify([S.pg,NB2.state.ed.ed.cursor,NB2.state.ed.ed.doc])")
-    adb('shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0'); adb('shell', 'settings', 'put', 'system', 'user_rotation', '1'); time.sleep(4)
-    check('0.9.2: the open notebook turns with the phone', ev('innerWidth>innerHeight&&wide()'))
-    check('0.9.2: the same page, cursor and writing', ev("JSON.stringify([S.pg,NB2.state.ed.ed.cursor,NB2.state.ed.ed.doc])") == before)
-    check('0.9.2: the keys stand beside the page', ev("document.querySelector('#stage').getBoundingClientRect().right<=document.querySelector('#kb').getBoundingClientRect().left+1"))
-    shot('12_landscape_keys')
-    ev('DO.kb()'); time.sleep(0.8); shot('12b_landscape_page')
-    ev('closeBook()'); time.sleep(4)
-    check('0.9.2: the shelves are upright again', ev('innerWidth<innerHeight'))
-    adb('shell', 'settings', 'put', 'system', 'user_rotation', '0'); time.sleep(2); shot('12c_upright_again')
+    if os.environ.get('SF_TURN', '1') == '1':
+        ev("S.bars=false;S.tab='Basic';S.kb=true;render();keys()"); time.sleep(0.5)
+        before = ev("JSON.stringify([S.pg,NB2.state.ed.ed.cursor,NB2.state.ed.ed.doc])")
+        adb('shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0'); adb('shell', 'settings', 'put', 'system', 'user_rotation', '1'); time.sleep(4)
+        check('0.9.2: the open notebook turns with the phone', ev('innerWidth>innerHeight&&wide()'))
+        check('0.9.2: the same page, cursor and writing', ev("JSON.stringify([S.pg,NB2.state.ed.ed.cursor,NB2.state.ed.ed.doc])") == before)
+        check('0.9.2: the keys stand beside the page', ev("document.querySelector('#stage').getBoundingClientRect().right<=document.querySelector('#kb').getBoundingClientRect().left+1"))
+        shot('12_landscape_keys')
+        ev('DO.kb()'); time.sleep(0.8); shot('12b_landscape_page')
+        ev('closeBook()'); time.sleep(4)
+        check('0.9.2: the shelves are upright again', ev('innerWidth<innerHeight'))
+        adb('shell', 'settings', 'put', 'system', 'user_rotation', '0'); time.sleep(2); shot('12c_upright_again')
     # the stress notebook on a real WebView (times only: the emulator draws in software)
     ev("S.screen==='book2'&&closeBook()"); time.sleep(1.5)
     t = ev("(async()=>{const t=performance.now();await SAFE_API.loadStressBook();return performance.now()-t})()")

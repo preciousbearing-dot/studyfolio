@@ -1,0 +1,39 @@
+name: Emulator diagnosis (temporary)
+# Why the stress notebook step loses the app (run 95): the APK of that run, four times. Remove when answered.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/emulator-diag.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        turn: ['1', '0']
+        n: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: debug-apk, path: apk, run-id: 51052542719, github-token: '${{ github.token }}' }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          pip install --quiet websocket-client==1.9.0
+      - uses: reactivecircus/android-emulator-runner@v2
+        env: { SF_TURN: '${{ matrix.turn }}' }
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          ram-size: 3072M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: python3 tools/emulator_check.py apk/app-debug.apk app.studyfolio.notebook build/emulator
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'diag-turn${{ matrix.turn }}-${{ matrix.n }}', path: build/emulator, retention-days: 3 }
