@@ -67,6 +67,7 @@ jobs:
           node tests/engine/journal.mjs
           node tests/engine/snap.mjs
           node tests/engine/lessons.mjs
+          node tests/engine/speak.mjs
           node tests/engine/quads.mjs 60
           node tests/engine/stress.mjs
           node --test "conduit/test/*.test.ts"
