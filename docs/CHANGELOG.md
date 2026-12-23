@@ -11,7 +11,8 @@ Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` o
 - The calculator takes a side, an angle or a value (CALC-06) with its name and unit: `engine/calc.js` now carries units (mm, cm, m, km, g, kg) and names (AB, ∠B). Adding cm to a plain number, or cm × kg, is refused with the reason.
 - `DATA.v` is 10 (`DATA.shapes`: unit, size, names). A figure from a later app is kept and shown as a box.
 - Settled while building: values on added parts (height, bisector) are checked, not used; the second of two triangles is faint, with "Show the other" and "Only this"; base corners move along the base only; 8 lines high (Small 6, Large 12); parts too small to see are enlarged and marked "Not to scale"; a figure copied to another app becomes words; an angle's value that does not fit gets a thin line; × is put in by itself between two parts in the calculator; the old geometry symbols (≅ ∼ ∠ ⊥ ∥ and others) are under held keys.
-- Found by the tests before release: a duplicated shape or table lay on the first one (it now stands under it, and what was there makes room); the letter keys stayed open after an empty description.
+- Found by the tests before release: a duplicated shape or table lay on the first one (it now stands under it, and what was there makes room); the letter keys stayed open after an empty description; the letters under held B and C wrote nothing (AT-11).
+- Speed: typing on the 500-note page measured beside 0.9.8, six rounds each in turn: middle value 14.6 ms now, 15.8 ms then (the same, within this machine's noise).
 - Tests: `tests/engine/{figure,describe,figlay}.mjs`, `tests/test_shapes.py` (parts: work, draw, calc, keep, note), real taps and a finger drag in `emulator_check.py`.
 - Not verified on his phone: anything of this release; smoothness of a drag on a real phone.
 
