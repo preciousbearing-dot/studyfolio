@@ -5,6 +5,7 @@ import { slotNames, INK_NAMES, BRACKET_PAIRS, isLetter, needSlots, MATRIX_OPEN, 
 import { isFree, locate, cursorAt } from './doc.js';
 import { refKey } from './rows.js';
 import { longPlaces } from './table.js';
+import { drawFigure } from './figdraw.js';
 
 /* the page (spec section 4): 600 wide; the margin column 0–60 (numbers, stage S3), the red line at 60,
    writing from 68 to 586 (WRITE_R), 14 before the paper's edge */
@@ -103,6 +104,8 @@ function baseEl(n, depth) {
       if (at) e.dataset.w = at.cols;
       return e;
     }
+    /* a figure (FIG): drawn once it is on the page and can be measured (figures) */
+    case 'figure': { const e = el('span', 'fg'); e._n = n; return e; }
     /* a mark over letters: vector arrow, line segment bar or arc */
     case 'accent': {
       const e = el('span', 'ac ac-' + (['vec', 'seg', 'arc'].includes(n.mark) ? n.mark : 'vec'));
@@ -242,7 +245,8 @@ function marksAll(list, k) {
   const got = list.map(([, dom]) => {
     const top = dom.getBoundingClientRect().top, h = dom.offsetHeight;
     let low = 0;
-    for (const p of dom.querySelectorAll('.pr')) low = Math.max(low, (p.getBoundingClientRect().top - top) / k);
+    for (const p of dom.querySelectorAll('.pr')) if (!p.closest('.fg')) low = Math.max(low, (p.getBoundingClientRect().top - top) / k);
+    for (const g of dom.querySelectorAll('.fg')) low = Math.max(low, (g.getBoundingClientRect().bottom - top) / k - 8);      /* under a figure, not through it */
     return [low, h, parseFloat(getComputedStyle(dom).fontSize) || 18];
   });
   list.forEach(([, dom], j) => {
@@ -288,7 +292,19 @@ export function createRenderer(page) {
     const base = list.map(([, dom]) => (dom.querySelector('.pr').getBoundingClientRect().top - pr.top) / k);
     list.forEach(([b, dom], j) => { dom.style.top = (b.y + RULE - base[j]).toFixed(2) + 'px'; });
   }
+  /* figures: how one is being worked on is R.fig ({ id, part, draft, ... }, see figdraw.js), set through R.figure */
+  const tools = { node: n => nodeEl(n, 1), settle: e => settleAll([[null, e]], k) };
+  function figureEl(fg, b) {
+    const cs = getComputedStyle(fg.closest('.blk'));
+    drawFigure(fg, fg._n, { k, room: WRITE_R - b.x - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0), low: R.low, st: R.fig && R.fig.id === fg._n.id ? R.fig : null, tools });
+  }
+  R.figure = function (st) {
+    const was = R.fig; R.fig = st; scale(); let any = false;
+    for (const id of new Set([was && was.id, st && st.id])) { const fg = id && page.querySelector(`.fg[data-id="${id}"]`), dom = fg && fg.closest('.blk'), c = dom && cache.get(dom.dataset.b); if (!c || !c.block) continue; figureEl(fg, c.block); dom.querySelectorAll(':scope > .ih').forEach(e => e.remove()); any = true; }
+    return any;
+  };
   function lay(list) {
+    for (const [b, dom] of list) for (const fg of dom.querySelectorAll('.fg')) figureEl(fg, b);
     const tab = list.filter(([, dom]) => dom.querySelector('.tb'));
     for (const [, dom] of tab) tableCols(dom, k);
     fitWideAll(list, k); settleAll(list, k); for (const [, dom] of tab) tableRows(dom, k);
@@ -382,6 +398,12 @@ export function createRenderer(page) {
         kids.slice(Math.min(i, j), Math.max(i, j)).forEach(c => { c.classList.add('selected'); lit.push(c); });
       }
     }
+    /* a figure being filled in: the cursor stands in its value, not beside it */
+    const fg = R.fig && dom.querySelector(`.fg[data-id="${R.fig.id}"]`), box = fg && fg._g && fg._g.box;
+    if (fg) {
+      caret.classList.toggle('off', !box); if (box) { const p = page.getBoundingClientRect(), l = fg.querySelector('.fl.fon'), r = (l || fg).getBoundingClientRect(), pr = l.querySelector('.pr').getBoundingClientRect(), fs = parseFloat(getComputedStyle(l).fontSize); return showCaret(((l.classList.contains('fask') ? r.left - 3 * k : r.right + 0.5 * k) - p.left) / k, (pr.top - p.top) / k - fs * 0.82, fs * 1.1, false); }
+      return;
+    }
     R.caretAt(rowDom, loc);
   };
   R.caretFree = function (c) {
@@ -400,7 +422,7 @@ export function createRenderer(page) {
   };
   function showCaret(x, y, h, free) {
     caret.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; caret.style.height = h.toFixed(1) + 'px';
-    caret.classList.toggle('free', free);
+    caret.classList.toggle('free', free); caret.classList.remove('off');
     caret.style.animation = 'none'; void caret.offsetWidth; caret.style.animation = '';
   }
   /* a tap: which cursor does it mean? returns a cursor or null (null = empty page space) */

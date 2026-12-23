@@ -36,7 +36,7 @@ export function read(text) {
     else if ((m = re(W`${L2}\s*=\s*${L2}`).exec(s))) add('same', up(m[1] + m[2]), up(m[3] + m[4]));
     else if ((m = re(W`(radius|r|diameter|d|chord|tangent|height|ground|side|sides|base|length|width|breadth|hypotenuse)(?:\s+([a-z])([a-z]))?${EQ}${NUMV}\s*${UNIT}`).exec(s)) && !/°|deg/.test(m[5] || '')) add('word', m[1].toLowerCase(), up((m[2] || '') + (m[3] || '')), len(m[4]), m[5] || '');
     else if ((m = re(THE + W`(chord|tangent|diameter)\s+([a-z])([a-z])`).exec(s))) add('word', m[1].toLowerCase(), up(m[2] + m[3]), '', '');
-    else if ((m = re(W`${L2}${IS}${NUMV}\s*${UNIT}`).exec(s)) && !/°|deg/.test(m[4] || '')) add('side', up(m[1]), up(m[2]), len(m[3]), m[4] || '');
+    else if ((m = re(W`${L2}(?:\s*(?:=|is|:)\s*|\s+)${NUMV}\s*${UNIT}`).exec(s)) && !/°|deg/.test(m[4] || '')) add('side', up(m[1]), up(m[2]), len(m[3]), m[4] || '');
     else if ((m = re(W`([a-z])${IS}${NUMV}\s*(?:°|deg|degrees?)?`).exec(s))) add('ang', up(m[1]), len(m[2]));
     else if ((m = re(W`([a-z])\s+(?:is\s+)?(?:the\s+)?mid-?point\s+of\s+([a-z])([a-z])`).exec(s))) add('mid', up(m[1]), up(m[2]), up(m[3]));
     else if ((m = re(W`([a-z])([a-z])\s*(?:⊥|(?:is\s+)?perpendicular\s+to)\s*([a-z])([a-z])`).exec(s))) add('perp', up(m[1]), up(m[2]), up(m[3]), up(m[4]));
@@ -108,5 +108,3 @@ export function write(f) {
   }
   return o.join(', ');
 }
-/* does this line of writing begin like a shape? (the chip that offers to make it one) */
-export const looksLike = t => { const s = String(t || '').trim(); if (s.length < 6 || !/^(?:an?\s+|the\s+|draw\s+)?(?:right|isosceles|equilateral|triangle|△|rectangle|square|parallelogram|rhombus|circle|regular|(?:penta|hexa|hepta|septa|octa|nona|deca|dodeca|poly)gon|angle|∠)/i.test(s)) return false; const r = read(s); return !!r.f && !r.bad.length; };

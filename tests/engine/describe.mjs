@@ -1,7 +1,7 @@
 /* Describe it (spec tools.md KEYF-04, KEYF-05): the question's own words make the figure; what cannot be read is marked, the rest used. */
 import { check, eq, finish } from './dsl.mjs';
 import * as F from '../../engine/figure.js';
-import { read, write, looksLike } from '../../engine/describe.js';
+import { read, write } from '../../engine/describe.js';
 import { rng } from './fuzz.mjs';
 const say = t => { const r = read(t); return !r.f ? 'nothing' : write(r.f) + (r.bad.length ? ' | ' + r.bad.map(([a, b]) => t.slice(a, b)).join('; ') : ''); };
 for (const [t, w] of [
@@ -19,7 +19,7 @@ for (const [t, w] of [
   ['regular hexagon, side 4', 'Polygon ABCDEF, 6 sides, AB = 4'], ['polygon, 9 sides', 'Polygon ABCDEFGHI, 9 sides'], ['circle, radius 6', 'Circle, centre O, radius = 6'], ['circle centre P, radius 6 cm', 'Circle, centre P, radius = 6 cm'], ['circle, diameter 10', 'Circle, centre O, diameter AB = 10'], ['circle, radius 13, chord PQ = 24', 'Circle, centre O, radius = 13, chord PQ = 24'], ['circle, radius 5, tangent 12', 'Circle, centre O, radius = 5, tangent AB = 12'],
   ['angle ABC = 50', 'angle ABC = 50°'], ['∠PQR = 135°', 'angle PQR = 135°'], ['angle of elevation 30°, ground 20 m', 'Angle of elevation 30°, AB = 20 m'], ['angle of depression 40, height 50 m', 'Angle of depression 40°, AB = 50 m'],
   ['triangle ABC, AB = x, BC = 2x+1, ∠A = θ', 'Triangle ABC, AB = x, BC = 2x+1, ∠BAC = θ'], ['triangle ABC, AB = 5, M is the midpoint of BC', 'Triangle ABC, AB = 5, M midpoint of BC'], ['triangle ABC, AD perpendicular to BC, AD = 4', 'Triangle ABC, AD ⊥ BC, AD = 4'], ['triangle ABC, AD bisects angle A', 'Triangle ABC, AD bisects ∠BAC'],
-  ['triangle, AB = 5, banana, BC = 6', 'Triangle ABC, AB = 5, BC = 6 | banana'], ['triangle ABC, XY = 5', 'Triangle ABC | XY = 5'], ['circle, radius 6, AB = 60°', 'Circle, centre O, radius = 6 | AB = 60°'], ['triangle ABC, AB = 5, AB = 6', 'Triangle ABC, AB = 5 | AB = 6'], ['banana', 'nothing'], ['', 'nothing'],
+  ['triangle ABC, AB 5 cm, BC 6', 'Triangle ABC, AB = 5 cm, BC = 6'], ['triangle, AB = 5, banana, BC = 6', 'Triangle ABC, AB = 5, BC = 6 | banana'], ['triangle ABC, XY = 5', 'Triangle ABC | XY = 5'], ['circle, radius 6, AB = 60°', 'Circle, centre O, radius = 6 | AB = 60°'], ['triangle ABC, AB = 5, AB = 6', 'Triangle ABC, AB = 5 | AB = 6'], ['banana', 'nothing'], ['', 'nothing'],
 ]) eq('D1 ' + (t || '(nothing)'), say(t), w);
 { /* every figure he can type, said in words and read back, is the same shape with the same values */
   const r = rng(7), pick = a => a[Math.floor(r() * a.length)]; let bad = null, n = 0;
@@ -34,5 +34,4 @@ for (const [t, w] of [
 { let bad = null; const r = rng(9), W = ['triangle', 'ABC', 'AB', '=', '5', ',', '∠', 'B', 'circle', 'radius', '\\href', '<b>', 'and', 'with', '60°', 'cm', 'M', 'midpoint of', 'BC', '.', '\n', 'x', '((', '0', '99999999', '\u0000', 'AA', 'square']; const t0 = Date.now();
   for (let i = 0; i < 20000 && !bad; i++) { const t = Array.from({ length: 1 + Math.floor(r() * 14) }, () => W[Math.floor(r() * W.length)]).join(r() < 0.8 ? ' ' : ''); try { const o = read(t); if (o.f && !F.figOk(o.f)) bad = ['not whole', t]; if (o.bad.some(([a, b]) => !(a >= 0 && b > a && b <= t.length))) bad = ['place', t]; } catch (e) { bad = [t, e.message]; } }
   check('D3 20,000 jumbled lines: never breaks, always a whole figure or none', !bad, JSON.stringify(bad)); check('D3 ... and is quick', Date.now() - t0 < 8000, Date.now() - t0); }
-check('D4 a line that is a shape is known, ordinary work is not', looksLike('triangle ABC, AB = 5') && looksLike('A circle, radius 7 cm') && !looksLike('triangle inequality holds') && !looksLike('x = 5') && !looksLike('circle the right answer') && !looksLike('Right, now add 5'));
 finish();

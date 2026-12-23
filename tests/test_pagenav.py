@@ -121,7 +121,7 @@ with sync_playwright() as p:
     ev('flush()'); w(200)
     st = ev(RAW, 'state'); bk = [x for x in st['books'] if x['title'] == 'Pages'][0]
     check('stored: the list keeps the deleted page without its writing, the data version is 9',
-          st['v'] == 9 and len(bk['bin']) == 1 and 'page' not in bk['bin'][0] and bk['pages'] == 2)
+          st['v'] == 10 and len(bk['bin']) == 1 and 'page' not in bk['bin'][0] and bk['pages'] == 2)
     keys = ev(RAW, 'keys')
     check('stored: its record keeps its key, so nothing is rewritten', f"{bk['id']}:{bk['bin'][0]['pid']}" in keys)
     act('undo')

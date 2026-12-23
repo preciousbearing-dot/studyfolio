@@ -269,6 +269,7 @@ export function recipe(by, P, C) {
 }
 /* one that has nowhere to stand (two parallel lines never cross) is left out, and what was made from it */
 function more(f, P) { const C = { ...base(f).circ }; for (const m of f.more) { if (m.t === 'circ') C[m.id] = m.of; if (m.t !== 'pt') continue; const need = needs(m), q = need.every(x => P[x] || C[x]) ? recipe(m.by, P, C) : null; if (q && q.every(Number.isFinite)) P[m.id] = q; } }
+export const derive = more;
 const needs = m => (m.t === 'pt' ? m.by.slice(1).filter(x => typeof x === 'string') : m.of);
 
 /* ---------- worked-out values, exact when that can be proved (FIG-04) ---------- */
@@ -470,6 +471,6 @@ export function clean(x) {
 export const known = f => !!f && own(KINDS, f.kind);
 function plain(x, d = 0) { if (x === null || typeof x === 'boolean') return true; if (typeof x === 'number') return Number.isFinite(x); if (typeof x === 'string') return x.length <= 200; if (typeof x !== 'object' || d > 8) return false; return Object.keys(x).every(k => k !== '__proto__' && k.length <= 40 && plain(x[k], d + 1)); }
 export const foreign = x => obj(x) && typeof x.kind === 'string' && /^[a-z]{1,16}$/.test(x.kind) && !own(KINDS, x.kind) && !(x.kind in {}) && plain(x) && JSON.stringify(x).length <= 40000;
-export const linesOf = f => (Number.isInteger(f.lines) ? Math.max(LINES_MIN, Math.min(LINES_MAX, f.lines)) : SIZES.m);
+export const linesOf = f => Math.max(f.kind === 'poly' && nOf(f) > 6 ? 6 : LINES_MIN, Number.isInteger(f.lines) ? Math.min(LINES_MAX, f.lines) : SIZES.m);      /* a side of a many-sided polygon must stay long enough to touch */
 /* exactly what clean would give: nothing extra, nothing missing */
 export const figOk = x => { if (foreign(x)) return true; const c = clean(x); return !!c && JSON.stringify(c) === JSON.stringify(x); };

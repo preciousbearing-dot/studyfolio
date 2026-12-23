@@ -123,7 +123,7 @@ function groupFor(c) {
 /* the page's inks as they are now (a dark page has lighter ones). sig changes when any of them does */
 function tones(page) {
   const cs = getComputedStyle(page), inks = { '': cs.color }; let sig = cs.color;
-  for (const n of ['blue', 'black', 'red', 'green']) sig += '|' + (inks[n] = cs.getPropertyValue('--c-' + n).trim() || cs.color);
+  for (const n of ['blue', 'black', 'red', 'green', 'worked']) sig += '|' + (inks[n] = cs.getPropertyValue('--c-' + n).trim() || cs.color);
   const own = {};      /* a note's own ink is a class on it, so one look at each is enough */
   return { sig, of(blk) { const m = /(?:^| )ink-([a-z]+)/.exec(blk.className), n = m ? m[1] : ''; return own[n] || (own[n] = { ...inks, '': getComputedStyle(blk).color }); } };
 }
