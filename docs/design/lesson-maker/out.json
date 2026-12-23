@@ -1,0 +1,231 @@
+{
+ "gemma-4-26b-a4b-it|fac": {
+  "bad": "{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
+ },
+ "gemma-4-26b-a4b-it|sim": {
+  "bad": "{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
+ },
+ "gemma-4-26b-a4b-it|pct": {
+  "bad": "{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
+ },
+ "gemini-3.5-flash-lite|fac": {
+  "steps": [
+   {
+    "say": "My dear, quadratic equations are sweet like plantain once you know the trick, so let us break down x squared plus seven x plus twelve equals zero.",
+    "write": "x^2+7x+12=0"
+   },
+   {
+    "say": "First, we look at the last number, twelve, because that is where the magic lives.",
+    "point": "+12"
+   },
+   {
+    "say": "We need two numbers that multiply to give positive twelve, my sister.",
+    "rough": "something times something equals twelve"
+   },
+   {
+    "say": "And those same two numbers must add up to give the middle number, which is positive seven.",
+    "rough": "plus something equals seven"
+   },
+   {
+    "say": "People usually mess up the signs here, so shine your eyes: both numbers must be positive.",
+    "rough": "positive three and positive four"
+   },
+   {
+    "say": "Let us check it in rough: three times four is twelve, correct.",
+    "rough": "3 times 4 = 12"
+   },
+   {
+    "say": "And three plus four is seven, perfect.",
+    "rough": "3 + 4 = 7"
+   },
+   {
+    "say": "So we split our middle term using three x and four x inside our bracket skeleton.",
+    "write": "x^2+3x+4x+12=0"
+   },
+   {
+    "say": "Now we factorize by grouping, taking x out from the first two terms.",
+    "write": "x(x+3)"
+   },
+   {
+    "say": "Then we bring out positive four from the remaining two terms.",
+    "write": "+4(x+3)=0"
+   },
+   {
+    "say": "See how the bracket x plus three is repeating? That is how you know God is on our side.",
+    "point": "(x+3)"
+   },
+   {
+    "say": "We pack our common bracket together.",
+    "write": "(x+3)"
+   },
+   {
+    "say": "And we put the outside terms into their own bracket, giving x plus four.",
+    "write": "(x+3)(x+4)=0"
+   },
+   {
+    "say": "Now we equate each factor to zero, starting with x plus three equals zero.",
+    "write": "x+3=0"
+   },
+   {
+    "say": "Which means x is equal to negative three.",
+    "write": "x=-3"
+   },
+   {
+    "say": "And for the second one, x plus four equals zero.",
+    "write": "x+4=0"
+   },
+   {
+    "say": "So x is equal to negative four, and we are done.",
+    "write": "x=-4"
+   }
+  ]
+ },
+ "gemini-3.5-flash-lite|sim": {
+  "steps": [
+   {
+    "say": "See, my babe, this is not hard at all, just follow my hand.",
+    "write": "three open bracket x minus four close bracket equals two x plus five"
+   },
+   {
+    "say": "First, we expand the left side, don't rush it.",
+    "write": "three x minus twelve equals two x plus five"
+   },
+   {
+    "say": "We multiply the three into the x to get this.",
+    "point": "three x"
+   },
+   {
+    "say": "Then three times minus four gives us this one.",
+    "point": "minus twelve"
+   },
+   {
+    "say": "Now we want all the x terms on one side, so bring two x over.",
+    "rough": "three x minus two x"
+   },
+   {
+    "say": "That means we subtract two x from both sides, my dear.",
+    "write": "three x minus two x minus twelve equals five"
+   },
+   {
+    "say": "Let us simplify three x minus two x right here.",
+    "rough": "three x minus two x equals x"
+   },
+   {
+    "say": "So our equation becomes much cleaner now.",
+    "write": "x minus twelve equals five"
+   },
+   {
+    "say": "Next, we carry minus twelve to the other side to meet the five.",
+    "rough": "five plus twelve"
+   },
+   {
+    "say": "Remember, when minus twelve crosses over, it changes to plus twelve.",
+    "point": "plus twelve"
+   },
+   {
+    "say": "This is where many people miss the sign change, shine your eyes o!",
+    "point": "equals five plus twelve"
+   },
+   {
+    "say": "We add them up to find our final x value.",
+    "rough": "five plus twelve equals seventeen"
+   },
+   {
+    "say": "And there we have it, my star girl.",
+    "write": "x equals seventeen"
+   },
+   {
+    "say": "Let us quickly check our work to be one hundred percent sure.",
+    "rough": "three open bracket seventeen minus four close bracket"
+   },
+   {
+    "say": "Seventeen minus four inside the bracket gives us thirteen.",
+    "rough": "seventeen minus four equals thirteen"
+   },
+   {
+    "say": "Three times thirteen gives thirty-nine on the left.",
+    "rough": "three times thirteen equals thirty-nine"
+   },
+   {
+    "say": "Two times seventeen plus five also gives thirty-nine, perfect match!",
+    "rough": "two times seventeen plus five equals thirty-nine"
+   }
+  ]
+ },
+ "gemini-3.5-flash-lite|pct": {
+  "steps": [
+   {
+    "say": "My sister, let us break this one down softly.",
+    "write": "S = 8000 - 15/100 * 8000"
+   },
+   {
+    "say": "We start with our main formula, S equals eight thousand minus fifteen over one hundred times eight thousand.",
+    "point": "S = 8000 - 15/100 * 8000"
+   },
+   {
+    "say": "Now, see this fifteen over one hundred? That is our discount fraction.",
+    "point": "15/100"
+   },
+   {
+    "say": "Instead of fighting big numbers, let us find fifteen percent of eight thousand first.",
+    "write": "15/100 * 8000"
+   },
+   {
+    "say": "Always remember to cancel properly, do not rush and make silly mistakes here.",
+    "rough": "8000 / 100 = 80"
+   },
+   {
+    "say": "When we divide eight thousand by one hundred, we get eighty.",
+    "point": "80"
+   },
+   {
+    "say": "Now, we multiply that eighty by the fifteen from the numerator.",
+    "write": "15 * 80"
+   },
+   {
+    "say": "Let us do fifteen times eight in rough work, that is one hundred twenty.",
+    "rough": "15 * 8 = 120"
+   },
+   {
+    "say": "So fifteen times eighty gives us one thousand two hundred.",
+    "point": "120"
+   },
+   {
+    "say": "That one thousand two hundred is our actual discount in naira, my dear.",
+    "write": "S = 8000 - 1200"
+   },
+   {
+    "say": "Now we bring it back to our main equation, S equals eight thousand minus one thousand two hundred.",
+    "point": "8000 - 1200"
+   },
+   {
+    "say": "Let us subtract carefully so we do not mess up the zeros.",
+    "rough": "8000 - 1200 = 6800"
+   },
+   {
+    "say": "Zero minus zero is zero, and we borrow one to make ten minus two eight.",
+    "point": "6800"
+   },
+   {
+    "say": "So our final selling price is six thousand eight hundred naira.",
+    "write": "S = 6800"
+   },
+   {
+    "say": "Let us quickly check, six thousand eight hundred plus one thousand two hundred gives us back our eight thousand.",
+    "rough": "6800 + 1200 = 8000"
+   },
+   {
+    "say": "Correct finish, see? Mathematics loves you when you take your time."
+   }
+  ]
+ },
+ "gemini-3.8-flash|fac": {
+  "bad": "{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
+ },
+ "gemini-3.8-flash|sim": {
+  "bad": "{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
+ },
+ "gemini-3.8-flash|pct": {
+  "bad": "{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
+ }
+}

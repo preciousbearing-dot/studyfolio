@@ -88,3 +88,14 @@ Voices D, E, F (Voice 1, 2, 3 in the sample), 20 or 21 years old, designed from 
 - Checked by listening to the finished sound again: the pen starts within about 0.2 s of its word for 90% of acts. A listener counts the silence before a word as part of it: start where the sound does.
 - **The hand** is the picture we have, moved as a hand: the wrist trails the nib and turns, the pen lifts between strokes, taps twice to point, and sways with her voice when there is nothing to write. It is off the page about 2% of the time.
 - **If the hand itself does not convince:** he offered new pictures from prompts, and Blender. Blender would render many small poses beforehand, the app only showing them (never 3D on the phone); it needs a hand model we may use.
+
+### His word on the live sample (23 December): yes
+- **Voice 1 is the bestie** (`voice_6puqmf9s42fm`, description D in `docs/design/live-sample/design.py`). The pen feels live with her voice; "exactly what I was talking about". The hand is good enough for now.
+- **His question: can the app do this without Claude, whatever the model, above all with the free ones?** The intelligence must be in the app.
+
+### The lesson maker: tried with small free models, proposed, waits for his word
+Scripts and answers in `docs/design/lesson-maker/`. Three topics (factors, a linear equation, a discount).
+- **The model writes everything** (gemini-3.5-flash-lite): it read aloud what it wrote in 7 of 37 places, wrote half lines, one of three talks was full of proverbs and religion. Not usable. Two other models (gemma-4-26b, gemini-3.8-flash) answered 503, too busy: the app must go on to the next service, which Conduit does.
+- **The app owns the working and its reading, the model writes only the talk before and after each line** (gemini-3.1-flash-lite and 3.5-flash-lite): six of six usable; the only faults were an `after` left out and one entry too many, both of which the app can mend. The working in this test was written by us and passed by `engine/working.js`; a free model's own working through that gate has not been tried.
+- So: 1 plan and working from a model, or from our own makers like `quadgen.js`; 2 `working.js` refuses a line that does not follow, and it is asked again; 3 `speak.js` reads each line, so the words tied to the pen are always there; 4 the model writes the talk to a form with rules the app checks; 5 the app sets out the page, the rough work and the gestures; 6 one or two voice requests a topic, kept; 7 the words are timed and tied as in `tie.py`.
+- **Still open:** what times the words on the phone (here it was a listener on this computer): a free listening service, or a small listener in the app. What `working.js` cannot judge (proofs, geometry, word problems turned into equations) needs a second model to agree, or a topic we make ourselves.

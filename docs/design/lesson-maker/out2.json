@@ -1,0 +1,397 @@
+{
+ "K": {
+  "fac": [
+   [
+    "w",
+    "x^2+7x+12=0",
+    "the question"
+   ],
+   [
+    "r",
+    "3\u00d74=12",
+    "two numbers that multiply to 12"
+   ],
+   [
+    "r",
+    "3+4=7",
+    "the same two add up to 7"
+   ],
+   [
+    "w",
+    "x^2+3x+4x+12=0",
+    "7x is split into 3x and 4x"
+   ],
+   [
+    "w",
+    "x(x+3)+4(x+3)=0",
+    "take out what is common in each pair"
+   ],
+   [
+    "p",
+    "(x+3)",
+    "the same bracket came twice"
+   ],
+   [
+    "w",
+    "(x+3)(x+4)=0",
+    "take the common bracket out"
+   ],
+   [
+    "w",
+    "x+3=0 or x+4=0",
+    "a product is zero only when one of them is zero"
+   ],
+   [
+    "w",
+    "x=-3 or x=-4",
+    "the answers; people forget the minus"
+   ],
+   [
+    "r",
+    "9-21+12=0",
+    "check: put -3 back"
+   ]
+  ],
+  "sim": [
+   [
+    "w",
+    "3(x-4)=2x+5",
+    "the question"
+   ],
+   [
+    "p",
+    "-4",
+    "the 3 must multiply this too; the usual mistake"
+   ],
+   [
+    "r",
+    "3\u00d74=12",
+    "so the 4 becomes 12"
+   ],
+   [
+    "w",
+    "3x-12=2x+5",
+    "bracket opened"
+   ],
+   [
+    "w",
+    "3x-2x=5+12",
+    "x terms to one side, numbers to the other; signs change"
+   ],
+   [
+    "w",
+    "x=17",
+    "the answer"
+   ],
+   [
+    "r",
+    "3\u00d713=39",
+    "check the left: 17-4 is 13"
+   ],
+   [
+    "r",
+    "34+5=39",
+    "check the right"
+   ]
+  ],
+  "pct": [
+   [
+    "w",
+    "S=8000-15/100\u00d78000",
+    "selling price is the cost minus the discount"
+   ],
+   [
+    "r",
+    "8000/100=80",
+    "one percent of the price"
+   ],
+   [
+    "r",
+    "15\u00d780=1200",
+    "fifteen of them"
+   ],
+   [
+    "w",
+    "S=8000-1200",
+    "take the discount away; people stop at 1200"
+   ],
+   [
+    "w",
+    "S=6800",
+    "the answer"
+   ],
+   [
+    "r",
+    "6800+1200=8000",
+    "check"
+   ]
+  ]
+ },
+ "o": {
+  "gemini-3.1-flash-lite|fac": {
+   "steps": [
+    {
+     "n": 1,
+     "before": "Look, we need to solve this quadratic equation, so start by writing it down clearly.",
+     "after": "See? It looks friendly enough."
+    },
+    {
+     "n": 2,
+     "before": "Now, we need two numbers that multiply to give us the constant at the end.",
+     "after": "Exactly twelve."
+    },
+    {
+     "n": 3,
+     "before": "Those same two numbers must also add up to the coefficient of the middle term.",
+     "after": "Perfect, they sum to seven."
+    },
+    {
+     "n": 4,
+     "before": "Let\u2019s split that middle term using the two values we just found, abi?",
+     "after": "Now the equation has four terms instead of three."
+    },
+    {
+     "n": 5,
+     "before": "Group them into two pairs and pull out the highest common factor for each.",
+     "after": "Check if the brackets match up."
+    },
+    {
+     "n": 6,
+     "before": "<laugh> Notice how this bracket repeats itself? That is our golden sign.",
+     "after": "It means we are on the right track."
+    },
+    {
+     "n": 7,
+     "before": "Factor out that shared bracket to simplify the whole expression.",
+     "after": "We are down to two simple factors."
+    },
+    {
+     "n": 8,
+     "before": "Since the product is zero, one of these factors must be zero.",
+     "after": "Just set them apart like that."
+    },
+    {
+     "n": 9,
+     "before": "Finish it by moving the constants over, but be careful with the signs, o.",
+     "after": "Most people miss the minus signs, so watch it."
+    },
+    {
+     "n": 10,
+     "before": "Let\u2019s do a quick check by plugging one of our results back into the original equation.",
+     "after": "It balances out, so we are correct."
+    }
+   ]
+  },
+  "gemini-3.1-flash-lite|sim": {
+   "steps": [
+    {
+     "n": 1,
+     "before": "Start by setting up the equation clearly on the page.",
+     "after": "There, the foundation is laid."
+    },
+    {
+     "n": 2,
+     "before": "Now, focus right here, because people always forget to distribute the three to this value, abi?",
+     "after": "Don't let that negative sign slip your mind."
+    },
+    {
+     "n": 3,
+     "before": "Let's do a quick bit of side work to be absolutely certain.",
+     "after": "Exactly."
+    },
+    {
+     "n": 4,
+     "before": "Now we can write out the equation with those brackets removed.",
+     "after": "See how much cleaner that looks?"
+    },
+    {
+     "n": 5,
+     "before": "We need to group the terms, so shift the variables to the left and the constants to the right, remembering to flip those signs.",
+     "after": "Watch the signs, they are the only thing that could trip you up."
+    },
+    {
+     "n": 6,
+     "before": "Combine everything, and we have our final value.",
+     "after": "<laugh> It really is that straightforward."
+    },
+    {
+     "n": 7,
+     "before": "Let's test our work to be sure we are right, starting with the left side.",
+     "after": "Spot on."
+    },
+    {
+     "n": 8,
+     "before": "And finally, check the right side to confirm the result o.",
+     "after": "Perfect, they match perfectly."
+    }
+   ]
+  },
+  "gemini-3.1-flash-lite|pct": {
+   "steps": [
+    {
+     "n": 1,
+     "before": "Alright, look here. To find the final price, we start by taking the original amount and subtracting the percentage discount from it. Write that down.",
+     "after": "Keep it clean."
+    },
+    {
+     "n": 2,
+     "before": "Now, we need to find what one percent of that total looks like, so divide the main figure by one hundred.",
+     "after": "See how easy that makes things?"
+    },
+    {
+     "n": 3,
+     "before": "Since we need fifteen percent, just multiply that single part by fifteen.",
+     "after": "Simple enough, abi?"
+    },
+    {
+     "n": 4,
+     "before": "<laugh> Don't celebrate yet! Many people stop at that value, but you have to subtract it from the initial cost to get the actual price.",
+     "after": "That is the trap."
+    },
+    {
+     "n": 5,
+     "before": "Now, just do the subtraction to arrive at the final cost.",
+     "after": "There we go."
+    },
+    {
+     "n": 6,
+     "before": "To be absolutely sure, let's add the discount back to the result to see if we get back to the start, o.",
+     "after": "Perfect, it balances."
+    }
+   ]
+  },
+  "gemini-3.5-flash-lite|fac": {
+   "steps": [
+    {
+     "n": 1,
+     "before": "Look at this quadratic equation, watch how smooth this is going to be.",
+     "after": "That is our starting point."
+    },
+    {
+     "n": 2,
+     "before": "Now, off to the side, we need two numbers that multiply to give the twelve at the end.",
+     "after": "Three and four."
+    },
+    {
+     "n": 3,
+     "before": "And those exact same two numbers must add up to the seven in the middle.",
+     "after": "They do."
+    },
+    {
+     "n": 4,
+     "before": "So we split that middle term using those two numbers, watch me break it down.",
+     "after": "See?"
+    },
+    {
+     "n": 5,
+     "before": "Factorise the first two terms together, then the last two, pulling out what is common.",
+     "after": "<laugh> Clean and direct."
+    },
+    {
+     "n": 6,
+     "before": "Look closely at what just happened inside those brackets.",
+     "after": "Identical."
+    },
+    {
+     "n": 7,
+     "before": "Since that bracket repeats, we pull it right out as one factor.",
+     "after": "Almost done, abi?"
+    },
+    {
+     "n": 8,
+     "before": "If two things multiply to give zero, it means at least one of them must be zero.",
+     "after": "Set them apart."
+    },
+    {
+     "n": 9,
+     "before": "Solve each one simply, just watch the signs so you don't drop the minus o."
+    },
+    {
+     "n": 10,
+     "before": "Let us quickly test one of our answers just to be hundred percent sure."
+    },
+    {
+     "n": 11,
+     "before": "Zero, perfectly balanced."
+    }
+   ]
+  },
+  "gemini-3.5-flash-lite|sim": {
+   "steps": [
+    {
+     "n": 1,
+     "before": "Okay, look at the board, this is where we start. Let's write down the question.",
+     "after": "Simple enough, right?"
+    },
+    {
+     "n": 2,
+     "before": "Now watch me closely here, don't blink.",
+     "after": "That is where half the class trips up, so pay attention."
+    },
+    {
+     "n": 3,
+     "before": "Let us just do a quick side note to be sure of our values.",
+     "after": "Just clearing the path."
+    },
+    {
+     "n": 4,
+     "before": "Now we drop the brackets clean, distributing the three across everything inside.",
+     "after": "Smooth."
+    },
+    {
+     "n": 5,
+     "before": "Letters walk to the left, numbers walk to the right, and signs flip when they cross the bridge, abi?",
+     "after": "Look at how tidy that looks."
+    },
+    {
+     "n": 6,
+     "before": "Subtract the variables and add the constants, and our prize reveals itself.",
+     "after": "Boom, there it is."
+    },
+    {
+     "n": 7,
+     "before": "<laugh> We are not lazy here, let us test the left side to confirm.",
+     "after": "Thirty-nine on the left."
+    },
+    {
+     "n": 8,
+     "before": "Now we check the right side to see if they match up.",
+     "after": "Thirty-nine on the right too, perfection o!"
+    }
+   ]
+  },
+  "gemini-3.5-flash-lite|pct": {
+   "steps": [
+    {
+     "n": 1,
+     "before": "Watch how we set this up; selling price is just the total cost minus whatever discount they are giving us.",
+     "after": "See? Easy."
+    },
+    {
+     "n": 2,
+     "before": "Let us find one percent of the whole amount first so the heavy lifting is gone.",
+     "after": "<laugh> Always make the numbers smaller before you face them."
+    },
+    {
+     "n": 3,
+     "before": "Now we multiply that single piece by the number of percentages we need, abi?",
+     "after": ""
+    },
+    {
+     "n": 4,
+     "before": "Bring that value back to our main equation and take the discount away. Many people stop at twelve hundred and miss the point."
+    },
+    {
+     "n": 5,
+     "before": "Subtract those two and we arrive at our final destination.",
+     "after": "Clean."
+    },
+    {
+     "n": 6,
+     "before": "Let us quickly add our result back to the discount just to be sure we are correct o.",
+     "after": "Perfect match."
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,10 @@
+import fs from 'fs'; import {mathify} from '../engine/mathify.js'; import {check} from '../engine/working.js'; import {aloud} from '../engine/speak.js';
+const R=t=>mathify(t)||[...t].map(v=>v===' '?{type:'space'}:{type:'char',v,mode:'math'}), clean=t=>t.replace(/\*/g,'×').replace(/-/g,'−'), W=t=>t.toLowerCase().replace(/₦|naira/g,' ').replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(Boolean);
+const N='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' '),T=',,twenty,thirty,forty,fifty,sixty,seventy,eighty,ninety'.split(','); const num=n=>n<20?N[n]:n<100?T[n/10|0]+(n%10?' '+N[n%10]:''):n<1000?N[n/100|0]+' hundred'+(n%100?' and '+num(n%100):''):num(n/1000|0)+' thousand'+(n%1000?' '+num(n%1000):'');
+const words=t=>W(aloud(t.replace(/\*/g,'×')).replace(/\d+/g,n=>' '+num(+n)+' '));
+const O=JSON.parse(fs.readFileSync('free/out.json'));
+for(const k in O){const s=O[k].steps;if(!s){console.log(k,'NOTHING',O[k].bad);continue}
+ const main=s.filter(x=>x.write).map(x=>x.write),j=main.length?check(main.map(R)):[],bad=j.map((x,i)=>x.is==='wrong'||x.is==='lost'||x.is==='extra'?`${main[i-1]} → ${main[i]} (${x.is})`:0).filter(Boolean);
+ const rough=s.filter(x=>x.rough).map(x=>x.rough),rb=rough.filter(t=>{const p=t.replace(/,/g,'').split('=');try{const v=p.map(q=>Function('return '+q.replace(/\^/g,'**').replace(/×/g,'*').replace(/÷/g,'/').replace(/(\d)\(/g,'$1*('))());return v.some(x=>Math.abs(x-v[0])>1e-9)}catch{return false}});
+ let seen='',pt=0,pb=0,cov=[];for(const x of s){if(x.point){pt++;if(!seen.replace(/\s/g,'').includes(x.point.replace(/\s/g,'')))pb++}for(const t of[x.write,x.rough])if(t){seen+=' '+t;const a=words(t),b=W(x.say);let i=0,h=0;for(const w of a){const n=b.indexOf(w,i);if(n>=0){h++;i=n+1}}cov.push(h/a.length)}}
+ console.log(k,`${s.length} steps, ${main.length} lines, [${j.map(x=>x.is).join(' ')}]`,'slips:',bad.length?bad:0,'rough',rough.length,'false:',rb,`points ${pt} lost ${pb}; read aloud ${cov.filter(v=>v>=.8).length}/${cov.length}`)}
