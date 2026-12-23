@@ -3,7 +3,7 @@ Each stage adds its own: S1 needs AT-01, AT-08, AT-09 and AT-10. The phone halve
 are in the phone checklist. Run: tools/build_www.sh <node_modules> && python3 tests/test_at.py"""
 import functools, http.server, json, os, pathlib, sys, threading
 from playwright.sync_api import sync_playwright
-from sfenter import enter
+from sfenter import enter, until
 root = pathlib.Path(__file__).resolve().parent.parent / 'build/www'
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -371,6 +371,8 @@ with sync_playwright() as p:
                 if ev('S.tab') != t: tab(t)                                  # Describe it opens the letters
                 fresh(); hold_at(kb_, 420); o = pg.locator('#fpop .k').nth(j); ob = o.bounding_box(); ol = o.get_attribute('data-k')
                 pg.mouse.move(ob['x'] + ob['width'] / 2, ob['y'] + ob['height'] / 2, steps=2); pg.mouse.up(); w(60); count += 1
+                if 'finger' in ol.lower() or ev("document.querySelector('.work.drawing')?1:0"):   # Draw it writes nothing: it opens drawing, and Back brings the keys' page back
+                    until(pg, 'S.draw&&!!document.querySelector("#drawfoot")'); w(100); ev('goBack()'); w(200); ev('S.kb=true;render()'); w(200); continue
                 if not doc()['order']: silent.append((t, lab + ' > ' + ol))
         ks = None
     check(f'AT-11 {count} keys and hold options on six tabs: none greyed {greyed}, each writes {silent[:6]}, every strip on screen {offscreen[:6]}', not greyed and not silent and not offscreen and count > 250)

@@ -1,7 +1,7 @@
 # StudyFolio: The Tools on the Desk, Specification
 
 **22 December 2026. Stages T1 (0.9.5), T2 (0.9.6) and the first release of T3 (0.10.0, shapes, in the test app) are built; Precious has not yet read this file in full, so what comes after can still change.**
-The design of T3 (shapes) is approved (TD-15). Built in 0.10.0: all of 3.5 to 3.8 except free sketch (FIG-06), finger drawing (DRAW) and the Next items: `docs/design/shapes/README.md`.
+The design of T3 (shapes) is approved (TD-15). Built in 0.10.0: all of 3.5 to 3.8 except free sketch (FIG-06), finger drawing (DRAW) and the Next items: `docs/design/shapes/README.md`. Free sketch and finger drawing are built in 0.10.1 (not yet released to the test app).
 Design (21 screens, two of them working): https://claude.ai/artifact/KJELpWEnD24TzBoJ7s68f2
 Made from Precious's vision (22 Dec), `docs/plan-tools.md` and ChatGPT's *Tools: Product and Behaviour Ideas* (213 ideas, read whole; what was taken and what was not is in section 9).
 It follows `notebook.md`: same item format, same rules, and the product contract there (section 1) stands above everything here. Once approved, the code changes to match this file, and this file changes only with his word.
@@ -145,7 +145,7 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
   - Rule: given values in his ink; worked-out ones in brown with ≈ unless exact, and only if he asks for them; unknowns as x, y, θ or ?. A letter is never swapped for its number.
 - [x] **FIG-05** True scale · MVP · T3 · Built · auto
   - Rule: drawn in true proportion and sized to fit. Resizing the figure changes no value. A part that would be under 24 units is drawn bigger and the figure says Not to scale.
-- [ ] **FIG-06** Free sketch · MVP · T3 · Not built · auto
+- [ ] **FIG-06** Free sketch · MVP · T3 · Built · auto
   - Rule: he labels what he likes and the app does not judge or resize it. It says Not to scale when a value is written on it. A switch turns a sketch into true scale if its values allow.
 - [x] **FIG-07** Too little, too much, impossible · MVP · T3 · Built · auto
   - Rule: too little: a dashed shape and what is still needed. Too much: which values disagree. Impossible: why, in one sentence, with what he typed kept. Angles only: the shape is known, the size is not.
@@ -174,18 +174,18 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
   - Rule: √27, 3/2 or 180 − 65 is accepted. The label shows what he typed.
 
 ### 3.7 DRAW: shapes by finger
-- [ ] **DRAW-01** Finger ink · MVP · T3 · Not built · both
+- [ ] **DRAW-01** Finger ink · MVP · T3 · Built · both
   - Rule: new to the app: a stroke follows the finger with no lag he can see (under 50 ms), in the chosen ink. Kept as points, not a picture.
-- [ ] **DRAW-02** Who gets the touch · MVP · T3 · Not built · both
+- [ ] **DRAW-02** Who gets the touch · MVP · T3 · Built · both
   - Rule: only while drawing is open, one finger draws and two fingers move and zoom the page. A second finger landing mid-stroke ends that stroke and nothing jumps. The page cannot turn. Done or Back leaves drawing.
-- [ ] **DRAW-03** Tidied at once · MVP · T3 · Not built · both
+- [ ] **DRAW-03** Tidied at once · MVP · T3 · Built · both
   - Rule: when the finger lifts, a clear shape becomes a real figure: line, triangle, rectangle, circle, angle. A small card offers Keep mine, Other shape and Add values. Drawing on also accepts it.
-- [ ] **DRAW-04** Not sure · MVP · T3 · Not built · auto
+- [ ] **DRAW-04** Not sure · MVP · T3 · Built · auto
   - Rule: if two shapes are close it asks, naming both. If none is, the drawing is left alone.
   - Done when: on 200 recorded rough drawings, at least 95% of clear ones are read right and no wavy line becomes a shape.
-- [ ] **DRAW-05** Nothing invented · MVP · T3 · Not built · auto
+- [ ] **DRAW-05** Nothing invented · MVP · T3 · Built · auto
   - Rule: a tidied shape has no values. Nearly right angles and nearly equal sides are offered, never assumed.
-- [ ] **DRAW-06** Keep mine · MVP · T3 · Not built · auto
+- [ ] **DRAW-06** Keep mine · MVP · T3 · Built · auto
   - Rule: brings back his exact strokes. Undo does the same.
 - [ ] **DRAW-07** Several strokes · Next · T3 · Not built · both
   - Rule: three separate lines whose ends meet become one triangle.

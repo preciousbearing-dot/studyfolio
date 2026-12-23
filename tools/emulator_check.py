@@ -289,6 +289,13 @@ if True:
     if side: tap(side[1], side[2]); time.sleep(0.5)
     shot('17e_shape_calc'); got = ev("(r=>r?r.main.nodes.map(n=>n.v||' ').join(''):'')(CALC.result())"); check(f'0.10.0: a tap on a value puts it in the calculator with its unit [{side} {got}]', 'cm' in got)
     ev("CALC.close();S.kb=true;render();kbOpened()"); time.sleep(0.4)
+    # drawing with a finger (DRAW-01 to DRAW-03): a triangle drawn by Android's own touch events
+    ev("NB2.draw()"); time.sleep(1.5); nf = ev("document.querySelectorAll('#page .fg').length"); free = ev("(()=>{const l=[...document.querySelectorAll('#page .fg,#page .blk')].map(e=>e.getBoundingClientRect().bottom),st=document.querySelector('#stage');st.scrollTop+=Math.max(0,...l)-st.getBoundingClientRect().top-20;return 1})()"); time.sleep(0.6)
+    box = ev("(()=>{const r=document.querySelector('#stage').getBoundingClientRect();return [r.left,r.top,r.width,r.height]})()"); cs = [(box[0] + box[2] * .45, box[1] + box[3] * .3), (box[0] + box[2] * .25, box[1] + box[3] * .75), (box[0] + box[2] * .75, box[1] + box[3] * .74), (box[0] + box[2] * .455, box[1] + box[3] * .31)]
+    way = [(a[0] + (b[0] - a[0]) * i / 7, a[1] + (b[1] - a[1]) * i / 7) for a, b in zip(cs, cs[1:]) for i in range(8)]; me = lambda t, q: f'input motionevent {t} {int(q[0] * 2)} {int(q[1] * 2)}'
+    adb('shell', '; '.join([me('DOWN', way[0])] + [me('MOVE', q) for q in way[1:]] + [me('UP', way[-1])])); time.sleep(1.2); shot('17f_drawn')
+    card = ev("(document.querySelector('#drawfoot b')||{}).textContent||''"); check(f'0.10.1: a triangle drawn by a finger is read and tidied [{card}]', ev("document.querySelectorAll('#page .fg').length") == nf + 1 and card.startswith('Triangle'))
+    ev("DRAWER.close();S.kb=true;render();kbOpened()"); time.sleep(0.4)
     # the phone turned on its side with a notebook open (EDGE-30), as Android's own rotation does it
     if os.environ.get('SF_TURN', '1') == '1':
         ev("S.bars=false;S.tab='Basic';S.kb=true;render();keys()"); time.sleep(0.5)

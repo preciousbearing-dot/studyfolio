@@ -2,9 +2,22 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.10.1 (built 23 December 2026, not released yet): drawing with a finger, and the free sketch, T3 release 2
+- `docs/spec/tools.md` DRAW-01 to DRAW-06 and FIG-06. Not released until he has finished checking 0.10.0.
+- `engine/strokes.js` reads one stroke: the best line, two arms, three-, four- and six-cornered outline and circle are each fitted to it by least squares, and the best is taken only when it is clearly good; two close ones are asked about; else it is left alone.
+- `engine/drawn.js` makes the figure with the size, place and slant he drew, on the paper's lines, with no value. Nearly right, nearly equal and parallelogram are offered, never assumed.
+- `src/js/drawing.js` (`window.DRAWER`, `S.draw`), `src/css/drawing.css`: the drawing screen, loaded when first used. The ink goes straight onto a canvas; on lifting, his strokes go into the page first and the tidied shape is a second step, so Undo and Keep mine bring back exactly what he drew. A stroke on a shape belongs to it; corner to corner is a real line of the shape.
+- `engine/figure.js`: new kinds `line` and `ink` (his strokes as points); `turn` (slant), `free` (free sketch), `w` (width of a drawn shape), `ink` (strokes on a shape). `DATA.v` is 11.
+- Free sketch: Sketch in a shape's bar, or Shapes settings. Values are labels, nothing is judged, any corner goes anywhere; back to true scale only if the values allow, else the reason is given and nothing is lost.
+- While he draws two fingers carry the page as well as zoom it (`pinch` in `main.js`); outside drawing nothing changed.
+- Checked on drawings by real people (Google Quick, Draw!, CC BY 4.0, `tests/fixtures/strokes.json`), none of which set the reader's limits: 230 clear shapes, 219 read right (95.2%), 4 asked, 7 not read; 100 wavy lines, none became a shape. The unclear ones were marked by eye before the reader saw them.
+- Checked a second way: 1,500 made drawings at any slant, the laid-out corners compared with the corners drawn.
+- Tests: `tests/engine/strokes.mjs`, `tests/test_draw.py` (parts: pen, shape, join, free, keep), a triangle drawn by Android's own touch events in `emulator_check.py`.
+- Not verified on his phone: anything of this release; how the ink feels under a real finger.
+
 ## 0.10.0 (23 December 2026): shapes, stage T3 release 1 (test app only)
 - `docs/spec/tools.md` 3.5 to 3.8 and CALC-06, without free sketch (FIG-06), finger drawing (DRAW) and the Next items. Design approved in TD-15.
-- `engine/figure.js`: a figure is data (`{kind, names, val, mark, more, k, lines, u, ...}`), parts have ids (p0, s0, a0) and names are only labels. Triangle, right-angled, isosceles, equilateral, angle, parallel lines, circle, rectangle, square, parallelogram, trapezium, rhombus, polygon (3 to 12 sides), elevation and depression. It says what is missing, impossible, double (two triangles) or in conflict. A worked-out value is exact only when exact arithmetic proves it, else ≈.
+- `engine/figure.js`: a figure is data (`{kind, names, val, mark, more, k, lines, u, ...}`), parts have ids (p0, s0, a0) and names are only labels. Triangle, right-angled, isosceles, equilateral, rectangle, parallelogram, polygon (3 to 12 sides), circle, circle with a diameter, a chord or a tangent, angle, elevation and depression. (Corrected in 0.10.1: this line first also named parallel lines, trapezium, square and rhombus as shapes of their own. They are not; square and rhombus are only words Describe it knows.) It says what is missing, impossible, double (two triangles) or in conflict. A worked-out value is exact only when exact arithmetic proves it, else ≈.
 - Checked a second way: thousands of random figures by coordinates against the sine and cosine rules, and worked WAEC-style questions with known answers (`tests/engine/figure.mjs`).
 - `engine/exact.js`: the exact arithmetic (fractions, surds, π) taken out of `engine/calc.js`, so shapes use it without loading the calculator (DESK-08).
 - `engine/describe.js` (Describe it), `engine/figlay.js` (where every label stands), `engine/figdraw.js` (the drawing), `src/js/shapes.js` (`window.SHAPER`: line above the keys, marks bar, dragging, magnifier; loaded when first used), `src/css/shapes.css`.

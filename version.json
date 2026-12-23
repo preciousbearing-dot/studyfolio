@@ -1,4 +1,4 @@
 {
-  "version": "0.10.0",
-  "notes": "Shapes: tap △ ∠ or ○ on the Geometry tab, or Shapes in the toolbar, and type the values round the shape. It is drawn true to scale, says what is still needed or what cannot be, and works out the rest if you ask. Pull a corner, mark equal or parallel sides, or describe the shape in words. With the calculator open, tap a side or an angle to use it, units and all."
+  "version": "0.10.1",
+  "notes": "Draw with your finger: hold △, or open Shapes, and choose Draw it. A rough triangle, circle, rectangle, line or angle is tidied where you drew it, with no values until you type them. Keep mine, or Undo, brings back your own strokes. Two fingers move and zoom the page while you draw. New too: Sketch, a shape you label as you like, not to scale, and a plain line."
 }

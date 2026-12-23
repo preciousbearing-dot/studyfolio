@@ -83,13 +83,13 @@ function card() {
   const fig = LAST && NB2.fig.get(LAST.block, LAST.node), say = (t, s, ...l) => `<div class="drt" role="status"><b>${esc2(t)}</b>${s ? `<span>${esc2(s)}</span>` : ''}</div><div class="drb">${l.join('')}</div>`;
   if (SAY) return say(SAY, ''); if (!fig) return say('Draw with one finger', 'A triangle, a circle, a rectangle, a line or an angle.');
   const of = LAST.of || [], pick = i => b('as ' + i, WORD[of[i].kind], '', 'Make it: ' + WORD[of[i].kind]);
-  if (LAST.joined) return LAST.line ? say(`Line ${LAST.line}`, `Joined on ${LAST.joined}.`, b('values', 'Add values', 'main')) : say('Kept as you drew it', `It belongs to ${LAST.joined === 'your drawing' ? LAST.joined : LAST.joined}.`);
+  if (LAST.joined) return LAST.line ? say(`Line ${LAST.line}`, `Joined on ${LAST.joined}.`, b('values', 'Add values', 'main')) : say('Kept as you drew it', `It belongs to ${LAST.joined}.`);
   if (fig.kind === 'ink') {
     if (!of.length) return say('Kept as you drew it', 'Not a clear shape, so your drawing is left alone.');
     if (!LAST.sure) return say(`${WORD[of[0].kind]} or ${WORD[of[1].kind].toLowerCase()}?`, 'It could be either.', pick(0), pick(1), b('mine', 'Keep mine'));
     return say('Kept as you drew it', '', b('as 0', 'Tidy it', '', 'Tidy it: ' + WORD[of[0].kind]));
   }
-  return say(F.figTitle(fig), fig.free ? 'A free sketch.' : 'No values yet. Drawing on keeps it.', b('mine', 'Keep mine', '', 'Keep my own drawing'), ...of.map((s, i) => (s.kind === fig.kind ? '' : pick(i))), b('values', 'Add values', 'main'));
+  return say(F.figTitle(fig), fig.free ? 'A free sketch.' : 'No values yet. Drawing on keeps it.', b('mine', 'Keep mine', '', 'Keep my own drawing'), b('values', 'Add values', 'main'), ...of.map((s, i) => (s.kind === fig.kind ? '' : pick(i))));
 }
 function foot() { if (!FOOT) return; const h = card(); if (FOOT._h !== h) { FOOT._h = h; FOOT.innerHTML = h; } const u = BAR.querySelector('[data-dr=undo]'), can = NB2.can('undo'); if (u.disabled === can) u.disabled = !can; }
 const ACT = {

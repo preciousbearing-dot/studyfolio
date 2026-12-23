@@ -92,12 +92,15 @@ function pinch(st){if(st._pinch)return;st._pinch=1;let g=null;
  const two=e=>{const[a,b]=e.touches;return{d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2}};
  /* one finger while zoomed: a sideways swipe that ends pressed against the side of the paper says how to turn (VIEW-14) */
  let sw=null;
- st.addEventListener('touchstart',e=>{if(e.touches.length===1&&S.zoom){const t=e.touches[0];sw={x:t.clientX,y:t.clientY,l:st.scrollLeft}}else sw=null},{passive:true});
+ st.addEventListener('touchstart',e=>{if(e.touches.length===1&&S.zoom&&!S.draw){const t=e.touches[0];sw={x:t.clientX,y:t.clientY,l:st.scrollLeft}}else sw=null},{passive:true});
  st.addEventListener('touchend',e=>{if(!sw||g||e.touches.length)return;const t=e.changedTouches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;
   const max=st.scrollWidth-st.clientWidth,edge=dx<0?st.scrollLeft>=max-2:st.scrollLeft<=2;
   if(S.zoom&&Math.abs(dx)>70&&Math.abs(dx)>1.6*Math.abs(dy)&&edge)turnHint();sw=null},{passive:true});
- st.addEventListener('touchstart',e=>{if(e.touches.length===2){sw=null;if(window.NB2)NB2.wake(st);const t=two(e);g={d:t.d,z:S.z};S.pinch=Date.now()+99999;if(window.NB2)NB2.cancelGesture()}},{passive:true});
- st.addEventListener('touchmove',e=>{if(!g||e.touches.length!==2)return;e.preventDefault();const t=two(e);g.x=t.x;g.y=t.y;setZoom(g.z*t.d/g.d,t.x,t.y,true)},{passive:false});
+ st.addEventListener('touchstart',e=>{if(e.touches.length===2){sw=null;if(window.NB2)NB2.wake(st);const t=two(e);g={d:t.d,z:S.z,x:t.x,y:t.y};S.pinch=Date.now()+99999;if(window.NB2)NB2.cancelGesture()}},{passive:true});
+ st.addEventListener('touchmove',e=>{if(!g||e.touches.length!==2)return;e.preventDefault();const t=two(e);
+  /* while he draws, two fingers also carry the page, and a small change of their spread is not a zoom (DRAW-02) */
+  if(S.draw){st.scrollTop-=t.y-g.y;st.scrollLeft-=t.x-g.x;if(!g.on){if(Math.abs(t.d/g.d-1)<.08){g.x=t.x;g.y=t.y;return}g.on=1;g.d=t.d}}
+  g.x=t.x;g.y=t.y;setZoom(g.z*t.d/g.d,t.x,t.y,true)},{passive:false});
  /* let go below 100%: the page settles back to the normal view (the rubber band, spec VIEW-02); then the camera follows the cursor */
  const end=e=>{if(g&&e.touches.length<2){const at=g;g=null;S.pinch=Date.now()+250;if(S.z<1)zoomTo(1,180,at.x,at.y);else if(window.NB2)NB2.follow()}};
  st.addEventListener('touchend',end);st.addEventListener('touchcancel',end)}

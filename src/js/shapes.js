@@ -122,7 +122,7 @@ function tools(f) {
   if (t === 'pt') return [['name', 'Rename', IC.name], ['join', 'Join to', IC.join], ...(tri ? [['height', 'Height', IC.height], ['bis', 'Bisector', IC.bis], ['med', 'Median', IC.med]] : []), ...(added ? [del] : [])];
   if (t === 'circ') return [['on', 'Point on it', IC.point], ...(added ? [del] : [])];
   if (f.kind === 'ink') return [['small', 'Smaller', IC.small], ['large', 'Larger', IC.large], ['gone', 'Delete', IC.del, 0, 'danger']];
-  return [['small', 'Smaller', IC.small], ['large', 'Larger', IC.large], ['words', 'Describe it', IC.words], ['free', 'Free sketch', IC.free, f.free ? 1 : 0], ...(solved(f).two ? [['one', f.one ? 'Keep both' : 'Only this', IC.one, f.one ? 1 : 0]] : []), ['gone', 'Delete', IC.del, 0, 'danger']];
+  return [['small', 'Smaller', IC.small], ['large', 'Larger', IC.large], ['words', 'Describe it', IC.words], ['free', 'Sketch', IC.free, f.free ? 1 : 0], ...(solved(f).two ? [['one', f.one ? 'Keep both' : 'Only this', IC.one, f.one ? 1 : 0]] : []), ['gone', 'Delete', IC.del, 0, 'danger']];
 }
 const cyc = (f, k) => F.setMark(f, Q.part, k, (((f.mark[Q.part] || {})[k] || 0) + 1) % 4);
 /* parts made from others: the figure is full at 60 parts (FIG-11) */
