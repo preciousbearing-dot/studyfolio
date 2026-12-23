@@ -1,3 +1,4 @@
+import { figOk, clean as cleanFig, make as makeFig } from './figure.js';
 /* One entry per construct. Navigation, backspace and validation are all generated from this table. */
 /* matrices (spec MATH-16): up to 3 x 3 cells, named m<row><column>, in reading order (so ▶ goes cell by cell) */
 export const MATRIX_MAX = 3;
@@ -28,6 +29,8 @@ export const CONSTRUCTS = {
     need: n => CELLS.filter(x => +x[1] < n.rows && +x[2] < n.cols) },
   accent: { slots: ['body'], fields: { mark: [v => ACCENTS.includes(v), 'vec'] } },
   table: { slots: BOXES, fields: { kind: [v => typeof v === 'string' && Object.hasOwn(TABLE_ROWS, v), 'grid'], rows: [upTo(24), 2], cols: [upTo(TABLE_COLS), 2], least: [upTo(24), 1] }, need: tableSlots },
+  /* a figure (spec tools.md FIG-01): it has no slots, only its own plain data (engine/figure.js). The third entry mends a damaged one */
+  figure: { slots: [], fields: { fig: [figOk, makeFig('tri'), cleanFig] } },
   bigop: { slots: ['under', 'over'], fields: { op: [v => !!BIGOPS[v], 'lim'] }, need: n => BIGOPS[n.op] || ['under'] },
 };
 /* the slots a node of this kind must have (a root's index and a matrix's unused cells are not needed) */
@@ -62,7 +65,7 @@ export const OPERATORS = new Set('+-−×÷=<>≤≥≠±,;:/*'.split(''));
 export const isDigit = v => /^[0-9]$/.test(v);
 export const isLetter = v => /^\p{L}$/u.test(v);
 /* can this node carry a power or subscript? */
-export const canScript = n => !!n && n.type !== 'space' && !(n.type === 'char' && OPERATORS.has(n.v));
+export const canScript = n => !!n && n.type !== 'space' && n.type !== 'figure' && !(n.type === 'char' && OPERATORS.has(n.v));
 /* part of a "term": what a fraction key captures as the numerator */
 export function capturable(n, mixed) {
   if (n.type === 'char') {

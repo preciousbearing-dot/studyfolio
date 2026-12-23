@@ -49,7 +49,7 @@ export function repairRecord(raw) {
       out = { id, type: n.type };
       if (n.type === 'frac') out.form = n.form === 'slanted' ? 'slanted' : 'stacked';
       if (n.type === 'paren') { out.open = typeof n.open === 'string' ? n.open : '('; out.close = typeof n.close === 'string' ? n.close : ')'; }
-      if (c.fields) for (const [k, [ok, d]] of Object.entries(c.fields)) { out[k] = ok(n[k]) ? n[k] : d; if (!ok(n[k])) repairs++; }
+      if (c.fields) for (const [k, [ok, d, mend]] of Object.entries(c.fields)) { const good = ok(n[k]); out[k] = good ? n[k] : (mend && mend(n[k])) || d; if (!good) repairs++; }
       rows(n.type === 'root' ? c.slots.filter(s => s !== 'index' || n.index !== undefined) : needSlots(out));
     } else { repairs++; out = { id, type: 'tex', src: String(JSON.stringify(n)).slice(0, 60) }; }
     for (const s of SCRIPTS) if (n[s] !== undefined && out.type !== 'space') out[s] = Array.isArray(n[s]) ? fixRow(n[s]) : (repairs++, []);

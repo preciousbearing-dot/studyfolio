@@ -101,7 +101,7 @@ function root(v, n) {
   if (c) {
     const a = iroot(c[0], n), b = iroot(c[1], n); if (a !== null && b !== null) return rat(a, b);
     if (n === 2) { const s = square(c[0] * c[1]); if (s) { const o = term(s[0], c[1], s[1], 0); if (o) return o; } }
-    if (n % 2 === 0) { const a2 = iroot(c[0], n / 2), b2 = iroot(c[1], n / 2); if (a2 !== null && b2 !== null) return root(rat(a2, b2), 2); }
+    if (n > 2 && n % 2 === 0) { const a2 = iroot(c[0], n / 2), b2 = iroot(c[1], n / 2); if (a2 !== null && b2 !== null) return root(rat(a2, b2), 2); }
   }
   return num(v.n ** (1 / n), v.e && { e: Q(v.e[0], v.e[1] * BigInt(n)) });
 }
@@ -361,3 +361,14 @@ function rounded(v, dp) {
 }
 /* an ordinary number as the fraction its first 14 figures write */
 function decimalOf(n) { const [m, e] = n.toExponential(13).split('e'), [w, f] = m.split('.'), k = +e - f.length, i = BigInt(w + f); return k >= 0 ? [i * 10n ** BigInt(k), 1n] : [i, 10n ** BigInt(-k)]; }
+
+/* the same exact arithmetic for the shapes (engine/figure.js, FIG-04): of('4.5') is a value, and every step keeps it exact or
+   says that it is not (x null). A step with no real answer gives null */
+const safe = f => (...a) => { if (a.some(v => v === null)) return null; try { return f(...a); } catch (e) { if (e instanceof Bad) return null; throw e; } };
+export const EX = {
+  of: s => { const [w, f = ''] = String(s).split('.'); return rat(BigInt((w || '0') + f), 10n ** BigInt(f.length)); },
+  add: safe(add), sub: safe((a, b) => add(a, neg(b))), mul: safe(mul), div: safe(div), root: safe(v => root(v, 2)), neg: safe(neg),
+  sin: safe(v => trig('sin', v, true)), cos: safe(v => trig('cos', v, true)), acos: safe(v => arc('cos', v, true)),
+  /* { nodes, exact }: as he would write it: 3.5, 5√3, or a rounding */
+  show: (v, dp = 2) => { const s = show(v, dp); if (s.same) return { nodes: s.approx, exact: true }; if (v.x && v.x.size === 1 && !asQ(v) && s.exact && JSON.stringify(s.exact).length < 420) return { nodes: s.exact, exact: true }; return { nodes: s.approx, exact: false }; },
+};

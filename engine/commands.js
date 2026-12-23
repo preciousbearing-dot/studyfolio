@@ -1,6 +1,7 @@
 /* Edits. Each command takes (doc, cursor, selection, ...) and returns { doc, cursor } or null when nothing happens.
    A command always returns the new cursor itself; nothing is patched up afterwards. */
 import { slotNames, SCRIPTS, LEAVES, canScript, capturable, OPERATORS, isStructure, BRACKET_PAIRS, MATRIX_OPEN, MATRIX_MAX, ACCENTS, BIGOPS, needSlots, isLetter, TABLE_ROWS, TABLE_COLS } from './registry.js';
+import { figOk } from './figure.js';
 import { getRow, findNode, editRow } from './rows.js';
 import { idMaker, withBlock, withRow, withoutBlock, cursorAt, locate, isFree } from './doc.js';
 
@@ -108,14 +109,17 @@ export function insertStructure(doc, cursor, sel, kind, opts = {}) {
         for (const s of needSlots(node)) node[s] = [];
         return { node, into: kind === 'ladder' ? 't001' : kind === 'longdiv' ? 't010' : 't000', end: false };
       }
+      /* a figure (FIG-01): the cursor stands after it; what is typed goes to its lit part (nb2.js), not into the row */
+      case 'figure': return { node: { id, type: 'figure', fig: opts.fig }, into: null, end: false };
       default: throw new Error('unknown structure ' + kind);
     }
   };
+  if (kind === 'figure' && !figOk(opts.fig)) return null;
   if (isFree(cursor)) {
     const { node, into } = build([]);
     const b = newBlock(doc, ids, cursor.x, cursor.y, [node]);
     const d = fin(withBlock(doc, b), ids);
-    return { doc: d, cursor: cursorAt(b.id, { owner: node.id, slot: into }, [], 0) };
+    return { doc: d, cursor: into ? cursorAt(b.id, { owner: node.id, slot: into }, [], 0) : cursorAt(b.id, 'root', b.row, 1) };
   }
   const loc = locate(doc, cursor); if (!loc) return null;
   let from = loc.idx, to = loc.idx, cap = [];
@@ -133,8 +137,15 @@ export function insertStructure(doc, cursor, sel, kind, opts = {}) {
   const { node, into, end } = build(cap);
   const d = setRow(doc, loc, row => row.slice(0, from).concat([node], row.slice(to)));
   const block = d.blocks[loc.block.id];
+  if (!into) return { doc: fin(d, ids), cursor: cursorAt(block.id, loc.ref, getRow(block.row, loc.ref), from + 1) };
   const slotRow = getRow(block.row, { owner: node.id, slot: into });
   return { doc: fin(d, ids), cursor: cursorAt(block.id, { owner: node.id, slot: into }, slotRow, end ? slotRow.length : 0) };
+}
+
+/* a figure changed (engine/figure.js gives a new one each time): the node keeps its id */
+export function setFigure(doc, cursor, id, nodeId, fig) {
+  const b = doc.blocks[id], i = b ? b.row.findIndex(n => n.id === nodeId && n.type === 'figure') : -1; if (i < 0 || !figOk(fig) || JSON.stringify(b.row[i].fig) === JSON.stringify(fig)) return null;
+  const row = b.row.slice(); row[i] = { ...row[i], fig }; return { doc: withRow(doc, id, row), cursor };
 }
 
 /* ---- powers and subscripts ---- */

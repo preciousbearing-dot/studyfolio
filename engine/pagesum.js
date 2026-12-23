@@ -57,7 +57,7 @@ function clauses(row, known) {
   };
   for (let i = 0; i < row.length; i++) {
     const n = row[i];
-    if (n.type === 'table') { close('table'); continue; }
+    if (n.type === 'table' || n.type === 'figure') { close('table'); continue; }
     if (n.type !== 'char') { side.push(n); continue; }
     if (letter(n)) {
       const [w, j] = run(row, i), fn = FNS.find(f => w.startsWith(f)), last = [...side].reverse().find(x => !gap(x));

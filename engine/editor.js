@@ -114,6 +114,12 @@ export function createEditor(opts = {}) {
       ed.notice = ok && depthOf(ed) > 4 ? 'deep' : null; /* soft limit: a notice, the key still works */
       return ok;
     },
+    /* a figure's new shape. key: what is being typed or dragged; a run of the same (5, then 52) is one undo step (FIG-01) */
+    figure(id, nodeId, fig, key) {
+      const h = ed.history, last = h.undo[h.undo.length - 1], same = key && !h.broken && last && last.kind === 'fig' && last.key === key && last.blocks[id] && last.blocks[id][1] === ed.doc.blocks[id], from = h.undo.length;
+      if (!run('fig', (d, c) => C.setFigure(d, c, id, nodeId, fig))) return false;
+      if (same) squash(h, from - 1, 'fig'); const now2 = h.undo[h.undo.length - 1]; if (now2) now2.key = key || null; h.broken = false; return true;
+    },
     script: kind => run('struct', (d, c, s) => C.script(d, c, s, kind)),
     backspace: () => run('bksp', C.backspace),
     del: () => run('del', C.deleteForward),

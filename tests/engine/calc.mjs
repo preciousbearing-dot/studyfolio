@@ -96,4 +96,5 @@ for (const s of ['F[1|3]', 'R[39]', 'π', '2^{100}', '1.5', 'R[2]+R[3]+π', '0',
 }
 check('an answer kept and read back is the same answer', !off.length, off.join(' ; '));
 check('anything else is not taken for an answer', [null, 5, {}, { n: 'x' }, { n: 1, x: [['__proto__', '1', '1']] }, { n: 1, x: [['1,0', '1', '0']] }, { n: 1, x: [['1,0', '2', '1']] }, { n: Infinity, x: null }, { n: 1, x: 7 }].every(v => unpack(v) === null));
+{ const r = calcRow(row('R[' + '1' + '0'.repeat(15) + '3]')); check('the root of a very large number is worked out, not called too big', !r.error && Math.abs(r.value.n - 1e8) < 1, r.error); }
 finish();

@@ -7,6 +7,7 @@ import { slotNames, CONSTRUCTS, SCRIPTS, LEAVES, INK_NAMES, BRACKET_PAIRS, FORMS
 import { getRow, findNode, editRow, refKey } from './rows.js';
 import { idMaker, withBlock, withRow, cursorAt, locate, isFree } from './doc.js';
 import { makeSelection, deleteSelection, selRange } from './commands.js';
+import { write as figureText } from './describe.js';
 
 const isGap = n => n.type === 'space' || (n.type === 'char' && n.v === ' ');
 
@@ -92,6 +93,7 @@ function nodeText(n) {
     case 'table': { const rows = [];
       for (let r = 0; r < n.rows; r++) { const cells = []; for (let c = 0; c < n.cols; c++) cells.push(t(tableCell(r, c))); rows.push(cells.join('\t')); }
       s = rows.join('\n'); break; }
+    case 'figure': s = figureText(n.fig); break;      /* in words he can paste anywhere, and describe again (KEYF-04) */
     case 'accent': s = n.mark === 'seg' ? [...t('body')].map(ch => ch + '\u0305').join('') : n.mark === 'arc' ? 'arc ' + t('body') : '→' + t('body'); break;
     case 'bigop': s = n.op === 'lim' ? 'lim(' + t('under') + ') ' : (n.op === 'prod' ? 'Π' : 'Σ') + '(' + t('under') + (n.over ? ' to ' + t('over') : '') + ') '; break;
   }
