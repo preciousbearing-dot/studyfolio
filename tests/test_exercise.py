@@ -1,5 +1,5 @@
 """Exercises in the notebook (0.21.0, spec exercises.md), with real touches on a phone-sized screen.
-Run after tools/build_www.sh: python3 tests/test_exercise.py [put solve turn lock mark change keep home look]"""
+Run after tools/build_www.sh: python3 tests/test_exercise.py [put solve turn lock mark change keep home look see]"""
 import os, sys
 from playwright.sync_api import sync_playwright
 from test_shapes import App, check, fails
@@ -101,8 +101,20 @@ def look(p):
     check('on a small phone the bar holds its words', ev("[...document.querySelectorAll('#exbar button')].every(b=>b.scrollWidth<=b.clientWidth+1&&b.getBoundingClientRect().right<=320)") and ev("(b=>b.scrollWidth<=b.clientWidth+1)(document.querySelector('.ext b'))")); check('every button is 44 or more', ev("[...document.querySelectorAll('#exbar button')].every(b=>b.offsetHeight>=44&&b.offsetWidth>=44)"))
     ev("DATA.fs=24;render()"); ev("EXER.act('back')"); A.w(500); check('bigger writing: laid out again', ev("(()=>{const k=NB2.fig.scale(),p=document.querySelector('#page').getBoundingClientRect();return Math.max(...[...document.querySelectorAll('#page .blk')].map(b=>(b.getBoundingClientRect().right-p.left)/k))})()") <= 567); pic(A, 'e12'); A.done('look')
 
+def see(p):
+    A = Ex(p); ev = A.ev; A.put(); ys = "(()=>[...document.querySelectorAll('.exq')].map(e=>parseFloat(e.style.top)))()"; y0 = ev(ys); A.ask(1); check('nothing to see before he solves it', 'See my working' not in A.pg.inner_text('.sheet')); ev('S.sheet=null;render()')
+    A.answer(1, '2x=4', 'x=4÷2', 'x=2', 'x=3'); A.answer(2, 'x=4'); A.ask(1); t = A.pg.inner_text('.sheet'); check('solved: see the working, or open its page', 'See my working' in t and 'Open its page' in t, t); pic(A, 'v1'); A.do('see', 90); pic(A, 'v2'); A.w(500); y1 = ev(ys)
+    check('the others move down by the lines it took', y1[0] == y0[0] and [b - a for a, b in zip(y0, y1)][1:] == [5 * 32] * 3, [y0, y1]); check('his working is under its question', 'x=3' in ''.join(A.shown()).replace(' ', '') and ev("document.querySelectorAll('.exf').length") == 1, A.shown()); check('no two lines meet', ev("(()=>{const l=[...document.querySelectorAll('#page .blk')].map(b=>b.getBoundingClientRect()).sort((a,b)=>a.top-b.top);return l.every((r,i)=>!i||r.top>=l[i-1].bottom-6)})()")); pic(A, 'v3')
+    check('it cannot be written on there', ev("Object.values(NB2.state.ed.ed.doc.blocks).every(b=>b.ask)")); A.ask(2); A.do('see', 600); y2 = ev(ys); check('another one too', y2[1] == y1[1] and y2[2] - y1[2] == 2 * 32, [y1, y2]); pic(A, 'v4')
+    b = ev("(()=>{const e=document.querySelector('.exf'),r=e.getBoundingClientRect();return [200,r.top+r.height/2]})()"); A.tap(b); A.w(600); y3 = ev(ys); check('Hide folds it back', y3[1] == y0[1] and y3[2] - y0[2] == 64 and not ev('S.sheet'), [y3, y0]); A.ask(2); check('its sheet hides it too', 'Hide my working' in A.pg.inner_text('.sheet')); A.do('see', 600); check('all as it was', ev(ys) == y0, ev(ys))
+    A.ask(1); A.do('see', 500); A.open(1); check('its page has only his own', A.ids() == 'L q1 q2' and A.ex()['k'] == 'work', A.ids()); A.tap((60, 620)); A.w(300); A.keys('7'); A.do('done', 800); check('worked on again, the list shows it as it is now', '7' in A.shown(), A.shown()); check('empty lines close up to one', ev(ys)[1] - y0[1] < 9 * 32, [ev(ys), y0])
+    ev("S.sheet=null;closeBook()"); A.w(1700); A.pg.tap('#shell >> text=Open page'); A.w(1800); check('opened again, the list is folded', ev(ys) == y0, ev(ys))
+    # long workings: the page has a longest length, and the one opened first folds
+    ev("(()=>{const b=book();for(const q of ['q1','q2']){const i=b.pids.findIndex(p=>(b.looks[p]?.ex||{}).q===q),d=b.pages[i],k=d.order.filter(id=>!d.blocks[id].ask)[0],o={nextId:9000,order:[...d.order],blocks:{...d.blocks}};for(let n=0;n<100;n++){const id='b'+(5000+n);o.order.push(id);o.blocks[id]={...d.blocks[k],id,y:500+n*32,row:[{id:'n'+(6000+n),type:'char',v:'5',mode:'math'}]}}b.pages[i]=o}S.bars=false;render();document.querySelector('#stage').scrollTop=0})()"); A.w(200); A.ask(1); A.do('see', 900); n1 = ev("document.querySelectorAll('#page .blk').length"); check('a hundred lines unfold', n1 > 100, n1); A.w(100); ev("document.querySelector('#stage').scrollTop=1e6"); A.w(200); ev("(()=>{document.querySelectorAll('.exq')[1].scrollIntoView()})()"); A.w(200); A.ask(2); A.do('see', 900)
+    check('two that long do not fit: the first folds', ev("[...document.querySelectorAll('.exf')].map(e=>e.dataset.q).join()") == 'q2', ev("[...document.querySelectorAll('.exf')].map(e=>e.dataset.q).join()")); A.done('see')
+
 if __name__ == '__main__':
-    P = dict(put=put, solve=solve, turn=turn, lock=lock, mark=mark, change=change, keep=keep, home=home, look=look)
+    P = dict(put=put, solve=solve, turn=turn, lock=lock, mark=mark, change=change, keep=keep, home=home, look=look, see=see)
     with sync_playwright() as p:
         for n in sys.argv[1:] or P: P[n](p)
     print('FAILED ' + ', '.join(fails) if fails else 'ALL PASSED'); sys.exit(bool(fails))

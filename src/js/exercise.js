@@ -6,12 +6,13 @@ import * as X from '../engine/exercise.js';
 import { createRenderer, PITCH, TOP, MARGIN_X, WRITE_R } from '../engine/render.js';
 import { freeCursor } from '../engine/doc.js';
 import * as PL from '../engine/pagelist.js';
+import { PAGE_MAX } from '../engine/blocks.js';
 
 const g$ = s => document.querySelector(s), bk = () => DATA.books.find(b => b.id === S.bookId);
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-const IC = { back: svg('<path d="M15 5l-7 7 7 7"/>'), next: svg('<path d="M9 5l7 7-7 7"/>'), page: svg('<path d="M6 3h9l4 4v14H6z"/><path d="M12.500 10v6M9.500 13h6"/>'), more: svg('<path d="M5 12h.01M12 12h.01M19 12h.01"/>'), tick: svg('<path d="M5 13l4.500 4.500L19 7"/>'), cross: svg('<path d="M7 7l10 10M17 7 7 17"/>'), part: svg('<path d="M12 7v5l3.500 2"/>'), ask: svg('<path d="M9 9c.2-4 6.200-3.800 6.200-.2 0 2.400-3.200 2.800-3.200 5M12 18.500v.1"/>'), pen: svg('<path d="M4 20l1-4L16 5l3 3L8 19z"/>') };
+const IC = { eye: svg('<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>'), fold: svg('<path d="M6 15l6-6 6 6"/>'), back: svg('<path d="M15 5l-7 7 7 7"/>'), next: svg('<path d="M9 5l7 7-7 7"/>'), page: svg('<path d="M6 3h9l4 4v14H6z"/><path d="M12.500 10v6M9.500 13h6"/>'), more: svg('<path d="M5 12h.01M12 12h.01M19 12h.01"/>'), tick: svg('<path d="M5 13l4.500 4.500L19 7"/>'), cross: svg('<path d="M7 7l10 10M17 7 7 17"/>'), part: svg('<path d="M12 7v5l3.500 2"/>'), ask: svg('<path d="M9 9c.2-4 6.200-3.800 6.200-.2 0 2.400-3.200 2.800-3.200 5M12 18.500v.1"/>'), pen: svg('<path d="M4 20l1-4L16 5l3 3L8 19z"/>') };
 const SAYS = { new: 'Not started', part: 'Unfinished', done: 'Done', right: 'Right', wrong: 'Wrong', unsure: 'For you to mark' }, MARK = { part: 'part', done: 'tick', right: 'tick', wrong: 'cross', unsure: 'ask' };
-const E = { draft: '', topic: '', own: false, q: null, edit: false, laid: new Map(), at: new Map(), why: new Map(), wait: false, busy: false };
+const E = { draft: '', topic: '', own: false, q: null, edit: false, laid: new Map(), at: new Map(), why: new Map(), wait: false, busy: false, open: new Map() };   /* open: the questions whose working is shown in the list, by set, the oldest first; never kept */
 const now = () => (S.screen === 'book2' && !S.rg && window.NB2 && bk() && bk().sets ? X.here(bk(), S.pg) : null);
 const many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, ro = () => { if (RO) NB2.hint(RO_HINT); return !!RO; };
 
@@ -48,23 +49,49 @@ function stack(lines, y) {
 /* a page made of placed lines: [{ y, line, num }] */
 function page(put) {
   let n = 1; const next = () => n++, doc = { nextId: 0, order: [], blocks: {} };
-  for (const p of put) { const id = 'b' + next(), b = { id, x: MARGIN_X, y: p.y, row: withIds(p.line.row, next), look: { ...LOOK }, ask: true }; if (p.num) b.num = p.num; if (p.line.cont) { b.cont = true; b.sp = p.line.sp; } doc.order.push(id); doc.blocks[id] = b; }
+  const lists = {};
+  for (const p of put) { const id = 'b' + next(); if (p.note) { doc.order.push(id); doc.blocks[id] = { ...X.copyNote(p.note, id, next, lists), y: p.y }; continue; } const b = { id, x: MARGIN_X, y: p.y, row: withIds(p.line.row, next), look: { ...LOOK }, ask: true }; if (p.num) b.num = p.num; if (p.line.cont) { b.cont = true; b.sp = p.line.sp; } doc.order.push(id); doc.blocks[id] = b; }
   doc.nextId = n; return doc;
 }
 const numOf = (sid, at) => ({ list: 'Lx' + sid, k: 'n', f: '.', at, lv: 0 });
 const fontsIn = () => !(document.fonts && document.fonts.status === 'loading');
 function whenFonts() { if (E.wait || !document.fonts) return; E.wait = true; document.fonts.ready.then(() => { E.wait = false; if (now()) { E.laid.clear(); NB2.sheet.reopen(); render(); } }); }
 
+/* the notes of a question's own pages, with how far their ink reaches, drawn unseen on a page of their own */
+const workDocs = (b, sid, qid) => X.workPages(b, sid, qid).map(i => b.pages[i]);
+const notesOf = docs => bench((R, el) => docs.map(d => { const own = d.order.filter(id => !d.blocks[id].ask); if (!own.length) return []; el.style.height = PAGE_MAX + 'px'; R.render(d, freeCursor(-50, -50), null); const bx = R.boxes(own); return own.map(id => ({ b: d.blocks[id], t: bx[id] ? bx[id].t : d.blocks[id].y, b1: bx[id] ? bx[id].b : d.blocks[id].y + PITCH })); }));
+const openIn = id => E.open.get(id) || [], HIDE = PITCH;     /* the line that folds it back */
+/* the workings asked for go under their questions; what stands lower on that page moves down by the lines they take, and the page is longer for it */
+function unfold(b, sid, id, pages, where) {
+  let l = openIn(id).filter(q => where.has(q) && X.worked(b, sid, q)); const got = new Map(); for (const q of l) { const g = X.gather(notesOf(workDocs(b, sid, q)), 0); if (g.put.length) got.set(q, g); } l = l.filter(q => got.has(q));
+  /* a page has a longest length: the ones opened first fold again */
+  for (let p = 0; p < pages.length; p++) { const on = () => l.filter(q => where.get(q).p === p), low = Math.max(TOP, ...pages[p].map(x => x.y)); while (on().length && low + on().reduce((n, q) => n + got.get(q).end + HIDE, 0) > PAGE_MAX - 4 * PITCH) { const q = on()[0]; l = l.filter(x => x !== q); if (q === E.last) E.long = true; } }
+  E.open.set(id, l);
+  for (let p = 0; p < pages.length; p++) {
+    const at = [...where].filter(([, w]) => w.p === p).sort((a, z) => a[1].y0 - z[1].y0), old = pages[p].map(x => x.y), extra = [];
+    for (const [q, w] of at) { const by = extra.reduce((n, x) => n + x.d, 0), g = l.includes(q) ? got.get(q) : null, end = w.y1; w.y0 += by; w.y1 += by; if (!g) continue; w.w0 = w.y1; w.w1 = w.y1 + g.end; for (const n of g.put) pages[p].push({ note: n.b, y: w.y1 + n.y }); extra.push({ y: end, d: g.end + HIDE }); }
+    old.forEach((y, i) => { pages[p][i].y = y + extra.reduce((n, x) => n + (y >= x.y ? x.d : 0), 0); });
+  }
+}
+/* See my working, or fold it back */
+function toggle(sid, qid) {
+  const b = bk(), id = b.id + ':' + sid, was = (E.at.get(id) || new Map()).get(qid), l = openIn(id), on = !l.includes(qid); E.last = qid; E.long = false; E.open.set(id, on ? [...l, qid] : l.filter(q => q !== qid)); S.sheet = null; const st = g$('#stage'), top = st ? st.scrollTop : 0;
+  layList(b, sid); const now1 = (E.at.get(id) || new Map()).get(qid); if (was && now1) E.slide = { y: on ? now1.w1 : was.y1, d: on ? (now1.w1 || 0) + HIDE - now1.y1 : -(was.w1 + HIDE - was.y1), a: now1.y1, on };
+  if (on && !openIn(id).includes(qid)) { E.slide = null; NB2.hint(E.long ? 'This working is too long to show here. Open its page instead.' : 'Nothing is written for this question on its page.'); }
+  render(); const s2 = g$('#stage'); if (s2 && now1) { const y = now1.y0 * NB2.fig.scale(); s2.scrollTop = y < top ? Math.max(0, y - 40) : top; }
+}
+
 /* the list's pages, laid out again when a question or the writing's look changed. A question is never cut by the foot of a page */
 const FOOT = TOP + 40 * PITCH;
 function layList(b, sid) {
-  const set = b.sets[sid], key = JSON.stringify([DATA.fs, S.hand, set.at, set.qs.map(q => [q.t, q.lead])]), id = b.id + ':' + sid; let have = X.listPages(b, sid); if (!have.length || RO) return; if (E.laid.get(id) === key && E.at.has(id)) return;
+  const set = b.sets[sid], key = JSON.stringify([DATA.fs, S.hand, set.at, set.qs.map(q => [q.t, q.lead]), openIn(b.id + ':' + sid).map(q => [q, workDocs(b, sid, q)])]), id = b.id + ':' + sid; let have = X.listPages(b, sid); if (!have.length || RO) return; if (E.laid.get(id) === key && E.at.has(id)) return;
   const items = [], owner = []; let lead = ''; set.qs.forEach((q, i) => { if ((q.lead || '') !== lead) { lead = q.lead || ''; if (lead) { items.push({ text: lead }); owner.push(-1); } } items.push({ text: q.t }); owner.push(i); });
   const got = lay(items), pages = [[]], where = new Map(); let y = TOP;
   got.forEach((lines, k) => {
     let [ys, end] = stack(lines, y); const withNext = owner[k] < 0 && got[k + 1] ? stack(got[k + 1], end)[1] : end; if (withNext > FOOT + PITCH && y > TOP) { pages.push([]); [ys, end] = stack(lines, TOP); }
     lines.forEach((line, i) => pages[pages.length - 1].push({ y: ys[i], line, num: owner[k] >= 0 && !i ? numOf(sid, set.at + owner[k]) : null })); if (owner[k] >= 0) where.set(set.qs[owner[k]].id, { p: pages.length - 1, y0: ys[0], y1: end }); y = end + PITCH;
   });
+  unfold(b, sid, id, pages, where);
   const open = b.pids[S.pg];
   while (have.length < pages.length) { const at = have[have.length - 1] + 1; PL.insertPage(b, at, emptyDoc(), today()); setSheet(b, at, { title: set.topic, ex: { s: sid } }); have = X.listPages(b, sid); }
   while (have.length > pages.length) { drop(b, have.pop()); have = X.listPages(b, sid); }
@@ -136,7 +163,8 @@ Object.assign(SHEETS, {
   exq: () => {
     const h = picked(); if (!h || !h.q) return ''; const st = X.stateOf(bk(), h.sid, h.q), why = E.why.get(h.sid + h.q.id), mine = st === 'unsure' || h.q.self;
     return `<h3>Question ${h.set.at + h.i}<small class="exst ${st}">${SAYS[st]}</small></h3><div class="exqt">${typed(full(h.q))}</div>${why && ['wrong', 'unsure'].includes(st) ? `<p class="exwhy">${esc(why)}</p>` : ''}${mine ? `<div class="exself" role="group" aria-label="Mark it yourself"><b>${h.q.self ? 'You marked it' : 'Was it right?'}</b>${chip('self r', 'Right', h.q.self && h.q.mk === 'r')}${chip('self w', 'Wrong', h.q.self && h.q.mk === 'w')}</div>` : ''}
-<button class="exbig" data-do="ex" data-arg="solve">${IC.pen}<span><b>${{ new: 'Solve it myself', part: 'Carry on solving', wrong: 'Correct it myself' }[st] || 'Open my working'}</b><i>${st === 'new' ? 'A clean page, with all your tools' : 'Your working is kept'}</i></span></button><button class="exbig amani" disabled>${IC.ask}<span><b>Let Amani explain it</b><i>Step by step. Coming in a later update</i></span></button>${acts(chip('edit', 'Change'), '<button class="chip" data-do="close">Close</button>')}`;
+${X.worked(bk(), h.sid, h.q.id) ? `<button class="exbig" data-do="ex" data-arg="see">${IC.eye}<span><b>${openIn(S.bookId + ':' + h.sid).includes(h.q.id) ? 'Hide my working' : 'See my working'}</b><i>Here in the list, under the question</i></span></button>` : ''}
+<button class="exbig" data-do="ex" data-arg="solve">${IC.pen}<span><b>${{ new: 'Solve it myself', part: 'Carry on solving', wrong: 'Correct it myself' }[st] || 'Open its page'}</b><i>${st === 'new' ? 'A clean page, with all your tools' : 'Your working is kept'}</i></span></button><button class="exbig amani" disabled>${IC.ask}<span><b>Let Amani explain it</b><i>Step by step. Coming in a later update</i></span></button>${acts(chip('edit', 'Change'), '<button class="chip" data-do="close">Close</button>')}`;
   },
   exsub: () => { const h = now(); if (!h) return ''; const t = X.tally(bk(), h.sid), left = t.new + t.part; return `<h3>Submit</h3><p class="exsay">${t.finished ? `${many(t.finished, 'question')} will be marked.` : 'No question is done yet.'} ${left ? `${left === 1 ? '1 is' : left + ' are'} not finished: ${left === 1 ? 'it stays' : 'they stay'} here, and you can finish ${left === 1 ? 'it' : 'them'} later.` : 'All of them are done. Well done.'}</p><p id="exbusy" class="hint" role="status"></p>${acts('', '<button class="chip" data-do="close">Not yet</button>' + (t.finished ? chip('mark', 'Submit', true) : ''))}`; },
   exres: () => {
@@ -178,7 +206,7 @@ async function act(a) {
   if (k === 'more') { S.sheet = 'exmore'; return render(); } if (k === 'gone') { S.sheet = 'exgone'; return render(); } if (k === 'topic') { if (ro()) return; S.sheet = 'extop'; render(); return g$('#extopic')?.focus(); } if (k === 'submit') { S.sheet = 'exsub'; return render(); } if (k === 'mark') return submit(); if (k === 'results') { S.sheet = 'exres'; return render(); }
   if (k === 'topicOk') { h.set.topic = X.cleanTopic(g$('#extopic').value); S.sheet = null; b.pages.forEach((_, i) => { const w = X.here(b, i); if (w && w.sid === h.sid && (w.kind === 'list' || w.part === 1)) setSheet(b, i, { title: h.set.topic }); }); save(); return render(); }
   if (k === 'goneOk') { if (ro()) return; h.set.qs.forEach((q, i) => release(b, h.sid, q, h.set.at + i)); const l = X.listPages(b, h.sid); if (b.pages.length === l.length) { const i = l.shift(); b.pages[i] = emptyDoc(); setSheet(b, i, { title: '', ex: null }); } for (const i of l.reverse()) drop(b, i); b.sets = { ...b.sets }; delete b.sets[h.sid]; if (!Object.keys(b.sets).length) delete b.sets; return go(Math.min(S.pg, b.pages.length - 1)); }
-  if (k === 'pick') { E.q = v; S.sheet = 'exq'; return render(); } if (k === 'solve') return solve(h.sid, E.q);
+  if (k === 'pick') { E.q = v; S.sheet = 'exq'; return render(); } if (k === 'solve') return solve(h.sid, E.q); if (k === 'see') return toggle(h.sid, E.q);
   const p = picked(); if (!p || !p.q || ro()) return;
   if (k === 'self') { const was = p.q.self && p.q.mk, is = v === 'r' ? 'r' : 'w'; if (!p.q.first || was && was === p.q.first) p.q.first = is; p.q.mk = is; p.q.self = true; p.q.st = 2;  S.sheet = null; save(); return render(); }
   if (k === 'edit') { S.sheet = 'exedit'; render(); return g$('#exone')?.focus(); }
@@ -188,15 +216,19 @@ async function act(a) {
 
 /* ---------- the marks beside the questions ---------- */
 function drawn() {
-  const pg = NB2.state.R && NB2.state.R.page, h = now(); if (!pg) return; if (!h || h.kind !== 'list') { pg.querySelectorAll('.exm,.exq').forEach(e => e.remove()); return; }
-  const b = bk(), w = E.at.get(b.id + ':' + h.sid); if (!w) return; const key = JSON.stringify([h.part, [...w], h.set.qs.map(q => [q.t, X.stateOf(b, h.sid, q)])]); if (pg._ex === key && pg.querySelector('.exq')) return; pg._ex = key; pg.querySelectorAll('.exm,.exq').forEach(e => e.remove());
+  const pg = NB2.state.R && NB2.state.R.page, h = now(); if (!pg) return; if (!h || h.kind !== 'list') { pg.querySelectorAll('.exm,.exq,.exv,.exf').forEach(e => e.remove()); return; }
+  const b = bk(), w = E.at.get(b.id + ':' + h.sid); if (!w) return; const key = JSON.stringify([h.part, [...w], h.set.qs.map(q => [q.t, X.stateOf(b, h.sid, q)])]); if (pg._ex === key && pg.querySelector('.exq')) return; pg._ex = key; pg.querySelectorAll('.exm,.exq,.exv,.exf').forEach(e => e.remove());
   h.set.qs.forEach((q, i) => { const at = w.get(q.id); if (!at || at.p !== h.part - 1) return; const st = X.stateOf(b, h.sid, q), e = document.createElement('button'); e.type = 'button'; e.className = 'exq'; e.dataset.q = q.id; e.setAttribute('aria-label', `Question ${h.set.at + i}. ${SAYS[st]}. ${full(q)}`); e.style.top = at.y0 - 6 + 'px'; e.style.height = at.y1 - at.y0 + 12 + 'px'; pg.appendChild(e);
-    if (MARK[st]) { const m = document.createElement('i'); m.className = 'exm ' + st; m.setAttribute('aria-hidden', 'true'); m.innerHTML = IC[MARK[st]]; m.style.top = at.y0 + 18 + 'px'; pg.appendChild(m); } });
+    if (MARK[st]) { const m = document.createElement('i'); m.className = 'exm ' + st; m.setAttribute('aria-hidden', 'true'); m.innerHTML = IC[MARK[st]]; m.style.top = at.y0 + 18 + 'px'; pg.appendChild(m); }
+    if (at.w1) { const v = document.createElement('i'), f = document.createElement('button'); v.className = 'exv'; v.style.top = at.w0 + 'px'; v.style.height = at.w1 - at.w0 + HIDE + 'px'; f.type = 'button'; f.className = 'exf'; f.dataset.q = q.id; f.style.top = at.w1 + 'px'; f.innerHTML = IC.fold + 'Hide'; f.setAttribute('aria-label', `Hide the working of question ${h.set.at + i}`); pg.append(v, f); } });
+  /* the questions under it move to their new place */
+  const m = E.slide; E.slide = null; if (!m || matchMedia('(prefers-reduced-motion:reduce)').matches || !pg.animate) return;
+  pg.querySelectorAll('.blk,.mnum,.exm,.exv,.exf').forEach(e => { const y = parseFloat(e.style.top); if (y >= m.y) { if (e.className !== 'exf' || y >= m.y + HIDE) e.animate([{ translate: `0 ${-m.d}px` }, { translate: '0 0' }], { duration: 240, easing: 'cubic-bezier(.2,.7,.2,1)' }); } else if (m.on && y >= m.a) e.animate([{ opacity: 0 }, { opacity: 0, offset: .4 }, { opacity: 1 }], { duration: 300 }); });
 }
 /* a tap on a list page, at page height y: the question there. Its sheet opens on the click that follows, so that click cannot land on the sheet's
    surround and close it */
-function tapped(y) { const h = now(), w = h && E.at.get(S.bookId + ':' + h.sid); if (!w) return; for (const [id, at] of w) if (at.p === h.part - 1 && y >= at.y0 - 12 && y < at.y1 - 12) { E.tap = { id, t: Date.now() }; return; } }
-document.addEventListener('click', ev => { const w = E.tap; E.tap = null; if (w && Date.now() - w.t < 700 && now() && !S.sheet) { E.q = w.id; S.sheet = 'exq'; return render(); } const t = ev.target.closest && ev.target.closest('.exq'); if (t && ev.detail === 0) { E.q = t.dataset.q; S.sheet = 'exq'; render(); } });
+function tapped(y) { const h = now(), w = h && E.at.get(S.bookId + ':' + h.sid); if (!w) return; for (const [id, at] of w) if (at.p === h.part - 1 && y >= at.y0 - 12 && y < (at.w1 ? at.w1 + HIDE + 20 : at.y1 - 12)) { E.tap = { id, t: Date.now(), fold: !!at.w1 && y >= at.w1 - 6 }; return; } }
+document.addEventListener('click', ev => { const w = E.tap; E.tap = null; if (w && Date.now() - w.t < 700 && now() && !S.sheet) { if (w.fold) return toggle(now().sid, w.id); E.q = w.id; S.sheet = 'exq'; return render(); } const t = ev.target.closest && ev.target.closest('.exq,.exf'); if (t && ev.detail === 0 && t.className === 'exf' && now()) return toggle(now().sid, t.dataset.q); if (t && ev.detail === 0) { E.q = t.dataset.q; S.sheet = 'exq'; render(); } });
 
 window.EXER = {
   now, bar, act, tapped, drawn, addWork, put, tally: X.tally, listPages: X.listPages, step: (i, d, used) => X.step(bk(), i, d, used), clean: X.cleanSets, SOLVE_PAGES: X.SOLVE_PAGES,
@@ -209,5 +241,6 @@ window.EXER = {
   /* Back, with nothing else open: from a question to the list */
   back() { const h = now(); if (!h || h.kind !== 'work') return false; settle(); toList(h.sid, h.q.id); return true; },
   /* nothing half made is left when the notebook closes */
-  leave() { const b = bk(), h = now(); if (h && h.kind === 'work') { const pid = b.pids[S.pg]; if (!X.worked(b, h.sid, h.q.id)) { prune(b, h.sid, h.q.id); const i = b.pids.indexOf(pid); S.pg = i >= 0 ? i : Math.max(0, X.listPages(b, h.sid)[0] ?? 0); b.last = S.pg; } } },
+  leave() { const b = bk(), h = now(); if (b) for (const [id, l] of [...E.open]) { E.open.delete(id); const sid = id.slice(id.lastIndexOf(':') + 1); if (l.length && b.sets && b.sets[sid]) layList(b, sid); }   /* workings are folded back */
+    if (h && h.kind === 'work') { const pid = b.pids[S.pg]; if (!X.worked(b, h.sid, h.q.id)) { prune(b, h.sid, h.q.id); const i = b.pids.indexOf(pid); S.pg = i >= 0 ? i : Math.max(0, X.listPages(b, h.sid)[0] ?? 0); b.last = S.pg; } } },
 };

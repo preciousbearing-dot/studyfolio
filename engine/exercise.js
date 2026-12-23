@@ -7,6 +7,8 @@
    { s: set, q: question } a page of solving. The list pages are drawn from the set and never written on. On a solving page the question is
    the page's first notes, marked `ask`: they are not his writing and cannot be changed there. */
 import { mathify } from './mathify.js';
+import { slotNames } from './registry.js';
+import { TOP, ROW } from './blocks.js';
 
 export const SOLVE_PAGES = 3, QS_MAX = 100, SETS_MAX = 200, Q_LEN = 1200, TOPIC_LEN = 60;
 const SID = /^s\d{1,5}$/, QID = /^q\d{1,5}$/, has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
@@ -151,6 +153,23 @@ export const worked = (bk, sid, qid) => workPages(bk, sid, qid).some(i => ownWri
 /* how a question stands: 'new', 'part' (begun or put off), 'done', and once marked 'right', 'wrong', 'unsure' */
 export function stateOf(bk, sid, q) { if (q.st === 2) return q.mk ? { r: 'right', w: 'wrong', u: 'unsure' }[q.mk] : 'done'; return q.st === 1 || worked(bk, sid, q.id) ? 'part' : 'new'; }
 export function tally(bk, sid) { const set = bk.sets[sid], o = { all: set.qs.length, new: 0, part: 0, done: 0, right: 0, wrong: 0, unsure: 0 }; for (const q of set.qs) o[stateOf(bk, sid, q)]++; o.finished = o.done + o.right + o.wrong + o.unsure; o.score = set.qs.filter(q => q.first === 'r').length; o.fixed = set.qs.filter(q => q.first === 'w' && q.mk === 'r' && q.st === 2).length; return o; }
+
+/* ---------- his working seen in the list, under its question ---------- */
+/* one note as it is copied there: new ids, nothing in it can be changed there, and its numbering is a list of its own */
+export function copyNote(b, id, next, lists) {
+  const cl = n => { const o = { ...n, id: 'n' + next() }; for (const s of slotNames(n)) o[s] = n[s].map(cl); return o; }, { from, legacy, ...rest } = b;
+  const o = { ...rest, id, row: b.row.map(cl), ask: true }; if (b.num) o.num = { ...b.num, list: lists[b.num.list] = lists[b.num.list] || 'Lw' + next() }; return o;
+}
+/* pages: for each page of solving its notes [{ b, t, b1 }] (the note, and how high and low its ink reaches). They are put from line y on as he
+   wrote them, but the lines he left empty close up to one: → { put: [{ b, y }], end: the first free line after } */
+export function gather(pages, y) {
+  const put = []; let cur = y; const up = v => TOP + Math.floor((v + 12 - TOP) / ROW) * ROW, down = v => TOP + Math.ceil((v - 12 - TOP) / ROW) * ROW;
+  for (const notes of pages) {
+    const l = notes.map(n => { const a = up(n.t); return { b: n.b, a, z: Math.max(a + ROW, down(n.b1)) }; }).sort((p, q) => p.a - q.a || p.b.y - q.b.y || p.b.x - q.b.x); if (!l.length) continue;
+    let by = cur - l[0].a, low = l[0].a; for (const n of l) { const gap = n.a - low; if (gap > ROW) by -= gap - ROW; put.push({ b: n.b, y: n.b.y + by }); low = Math.max(low, n.z); } cur = low + by;
+  }
+  return { put, end: cur };
+}
 
 /* where a turn of the page goes: { to }, { to, add } when a page is to be made there, or null. Solving, only that question's pages turn (the
    other questions are away); elsewhere the solving pages are passed over */

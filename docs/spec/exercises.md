@@ -16,4 +16,5 @@ His word of 23 December 2026, on the plan in `docs/plan-school-classroom.md` (st
 | EX-10 | The score is what was right the first time; corrections are counted beside it *(ours)*. | Built 0.21.0 |
 | EX-11 | A question may be changed, one taken away, more added. Taking the list away keeps every page he worked on. | Built 0.21.0 |
 | EX-12 | School lists his exercises with their scores. | Built 0.21.0 |
+| EX-14 | A question he has worked on offers *See my working* beside *Open its page*. The working unfolds in the list, under its question; the questions below move down by the lines it took (empty lines he left close up to one, *ours*), and Hide folds it back. Several may be open. Nothing can be written there. | Built 0.22.0 |
 | EX-13 | One notebook for each subject, sizes in leaves, Notes, Practice and Exercise on a topic, Contents: see the plan. | Built 0.22.0 |

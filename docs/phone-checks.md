@@ -133,3 +133,4 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Open Pages (touch the page number), Contents. Is your history clear? Does a touch go to the right page?
 - [ ] New notebook: are 40, 60, 80 and 100 leaves the right sizes?
 - [ ] Change the topic on a page of notes. Does Notes still find it?
+- [ ] Solve a question, Done, then touch it in the list: See my working. Does it unfold under the question, the others moving down? Does Hide fold it back?
