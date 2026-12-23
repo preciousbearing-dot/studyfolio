@@ -8,7 +8,7 @@ import { read as reads, boxOf, LEAST } from '../engine/strokes.js';
 import { toFigure, toDrawing, pointsOf, choices, closed } from '../engine/drawn.js';
 
 const g$ = s => document.querySelector(s), CSS = new Promise((ok, no) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../css/drawing.css', import.meta.url).href; l.onload = ok; l.onerror = no; document.head.appendChild(l); });
-const WORD = { tri: 'Triangle', right: 'Right-angled', iso: 'Isosceles', equi: 'Equilateral', rect: 'Rectangle', para: 'Parallelogram', circle: 'Circle', line: 'Line', angle: 'Angle' };
+const WORD = { tri: 'Triangle', right: 'Right-angled', iso: 'Isosceles', equi: 'Equilateral', rect: 'Rectangle', para: 'Parallelogram', circle: 'Circle', line: 'Line', angle: 'Angle', square: 'Square', rhom: 'Rhombus', trap: 'Trapezium', quad: 'Quadrilateral' };
 const PEN = 2.6, STEP = 1.6;              /* the width of a stroke, and the least step kept, in page units */
 /* LAST: { block, node, raw: the strokes as points of the page, of: what it could be, sure, joined } ; NOW: the stroke under the finger */
 let LAST = null, NOW = null, SAY = '', BAR = null, FOOT = null, CV = null;
@@ -107,7 +107,7 @@ const esc2 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;'
 const b = (a, t, cls = '', name = t) => `<button type="button" data-dr="${a}" class="${cls}" aria-label="${esc2(name)}">${t}</button>`;
 function card() {
   const fig = LAST && NB2.fig.get(LAST.block, LAST.node), say = (t, s, ...l) => `<div class="drt" role="status"><b>${esc2(t)}</b>${s ? `<span>${esc2(s)}</span>` : ''}</div><div class="drb">${l.join('')}</div>`;
-  if (SAY) return say(SAY, ''); if (!fig) return say('Draw with one finger', 'A triangle, a circle, a rectangle, a line or an angle.');
+  if (SAY) return say(SAY, ''); if (!fig) return say('Draw with one finger', 'A triangle, a circle, a shape with four sides, a line or an angle.');
   const of = LAST.of || [], pick = i => b('as ' + i, WORD[of[i].kind], '', 'Make it: ' + WORD[of[i].kind]);
   if (LAST.joined) return LAST.line ? say(`Line ${LAST.line}`, `Joined on ${LAST.joined}.`, b('values', 'Add values', 'main')) : say('Kept as you drew it', `It belongs to ${LAST.joined}.`);
   if (fig.kind === 'ink') {

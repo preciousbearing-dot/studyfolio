@@ -26,6 +26,8 @@ export function choices(of) {
     if (a.every(x => Math.abs(x - 60) < 8)) more.push({ kind: 'equi', p, off: 0 }); if (same(k) < 0.1) more.push({ kind: 'iso', p, at: k, off: same(k) / 0.1 });
     o.splice(o.indexOf(t) + 1, 0, ...more.sort((x, y) => x.off - y.off));
   }
+  /* a rectangle or a parallelogram with its sides nearly equal is as likely a square or a rhombus */
+  for (const [a, b] of [['rect', 'square'], ['para', 'rhom']]) { const s = o.find(x => x.kind === a); if (!s) continue; const l = [dist(s.p[0], s.p[1]), dist(s.p[1], s.p[2])], off = Math.abs(l[0] - l[1]) / Math.max(...l); if (off < 0.16) o.splice(o.indexOf(s) + (off < 0.08 ? 0 : 1), 0, { kind: b, p: s.p }); }
   return o.slice(0, 4);
 }
 /* open strokes, each as its corners (a line's two, an angle's three), the first one just drawn: do some of them, that one with them,
@@ -49,7 +51,7 @@ function round(chain) {
   if (n === 3) return Math.min(...ang) > 9 ? { kind: 'tri', p: c } : null; if (n !== 4) return null;
   /* four lines: read as if drawn in one stroke, so the same rules say rectangle, parallelogram, or neither */
   const path = []; c.concat([c[0]]).forEach((v, i, l) => { if (i) for (let j = 0; j < 20; j++) path.push([l[i - 1][0] + (v[0] - l[i - 1][0]) * j / 20, l[i - 1][1] + (v[1] - l[i - 1][1]) * j / 20]); }); path.push(c[0]);
-  const r = read(path); return r && ['rect', 'para'].includes(r.of[0].kind) ? r.of[0] : null;
+  const r = read(path); return r && ['rect', 'para', 'trap', 'quad'].includes(r.of[0].kind) ? r.of[0] : null;
 }
 function cross(a, b, c, d) { const x = [b[0] - a[0], b[1] - a[1]], y = [d[0] - c[0], d[1] - c[1]], z = x[0] * y[1] - x[1] * y[0]; if (Math.abs(z) < 0.12 * Math.hypot(...x) * Math.hypot(...y)) return null; const t = ((c[0] - a[0]) * y[1] - (c[1] - a[1]) * y[0]) / z; return [a[0] + t * x[0], a[1] + t * x[1]]; }
 /* the figure for a drawn shape: { kind, g, turn } in figure.js's terms */
@@ -63,7 +65,14 @@ function core(s, exact) {
   if (s.kind === 'right') { const c = p[s.at]; p = ccw(p); p = roll(p, (p.indexOf(c) + 2) % 3); return { g: [len(0), len(1), 90], turn: lean(dir(p[1], p[2])) }; }
   if (s.kind === 'iso') { const c = p[s.at]; p = ccw(p); p = roll(p, p.indexOf(c)); const l = (len(0) + len(2)) / 2, b = Math.min(len(1), l * 1.98); return { g: [l, b, Math.acos(b / 2 / l) / RAD], turn: lean(dir(p[1], p[2])) }; }
   if (s.kind === 'equi') { p = least(ccw(p), q => dir(q[1], q[2])); return { turn: lean(dir(p[1], p[2])) }; }
-  p = least(ccw(p), q => dir(q[0], q[1])); return { g: [len(0), len(1), s.kind === 'rect' ? 90 : at(p[0], p[1], p[2])], turn: lean(dir(p[0], p[1])) };
+  if (s.kind === 'trap' || s.kind === 'quad') {
+    /* it stands on its lower parallel side, or on the side nearest to level */
+    p = ccw(p); if (s.kind === 'trap') { const par = i => Math.abs(Math.sin((dir(p[i], p[(i + 1) % 4]) - dir(p[(i + 3) % 4], p[(i + 2) % 4])) * RAD)); let i = par(0) <= par(1) ? 0 : 1; const y = k => p[k][1] + p[(k + 1) % 4][1]; if (y(i) > y(i + 2)) i += 2; p = roll(p, i); } else p = least(p, q => dir(q[0], q[1]));
+    const t = dir(p[0], p[1]) * RAD, at0 = q => { const v = [q[0] - p[0][0], q[1] - p[0][1]]; return [v[0] * Math.cos(t) + v[1] * Math.sin(t), v[1] * Math.cos(t) - v[0] * Math.sin(t)]; }, [C, D] = [at0(p[2]), at0(p[3])];
+    return { g: s.kind === 'quad' ? [len(0), ...C, ...D] : [len(0), D[0], C[0], (C[1] + D[1]) / 2], turn: lean(dir(p[0], p[1])) };
+  }
+  if (s.kind === 'square') { p = least(ccw(p), q => dir(q[0], q[1])); return { turn: lean(dir(p[0], p[1])) }; }
+  p = least(ccw(p), q => dir(q[0], q[1])); if (s.kind === 'rhom') return { g: [(len(0) + len(1)) / 2, 180 - at(p[0], p[1], p[2])], turn: lean(dir(p[0], p[1])) }; return { g: [len(0), len(1), s.kind === 'rect' ? 90 : at(p[0], p[1], p[2])], turn: lean(dir(p[0], p[1])) };
 }
 
 /* o.exact: drawn with the ruler, so nothing is levelled. o: { first, u, free, fs: the size of his writing, left, right: how far the paper may be used, top: its first line, pad: a note's own edge }

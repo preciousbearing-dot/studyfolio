@@ -86,6 +86,12 @@ function rect(p, D) {
 }
 function para(p, D) { const c = [0, 1].map(k => p.reduce((t, q) => t + q[k], 0) / 4), h = i => [0, 1].map(k => (p[i][k] - p[i + 2][k]) / 2), a = h(0), b = h(1), q = [[c[0] + a[0], c[1] + a[1]], [c[0] + b[0], c[1] + b[1]], [c[0] - a[0], c[1] - a[1]], [c[0] - b[0], c[1] - b[1]]]; return { p: q, off: far(p, q, D) }; }
 
+/* four straight sides that are neither: a trapezium when two of them run the same way, else a quadrilateral (FIG-12) */
+function other(p, D, ring) {
+  const s = i => [p[(i + 1) % 4][0] - p[i][0], p[(i + 1) % 4][1] - p[i][1]], turns = p.map((_, i) => cross(s(i), s((i + 1) % 4)) / Math.hypot(...s(i)) / Math.hypot(...s((i + 1) % 4))), way = Math.sign(turns[0]); if (turns.some(x => x * way < 0.3) || Math.min(...p.map((_, i) => Math.hypot(...s(i)))) < 0.12 * D) return null;
+  const off = i => 180 - between(s(i), s(i + 2)), k = off(0) <= off(1) ? 0 : 1, any = { kind: 'quad', p }, t = off(k) < 9 && { kind: 'trap', p, at: k, slant: off(1 - k) }; return { sure: !t || off(k) < 6, of: t ? [t, any, ring] : [any, ring] };
+}
+
 /* the smallest drawing that is read: anything shorter is a dot or a slip of the finger (his page's units) */
 export const LEAST = 34;
 export function read(points, least = LEAST) {
@@ -103,7 +109,7 @@ export function read(points, least = LEAST) {
     const u = [0, 1].map(i => [p.p[i + 1][0] - p.p[i][0], p.p[i + 1][1] - p.p[i][1]]), skew = Math.abs(90 - between(u[0], u[1])); if (r.least < 0.08) return null; if (p.off < 0.045 && skew > 17) return [skew > 22, ...(skew > 19.5 ? [P, R] : [R, P])]; if (r.off < 0.075) return [true, R, P]; if (p.off < 0.05) return r.off < 0.1 ? [false, R, P] : [true, P, R]; return r.off < 0.1 ? [true, R, P] : null; };
   const round = ring && m.circle.round > 0.6 && m.circle.e < 0.062 && m.area > 0.27 && m.len2 < 2.5, straight = m.six && m.six.e < 0.0088;      /* six straight sides fit that well: not round */
   if (tri && t.e < 0.0245 && !(four && q.e < t.e * 0.45 && q.e < 0.012 && Math.min(...q.turn) > 48)) out = round && t.e > 0.0215 ? ask(tri, ring) : yes(tri, ring);
-  else if (four && q.e < 0.0205) { const x = Q(); if (x) out = q.e > 0.0165 && round ? ask(x[1], ring) : { sure: x[0], of: [x[1], x[2], ring] }; }
+  else if (four && q.e < 0.0205) { const o = round ? null : other(q.p, D, ring), x = o && o.of[0].slant > 25 ? null : Q(); if (x) out = q.e > 0.0165 && round ? ask(x[1], ring) : { sure: x[0], of: [x[1], x[2], ring] }; else out = o; }
   if (!out && round && !straight) out = q.e < 0.0225 && four ? (x => x ? ask(ring, x[1]) : yes(ring))(Q()) : tri && t.e < 0.03 ? ask(ring, tri) : yes(ring, four ? { kind: 'rect', p: rect(q.p, D).p } : tri || ring);
   if (out) out.of = out.of.filter((x, i, l) => x && l.findIndex(y => y && y.kind === x.kind) === i); return out;
 }

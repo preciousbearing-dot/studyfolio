@@ -345,9 +345,14 @@ if True:
     ev("setSheet(book(),S.pg,{q:'A ladder 13 m long leans against a wall.\\n(a) How high does it reach?\\n(b) Solve x^2 - 5x + 6 = 0.'});render()"); time.sleep(0.8); shot('17s_question'); r = ev("(()=>{const r=document.querySelector('#qcard .qx').getBoundingClientRect();return [r.left+60,r.top+12]})()")
     if r: tap(*r); time.sleep(0.8)
     got = ev("String(document.querySelector('#qcard').className)"); check(f'0.17.0: a tap folds the question [{got}]', got == 'qshut'); ev("setSheet(book(),S.pg,{q:''});render()"); time.sleep(0.5)
+    # the next two on an empty page: by now this one has no room left; the full page is put back after them
+    ev("SHAPER.key('up')"); time.sleep(0.3); ev("window.__full=book().pages[S.pg];book().pages[S.pg]=emptyDoc();NB2.state.pg=-1;render()"); time.sleep(0.8)
     # Check my working: a slip put on the page, found, then the page as it was
-    ev("SHAPER.key('up')"); n0 = ev("NB2.calc.doc().order.length"); ev("(async()=>{const {mathify}=await import('./engine/mathify.js');NB2.putLines(['3(x+2)=21','3x+2=21','3x=19'].map(t=>mathify(t)||[...t].map(v=>({type:'char',v,mode:'math'}))))})()"); time.sleep(1.5); ev("DESK.act('check')"); time.sleep(2); shot('17t_check'); got = ev("[...document.querySelectorAll('#page .wmk')].map(m=>m.className.split(' ')[1]).join(' ')"); check(f'0.18.0: the slip is marked, the line after it ticked [{got}]', 'wrong' in got and 'ok' in got)
+    n0 = ev("NB2.calc.doc().order.length"); ev("(async()=>{const {mathify}=await import('./engine/mathify.js');NB2.putLines(['3(x+2)=21','3x+2=21','3x=19'].map(t=>mathify(t)||[...t].map(v=>({type:'char',v,mode:'math'}))))})()"); time.sleep(1.5); ev("DESK.act('check')"); time.sleep(2); shot('17t_check'); got = ev("[...document.querySelectorAll('#page .wmk')].map(m=>m.className.split(' ')[1]).join(' ')"); check(f'0.18.0: the slip is marked, the line after it ticked [{got}]', 'wrong' in got and 'ok' in got)
     ev("MARKER.close()"); time.sleep(0.3); ev("NB2.undo()"); time.sleep(0.5); n1 = ev("NB2.calc.doc().order.length"); check(f'0.18.0: undone, the page is as it was [{n0} {n1}]', n0 == n1)
+    # the four-sided shapes (FIG-12): a trapezium by its values, finished and with its marks
+    ev("NB2.addFigure('trap')"); time.sleep(1); ev("[...'14'].forEach(c=>NB2.act('ch',c));SHAPER.key('next');NB2.act('ch','8');SHAPER.key('next');NB2.act('ch','5')"); time.sleep(1); shot('17u_four'); got = ev("JSON.stringify((f=>[f.kind,Object.values(f.val||{}).map(v=>v.t)])((SHAPER.state&&NB2.fig.here()||{fig:{}}).fig))"); check(f'0.19.0: a trapezium with its sides [{got}]', got == '["trap",["14","8","5"]]')
+    ev("SHAPER.key('up')"); time.sleep(0.4); ev("book().pages[S.pg]=window.__full;NB2.state.pg=-1;render()"); time.sleep(0.8)
     # the ruler over the page (SET-01): a line drawn along its edge by Android's own touch, with its length
     ev("S.kb=false;render();NB2.kit('ruler')"); time.sleep(1.5)
     r = ev("(()=>{const v=SETKIT.view(),p=v.out(SETKIT.at.p),u=32*v.k;return [p[0]+v.st.left,p[1]+v.st.top-16,p[0]+v.st.left+5*u,p[1]+v.st.top-16]})()")

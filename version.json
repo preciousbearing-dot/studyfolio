@@ -1,4 +1,4 @@
 {
-  "version": "0.18.0",
-  "notes": "Check my working. Check, a new tool at the side of the page, reads your steps line by line and marks each one at its end: a tick when it follows from the line above, an orange mark on the line to look at. The card above the page says which line, and gives a hint only when you tap Hint; it never gives the answer. Put the line right and the mark turns to a tick by itself. It knows equations, pairs of equations, sums and fractions, rounded answers and π as 22/7 or 3.142, and says so when it cannot check a line. Works without internet. The marks are never part of your page."
+  "version": "0.19.0",
+  "notes": "Every four-sided shape. Square, rhombus, trapezium, kite and any quadrilateral join rectangle and parallelogram in Shapes, with pentagon, hexagon and octagon by name. Give only the values you know: the app works out the sides, angles, diagonals and heights, exactly where it can, and tells you when values cannot fit. Equal sides get their ticks and parallel sides their arrows. You can also type the shape in words or draw it with your finger."
 }

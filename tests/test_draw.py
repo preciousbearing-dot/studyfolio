@@ -105,11 +105,11 @@ def shape(p):
     check('... there is an unclear square among the real ones to try', q is not None)
     if q is not None:
         l = real[q]; s = A.path([(60 + l[i] * .7, 150 + l[i + 1] * .7) for i in range(0, len(l), 2)], step=99, shake=0); c = A.card(); check('DRAW-04 not clear: it stays his and the card asks which', c.endswith('?') and ' or ' in c and A.figs()[-1]['fig']['kind'] == 'ink' and A.on(A.shot(), s, 1.5) > 0.98, c)
-        b = A.buttons(); check('... with both names and Keep mine', len(b) == 3 and b[-1] == 'Keep mine', b); A.press(b[1]); check('... one tap settles it', A.figs()[-1]['fig']['kind'] in ('rect', 'para', 'circle', 'tri'), A.figs()[-1]['fig']['kind'])
+        b = A.buttons(); check('... with both names and Keep mine', len(b) == 3 and b[-1] == 'Keep mine', b); A.press(b[1]); check('... one tap settles it', A.figs()[-1]['fig']['kind'] in ('rect', 'square', 'rhom', 'para', 'circle', 'tri'), A.figs()[-1]['fig']['kind'])
     # ---- real people's waves and squares, through the whole app
     A.clear(); good = 0
     for i in (0, 3, 6, 9, 13):
-        l = real[i]; A.path([(80 + l[j] * .6, 150 + l[j + 1] * .6) for j in range(0, len(l), 2)], step=99, shake=0); good += A.figs()[-1]['fig']['kind'] == 'rect'; A.clear()
+        l = real[i]; A.path([(80 + l[j] * .6, 150 + l[j + 1] * .6) for j in range(0, len(l), 2)], step=99, shake=0); good += A.figs()[-1]['fig']['kind'] in ('rect', 'square'); A.clear()
     for i in (0, 9, 20, 48, 72):
         l = REAL['squiggle'][i]; A.path([(80 + l[j] * .6, 150 + l[j + 1] * .6) for j in range(0, len(l), 2)], step=99, shake=0); good += A.figs()[-1]['fig']['kind'] == 'ink'; A.clear()
     check('DRAW-04 five squares and five waves drawn by real people', good == 10, good)

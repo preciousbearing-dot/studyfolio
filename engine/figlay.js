@@ -60,7 +60,7 @@ function fitted(f, s, fr, fs, shrink) {
       const L = b.pts.map(p => P[p]), h = (Math.max(...L.map(p => p[1])) - Math.min(...L.map(p => p[1]))) * k, w = (Math.max(...L.map(p => p[0])) - Math.min(...L.map(p => p[0]))) * k, sg = short(); if (h >= MIN - 0.5 && w >= MIN - 0.5 && !sg) { if (f.turn) P = F.leaning(f, P); break; } nts = true;
       if (h < MIN - 0.5) for (const p of b.pts) P[p] = [P[p][0], P[p][1] * (MIN + 1) / Math.max(h, 1e-6)];
       else if (w < MIN - 0.5) for (const p of b.pts) P[p] = [P[p][0] * (MIN + 1) / Math.max(w, 1e-6), P[p][1]];
-      else { const [a, c] = sg, d = unit(P[a], P[c]), g = (MIN + 2) / k - dist(P[a], P[c]), go = b.pts.length === 4 && f.kind === 'para' ? (a === 'p0' ? [c, 'p2'] : ['p3', 'p0']) : [c]; const m = (f.kind === 'tang' || f.kind === 'right') && c === 'p1' ? [a, [-d[0], -d[1]]] : null; for (const p of m ? [m[0]] : go) { const v = m ? m[1] : d; P[p] = [P[p][0] + v[0] * g, P[p][1] + v[1] * g]; } }
+      else { const [a, c] = sg, d = unit(P[a], P[c]), g = (MIN + 2) / k - dist(P[a], P[c]), go = f.kind === 'para' || f.kind === 'rhom' ? (a === 'p0' ? [c, 'p2'] : ['p3', 'p0']) : [c]; if (f.kind === 'kite') { const top = a === 'p0' || c === 'p0'; P[top ? 'p0' : 'p2'] = [0, P[top ? 'p0' : 'p2'][1] + (top ? 1 : -1) * g * 1.5]; redo(); k = scale(); continue; } const m = (f.kind === 'tang' || f.kind === 'right') && c === 'p1' ? [a, [-d[0], -d[1]]] : null; for (const p of m ? [m[0]] : go) { const v = m ? m[1] : d; P[p] = [P[p][0] + v[0] * g, P[p][1] + v[1] * g]; } }
       redo(); k = scale();
     }
   }
@@ -121,11 +121,11 @@ function once(f, s, o, shrink) {
   }
   /* equal and parallel marks. A side with its midpoint marked shows the equal halves */
   const tick = (a, c, t, n) => { const d = unit(a, c), m = mid(a, c, t); for (let i = 0; i < n; i++) { const q = (i - (n - 1) / 2) * 5, x = m[0] + d[0] * q, y = m[1] + d[1] * q, w = [x - d[1] * 5.5, y + d[0] * 5.5, x + d[1] * 5.5, y - d[0] * 5.5]; g.ticks.push(w); wall.push(w); } };
-  const mids = f.more.filter(m => m.t === 'pt' && m.by[0] === 'mid' && V[m.id]); const marked = Object.values(f.mark).map(m => m.eq || 0).concat(K.eq ? [1] : []); let next = Math.max(0, ...marked);
+  const ticks = F.ticksOf(f), mids = f.more.filter(m => m.t === 'pt' && m.by[0] === 'mid' && V[m.id]); const marked = Object.values(f.mark).map(m => m.eq || 0).concat(Object.values(ticks)); let next = Math.max(0, ...marked);
   for (const p of ps) {
-    if (p.t !== 'seg' || !V[p.of[0]] || !V[p.of[1]]) continue; const [a, c] = p.of.map(i => V[i]), m = f.mark[p.id] || {}, l = dist(a, c), n = m.eq || (K.eq && K.eq.includes(p.id) ? 1 : 0); if (l < 16) continue;
+    if (p.t !== 'seg' || !V[p.of[0]] || !V[p.of[1]]) continue; const [a, c] = p.of.map(i => V[i]), m = f.mark[p.id] || {}, l = dist(a, c), n = m.eq || ticks[p.id] || 0, par = m.par || (K.par && K.par.includes(p.id) ? 1 : 0); if (l < 16) continue;
     if (n) tick(a, c, mids.some(x => x.by.includes(p.of[0]) && x.by.includes(p.of[1])) ? 0.36 : 0.5, n);
-    if (m.par) { const d = (a[0] - c[0] || (a[1] - c[1]) * 1e-6) > 0 ? unit(c, a) : unit(a, c), q = mid(a, c, n ? 0.64 : 0.5); for (let i = 0; i < m.par; i++) { const w = (i - (m.par - 1) / 2) * 6, t = [q[0] + d[0] * (w + 3.5), q[1] + d[1] * (w + 3.5)], e = [-1, 1].map(z2 => [t[0] - d[0] * 7 - d[1] * 5 * z2, t[1] - d[1] * 7 + d[0] * 5 * z2]); g.arrows.push([e[0], t, e[1]]); wall.push([...e[0], ...t], [...t, ...e[1]]); } }
+    if (par) { const d = (a[0] - c[0] || (a[1] - c[1]) * 1e-6) > 0 ? unit(c, a) : unit(a, c), q = mid(a, c, n ? 0.64 : 0.5); for (let i = 0; i < par; i++) { const w = (i - (par - 1) / 2) * 6, t = [q[0] + d[0] * (w + 3.5), q[1] + d[1] * (w + 3.5)], e = [-1, 1].map(z2 => [t[0] - d[0] * 7 - d[1] * 5 * z2, t[1] - d[1] * 7 + d[0] * 5 * z2]); g.arrows.push([e[0], t, e[1]]); wall.push([...e[0], ...t], [...t, ...e[1]]); } }
   }
   mids.forEach(m => { const [, x, y] = m.by; if (dist(V[x], V[y]) < 40) return; const n = (next % 3) + 1; next++; tick(V[x], V[m.id], 0.5, n); tick(V[m.id], V[y], 0.5, n); });
   /* construction arcs and lines, thinner than the shape's own (SET-04) */
@@ -236,8 +236,8 @@ function meet(a, b, c, d) { const s = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1])
 function tie(a, c, w, h) { const x = Math.max(c[0] - w / 2 - 1, Math.min(c[0] + w / 2 + 1, a[0])), y = Math.max(c[1] - h / 2 - 1, Math.min(c[1] + h / 2 + 1, a[1])), d = Math.hypot(x - a[0], y - a[1]) || 1; return [a[0] + (x - a[0]) * Math.min(1, 3 / d), a[1] + (y - a[1]) * Math.min(1, 3 / d), x, y]; }
 /* which part is under a point of the frame (page units)? Corners first, then values, sides, angles; tol: how near counts */
 export function partAt(g, x, y, tol = 14) {
-  let best = null, bd = Infinity; const take = (id, d) => { if (d < bd) { bd = d; best = id; } };
-  for (const l of g.labels) if (l.kind !== 'word' && l.kind !== 'gap' && Math.abs(x - l.x) <= l.w / 2 + 4 && Math.abs(y - l.y) <= l.h / 2 + 4) take(l.id, 0);
+  let best = null, bd = Infinity; const take = (id, d) => { if (d < bd) { bd = d; best = id; } }, corner = Object.values(g.pts).some(p => Math.hypot(x - p[0], y - p[1]) < 6);
+  for (const l of g.labels) if (l.kind !== 'word' && l.kind !== 'gap' && Math.abs(x - l.x) <= l.w / 2 + 4 && Math.abs(y - l.y) <= l.h / 2 + 4 && (Math.abs(x - l.x) <= l.w / 2 && Math.abs(y - l.y) <= l.h / 2 || !corner)) take(l.id, 0);   /* round a label a little counts as the label, but never on a corner itself */
   if (best) return best;
   for (const id in g.pts) { const d = Math.hypot(x - g.pts[id][0], y - g.pts[id][1]); if (d <= Math.min(tol, 13)) take(id, d * 0.8); }
   for (const h of g.hits) if (h.a) { const l2 = (h.b[0] - h.a[0]) ** 2 + (h.b[1] - h.a[1]) ** 2 || 1, t = Math.max(0, Math.min(1, ((x - h.a[0]) * (h.b[0] - h.a[0]) + (y - h.a[1]) * (h.b[1] - h.a[1])) / l2)), d = Math.hypot(x - h.a[0] - t * (h.b[0] - h.a[0]), y - h.a[1] - t * (h.b[1] - h.a[1])); if (d <= tol) take(h.id, d + 1); }

@@ -1,7 +1,7 @@
 """Shapes on the page (0.10.0, spec tools.md 3.5 to 3.8 and CALC-06; TT-04 to TT-06, TT-08 to TT-11), with real touches on a
 phone-sized screen. The labels are checked against the pixels that are drawn, not against the layout's own numbers.
-Run: tools/build_www.sh <node_modules> && python3 tests/test_shapes.py [part ...]   parts: work sums draw calc follow keep note"""
-import functools, http.server, io, json, math, pathlib, random, sys, threading
+Run: tools/build_www.sh <node_modules> && python3 tests/test_shapes.py [part ...]   parts: work sums draw calc follow keep note four"""
+import functools, http.server, io, json, math, os, pathlib, random, sys, threading
 from PIL import Image, ImageChops
 from playwright.sync_api import sync_playwright
 from sfenter import enter, until
@@ -10,7 +10,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(root)))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
-PARTS = __name__ == '__main__' and sys.argv[1:] or ['work', 'sums', 'draw', 'calc', 'follow', 'keep', 'note']
+PARTS = __name__ == '__main__' and sys.argv[1:] or ['work', 'sums', 'draw', 'calc', 'follow', 'keep', 'note', 'four']
 fails = []
 def check(name, ok, info=''):
     print(('ok   ' if ok else 'FAIL ') + name + (f'  [{info}]' if info != '' and not ok else ''), flush=True)
@@ -162,7 +162,7 @@ def work(p):
     A.undo(); check('... one Undo for the description', not A.figs() or not A.fig() or not A.fig()['val'], A.figs()[:1])
     A.clear(); ev("NB2.addFigure('tri',true)"); A.w(350); A.pg.tap('[data-fg="done"]'); A.w(200); check('... nothing described: nothing left behind', A.figs() == [], A.figs())
     # ---- KEYF-03 the start of each kind
-    want = {'right': (['Side AB', 'Side BC'], None), 'iso': (['Side AB', 'Side BC'], None), 'circle': (['Radius'], None), 'rect': (['AB', 'BC'], None), 'para': (['AB', 'BC', 'ngle'], None), 'poly': (['Number of sides'], None), 'elev': (['AB', 'ngle'], None)}
+    want = {'right': (['Side AB', 'Side BC'], None), 'iso': (['Side AB', 'Side BC'], None), 'circle': (['Radius'], None), 'rect': (['AB', 'BC'], None), 'para': (['AB', 'BC', 'ngle'], None), 'square': (['Side AB'], None), 'rhom': (['AB', 'ngle'], None), 'kite': (['AB', 'BC'], None), 'trap': (['AB', 'CD', 'DA'], None), 'quad': (['AB', 'ngle'], None), 'poly': (['Number of sides'], None), 'elev': (['AB', 'ngle'], None)}
     for k, (ts, _) in want.items():
         A.clear(); A.add(k); seen = []
         for _ in ts: seen.append(A.line()['t']); ev("NB2.nextLine()"); A.w(60)
@@ -173,7 +173,7 @@ def work(p):
     A.keys('△'); A.w(300); A.keys('4'); ev("SHAPER.state.part=null;NB2.fig.draw()"); A.bar('more'); A.bar('gone'); check('Delete, and Undo brings it back', A.figs() == [] and (A.undo() or len(A.figs()) == 1), A.figs())
     A.tap(A.at('s0')); A.tap(A.at('s0')); ev('goBack()'); A.w(200); check('Back closes the marks first', ev("!document.querySelector('.fgbar')") and ev('S.kb')); ev('goBack()'); A.w(300); check('... then the keys, and the line goes with them', not ev('S.kb') and ev("!document.querySelector('#figline')"))
     r = ev("(()=>{const r=document.querySelector('.dkh').getBoundingClientRect();return [r.right-5,(r.top+r.bottom)/2]})()"); A.tap(r); A.w(400); A.pg.tap('.dkbar [data-arg="shapes"]'); A.w(400)
-    check('Shapes in the toolbar: 31 kinds, the starters, Draw it and Describe it', ev("document.querySelectorAll('.dksh button').length") == 31 and ev("document.querySelectorAll('.dkwords').length") == 3); check('... no name wider than its button', ev("[...document.querySelectorAll('.dksh span')].every(e=>{const b=e.parentElement.getBoundingClientRect(),r=e.getBoundingClientRect();return r.left>=b.left&&r.right<=b.right})"))
+    check('Shapes in the toolbar: 39 kinds, the starters, Draw it and Describe it', ev("document.querySelectorAll('.dksh button').length") == 39 and ev("document.querySelectorAll('.dkwords').length") == 3); check('... no name wider than its button', ev("[...document.querySelectorAll('.dksh span')].every(e=>{const b=e.parentElement.getBoundingClientRect(),r=e.getBoundingClientRect();return r.left>=b.left&&r.right<=b.right})"))
     A.pg.tap('.dksh [aria-label="Add: Circle with a chord"]'); A.w(500); check('... a tap adds it, its first part lit', A.figs()[-1]['fig']['kind'] == 'chord' and A.part() == 's0' and ev('S.kb'), (A.figs()[-1]['fig']['kind'], A.part()))
     ev("S.kb=false;render()"); A.w(200); A.tap(r); A.w(400); q = ev("(()=>{const r=document.querySelector('.dkbar [data-arg=shapes]').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()"); A.touch('Start', q); A.w(750); A.touch('End'); A.w(300)
     check('DESK-09 held: its settings', ev("document.querySelector('#app > .sheet h3').textContent") == 'Shapes' and ev("document.querySelectorAll('#app > .sheet .dks').length") == 5)
@@ -310,7 +310,7 @@ def keep(p):
     ev("(()=>{const d=JSON.parse(JSON.stringify(NB2.state.ed.ed.doc));const n=Object.values(d.blocks)[0].row[0];n.fig={kind:'cone',r:5,h:{deep:[1,2]}};book().pages[S.pg]=NB2.cleanDoc(d).doc;NB2.state.pg=-1;render()})()"); A.w(200)
     check('a shape from a later version is shown as a box that says so, and is kept whole', 'Update StudyFolio' in ev("document.querySelector('#page .fg').textContent") and A.figs()[0]['fig'].get('h') == {'deep': [1, 2]}, A.figs()[0])
     # ---- TT-09 in the app itself: 250 random steps (1,000 in the engine's own fuzz)
-    A.write(); A.clear(); ev("NB2.addFigure('tri')"); A.w(400); rnd = random.Random(5); kinds = ['tri', 'right', 'iso', 'equi', 'rect', 'para', 'poly', 'angle', 'elev', 'dep', 'circle', 'diam', 'chord', 'tang']; seen = set()
+    A.write(); A.clear(); ev("NB2.addFigure('tri')"); A.w(400); rnd = random.Random(5); kinds = ['tri', 'right', 'iso', 'equi', 'square', 'rect', 'para', 'rhom', 'kite', 'trap', 'quad', 'poly', 'angle', 'elev', 'dep', 'circle', 'diam', 'chord', 'tang']; seen = set()
     bad = ev("""async(plan)=>{const out=[],F=await import('/engine/figure.js');for(const [k,a,b] of plan){try{
         const h=NB2.fig.here();if(k==='add'||!h){NB2.addFigure(k==='add'?a:'tri');await new Promise(r=>setTimeout(r,8));continue}
         if(k==='key')NB2.act('tx',a);else if(k==='go')NB2.act(a);else if(k==='next')NB2.nextLine();else if(k==='undo')NB2.undo();else if(k==='redo')NB2.redo();
@@ -352,7 +352,48 @@ def note(p):
     check('FIG-04 the ≈ of a rounded value is a full-size sign in every writing style', all(abs(x - 77.8 * ev('NB2.fig.scale()')) < 1 for x in wide), wide); ev("__s.remove()")
     A.done('note')
 
+def four(p):
+    # ---- FIG-12 the four-sided shapes: from the sheet of shapes, by finger
+    A = App(p); ev = A.ev; A.write()
+    ev("DESK.act('shapes')"); A.w(400); names = ev("[...document.querySelectorAll('.dksh')].map(d=>[d.querySelector('b').textContent,[...d.querySelectorAll('button')].map(b=>b.textContent)])")
+    check('FIG-12 the sheet lists every four-sided shape, and pentagon, hexagon, octagon', ['Four sides', ['Square', 'Rectangle', 'Parallelogram', 'Rhombus', 'Trapezium', 'Kite', 'Quadrilateral']] in names and ['More sides', ['Pentagon', 'Hexagon', 'Octagon', 'Any number']] in names, names)
+    wide = ev("[...document.querySelectorAll('.dksh button')].filter(b=>b.scrollWidth>b.clientWidth+1||b.getBoundingClientRect().height<44).map(b=>b.textContent)"); check('... each name fits its tile, each tile is large enough', not wide, wide)
+    A.pg.locator('.dksh button', has_text='Square').first.scroll_into_view_if_needed(); A.w(100); A.pg.locator('.dksh button', has_text='Square').first.tap(); A.w(600); A.keys('5'); A.w(100)
+    f = A.fig(); check('... a square stands there, its side is asked for, and 5 finishes it', f and f['kind'] == 'square' and f['val'] == {'s0': {'t': '5', 'u': 'cm'}} and 'drawn to scale' in A.line()['m'], (f, A.line()))
+    rest = lambda: (ev("SHAPER.act?0:0"), ev("(()=>{SHAPER.state.part=null;SHAPER.state.bar=false;NB2.fig.draw()})()"), A.w(120))
+    def shown(): return ev("(()=>{const F=NB2.fig.here();return [...document.querySelectorAll('#page .fg')].at(-1)._g.labels.filter(l=>l.kind==='rest').map(l=>l.id)})()")
+    solved = lambda: ev("async()=>{const F=await import('/engine/figure.js'),f=NB2.fig.here().fig,s=F.solve(f),w=F.workedOut(f,s);return {done:s.done,err:s.err&&s.err.why,n:Object.fromEntries(Object.entries(w).map(([k,v])=>[k,Math.round(v.n*100)/100]))}}")
+    A.clear(); A.add('rhom'); A.keys('6 n 6 0'); A.w(150); s = solved(); check('a rhombus: side 6 and one angle of 60 are enough', s['done'] and s['n']['a1'] == 120 and s['n']['s2'] == 6, s)
+    # the marks a shape comes with, as drawn
+    marks = lambda k: (A.clear(), A.add(k), ev("(()=>{const g=[...document.querySelectorAll('#page .fg')].at(-1)._g;return [g.ticks.length,g.arrows.length,g.squares.length]})()"))[-1]
+    got = {k: marks(k) for k in ('square', 'rect', 'rhom', 'kite', 'trap', 'quad')}; check('square 4 ticks and 4 right angles, rhombus 4 ticks, kite 1 and 2 ticks twice, trapezium two arrows', got == {'square': [4, 0, 4], 'rect': [0, 0, 4], 'rhom': [4, 0, 0], 'kite': [6, 0, 0], 'trap': [0, 2, 0], 'quad': [0, 0, 0]}, got)
+    # a trapezium: its height, equal sides
+    A.clear(); A.add('trap'); A.keys('1 4 n 8 n 5 n'); A.w(120); A.tap(A.at('p3')); 
+    if not ev("SHAPER.state.bar"): A.tap(A.at('p3'))
+    has = ev("[...document.querySelectorAll('.fgbar button')].map(b=>b.textContent)"); check('a corner of a trapezium offers its height, not the lines of a triangle', 'Height' in has and 'Median' not in has, has)
+    A.bar('height'); A.keys('4'); A.w(200); s = solved(); check('... height 4 with sides 14, 8 and 5: complete, the other side is 5', s['done'] and s['n'].get('s1') == 5, s)
+    A.clear(); A.add('trap'); rest(); A.pg.tap('#figline [data-fg="more"]:last-child'); A.w(200); A.bar('legs'); check('Equal sides makes it isosceles, with a tick on each', A.fig().get('legs') is True and ev("[...document.querySelectorAll('#page .fg')].at(-1)._g.ticks.length") == 2, A.fig())
+    A.undo(); check('... one Undo', not A.fig().get('legs'))
+    # an angle is known before the size is
+    A.clear(); A.add('quad'); ev("(()=>{SHAPER.state.part='a0';NB2.fig.draw()})()"); 
+    for part, v in (('a0', '7 0'), ('a1', '1 1 0'), ('a2', '9 5')): A.tap(A.at(part)) if A.part() != part else None; check(f'... {part} is lit', A.part() == part, A.part()); A.keys(v); A.w(80)
+    s = solved(); check('three angles of a quadrilateral: the fourth is known, 85°, with no side given', not s['done'] and s['n'] == {'a3': 85}, s)
+    rest(); A.bar('rest'); check('... Show the rest writes it', shown() == ['a3'], shown())
+    # values that cannot be
+    A.clear(); A.add('kite'); A.keys('5 n 7'); ev("(()=>{SHAPER.state.part='s3';SHAPER.state.fresh=true;NB2.fig.draw()})()"); A.keys('6'); A.w(120); check('a wrong side is explained', 'are equal' in A.line()['m'] and A.line()['bad'], A.line())
+    # a corner pulled
+    for k, c, d in (('trap', 'p2', (18, -10)), ('quad', 'p3', (-14, 12)), ('kite', 'p0', (0, -14)), ('rhom', 'p2', (20, 0))):
+        A.clear(); A.add(k); A.w(150); a = A.at(c); A.drag(a, d); f = A.fig(); b = A.at(c); check(f'{k}: corner {c} pulled goes with the finger', f and 'g' in f and (math.dist(a, b) > 6 or k == 'kite' and f['g'][1] > 2.6), (a, b, f and f.get('g')))
+    # each of them on the page, complete, for the eye
+    left = A.page(['square ABCD, AB = 5 cm, diagonal AC', 'rhombus ABCD, AB = 6 cm, ∠A = 60°, diagonal AC, diagonal BD', 'kite ABCD, AB = 10 cm, BC = 17 cm, diagonal BD = 16 cm, diagonal AC'], rest=True, lines=8); A.w(500); check('described in words, all read', not left, left)
+    out = os.environ.get('SHOTS'); A.pg.screenshot(path=out + '/four1.png') if out else None
+    left = A.page(['trapezium ABCD, AB = 14 cm, DC = 8 cm, AD = 5 cm, height = 4 cm', 'isosceles trapezium ABCD, AB = 16, DC = 10, AD = 5', 'quadrilateral ABCD, AB = 3, BC = 4, ∠B = 90°, CD = 12, DA = 13, diagonal AC'], rest=True, lines=8); A.w(500); check('... and these', not left, left)
+    A.pg.screenshot(path=out + '/four2.png') if out else None
+    # the page kept and opened again is the same
+    f = [x['fig'] for x in A.figs()]; ev("(()=>{const d=JSON.parse(JSON.stringify(NB2.state.ed.ed.doc));book().pages[S.pg]=NB2.cleanDoc(d).doc;NB2.state.pg=-1;render()})()"); A.w(200); check('... kept and opened again, whole', [x['fig'] for x in A.figs()] == f)
+    A.done('four')
+
 if __name__ == '__main__':      # test_draw.py borrows App
     with sync_playwright() as p:
-        for k in PARTS: {'work': work, 'sums': sums, 'draw': draw, 'calc': calc, 'follow': follow, 'keep': keep, 'note': note}[k](p)
+        for k in PARTS: {'work': work, 'sums': sums, 'draw': draw, 'calc': calc, 'follow': follow, 'keep': keep, 'note': note, 'four': four}[k](p)
     print('ALL PASSED' if not fails else f'{len(fails)} FAILED: ' + ' | '.join(fails)); sys.exit(1 if fails else 0)

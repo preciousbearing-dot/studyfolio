@@ -1,6 +1,6 @@
-# School, Classroom, Notebook and Amani: the plan (23 Dec 2026, being talked over)
+# School, Classroom, Notebook and Amani: the plan (23 Dec 2026, order approved)
 
-What he said on 23 Dec is under **He said**. What Claude adds is under **Proposed** and waits for his word. Nothing here is built. The reference video: `design/classroom-video.md`.
+What he said on 23 Dec is under **He said**. What Claude adds is under **Proposed**. He approved the order below on 23 Dec, after the old plan (shapes and tools) is finished; the plan is a benchmark and may grow. The reference video: `design/classroom-video.md`.
 
 ## He said
 **The idea.** The AI is the small gear, the app the big one: Conduit fetches a small structured lesson pack, the app does the writing, drawing, speaking and timing. Calm, confident, step by step. No drawn teacher: Amani is a voice, the writing hand (InkHand) and a small living icon.
@@ -29,7 +29,9 @@ Length (one long lesson or short parts) is chosen when the lesson is made. Plain
 8. **Old and new curriculum**: the subject list was revised in 2025 (Science, Humanities, Business; new core subjects), starting with new SS1 classes. The app keeps which one a topic belongs to.
 9. **Lesson packs are data, never code**: a fixed list of allowed actions (write, circle, underline, arrow, shape, graph, point, wait, ask). Anything else is refused, everything passes `NB2.cleanDoc`.
 
-## Order proposed
+## Order (approved 23 Dec)
+Department first: Science. Exams to serve: JAMB, WAEC and NECO; JAMB maths (UTME 15 to 25 March 2027, jamb.gov.ng) is the first date to be ready for, so topics are weighed by it.
+
 1. Conduit in the app: a screen for keys (kept on the phone only), limits remembered, a test against each real provider.
 2. The exercise space in the notebook, marking and progress (needs no AI).
 3. Quadratic equations in School, whole.

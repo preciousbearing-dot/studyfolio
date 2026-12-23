@@ -102,3 +102,10 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Solve a real homework question, a step to a line, then Tools, Check. Are the right lines ticked? Is any right line called wrong? (Send a picture of any that is: this matters most.)
 - [ ] Make a slip on purpose. Does it point at that line? Is the hint useful without giving the answer away?
 - [ ] Put the slip right with Check still open. Does the mark turn to a tick by itself?
+
+## 0.19.0 every four-sided shape
+- [ ] Tools, Shapes. Is every shape you use in school there now? Is any missing?
+- [ ] Square, 5. Touch a corner, add the diagonal to the opposite corner, then Show the rest. Is it 5√2?
+- [ ] Trapezium: 14, 8 and 5, then touch a top corner, Height, 4. Is it drawn right, with arrows on the parallel sides?
+- [ ] Hold △ on the keyboard. Are the names easy to read?
+- [ ] Draw it: a trapezium, then a square. Does it name them right?

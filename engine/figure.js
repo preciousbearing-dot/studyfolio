@@ -22,6 +22,7 @@ import * as CF from './chartfig.js';
 import { EX } from './exact.js';
 import * as B from './bearing.js';
 import * as C from './construct.js';
+import { QUADS, solveQuad, sameOf, goodG, pull, exactly } from './quads.js';
 import { roomier, stand } from './arcs.js';
 export { roomier, stand };
 import { ON, arcs, angleForm, lineLen, reason, ruleOf } from './arcs.js';
@@ -42,16 +43,14 @@ export const NAMINGS = ['ABC', 'PQR', 'XYZ'];
 const CORE = ['AB', 'BC', 'CA', 'A', 'B', 'C'], OPP = { A: 'BC', B: 'CA', C: 'AB' }, L3 = ['A', 'B', 'C'];
 /* where the points stand (y up), from AB, BC and the cosine and sine of B, in ordinary numbers or exact ones (f) */
 const std = (f, a, b, c, s) => [[f.mul(a, c), f.mul(a, s)], [f.zero, f.zero], [b, f.zero]];
-const four = (f, a, b, c, s) => { const x = f.sub(a, f.mul(b, c)), y = f.mul(b, s); return [[f.zero, f.zero], [a, f.zero], [x, y], [f.sub(x, a), y]]; };
 const T3 = { segs: [[0, 1], [1, 2], [2, 0]], sk: ['AB', 'BC', 'CA'], angs: [[1, 0, 2], [0, 1, 2], [1, 2, 0]], ak: ['A', 'B', 'C'] };
-const Q4 = { np: 4, segs: [[0, 1], [1, 2], [2, 3], [3, 0]], sk: ['AB', 'BC', 'AB', 'BC'], angs: [[3, 0, 1], [0, 1, 2], [1, 2, 3], [2, 3, 0]], ak: ['-B', 'B', '-B', 'B'], place: four };
 export const KINDS = {
   tri: { word: 'Triangle', np: 3, ...T3, order: ['s0', 'a1', 's1', 'a2', 's2', 'a0'], place: std, g: [5, 6.4, 62] },
   right: { word: 'Right-angled triangle', np: 3, ...T3, order: ['s0', 's1', 's2', 'a0', 'a2'], fixed: { B: 90 }, place: std, g: [4, 5, 90] },
   iso: { word: 'Isosceles triangle', np: 3, ...T3, order: ['s0', 's1', 'a1', 'a0'], iso: true, place: std, g: [5, 5, 60], eq: ['s0', 's2'] },
   equi: { word: 'Equilateral triangle', np: 3, ...T3, order: ['s0'], iso: true, fixed: { A: 60, B: 60, C: 60 }, place: std, g: [5, 5, 60], eq: ['s0', 's1', 's2'] },
-  rect: { word: 'Rectangle', ...Q4, order: ['s0', 's1'], fixed: { B: 90 }, g: [7, 4, 90] },
-  para: { word: 'Parallelogram', ...Q4, order: ['s0', 's1', 'a1'], g: [7, 4.4, 118] },
+  /* four sides (FIG-12, engine/quads.js) */
+  ...QUADS,
   poly: { word: 'Polygon', order: ['n', 's0'] },
   circle: { word: 'Circle', np: 2, centre: true, segs: [[0, 1]], angs: [], circ: [0, 1], order: ['s0'] },
   diam: { word: 'Circle with a diameter', np: 3, centre: true, segs: [[1, 2]], angs: [], circ: [0, 1], order: ['s0'] },
@@ -270,8 +269,6 @@ function given(f, K, u) {
   Object.keys(b.segs).forEach((id, i) => { const v = numOf(f, id, u); if (v !== undefined && !bad) bad = put(twin[K.sk[i]] || K.sk[i], id, v); });
   for (const [k, x] of f.eye ? eyeGives(f, u) : []) if (!bad) bad = put(k, x.id, x.v);
   Object.keys(b.angs).forEach((id, i) => { const v = numOf(f, id); if (v === undefined || bad) return; const k = K.ak[i]; bad = v >= 180 ? { wide: id } : put(twin[k] || k, id, v); });
-  /* a diagonal he added to a rectangle or parallelogram is the core's third side */
-  if (b.pts.length === 4 && K.sk && !K.unnamed) for (const m of f.more) if (m.t === 'seg' && !bad && [...m.of].sort().join() === 'p0,p2') { const v = numOf(f, m.id, u); if (v !== undefined) bad = put('CA', m.id, v); }
   return { P, from, bad };
 }
 const idFor = (f, K, from, k) => { if (from[k]) return from[k][0]; const b = base(f), i = k.length === 2 ? K.sk.indexOf(k) : K.ak.indexOf(k); return i < 0 ? null : (k.length === 2 ? Object.keys(b.segs) : Object.keys(b.angs))[i]; };
@@ -283,7 +280,7 @@ export function solve(f0, o = {}) {
   return lean(f0, work(f0, o), 1);
 }
 /* the shape leaning as he drew it (way 1), or stood up again (way -1) */
-const LEAN = ['tri', 'right', 'iso', 'equi', 'rect', 'para', 'angle', 'line'];
+const LEAN = ['tri', 'right', 'iso', 'equi', 'square', 'rect', 'para', 'rhom', 'trap', 'quad', 'angle', 'line'];
 function lean(f, s, way) { if (!f.turn) return s; const c = Math.cos(f.turn * RAD), d = Math.sin(f.turn * RAD) * way, go = P => Object.fromEntries(Object.entries(P).map(([k, [x, y]]) => [k, [c * x - d * y, d * x + c * y]])); return { ...s, pts: go(s.pts), ...(s.other ? { other: go(s.other) } : {}) }; }
 export const upright = (f, P) => lean(f, { pts: P }, -1).pts, leaning = (f, P) => lean(f, { pts: P }, 1).pts;
 function work(f, o) {
@@ -304,6 +301,7 @@ function work(f, o) {
     const put = m => Object.fromEntries(K.place(NUMF, m.AB, m.BC, cosd(m.B), sind(m.B)).map((p, i) => ['p' + i, p]));
     out.r = r; out.pts = put(r); if (a.two) out.other = put(fit(closure(P, K), f.alt ? 0 : 1).r);
     if (f.eye) standing(f, out, u, r);
+  } else if (K.quad) { return fourSides(f, o, out, u);
   } else if (f.kind === 'bear') { travel(f, o, out, u);
   } else if (K.arc) { round(f, o, out, u);
   } else if (f.kind === 'poly') {
@@ -332,6 +330,35 @@ function work(f, o) {
   }
   return out;
 }
+/* ---------- four sides (engine/quads.js, FIG-12) ---------- */
+const FOURS = new Map();
+function fourSides(f, o, out, u) {
+  const key = JSON.stringify([f.kind, f.g, f.legs, f.val, f.more, f.alt, u, o.last]), had = FOURS.get(key); if (had) return { ...had, pts: { ...had.pts } };
+  const ps = parts(f), part = id => ps.find(p => p.id === id), given_ = ps.filter(p => p.t === 'seg' || p.t === 'ang').map(p => ({ id: p.id, v: numOf(f, p.id, u), ang: p.t === 'ang' })).filter(x => x.v !== undefined), wide = given_.find(x => x.ang && x.v >= 180);
+  const measure = (P, p) => (!p.of.every(i => P[i]) ? NaN : p.t === 'seg' ? dist(P[p.of[0]], P[p.of[1]]) : angleAt(...p.of.map(i => P[i]))), ask = { g: f.g, given: wide ? [] : given_, more: P => more(f, P), tol: (v, a) => (a ? TOL_A : tolS(v)), last: o.last, measure, part };
+  let q = solveQuad(f, ask); if (wide) out.err = { why: 'An angle in this shape is less than 180°.', ids: [wide.id] };
+  else if (q.err) { out.err = unlike(f, q.err, Object.fromEntries(given_.map(x => [x.id, x.v])), u); q = solveQuad(f, { ...ask, given: [] }); }
+  else if (q.free === 0 || q.free === 1 && !q.sized) { out.done = q.free === 0; if (!out.done) { out.need = 0; out.sizeOnly = true; } } else out.need = q.free;
+  const all = [q.P, ...q.others], i = (f.alt || 0) % all.length; out.pts = all[i]; out.z = q.z; out.two = all.length > 1; if (out.two) { out.count = all.length; out.other = all[(i + 1) % all.length]; }
+  out.settled = out.err ? () => false : q.settled; if (FOURS.size > 60) FOURS.clear(); FOURS.set(key, out); return { ...out, pts: { ...out.pts } };
+}
+/* why these values cannot stand together. set: the fewest that clash, on: the one that is said to be wrong, is: what the rest make it */
+function unlike(f, { set, on, is }, v, u) {
+  const K = KINDS[f.kind], kind = (/^[AEIO]/.test(K.word) ? 'an ' : 'a ') + K.word.toLowerCase(), Cap = t => t[0].toUpperCase() + t.slice(1), p = partOf(f, on), rest = set.filter(x => x !== on), own_ = set.every(x => /^[as]\d$/.test(x)), ids = [on, ...rest], a = rest.length === 1 ? short(f, rest[0]) : '', b = short(f, on), S = f.legs ? 'an isosceles trapezium' : kind;
+  if (set.length === 1) return is === null ? { why: `${Cap(b)} cannot be ${p.t === 'ang' ? say2(v[on]) + '°' : withUnit(v[on], u)} in ${S}.`, ids } : { why: `${Cap(b)} is ${say2(is)}° in ${S}.`, ids };
+  if (rest.length === 1 && own_ && is !== null) { const w = v[rest[0]]; if (Math.abs(is - w) < 1e-6 * Math.max(1, w)) return { why: `In ${S}, ${a} and ${b} are equal.`, ids }; if (p.t === 'ang' && Math.abs(is + w - 180) < 1e-6) return { why: `In ${S}, ${a} and ${b} make 180° together.`, ids }; }
+  if (set.length === 4 && set.every(x => /^a\d$/.test(x))) return { why: `The four angles make ${say2(set.reduce((t, x) => t + v[x], 0))}°. In a shape with four sides they make 360°.`, ids };
+  /* sides that cannot reach: any three corners, then all four sides. A side is known by the ones it equals */
+  const long = {}, b_ = base(f), same = sameOf(f), L = (i, j) => long[[i, j].sort().join()]; for (const m of parts(f)) if (m.t === 'seg' && set.includes(m.id)) { const g = same.find(q => q.includes(m.id)) || [m.id]; for (const x of g) { const of = b_.segs[x] || m.of; long[[...of].sort().join()] = { v: v[m.id], id: m.id, w: wordOf(f, x) }; } }
+  const far = l => { const t = l.slice().sort((x, y) => y.v - x.v), less = t.slice(1).reduce((n, x) => n + x.v, 0); if (t[0].v < less * (1 - 1e-9)) return null; const [q, ...m] = t, names = m.map(x => x.w).sort(); return { why: `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} together are ${withUnit(less, u)}. That cannot reach across ${q.w} = ${withUnit(q.v, u)}.`, ids: [...new Set(t.map(x => x.id))] }; };
+  for (const [i, j, k] of [[0, 1, 2], [1, 2, 3], [2, 3, 0], [3, 0, 1]]) { const l = [L('p' + i, 'p' + j), L('p' + j, 'p' + k), L('p' + i, 'p' + k)], r = l.every(Boolean) && far(l); if (r) return r; }
+  { const l = [0, 1, 2, 3].map(i => L('p' + i, 'p' + (i + 1) % 4)), r = l.every(Boolean) && far(l); if (r) return r; }
+  if (is !== null) return { why: `The other values make ${b} ≈ ${p.t === 'ang' ? say2(is) + '°' : withUnit(is, u)}, not ${p.t === 'ang' ? say2(v[on]) + '°' : withUnit(v[on], u)}.`, ids: [on] };
+  return { why: `No ${(f.legs ? 'isosceles ' : '') + K.word.toLowerCase()} has all of these values.`, ids };
+}
+/* the ticks and the arrows a kind comes with: side -> how many */
+export const ticksOf = f => { const K = KINDS[f.kind], o = {}; for (const i of K.eq || []) o[i] = 1; for (const i of K.eq2 || []) o[i] = 2; if (f.legs) o.s1 = o.s3 = 1; return o; };
+export const setLegs = (f, on) => clean({ ...f, legs: !!on, g: undefined, alt: 0, one: false });
 /* the eye's height put under the shape (elevation) or cut off its top (depression) */
 function standing(f, out, u, r) {
   const e = out.err ? {} : eyeSizes(f, u, r), P = out.pts, up = f.kind === 'elev'; let h = e.e;
@@ -455,7 +482,6 @@ function exactCore(f, s, K) {
   for (const k in K.fixed || {}) set(k, EX.of(K.fixed[k]));
   Object.keys(b.segs).forEach((id, i) => K.sk[i] && set(K.sk[i], num(id, true))); Object.keys(b.angs).forEach((id, i) => { const v = num(id), k = K.ak[i]; if (v && k) set(k.replace('-', ''), k[0] === '-' ? EX.sub(EX.of(180), v) : v); });
   if (f.eye) { const e = num('s3', true), w = num('s4', true); if (e && w) set(f.kind === 'elev' ? 'BC' : 'AB', f.kind === 'elev' ? EX.sub(w, e) : EX.add(w, e)); }
-  for (const m of f.more) if (m.t === 'seg' && [...m.of].sort().join() === 'p0,p2' && b.pts.length === 4 && !K.unnamed) set('CA', num(m.id, true));
   return grow(E, K, set);
 }
 /* everything that follows exactly from what is in E */
@@ -483,10 +509,15 @@ function grow(E, K, set) {
 }
 /* exact places for the points, when the core is exact: then what a recipe makes can be exact too */
 function exactPoints(f, K, E) {
-  const { add, sub: minus, mul, div, root } = EX, sq = v => mul(v, v), two = EX.of(2), one = EX.of(1), zero = EX.of(0), F = { mul, sub: minus, zero };
+  const { add, sub: minus, mul, div, root } = EX, sq = v => mul(v, v), two = EX.of(2), one = EX.of(1), F = { mul, sub: minus, zero: EX.of(0) };
   const cb = E.B && EX.cos(E.B).x ? EX.cos(E.B) : E.AB && E.BC && E.CA ? div(minus(add(sq(E.AB), sq(E.BC)), sq(E.CA)), mul(two, mul(E.AB, E.BC))) : null; if (!cb || !E.AB || !E.BC) return null;
   const sb = E.B && EX.sin(E.B).x ? EX.sin(E.B) : root(minus(one, sq(cb))); if (!sb) return null;
   const P = {}; K.place(F, E.AB, E.BC, cb, sb).forEach((p, i) => { P['p' + i] = p; });
+  return exactMore(f, P);
+}
+/* the points made by a recipe, from the exact places of the others */
+function exactMore(f, P) {
+  const { add, sub: minus, mul, div, root } = EX, two = EX.of(2);
   const S = (a, b) => [minus(a[0], b[0]), minus(a[1], b[1])], dot = (a, b) => add(mul(a[0], b[0]), mul(a[1], b[1])), along = (a, d, t) => [add(a[0], mul(t, d[0])), add(a[1], mul(t, d[1]))];
   for (const m of f.more) {
     if (m.t !== 'pt') continue; const [k, ...a] = m.by, p = a.map(x => P[x]); if (['on', 'tan'].includes(k) || p.some(x => !x)) continue; let q = null;
@@ -525,16 +556,18 @@ function exactPath(f, s) {
 }
 /* every side and angle he has not given: { id: { n, nodes, exact } }. Only for a shape that is complete */
 export function workedOut(f, s) {
-  const o = {}, K = KINDS[f.kind]; if (s.free || !s.done && !(K.arc && s.ring && !s.err)) return o;
+  const o = {}, K = KINDS[f.kind]; if (s.free || !s.done && !((K.arc && s.ring || K.quad) && !s.err)) return o;
   const ring = K.arc ? ringExact(f, s) : null;
   let E = null, X = null, W = null; if (f.kind === 'bear') W = X = exactPath(f, s); if (K.place) { E = exactCore(f, s, K); X = exactPoints(f, K, E); }
+  const Z = K.quad && exactly(f, s.pts, parts(f), id => { const v = f.val[id], e = v && isNum(v.t) ? sum(v.t).v : null; return e && v.u && s.unit && v.u !== s.unit ? EX.mul(e, EX.div(EX.of(METRE[v.u]), EX.of(METRE[s.unit]))) : e; }, grow, s.done); if (Z) X = exactMore(f, Z.P);
   const b = base(f), sk = Object.keys(b.segs), ak = Object.keys(b.angs);
   for (const p of parts(f)) {
     if ((p.t !== 'seg' && p.t !== 'ang') || (f.val[p.id] && f.val[p.id].t) || !p.of.every(q => s.pts[q] || q[0] === 'n')) continue;
     if (W && /^[sai]/.test(p.id) && s.path.d.some((d, k) => d === 0 && (p.id === 'a' + k || p.id === 'i' + k || p.id === 'i' + (k + 1) % s.path.d.length))) continue;     /* back where it began: no way to point */
     if (f.kind === 'angle' && p.t === 'seg') continue;                                            /* an arm has no length of its own */
     if (ring) { const q = ring(p); let w = q && q.n; if (!q && s.ring.fixed && !byHand(f, p) && (p.t === 'ang' || s.ring.sized)) w = { n: sizeOf(f, s, p) }; if (w) { const v = near(q && q.v, w.n) || { n: w.n, x: null }; o[p.id] = { n: w.n, ...EX.show(v) }; } continue; }
-    const n = sizeOf(f, s, p); let v = null;
+    if (Z && !s.done && !(p.t === 'ang' && s.settled(p))) continue;                              /* angles can be known before the size is */
+    const n = sizeOf(f, s, p); let v = Z ? p.t === 'ang' ? Z.ang(...p.of) : Z.len(...p.of) : null;
     if (W && /^[sai]/.test(p.id)) v = { s: W.D, a: W.G, i: W.I }[p.id[0]][+p.id.slice(1)]; else if (f.eye && /^s[34]$/.test(p.id)) v = eyeExact(f, s, E, p.id);
     else if (K.place && sk.includes(p.id)) v = E[K.sk[sk.indexOf(p.id)]]; else if (K.place && ak.includes(p.id)) { const k = K.ak[ak.indexOf(p.id)], w = E[k.replace('-', '')]; v = w && k[0] === '-' ? EX.sub(EX.of(180), w) : w; }
     else if (f.kind === 'poly') v = p.t === 'ang' ? EX.sub(EX.of(180), EX.div(EX.of(360), EX.of(nOf(f)))) : (() => { const id = sk.find(i => f.val[i] && isNum(f.val[i].t) && (f.val[i].u || s.unit) === s.unit); return id && sk.includes(p.id) ? sum(f.val[id].t).v : null; })();
@@ -567,7 +600,7 @@ export function say(f, s, id) {
   if (f.kind === 'ink') return { text: 'Kept as you drew it.' };
   if (s.free) return { text: 'Free sketch. Label it as you like, nothing is checked.' };
   if (s.err) return { text: s.err.why, bad: true };
-  if (s.two && !f.one) return { text: f.kind === 'bear' ? `${{ 2: 'Two', 3: 'Three' }[s.count] || 'Four'} paths fit these values.` : 'Two triangles fit these values.' };
+  if (s.two && !f.one) return { text: f.kind === 'bear' ? `${{ 2: 'Two', 3: 'Three' }[s.count] || 'Four'} paths fit these values.` : KINDS[f.kind].quad ? 'More than one shape fits these values.' : 'Two triangles fit these values.' };
   if (f.kind === 'poly' && !Number.isInteger(f.n)) return { text: `Type the number of sides, ${SIDES_MIN} to ${SIDES_MAX}.` };
   if (s.done && f.kind === 'bear' && s.path.d.some(d => d === 0)) return { text: 'It comes back to where it began.' };
   if (KINDS[f.kind].arc) {
@@ -622,7 +655,7 @@ export function rename(f, id, to) { to = String(to).toUpperCase(); if (!NAME.tes
 export const patch = (f, o) => clean({ ...f, ...o });
 /* a free sketch to true scale and back. -> { f }, or { why } when its values do not allow it: nothing he wrote is lost (FIG-06) */
 export function setFree(f, on) {
-  if (on) { const s = solve(f), g = s.u ? s.u.map(v => r4(v)) : s.r ? [s.r.AB, s.r.BC, s.r.B] : f.kind === 'angle' ? [dist(s.pts.p0, s.pts.p1), dist(s.pts.p2, s.pts.p1), s.angle] : f.g; return { f: clean({ ...f, free: true, rest: false, alt: 0, one: false, ...(g ? { g } : {}) }) }; }
+  if (on) { const s = solve(f), g = s.u ? s.u.map(v => r4(v)) : s.z ? s.z.map(r4) : s.r ? [s.r.AB, s.r.BC, s.r.B] : f.kind === 'angle' ? [dist(s.pts.p0, s.pts.p1), dist(s.pts.p2, s.pts.p1), s.angle] : f.g; return { f: clean({ ...f, free: true, rest: false, alt: 0, one: false, ...(g ? { g } : {}) }) }; }
   const odd = Object.keys(f.val).find(k => !goodAt({ ...f, free: false }, k, f.val[k].t)); if (odd) return { why: `${short(f, odd)} = ${f.val[odd].t} is not a number or one letter, so it cannot be drawn to scale.`, id: odd };
   const g = clean({ ...f, free: false }), s = solve(g); return s.err ? { why: s.err.why, id: s.err.ids[0] } : { f: g };
 }
@@ -635,7 +668,9 @@ export function add(f, list) {
 export const addMid = (f, id, name) => { const p = partOf(f, id); return p && p.t === 'seg' ? add(f, [{ t: 'pt', by: ['mid', ...p.of], name }]) : null; };
 /* the side across from a corner of a triangle, or null */
 export function across(f, id) { const b = base(f); if (b.pts.length !== 3 || !b.pts.includes(id) || !KINDS[f.kind].place) return null; return b.pts.filter(p => p !== id); }
-export function addHeight(f, id, name) { const q = across(f, id); return q && add(f, [{ t: 'pt', by: ['foot', id, ...q], name }, { t: 'seg', of: [id, '$0'] }, { t: 'ang', of: [id, '$0', q[1]] }]); }
+/* the side a height from this corner stands on: across a triangle, or the level side a corner of a four-sided shape is not on */
+export function groundOf(f, id) { const K = KINDS[f.kind]; if (!K.quad) return across(f, id); return !['para', 'rhom', 'trap', 'quad'].includes(f.kind) || !/^p[0-3]$/.test(id) ? null : /[23]/.test(id) ? ['p0', 'p1'] : ['p2', 'p3']; }
+export function addHeight(f, id, name) { const q = groundOf(f, id); return q && add(f, [{ t: 'pt', by: ['foot', id, ...q], name }, { t: 'seg', of: [id, '$0'] }, { t: 'ang', of: [id, '$0', q[1]] }]); }
 export function addBisector(f, id, name) { const q = across(f, id); return q && add(f, [{ t: 'pt', by: ['bis', q[0], id, q[1]], name }, { t: 'seg', of: [id, '$0'] }, { t: 'ang', of: [q[0], id, '$0'] }, { t: 'ang', of: ['$0', id, q[1]] }]); }
 export function addMedian(f, id, name) { const q = across(f, id); return q && add(f, [{ t: 'pt', by: ['mid', ...q], name }, { t: 'seg', of: [id, '$0'] }]); }
 export function addLine(f, a, b) { if (a === b || parts(f).some(p => p.t === 'seg' && p.of.includes(a) && p.of.includes(b))) return null; return add(f, [{ t: 'seg', of: [a, b] }, ...(KINDS[f.kind].arc ? beside(f, a, b) : [])]); }
@@ -732,7 +767,7 @@ export function remove(f, id) {
 export function canDrag(f, s, id) {
   const m = f.more.find(x => x.id === id); if (m) return m.by[0] === 'on'; if (f.kind === 'circle' || f.kind === 'diam') return id !== 'p0';
   if (KINDS[f.kind].arc) return ringDrag(f, id) && (!!f.free || !s.err && !s.ring.fixed);
-  if (f.kind === 'line') return true; if (f.kind === 'ink') return false; if (f.kind === 'bear') return !!f.free || s.need > 0; if (f.eye && /^p[34]$/.test(id)) return false; if (f.free && f.kind !== 'poly') return true;
+  if (f.kind === 'line') return true; if (f.kind === 'ink') return false; if (f.kind === 'bear') return !!f.free || s.need > 0; if (f.eye && /^p[34]$/.test(id) || f.kind === 'square') return false; if (f.free && f.kind !== 'poly') return true;
   if (f.kind === 'angle') return id === 'p0' && !s.done; if (f.kind === 'poly' || s.done || s.err) return false; return s.need > 0 || s.sizeOnly;
 }
 /* points on a circle: which can be pulled round it, and the arcs when one is. The drawing stays level, so a pair is pulled in step */
@@ -758,12 +793,12 @@ export function drag(f, s, id, q) {
   if (m) { const c = partOf(f, m.by[1]); return clean({ ...f, more: f.more.map(x => (x === m ? { ...x, by: ['on', m.by[1], deg(s.pts[c.of[0]], q)] } : x)) }); }
   if (f.kind === 'circle' || f.kind === 'diam') return clean({ ...f, g: [1, 1, (deg(s.pts.p0, q) + (id === 'p1' && f.kind === 'diam' ? 180 : 0)) % 360] });
   if (f.kind === 'angle') return clean({ ...f, g: [...(f.g ? f.g.slice(0, 2) : [1, 1]), Math.max(5, Math.min(355, deg([0, 0], q)))] });
+  if (KINDS[f.kind].quad) { const g = pull(f, base(f).pts.map(p => s.pts[p]), +id.slice(1), q); return g ? clean({ ...f, g }) : f; }
   const K = KINDS[f.kind], i = +id.slice(1), P = base(f).pts.slice(0, K.np).map(p => s.pts[p].slice()), flat = Math.min(...P.map(p => p[1])), span = Math.max(...P.map(p => Math.abs(p[0])), ...P.map(p => p[1]));
-  const low = P[i][1] - flat < 1e-6 * span && !(K.place !== std && K.place !== four && i > 1);
+  const low = P[i][1] - flat < 1e-6 * span && !(K.place !== std && i > 1);
   P[i] = low ? [q[0], P[i][1]] : [q[0], Math.max(q[1], flat + span * 0.12)];
   let c;                                              /* the core A, B, C as the finger has it */
-  if (K.place === four) c = i === 3 ? [P[0], P[1], [P[3][0] + P[1][0] - P[0][0], P[3][1]]] : i === 0 || i === 1 ? [P[0], P[1], [P[1][0] + s.pts.p2[0] - s.pts.p1[0], P[2][1]]] : [P[0], P[1], P[2]];
-  else c = P.slice(0, 3);
+  c = P.slice(0, 3);
   if (K.fixed && K.fixed.B === 90) { const v = K.place === std || f.kind === 'dep'; const a = v ? Math.abs(P[0][1] - P[1][1]) : Math.abs(P[1][0] - P[0][0]), b = v ? Math.abs(P[2][0] - (i === 1 ? P[1][0] : 0)) : Math.abs(P[2][1] - P[1][1]); c = corner({ AB: Math.max(a, span * 0.1), BC: Math.max(b, span * 0.1), B: 90 }); }
   if (K.iso && i > 0) { const w = Math.abs(P[2][0] - P[1][0]) / 2, h = s.pts.p0[1]; c = [[w, h], [0, 0], [2 * w, 0]]; } else if (K.iso) { const w = (s.pts.p2[0] - s.pts.p1[0]) / 2; c = [[w, P[0][1]], [0, 0], [2 * w, 0]]; }
   if (K.place === std && !K.iso && !(K.fixed && K.fixed.B)) { if (c[2][0] - c[1][0] < span * 0.1) c[2] = [c[1][0] + span * 0.1, c[1][1]]; }
@@ -781,7 +816,7 @@ export function clean(x) {
   if (obj(x) && apart(x)) return OWN[x.kind].clean(x);      /* these have data of their own; everything here about shapes leaves them alone: known() is false */
   if (!obj(x) || typeof x.kind !== 'string' || !own(KINDS, x.kind)) return null;
   const f = { kind: x.kind }; if (x.kind === 'poly' && Number.isInteger(x.n) && x.n >= SIDES_MIN && x.n <= SIDES_MAX) f.n = x.n;
-  if (x.kind === 'bear') f.n = Number.isInteger(x.n) && x.n >= 2 && x.n <= LEGS_MAX + 1 ? x.n : 2; if (x.eye === true && KINDS[x.kind].eye) f.eye = true;
+  if (x.kind === 'bear') f.n = Number.isInteger(x.n) && x.n >= 2 && x.n <= LEGS_MAX + 1 ? x.n : 2; if (x.eye === true && KINDS[x.kind].eye) f.eye = true; if (x.legs === true && x.kind === 'trap') f.legs = true;
   f.names = {}; f.val = {}; f.mark = {}; f.more = [];
   const b = base(f), have = new Map(); for (const p of b.pts) have.set(p, 'pt'); for (const [t, k] of [['seg', 'segs'], ['ang', 'angs'], ['circ', 'circ']]) for (const id in b[k]) have.set(id, t);
   const is = (id, t) => typeof id === 'string' && have.get(id) === t; let top = 0;
@@ -808,10 +843,11 @@ export function clean(x) {
   }
   f.lines = Number.isInteger(x.lines) ? Math.max(LINES_MIN, Math.min(LINES_MAX, x.lines)) : SIZES.m; f.u = UNITS.includes(x.u) ? x.u : '';
   if (KINDS[x.kind].arc && Array.isArray(x.g) && x.g.length === KINDS[x.kind].on && x.g.every(v => Number.isFinite(v) && v > 0.1 && v < 360) && Math.abs(x.g.reduce((a, b) => a + b, 0) - 360) < 0.1) f.g = x.g.map(r4);
-  if (x.kind !== 'bear' && !KINDS[x.kind].arc && Array.isArray(x.g) && x.g.length === 3 && x.g.every(Number.isFinite) && x.g[0] > 0 && x.g[1] > 0 && x.g[0] < 1e8 && x.g[1] < 1e8 && x.g[0] / x.g[1] < 1e4 && x.g[1] / x.g[0] < 1e4 && (['circle', 'diam'].includes(f.kind) ? x.g[2] >= 0 && x.g[2] < 360 : f.kind === 'angle' ? x.g[2] > 0 && x.g[2] <= 360 : x.g[2] > 0 && x.g[2] < 180)) f.g = x.g.map(r4);
+  if (KINDS[x.kind].quad && goodG(f, x.g)) f.g = x.g.map(r4);
+  if (x.kind !== 'bear' && !KINDS[x.kind].arc && !KINDS[x.kind].quad && Array.isArray(x.g) && x.g.length === 3 && x.g.every(Number.isFinite) && x.g[0] > 0 && x.g[1] > 0 && x.g[0] < 1e8 && x.g[1] < 1e8 && x.g[0] / x.g[1] < 1e4 && x.g[1] / x.g[0] < 1e4 && (['circle', 'diam'].includes(f.kind) ? x.g[2] >= 0 && x.g[2] < 360 : f.kind === 'angle' ? x.g[2] > 0 && x.g[2] <= 360 : x.g[2] > 0 && x.g[2] < 180)) f.g = x.g.map(r4);
   if (x.kind === 'bear' && Array.isArray(x.g) && x.g.length === 2 * (f.n - 1) && x.g.every((v, i) => Number.isFinite(v) && (i % 2 ? v >= 0 && v < 360 : v > 1e-6 && v < 1e8))) f.g = x.g.map(r4);
   if (x.kind === 'bear' && x.brg === 'c') f.brg = 'c'; if (x.kind === 'bear' && x.pole === true) f.pole = true;
-  if (x.alt === 1 || x.kind === 'bear' && [2, 3].includes(x.alt)) f.alt = x.alt; if (x.one === true) f.one = true; if (x.rest === true) f.rest = true;
+  if (x.alt === 1 || (x.kind === 'bear' || KINDS[x.kind].quad) && [2, 3].includes(x.alt)) f.alt = x.alt; if (x.one === true) f.one = true; if (x.rest === true) f.rest = true;
   if (Object.keys(L).length) f.lab = L;
   if (LEAN.includes(f.kind) && Number.isFinite(x.turn) && Math.abs(x.turn) <= 360) { const t = r1(((x.turn + 540) % 360) - 180); if (t) f.turn = t; }
   if (x.free === true && f.kind !== 'ink') f.free = true;

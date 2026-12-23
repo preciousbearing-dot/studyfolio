@@ -35,6 +35,7 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
 | TD-15 | **The shapes design is approved; build it.** "For now I think we can go with it. So you can build them, make sure you build them properly, you think deeply and you calculate them very well." | P, 22 Dec |
 | TD-16 | **The toolbar stops growing; the rest of the tools are scrolled to**, and it shows that more are hidden (DESK-10). "The tools in them should be scrollable, instead of extending it further ... and it should be indicated that there are more tools hidden." | P, 23 Dec |
 | TD-17 | **Bearings are drawn with all four poles**, north, east, south and west (DIA-08). "I love drawing those poles ... then drawing my bearings." | P, 23 Dec |
+| TD-18 | **The shapes list must be complete: every four-sided shape, the square first** (FIG-12). "I saw rectangle, octagon, parallelogram ... they are not complete because I didn't see a square." | P, 23 Dec |
 | TD-10 | No teacher is needed for now: Claude checks the constructions, formula sheet and tables, and he tests them himself. | P, 22 Dec |
 | TD-07 | When a rough sheet is full he adds another; a sheet does not grow without end. | Claude's proposal, part of TD-06 |
 
@@ -54,9 +55,9 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
   - Rule: held and dragged, the handle goes up, down or to the left edge, and stays there after a restart.
 - [x] **DESK-05** Back, in order · MVP · T1 · Built · auto
   - Rule: joins GEST-02. After pop-ups and menus: the calculator, a tool's card, drawing mode, the keyboard, rough paper, then the rest as today. One Back closes one thing.
-- [ ] **DESK-06** Turning the phone, leaving the app · MVP · each stage · Not built · both
+- [x] **DESK-06** Turning the phone, leaving the app · MVP · each stage · Built · both
   - Rule: an open tool, its values and its place survive turning the phone and coming back from a call. A half-made drag ends at its last good state.
-- [ ] **DESK-07** Night, theme, landscape, screen readers · MVP · each stage · Not built · both
+- [x] **DESK-07** Night, theme, landscape, screen readers · MVP · each stage · Built · both
   - Rule: tools take the app's colours; what they put on the page takes the page's. Every button has a spoken name. On its side, the toolbar and cards use the space the keys leave (`beside()`).
 - [x] **DESK-08** Costs nothing when closed · MVP · T1 · Built · auto
   - Rule: a tool's code loads when it is first opened. PERF-01 on a page with no figures is no slower than before.
@@ -162,6 +163,9 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
   - Rule: mm, cm, m, km. The first unit is offered for the next sides. None typed, none shown.
 - [x] **FIG-11** Speed and size · MVP · T3 · Built · both
   - Rule: a figure follows a finger at 60 fps on the Redmi. At most 60 parts a figure. A page of 300 notes and 6 figures meets PERF-01.
+
+- [x] **FIG-12** All the four-sided shapes · MVP · T4 · Built · both · TD-18
+  - Rule: square, rectangle, parallelogram, rhombus, trapezium (also isosceles), kite and any quadrilateral; pentagon, hexagon and octagon by name. Each needs only the values that settle it, keeps its own marks (ticks, arrows, right angles), gives exact answers where there are any, and says why when values cannot be. From the list, the △ key, words, a finger's drawing and the starters.
 
 ### 3.6 KEYF: shapes from the keyboard
 - [x] **KEYF-01** △ ∠ ○ on the Geometry tab · MVP · T3 · Built · both

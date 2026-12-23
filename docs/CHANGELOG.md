@@ -2,6 +2,17 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.19.0 (23 December 2026): every four-sided shape
+- He looked for a square in Shapes and there was none (TD-18, FIG-12). Now: Square, Rectangle, Parallelogram, Rhombus, Trapezium, Kite, Quadrilateral; and Pentagon, Hexagon, Octagon by name beside "Any number". Test app only.
+- **One solver for all seven** (`engine/quads.js`): a shape is a few numbers, and every value given is an equation on them, whichever values they are (sides, angles, diagonals, the height, angles a diagonal makes). It knows when enough is given, when two shapes fit, and when values cannot be, and says why. Rectangle and parallelogram, solved by hand-written cases before, use it too.
+- Answers are exact where there are any (a square of side 5 has the diagonal 5√2; a rhombus with diagonals 16 and 12 has sides of 10). An angle that is known before the size is, is shown.
+- Each comes with its marks: ticks on equal sides, arrows on the parallel ones, right angles. `f.legs` is an isosceles trapezium (••• then Equal sides). A height can be drawn from a corner of any of them.
+- Words: "kite ABCD, AB = 10, BC = 17, BD = 16", "isosceles trapezium", "height = 4", "AB parallel to DC". Finger: four corners that are neither a rectangle nor a parallelogram are a trapezium or a quadrilateral; nearly equal sides offer Square or Rhombus. Before, a trapezium drawn by finger was left as a scribble. Starters: five more, and the rhombus is a real one.
+- Fixed on the way: a touch exactly on a corner whose neighbour had a label close by took the label.
+- Checked a second way (`tests/engine/quads.mjs`): thousands of random shapes built from their corners, given only some of their values, must come back the same; exam questions with known answers; wrong values must be refused; 180 shaky drawings.
+- Tests: `tests/engine/quads.mjs`, `test_shapes.py four`; `17u_four` in `emulator_check.py`.
+- Not verified on his phone: anything of this release. No solids yet (DIA-06, Later).
+
 ## 0.18.0 (23 December 2026): Check my working
 - Built before stage T5 because Amani needs a decision of his first (TQ-02: Conduit and who pays), and this works without internet. Its rules are proposed at the end of `docs/plan-tools.md`, for his word; the spec is not changed. Test app only.
 - **Check**, a new tool (`src/js/marker.js`, `window.MARKER`, `S.mark`): each line gets a mark at its end: a tick when it follows, ! on a line that does not, ? where an answer is missing or one too many, a dash where it was not checked. The card above the page names one line at a time; Hint gives the kind of slip (signs, or a number), never the answer. It reads again when he pauses; a line he is still writing is not judged until he leaves it. Nothing is saved.
