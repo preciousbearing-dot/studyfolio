@@ -600,3 +600,14 @@ body{--keyboard-zindex:15}
 .hasq .pgpill{top:calc(var(--qh,0px) + 12px)}
 #qtin{display:block;width:100%;padding:12px 14px;border-radius:12px;border:1.5px solid var(--rule);background:var(--bg);color:var(--fg);font:16px/1.5 var(--ui);resize:none}
 :root[data-wide] .work.side.hasq>#qcard{grid-area:1/1/3/2;align-self:start}:root[data-wide] .work.side.hasq>.pgst{margin-top:var(--qh,0px)}:root[data-wide] .qx{max-height:30vh}
+
+/* Check my working (marker.js): the card above the page and the marks at the ends of his lines */
+#mkcard{order:-1;flex:none;display:flex;align-items:center;gap:2px;min-height:52px;box-sizing:border-box;padding:4px 4px 4px 14px;background:var(--card);border-bottom:1px solid var(--rule);z-index:6;color:var(--fg)}#mkcard:first-child{padding-top:calc(4px + env(safe-area-inset-top,0px))}
+#mkcard button{flex:none;min-width:44px;height:44px;display:grid;place-items:center;background:none;border:0;border-radius:12px;color:var(--mute);font:600 14px var(--ui)}#mkcard .mkh{padding:0 14px;background:var(--forest);color:var(--onp);margin:0 2px 0 8px}
+#mkcard svg,.wmk svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#mkcard svg{width:20px;height:20px}
+.mkt{flex:1;min-width:0;padding:5px 0}.mkt b{display:block;font:600 14.5px/1.35 var(--ui)}.mkt span{display:block;font:13px/1.35 var(--ui);color:var(--mute)}.mkt .lit{color:var(--fg)}
+.wmk{position:absolute;z-index:3;width:26px;height:26px;margin:-13px 0 0 -13px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:none;color:#1f7a4d}.wmk:before{content:'';position:absolute;inset:-22px}
+.wmk svg{width:22px;height:22px;stroke-width:3}:is(.wmk.wrong,.wmk.lost,.wmk.extra){color:#fff}.wmk.wrong{background:#b3541e}:is(.wmk.lost,.wmk.extra){background:#8a6414}:is(.wmk.wrong,.wmk.lost,.wmk.extra) svg{width:20px;height:20px}.wmk.maybe,.wmk.skip{color:#6d6a60;border:1.8px solid currentColor;background:var(--paper,#fffdf8)}.wmk.maybe svg,.wmk.skip svg{width:17px;height:17px}.wmk.wsel{box-shadow:0 0 0 4px color-mix(in srgb,currentColor 24%,transparent)}.wmk.wrong.wsel{box-shadow:0 0 0 4px rgb(179 84 30/.3)}
+.wmglow{position:absolute;z-index:0;border-radius:7px;background:rgb(214 140 60/.2);pointer-events:none}
+:root[data-wide] .work.side>#mkcard{grid-area:1/1/3/2;align-self:start;margin-top:var(--qc,0px)}
+:root[data-pdark] .wmk{color:#7fd0a3}:root[data-pdark] :is(.wmk.wrong,.wmk.lost,.wmk.extra){background:#e08a4e;color:#1c1408}:root[data-pdark] :is(.wmk.lost,.wmk.extra){background:#d9b45a}:root[data-pdark] :is(.wmk.maybe,.wmk.skip){color:#b9b4a6;background:#22211d}

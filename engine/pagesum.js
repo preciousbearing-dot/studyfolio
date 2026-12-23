@@ -30,6 +30,7 @@ function parent(doc, b) {
   for (const id of doc.order) { const q = doc.blocks[id]; if (q !== b && q.x === b.x && q.y < b.y && (!p || q.y > p.y)) p = q; }
   return p;
 }
+export { lines as pageLines };
 function lines(doc) {
   const kids = new Map(), heads = [];
   for (const id of doc.order) { const b = doc.blocks[id], p = parent(doc, b); if (p) kids.set(p.id, b); else heads.push(b); }

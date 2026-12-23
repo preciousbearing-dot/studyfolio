@@ -31,3 +31,12 @@ Built in 0.9.4 as three ways of drawing he can switch between (D-32, spec INK-08
 - **Proposed fix** (`src/js/inkpen.js`): draw each note's strokes with the processor into a canvas (`getContext('2d', { willReadFrequently: true })`) instead of an SVG, so the graphics chip only shows a finished picture. Same strokes, wobble, colours, hand and live writing. To mind: sharpness at every zoom (redraw at the new scale, a cap on size), memory (only notes near the view), the little pages in Pages and the page curl (a cloned canvas is empty: copy its picture), dark page, colours per character, typing speed (PERF-01).
 - **Fallback** if a phone still shows blocks: build the strokes into a real font, drawn by the same path as Kalam, which showed none.
 - **Proof**: old and new compared by pixels; a test that InkHand leaves no SVG strokes on the page; then his phone, with the steps of the recording.
+
+## Check my working: rules proposed on 23 December, for his word
+Built in 0.18.0 for the test app. Suggested as section CHK of `docs/spec/tools.md`:
+- CHK-01 Only when asked; it says one thing at a time, and never the answer.
+- CHK-02 A right line is never called wrong. When it is not sure it says "not checked".
+- CHK-03 One slip is told once, on its own line; the lines after it are held against the slip.
+- CHK-04 Rounding and π as he takes it are not slips.
+- CHK-05 The hint comes only on a tap and gives the kind of slip, not the correction.
+- CHK-06 Marks are never saved and never part of his writing. No internet needed.

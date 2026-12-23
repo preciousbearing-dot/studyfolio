@@ -27,6 +27,7 @@ async function goBack(){
     if(S.pnav&&window.NB2&&NB2.pages.back())return;   /* Pages: its question, Recently deleted, then Pages itself */
     if(window.NB2&&NB2.back())return;
     if(window.SHAPER&&SHAPER.back())return;          /* a shape's marks, or describing it */
+    if(S.mark&&window.MARKER){MARKER.close();return}   /* Check my working */
     if(S.panel){S.panel=false;return render()}
     if(S.bars){S.bars=false;return render()}
     if(window.CALC&&CALC.back(false))return;         /* the calculator: its list or menu, then the card (DESK-05) */

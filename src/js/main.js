@@ -25,7 +25,7 @@ function render(){
     kw.className=nw.className;
     const su=$('#selui');   /* the selection's bar and handles (nb2.js) stay too */
     for(const c of [...kw.children])if(c!==st&&c!==bar&&c!==su&&c.id!=='rough'&&c.id!=='calc'&&c.id!=='figline'&&c.id!=='drawbar'&&c.id!=='drawfoot'&&!c.classList.contains('pgst')&&!c.classList.contains('rgout'))c.remove();
-    ns.remove();kw.append(...nw.childNodes);if($('#qcard'))kw.prepend($('#qcard'));if(bar)kw.appendChild(bar);if(su)kw.appendChild(su);
+    ns.remove();kw.append(...nw.childNodes);if($('#mkcard'))kw.prepend($('#mkcard'));if($('#qcard'))kw.prepend($('#qcard'));if(bar)kw.appendChild(bar);if(su)kw.appendChild(su);
     app.querySelectorAll(':scope > .sheet,:scope > .shscrim').forEach(e=>e.remove());if(sheet)app.insertAdjacentHTML('beforeend',sheet);
   }else{if(open&&window.NB2)NB2.roughClose(true);app.innerHTML=open?V.book2()+sheet:''}
   const np=$('.pgtools');if(np&&wasPanel){np.style.animation='none';np.scrollTop=pscroll;[...np.querySelectorAll('.chips')].forEach((e,i)=>{if(prow[i])e.scrollLeft=prow[i]})}   /* a change made in Aa keeps its place in the panel */
@@ -122,11 +122,11 @@ function openBook(id,pg){
   const b=DATA.books.find(x=>x.id===id);if(!b||!window.NB2)return false;
   exitDisarm();S.bookId=id;S.pg=Math.max(0,Math.min(pg==null?b.last:pg,b.pages.length-1));b.used=Date.now();S.z=1;S.hinted=false;/* zoom is never remembered (spec D-17) */
   if(TABS.includes(DATA.tab)&&DATA.tab!=='Phone')S.tab=DATA.tab;else if(S.tab==='Phone'||S.tab==='Num')S.tab='Basic';   /* the last tab, app-wide (KEY-14) */
-  turnable(true);S.screen='book2';S.rg=null;S.desk=false;S.draw=false;S.kit=null;S.calc=null;S.pnav=false;S.sel=null;S.kb=false;S.cur=false;S.sheet=null;S.bars=false;S.panel=false;pillReset();render();pillShow();save();return true;   /* the pill shows for a moment (D-29) */
+  turnable(true);S.screen='book2';S.rg=null;S.desk=false;S.draw=false;S.kit=null;S.calc=null;S.mark=false;S.pnav=false;S.sel=null;S.kb=false;S.cur=false;S.sheet=null;S.bars=false;S.panel=false;pillReset();render();pillShow();save();return true;   /* the pill shows for a moment (D-29) */
 }
 /* back to the shelf: the shell plays the closing motion into the book's place */
 function closeBook(){
-  if(S.screen!=='book2')return;if(S.draw&&window.DRAWER)DRAWER.close();S.draw=false;if(S.kit&&window.SETKIT)SETKIT.close();S.kit=null;turnable(false);FITW=null;S.pnav=false;const b=book(),id=S.bookId;if(b){b.last=S.pg;b.used=Date.now()}if(window.NB2)NB2.leave();S.z=1;S.zoom=false;
+  if(S.screen!=='book2')return;if(S.draw&&window.DRAWER)DRAWER.close();S.draw=false;if(S.kit&&window.SETKIT)SETKIT.close();S.kit=null;S.mark=false;turnable(false);FITW=null;S.pnav=false;const b=book(),id=S.bookId;if(b){b.last=S.pg;b.used=Date.now()}if(window.NB2)NB2.leave();S.z=1;S.zoom=false;
   if(window.CALC)CALC.close(true);stopHolds();pillReset();S.screen='home';S.kb=false;S.cur=false;S.sheet=null;S.bars=false;S.panel=false;render();save();if(window.SHELL)SHELL.closed(id);
 }
 /* the phone may be turned while a notebook is open (Android's own auto-rotate decides); the shelves are upright only */
@@ -136,7 +136,7 @@ const DO={
   undo:()=>NB2.undo(),redo:()=>NB2.redo(),pages:()=>NB2.pages.toggle(),prev:()=>NB2.turn(-1),next:()=>NB2.turn(1),closeBook,
   bars:()=>{S.bars=!S.bars;if(S.bars&&window.NB2)NB2.menusOff();render()},tools:()=>{noteKb();S.pnav=false;S.panel=!S.panel;if(S.panel&&window.NB2)NB2.menusOff();if(S.panel&&window.NB2&&NB2.inkhand)NB2.inkhand.stop();render()},smaller:()=>setSize(DATA.fs-2),larger:()=>setSize(DATA.fs+2),sizeReset:()=>setSize(18),close:()=>{S.sheet=null;render()},
   /* this page's title (PAGE-13) and its paper for the whole notebook (PAGE-14) */
-  question:a=>window.QCARD&&QCARD.act(a),title:()=>openTitle(),titleOk:()=>saveTitle($('#ptin').value),titleOff:()=>saveTitle(''),
+  mark:a=>window.MARKER&&MARKER.act(a),question:a=>window.QCARD&&QCARD.act(a),title:()=>openTitle(),titleOk:()=>saveTitle($('#ptin').value),titleOff:()=>saveTitle(''),
   paperAll:()=>{if(ro())return;const p=S.paper;paperAll(book(),p);render();save();NB2.hint(`${PAPER_NAMES[p]} paper on every page of this notebook, and on new ones.`)},
   /* ▾ closes whichever keyboard is open (spec KEY-04, D-06): the cursor stays, shown and still; the page does not move.
      With the keys closed the same place shows ▴, which opens them again (so does a tap on the page) */

@@ -283,6 +283,7 @@ function draw() {
   window.SHAPER?.drawn();
   if (S.draw) window.DRAWER?.drawn();
   if (S.kit) window.SETKIT?.drawn();
+  if (S.mark) window.MARKER?.drawn();
   if (S.kb) keepCaretInView();
   window.TIMING?.drawn();
 }
@@ -1099,7 +1100,7 @@ function bindTouches(page) {
     if (S.draw && window.DRAWER) { if (page !== NB.R.page) wake(page); return DRAWER.down(ev, page); }
     if (S.kit) { NB.gesture = null; return; }                 /* the instruments lie on the page: a tap writes nothing (SET-01) */
     if (ev.target.closest('#nbbar,#nbask')) return;
-    const mk = ev.target.closest('.ansmk'); if (mk && page === NB.R.page) { NB.gesture = null; return; }
+    const mk = ev.target.closest('.ansmk,.wmk'); if (mk && page === NB.R.page) { NB.gesture = null; return; }
     if (NB.ask) { NB.ask = null; placeAsk(null); }
     /* the toolbar's handle lies over the page and lets everything through: a tap or a hold on it is its own (desk.js, DESK-03) */
     const dk = window.DESK && DESK.at(ev.clientX, ev.clientY, ev.target);
@@ -1928,4 +1929,4 @@ export function mode() {
 /* the classic scripts reach this module through window.NB2 */
 /* the app's render(): is the page that is drawn still the one to show? Then only the frame around it is drawn again */
 const keeps = () => { const bk = book(); return !!(bk && NB.R && NB.ed && NB.bookId === bk.id && NB.pg === S.pg && NB.R.page.isConnected && g$('#page') === NB.R.page); };
-window.NB2 = { calc: { place: calcPlace, put: calcPut, read: calcRead, use: m => { PSUM = m; }, again: calcAgain, at: calcAt, doc: () => (NB.ed ? E().doc : null), page: () => NB.R && NB.R.page, key: () => NB.key }, keeps, wake, otherFit, roughOpen, roughClose, addTable, addFigure, starterSet, putLines, noteText, draw: drawOpen, kit: kitOpen, fig: FIG, rough: RG, headWriting, pasteText, makeMaths, texts: () => (NB.ed ? E().doc.order.map(id => toText(E().doc.blocks[id].row)) : []), clip: { copy: () => copySel(false), cut: () => copySel(true), paste: () => doPaste(), get last() { return CLIP; }, set last(v) { CLIP = v; } }, stressLibrary: () => import('../engine/stress.js').then(m => m.stressLibrary()), pages: { toggle: PN.toggle, back: PN.back, open: PN.open, close: PN.close, get isOpen() { return PN.isOpen(); } }, backMargin, margin, menusOff, mode, get inMargin() { return !!NB.mg; }, pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };
+window.NB2 = { calc: { place: calcPlace, put: calcPut, read: calcRead, use: m => { PSUM = m; }, again: calcAgain, at: calcAt, doc: () => (NB.ed ? E().doc : null), page: () => NB.R && NB.R.page, boxes: ids => (NB.R ? NB.R.boxes(ids) : {}), block: () => (NB.ed && E().cursor.block) || null, key: () => NB.key }, keeps, wake, otherFit, roughOpen, roughClose, addTable, addFigure, starterSet, putLines, noteText, draw: drawOpen, kit: kitOpen, fig: FIG, rough: RG, headWriting, pasteText, makeMaths, texts: () => (NB.ed ? E().doc.order.map(id => toText(E().doc.blocks[id].row)) : []), clip: { copy: () => copySel(false), cut: () => copySel(true), paste: () => doPaste(), get last() { return CLIP; }, set last(v) { CLIP = v; } }, stressLibrary: () => import('../engine/stress.js').then(m => m.stressLibrary()), pages: { toggle: PN.toggle, back: PN.back, open: PN.open, close: PN.close, get isOpen() { return PN.isOpen(); } }, backMargin, margin, menusOff, mode, get inMargin() { return !!NB.mg; }, pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };

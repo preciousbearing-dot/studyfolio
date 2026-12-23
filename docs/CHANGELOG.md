@@ -2,6 +2,17 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.18.0 (23 December 2026): Check my working
+- Built before stage T5 because Amani needs a decision of his first (TQ-02: Conduit and who pays), and this works without internet. Its rules are proposed at the end of `docs/plan-tools.md`, for his word; the spec is not changed. Test app only.
+- **Check**, a new tool (`src/js/marker.js`, `window.MARKER`, `S.mark`): each line gets a mark at its end: a tick when it follows, ! on a line that does not, ? where an answer is missing or one too many, a dash where it was not checked. The card above the page names one line at a time; Hint gives the kind of slip (signs, or a number), never the answer. It reads again when he pauses; a line he is still writing is not judged until he leaves it. Nothing is saved.
+- **The thinking** (`engine/working.js`): each equation is solved by itself, by numbers, and the answers compared, so any right way of working passes. Rounded numbers are held to half their last place and carried on; π may be 22/7, 3.142, 3.14 or 3.1416. One slip is told once: what follows is held against the slip. `engine/workpage.js` finds the pieces: columns, a line left empty and a new number each begin a new one, and there a line is joined to the one above only when it follows from it.
+- A page of 400 lines is read in about a second here, a line at a time (`steps`), so the keys are never held up; what has not changed is not worked out again.
+- `calcRow` takes `quick`: the value only, for the thousands of times it is asked here.
+- Checked: 48 whole solutions as SS pupils write them (203 lines), none called a slip; one digit of them changed in 436 ways, all but 2 noticed (the two are no further off than a rounding); thousands of equations, quadratics, pairs of equations and roundings made up by rule.
+- Not checked, and it says so: inequalities, words, values put into a formula (it cannot know them), calculus steps. A line with no = sign under another is never called wrong.
+- Tests: `tests/engine/working.mjs` (parts), `tests/test_check.py`; `17t_check` in `emulator_check.py`.
+- Not verified on his phone: anything of this release.
+
 ## 0.17.0 (23 December 2026): starter diagrams, formulas, four-figure tables, question card, T4 release 7
 - `docs/spec/tools.md` DIA-07, REF-01, REF-02, REF-03. Test app only.
 - **Starter diagrams** (`engine/starters.js`): about fifty, by topic, each an ordinary figure with its values blank, so he works on it as on any other. Shapes, then Starter diagrams. The search forgives a letter missing or wrong and also finds the plain shapes. `NB2.addFigure` takes a whole figure as well as a kind.

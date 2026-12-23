@@ -97,3 +97,8 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Tools, Question. Type or paste a real question and Save. Scroll: does it stay at the top?
 - [ ] Tap it to fold it, tap again to open it. Does your writing stay where it was? Is there room enough to work with the keys open?
 - [ ] Go to the next page and back. Is the question on its own page only?
+
+## 0.18.0 Check my working
+- [ ] Solve a real homework question, a step to a line, then Tools, Check. Are the right lines ticked? Is any right line called wrong? (Send a picture of any that is: this matters most.)
+- [ ] Make a slip on purpose. Does it point at that line? Is the hint useful without giving the answer away?
+- [ ] Put the slip right with Check still open. Does the mark turn to a tick by itself?

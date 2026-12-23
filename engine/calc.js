@@ -48,7 +48,8 @@ const plainInt = row => row.length > 0 && row.every(n => digit(n) && !n.sup && !
 export function calcRow(row, o = {}) {
   const ctx = { deg: o.deg !== false, ans: o.ans || null, vars: o.vars || {}, names: o.names || {}, used: new Set(), decimal: false, notes: [], count: 0 };
   try {
-    const v = evalRow(row, ctx, 0), shown = show(v, o.dp ?? 3);
+    const v = evalRow(row, ctx, 0); if (o.quick) return { value: v, used: [...ctx.used] };   /* only its value: asked for thousands of times (working.js) */
+    const shown = show(v, o.dp ?? 3);
     if (v.u) { shown.approx = named(shown.approx, v.u); if (shown.exact) shown.exact = named(shown.exact, v.u); }
     return { value: v, ...shown, decimal: shown.same && (ctx.decimal || !shown.exact), used: [...ctx.used], notes: ctx.notes };
   } catch (e) { if (e instanceof Bad) return { error: e.message, unfinished: e.unfinished }; if (e instanceof RangeError) return { error: BIG, unfinished: false }; throw e; }
