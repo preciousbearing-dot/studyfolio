@@ -64,12 +64,14 @@ export interface NewBook {
   paper: string;
   /** The Rough work notebook (Quick page): kept on the Other shelf. */
   rough?: boolean;
+  /** Its size; a leaf is two pages. */
+  leaves?: number;
 }
 export function createBook(n: NewBook): Book {
   const d = data();
   const now = Date.now();
   const b: Book = {
-    id: nextId(), title: n.title.trim().slice(0, 80) || n.sub, cover: n.cover, paper: n.paper, leaves: 40,
+    id: nextId(), title: n.title.trim().slice(0, 80) || n.sub, cover: n.cover, paper: n.paper, leaves: n.leaves ?? 40,
     meta: { who: d.name, sub: n.sub, cls: n.cls, date: todayText() }, pages: [newPage()], dates: [todayText()], last: 0, engine: 2,
     made: now, used: now, ...(n.rough ? { rough: true } : {}),
   };

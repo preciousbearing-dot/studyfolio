@@ -2,6 +2,17 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.22.0 (23 December 2026): one notebook for each subject
+- His idea of 23 December, with what we added (the last part of `docs/plan-school-classroom.md`). Test app only.
+- **A topic in School** (`shell/src/Topic.tsx`) has Notes, Practice and Exercise. Each opens the subject's own notebook at once, without the flight; ‹ or Back closes it and returns to the topic, where what he has done on it is listed. The first time, it asks which notebook, or makes one of the size he picks.
+- **Where a button leads** (`engine/journal.js`, `src/js/study.js` = `window.STUDY`): Notes and Practice to the page he left on that topic, else to the next free page with the topic on top; Exercise to the one there is, else it asks for the questions, topic filled in. A bar over the page changes between the three and adds a page. A page made for a topic and left empty goes again.
+- **Contents**: what is in the notebook, by topic, with pages and scores; from Pages, and from the hold menu. A page with a title of his own is listed too.
+- **Sizes**: 40, 60, 80 or 100 leaves (a leaf is two pages) in New notebook; changed from Contents or the hold menu. When the last page is used, turning on offers 20 more. Pages the app itself adds (questions, their working) never stop him: leaves are put in and he is told. Older notebooks get the size their pages need; Rough work grows by itself.
+- **How it is kept**: `book.home` (the subject; never in a saved copy, so a copy cannot become a second one), `looks[pid].on` = `{k: 'n' | 'p', t: topic}`, `book.at` (the page left, by topic), `book.leaves`. `DATA.v` 16. School's old Write button (a fresh page in the class's notebook) is now Notebook.
+- Settled while building: one notebook for a subject, not for each class; a topic with the same name in two classes is one topic.
+- Tests: `tests/engine/journal.mjs` (with 400 made-up notebooks), `tests/test_study.py` (topic pages size contents keep look); `17x_topic` in `emulator_check.py`.
+- Not verified on his phone: anything of this release. The lesson itself is not there yet.
+
 ## 0.21.0 (23 December 2026): exercises in the notebook
 - Step 2 of `docs/plan-school-classroom.md`; the rules are in `docs/spec/exercises.md`. Test app only. No AI in it, no internet needed.
 - **Putting questions in**: ＋ on Home, Questions to solve; or the tool Exercise on a page. Paste or type; they are taken apart by their numbers, the topic is named from what they ask. They are laid out as real pages, in black ink, numbered in the margin.

@@ -6,13 +6,15 @@ export type View = 'home' | 'library' | 'school' | 'classroom';
 /** Things drawn over a view. Back closes the top one first. */
 export type LayerKind =
   | 'plus' | 'newbook' | 'menu' | 'rename' | 'cover' | 'move' | 'delete'
-  | 'arrange' | 'libstyle' | 'settings' | 'appearance' | 'backups' | 'trash' | 'old' | 'soon' | 'questions' | 'ai' | 'aikey';
+  | 'arrange' | 'libstyle' | 'settings' | 'appearance' | 'backups' | 'trash' | 'old' | 'soon' | 'questions' | 'topic' | 'homebook' | 'size' | 'ai' | 'aikey';
 export interface Layer {
   kind: LayerKind;
   /** The notebook it is about (menu, rename, cover, move, delete). */
   id?: number;
   /** For 'soon': which feature. For 'aikey': which service. */
   what?: string;
+  /** For 'homebook': what to open then (notes, practice, exercise). */
+  k?: string;
 }
 /** Kept for the old contract: SHELL.open('appearance'). */
 export type Panel = 'appearance' | 'settings';
@@ -41,11 +43,13 @@ export interface ShellState {
   /** True while a notebook page is open (drawn by the app core in #app). */
   book: boolean;
   fly: Fly | null;
+  /** What to show again when the open notebook closes (a topic of School). */
+  after: Layer[] | null;
   /** Bumped whenever the saved data changes, so screens read it again. */
   rev: number;
 }
 
-let state: ShellState = { phase: 'splash', step: 0, leaving: false, view: 'home', layers: [], book: false, fly: null, rev: 0 };
+let state: ShellState = { phase: 'splash', step: 0, leaving: false, view: 'home', layers: [], book: false, fly: null, after: null, rev: 0 };
 const listeners = new Set<() => void>();
 
 export function get(): ShellState {

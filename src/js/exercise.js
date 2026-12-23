@@ -120,7 +120,7 @@ function bar() {
   const h = now(); if (!h || S.pnav) return '';
   if (h.kind === 'work') return `<div id="exbar" role="toolbar" aria-label="Question ${h.n}">${btn('back', 'Back to the questions', IC.back)}<div class="ext"><b>Question ${h.n}</b>${h.of > 1 ? `<span>page ${h.part} of ${h.of}</span>` : ''}</div>${btn('page', h.part < h.of ? 'Next page of this question' : 'Another page for this question', h.part < h.of ? IC.next : IC.page)}${btn('later', 'Unfinished: keep it for later', 'Unfinished', 'exw')}${btn('done', 'Done with this question', 'Done', 'exw exgo')}</div>`;
   const t = X.tally(bk(), h.sid), s = h.set.sub ? `${t.score} of ${t.all} right${t.fixed ? `, ${t.fixed} corrected` : ''}` : `${t.finished} of ${t.all} done${t.part ? `, ${t.part} unfinished` : ''}`;
-  return `<div id="exbar" role="toolbar" aria-label="Questions"><div class="ext exl"><b>${esc(h.set.topic || 'Questions')}</b><span>${s}</span></div>${btn(h.set.sub && !waiting(h) ? 'results' : 'submit', h.set.sub && !waiting(h) ? 'See the results' : 'Submit for marking', h.set.sub && !waiting(h) ? 'Results' : 'Submit', 'exw exgo')}${btn('more', 'More: add, change the topic, take away', IC.more)}</div>`;
+  return `<div id="exbar" role="toolbar" aria-label="Questions">${S.study ? `<button data-do="study" data-arg="back" aria-label="Back to ${esc(S.study.t)}">${IC.back}</button>` : ''}<div class="ext${S.study ? '' : ' exl'}"><b>${esc(h.set.topic || 'Questions')}</b><span>${s}</span></div>${btn(h.set.sub && !waiting(h) ? 'results' : 'submit', h.set.sub && !waiting(h) ? 'See the results' : 'Submit for marking', h.set.sub && !waiting(h) ? 'Results' : 'Submit', 'exw exgo')}${btn('more', 'More: add, change the topic, take away', IC.more)}</div>`;
 }
 /* done since the last marking, and not marked */
 const waiting = h => h.set.qs.some(q => q.st === 2 && !q.mk);
@@ -203,7 +203,7 @@ window.EXER = {
   /* before the screen is drawn: a list has its pages laid out, and no keys */
   before() { const b = bk(); if (S.screen !== 'book2' || !b || !b.sets) return; syncPids(b); if (!b._sets && b.sets) { b.sets = X.cleanSets(b.sets); Object.defineProperty(b, '_sets', { value: 1, enumerable: false, configurable: true }); } const h = now(); if (!h || h.kind !== 'list') return; layList(b, h.sid); S.kb = false; S.cur = false; S.desk = false; S.panel = false; S.mark = false; },
   /* Home's "Questions to solve": the next notebook opened asks for them */
-  want() { E.want = true; }, wanted() { const w = E.want && !RO; E.want = false; if (w) Object.assign(E, { draft: '', topic: '', own: false }); return !!w; },
+  want(topic) { E.want = true; E.wt = topic || ''; }, wanted() { const w = E.want && !RO; E.want = false; if (w) Object.assign(E, { draft: '', topic: E.wt || '', own: !!E.wt }); E.wt = ''; return !!w; },
   isList: () => { const h = now(); return !!h && h.kind === 'list'; },
   text: () => { const h = now(); return h && h.kind === 'work' ? full(h.q) : ''; },
   /* Back, with nothing else open: from a question to the list */

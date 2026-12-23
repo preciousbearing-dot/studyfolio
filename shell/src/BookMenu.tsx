@@ -8,6 +8,7 @@ import { Icon, type IconName } from './icons';
 import { safeApi } from './legacy';
 import { bookById, moveTo, newShelf, rename, setCover, useData, written } from './data';
 import { pop, push, set, swap } from './state';
+import { openContents } from './Topic';
 import { Sheet } from './ui';
 
 export function BookMenu({ id }: { id: number }) {
@@ -17,6 +18,8 @@ export function BookMenu({ id }: { id: number }) {
   const n = written(b);
   const acts: { t: string; icon: IconName; go: () => void; danger?: boolean }[] = [
     { t: 'Open', icon: 'open', go: () => { set({ layers: [] }); openBook(id, document.querySelector(`#shell .sh-view [data-book="${id}"]`)); } },
+    { t: 'Contents', icon: 'arrange', go: () => openContents(id) },
+    { t: 'Size', icon: 'book', go: () => swap({ kind: 'size', id }) },
     { t: 'Rename', icon: 'pen', go: () => swap({ kind: 'rename', id }) },
     { t: 'Change cover', icon: 'cover', go: () => swap({ kind: 'cover', id }) },
     { t: 'Move to another shelf', icon: 'move', go: () => swap({ kind: 'move', id }) },
@@ -30,7 +33,7 @@ export function BookMenu({ id }: { id: number }) {
       <div className="sh-lifted">
         <Cover kind={b.cover} title={b.title} sub={subline(b.meta, b.title)} />
         <b>{b.title}</b>
-        <small>{n ? `${n} page${n > 1 ? 's' : ''} written` : 'No writing yet'}</small>
+        <small>{n ? `${n} page${n > 1 ? 's' : ''} written` : 'No writing yet'} · {b.leaves || 40} leaves</small>
       </div>
       <div className="sh-menu">
         {acts.map(a => (

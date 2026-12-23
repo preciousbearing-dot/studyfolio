@@ -385,6 +385,11 @@ if True:
         ev('closeBook()'); time.sleep(4)
         check('0.9.2: the shelves are upright again', ev('innerWidth<innerHeight'))
         adb('shell', 'settings', 'put', 'system', 'user_rotation', '0'); time.sleep(2); shot('12c_upright_again')
+    # one notebook for each subject (0.22.0): a topic of School, its notes in a notebook made there, and back to the topic
+    ev("S.screen==='book2'&&closeBook()"); time.sleep(3); q = "[...document.querySelectorAll('#shell %s')].find(e=>e.textContent.includes('%s')).click()"
+    ev(q % ('.sh-tab', 'School')); time.sleep(1); ev(q % ('.sh-topicgo', 'Quadratic equations')); time.sleep(1); ev(q % ('.sh-kind', 'Notes')); time.sleep(1); ev(q % ('.sh-cta', 'Make it')); time.sleep(2)
+    got = ev("(document.querySelector('#page .ptitle')||{}).innerText||''"); check(f'0.22.0: Notes opens a page with the topic on top [{got}]', got == 'Quadratic equations'); ev("(async()=>{const {mathify}=await import('./engine/mathify.js');NB2.putLines(['x^2-5x+6=0','(x-2)(x-3)=0'].map(t=>mathify(t)||[...t].map(v=>({type:'char',v,mode:'math'}))))})()"); time.sleep(1); shot('17x_topic')
+    adb('shell', 'input', 'keyevent', '4'); time.sleep(1.5); got = ev("String(!!document.querySelector('#shell .sh-topicpage')&&S.screen)"); check(f'0.22.0: Back returns to the topic [{got}]', got == 'home'); shot('17y_topic_school'); ev("SAFE_API.trash(DATA.books.find(b=>b.home).id)"); time.sleep(1); adb('shell', 'input', 'keyevent', '4'); time.sleep(1); ev(q % ('.sh-tab', 'Home')); time.sleep(1)
     # Android may close the app at any moment (memory, or Play services restarting: see below). What was written must be there
     # after it: write, kill the process without warning, start the app again, open the same page.
     ev("S.screen==='book2'&&closeBook()"); time.sleep(1.5)

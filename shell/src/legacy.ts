@@ -23,6 +23,8 @@ export interface Book {
   /** When it was made and last opened (ms). */
   made?: number;
   used?: number;
+  /** The subject this notebook is School's own for (0.22.0). */
+  home?: string;
   /** The notebook that Quick page writes into. */
   rough?: boolean;
   /** Each page's id, in page order, and what a page has of its own by that id (0.9.1): its paper and title. */
@@ -47,6 +49,19 @@ interface ExerApi {
   listPages(b: Book, sid: string): number[];
   tally(b: Book, sid: string): { all: number; finished: number; part: number; score: number; fixed: number };
 }
+export interface Done { k: string; t: string; i: number; n: number; name: string; where: string; stands: string }
+/** One notebook for each subject (src/js/study.js). */
+interface StudyApi {
+  SIZES: number[];
+  home(sub: string): Book | undefined;
+  setHome(b: Book, sub: string): void;
+  used(b: Book): number;
+  room(b: Book): number;
+  history(b: Book, topic: string): Done[];
+  enter(b: Book, topic: string, kind: string | undefined, sub: string): number;
+  look(sheet: string): void;
+}
+export const study = (): StudyApi | undefined => (window as unknown as { STUDY?: StudyApi }).STUDY;
 export const exer = (): ExerApi | undefined => (window as unknown as { EXER?: ExerApi }).EXER;
 
 export interface Shelf {

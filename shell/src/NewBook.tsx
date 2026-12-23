@@ -15,13 +15,14 @@ export function NewBook() {
   const [touched, setTouched] = useState(false);
   const [cls, setCls] = useState<string>('SS1');
   const [paper, setPaper] = useState('ruled');
+  const [leaves, setLeaves] = useState(40);
   const pickSub = (v: string) => {
     setSub(v);
     if (!touched) setName(v);
   };
   const make = () => {
     const from = placeOf(document.querySelector('#shell .sh-nb-big .bk'));
-    const b = createBook({ title: name || sub, cover, sub, cls, paper });
+    const b = createBook({ title: name || sub, cover, sub, cls, paper, leaves });
     set({ layers: [] });
     openBook(b.id, from);
   };
@@ -56,6 +57,9 @@ export function NewBook() {
         <Chips label="Subject" items={SUBJECTS.map(x => ({ id: x, name: x }))} value={sub} onPick={pickSub} />
         <h3 className="sh-h">Class</h3>
         <Chips label="Class" items={CLASSES.map(x => ({ id: x, name: x }))} value={cls} onPick={setCls} />
+        <h3 className="sh-h">Size</h3>
+        <Chips label="Size" items={[40, 60, 80, 100].map(x => ({ id: String(x), name: `${x} leaves` }))} value={String(leaves)} onPick={v => setLeaves(+v)} />
+        <p className="sh-note">{leaves * 2} pages. When it is full, more leaves can be added.</p>
         <h3 className="sh-h">Paper</h3>
         <div className="sh-papers" role="radiogroup" aria-label="Paper">
           {PAPERS.map(p => (

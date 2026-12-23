@@ -74,7 +74,7 @@ const ICON = {
 const titleOf = (b, i) => { const t = sheetOf(b, i).title; return t ? ': ' + esc(t) : ''; };
 function drawStrip(el, b) {
   const ids = pids(b), n = b.pages.length, at = S.pg, binN = PL.binOf(b).length, ro = H.ro(), list = !!((b.looks || {})[ids[at]] || {}).ex && !b.looks[ids[at]].ex.q;   /* a list of questions goes from its own menu (exercise.js) */
-  const head = `<div class="pnhead"><b>Pages</b><span class="pncount">Page ${at + 1} of ${n}${titleOf(b, at)}</span>${btn('undo', ICON.undo + '<span>Undo</span>', `class="pnundo" aria-label="Undo the last page change"${PN.undo.length ? '' : ' disabled'}`)}</div>`;
+  const head = `<div class="pnhead"><b>Pages</b><span class="pncount">Page ${at + 1} of ${n}${titleOf(b, at)}</span><button type="button" class="pncont" data-pn="contents">Contents</button>${btn('undo', ICON.undo + '<span>Undo</span>', `class="pnundo" aria-label="Undo the last page change"${PN.undo.length ? '' : ' disabled'}`)}</div>`;
   const strip = `<div class="pnstrip" role="list" aria-label="Pages of this notebook">${ids.map((pid, i) =>
     `<button type="button" class="pnt${i === at ? ' cur' : ''}" role="listitem" data-pid="${esc(pid)}" data-i="${i}" aria-label="Page ${i + 1}${titleOf(b, i)}${PL.roughUsed(b, pid) ? ', with rough paper' : ''}${i === at ? ', open' : ''}"${i === at ? ' aria-current="page"' : ''}>${PL.roughUsed(b, pid) ? '<i class="pnrg" aria-hidden="true"></i>' : ''}<span class="pnn">${i + 1}</span></button>`).join('')}</div>`;
   let row;
@@ -156,6 +156,7 @@ function onClick(ev) {
   ev.stopPropagation();
   if (t.classList.contains('pnt')) { if (Date.now() - PN.shut < 400) return; return goTo(+t.dataset.i); }
   const a = t.dataset.pn, b = bk(); if (!a || !b) return;
+  if (a === 'contents') return STUDY.act('contents');
   if (a === 'close') return close();
   if (a === 'bin') { PN.mode = 'bin'; PN.ask = null; return draw(); }
   if (a === 'strip') { PN.mode = 'strip'; return draw(); }

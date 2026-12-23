@@ -59,7 +59,7 @@ with sync_playwright() as p:
     # ---------- the ＋ sheet ----------
     pg.click('#shell .sh-plus'); w(400)
     items = pg.locator('#shell .sh-plusitem').all_inner_texts()
-    check('＋ offers New notebook, Quick page, Add a file and Ask the tutor', [i.split('\n')[0] for i in items] == ['New notebook', 'Quick page', 'Add a file', 'Ask the tutor'], items)
+    check('＋ offers New notebook, Quick page, Questions to solve, Add a file and Ask the tutor', [i.split('\n')[0] for i in items] == ['New notebook', 'Quick page', 'Questions to solve', 'Add a file', 'Ask the tutor'], items)
     back()
     check('Back closes the ＋ sheet', pg.locator('#shell .sh-plusitem').count() == 0)
     pg.click('#shell .sh-plus'); w(400); pg.click('#shell .sh-plusmenu >> text=Add a file'); w(400)

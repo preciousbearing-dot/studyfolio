@@ -1,12 +1,13 @@
-/* School: the usual SS1 to SS3 mathematics topics by term. Tick a topic when it is done; "Write" opens the class's
-   Mathematics notebook on a fresh page (the notebook is made the first time). Classroom: the tutor and classes,
+/* School: the usual SS1 to SS3 mathematics topics by term. Tick a topic when it is done; touch its name for its
+   notes, practice and exercise (Topic.tsx); "Notebook" opens the subject's own notebook where he left it. Classroom: the tutor and classes,
    which come in later updates. */
 import { useState } from 'react';
-import { CLASSES, bookById, changed, createBook, lastUsed, useData } from './data';
+import { CLASSES, changed, useData } from './data';
 import { openBook } from './Fly';
 import { Icon } from './icons';
-import { data, exer, newPage, todayText } from './legacy';
-import { set } from './state';
+import { data, exer } from './legacy';
+import { push, set } from './state';
+import { toNotebook } from './Topic';
 import { Chips } from './ui';
 
 type Term = [string, string[]];
@@ -33,19 +34,6 @@ interface SchoolData {
   cls?: string;
 }
 const school = () => data() as unknown as SchoolData;
-
-/** Opens the class's Mathematics notebook on a fresh page. */
-function write(cls: string, el: Element) {
-  const d = data();
-  let b = d.books.find(x => !x.rough && x.meta.sub === 'Mathematics' && x.meta.cls === cls);
-  if (!b) b = createBook({ title: 'Mathematics', cover: 'forest', sub: 'Mathematics', cls, paper: 'ruled' });
-  if (lastUsed(b)) {
-    b.pages.push(newPage());
-    b.dates.push(todayText());
-    changed();
-  }
-  if (bookById(b.id)) openBook(b.id, el, b.pages.length - 1);
-}
 
 export function School() {
   useData();
@@ -79,8 +67,8 @@ export function School() {
           <b>{count} of {all} topics done</b>
           <small>Tick a topic when your class has finished it.</small>
         </span>
-        <button className="sh-pill" onClick={e => write(cls, e.currentTarget)}>
-          Write
+        <button className="sh-pill" onClick={() => toNotebook('')}>
+          Notebook
         </button>
       </div>
       <Exercises />
@@ -95,7 +83,10 @@ export function School() {
                   <button className="sh-tick" role="checkbox" aria-checked={!!done[k]} aria-label={`${t} done`} onClick={() => tick(k)}>
                     {done[k] ? <Icon name="check" size={16} width={2.6} /> : null}
                   </button>
-                  <span>{t}</span>
+                  <button className="sh-topicgo" onClick={() => push({ kind: 'topic', what: t })}>
+                    {t}
+                    <Icon name="chevron" size={15} />
+                  </button>
                 </div>
               );
             })}

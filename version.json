@@ -1,4 +1,4 @@
 {
-  "version": "0.21.0",
-  "notes": "Exercises in your notebook. Touch + on Home, then Questions to solve (or Exercise in the tools of a page): paste or type questions, and they go in numbered and neat, with the topic on top. Touch a question to solve it on a clean page of its own, up to 3 pages. Done ticks it, Unfinished keeps it for later. Submit marks your answers without internet, and what the app cannot be sure of, you mark yourself. Your exercises and scores are listed in School. Amani's explanations come later."
+  "version": "0.22.0",
+  "notes": "One notebook for each subject. In School, touch a topic: Notes, Practice and Exercise open your subject's own notebook at the right page, with the topic written on top, and Back returns you to the topic. Notebooks now have sizes (40, 60, 80 or 100 leaves), and a full one takes 20 more with one touch. Contents (in Pages, or hold a notebook) lists everything you did, topic by topic. Also new: Exercises. Paste questions, solve each on its own page, and Submit marks them without internet."
 }

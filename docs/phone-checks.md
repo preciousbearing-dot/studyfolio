@@ -125,3 +125,11 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] While solving, swipe. Does it stay with that question? Is 3 pages enough?
 - [ ] Submit. Is the marking right? Does it call any right answer wrong? (Tell me at once.)
 - [ ] School: is your exercise there with its score?
+
+## 0.22.0 one notebook for each subject
+- [ ] School, touch Quadratic equations, Notes. It asks which notebook: choose or make one. Is the topic on top of the page?
+- [ ] Write something, touch ‹. Are you back at the topic? Touch Notes again: is it the same page, and is it quick enough?
+- [ ] Practice, then Exercise with a few questions. Then swipe through the notebook: is everything in the order you did it?
+- [ ] Open Pages (touch the page number), Contents. Is your history clear? Does a touch go to the right page?
+- [ ] New notebook: are 40, 60, 80 and 100 leaves the right sizes?
+- [ ] Change the topic on a page of notes. Does Notes still find it?

@@ -23,6 +23,7 @@ import { Backups, OldBooks, Settings, Trash } from './Settings';
 import { Splash } from './Splash';
 import { bump, get, pop, push, set, useShell, type Layer, type Panel, type Phase } from './state';
 import { apply } from './theme';
+import { HomeBook, SizeSheet, Topic } from './Topic';
 import { Welcome } from './Welcome';
 
 const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -72,6 +73,9 @@ function LayerView({ l }: { l: Layer }) {
     case 'ai': return <AiKeys />;
     case 'aikey': return <AiKey id={l.what ?? ''} />;
     case 'old': return <OldBooks />;
+    case 'topic': return <Topic name={l.what ?? ''} />;
+    case 'homebook': return <HomeBook l={l} />;
+    case 'size': return <SizeSheet id={l.id!} />;
     case 'questions': return <Questions />;
     case 'soon': return <Soon what={l.what ?? ''} />;
   }

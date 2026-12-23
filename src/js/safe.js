@@ -219,6 +219,7 @@ function trashBook(id) {
 function untrash(id) {
   const t = (DATA.trash || []).find(x => String(x.book.id) === String(id)); if (!t) return;
   DATA.trash = DATA.trash.filter(x => x !== t);
+  if (t.book.home && DATA.books.some(b => b.home === t.book.home)) delete t.book.home;   /* School has another notebook for that subject by now: never two (0.22.0) */
   DATA.books.unshift(t.book);
   SAFE.msg = `“${t.book.title}” is back on your shelf.`;
 }

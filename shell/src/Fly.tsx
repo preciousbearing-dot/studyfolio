@@ -5,7 +5,7 @@ import { useLayoutEffect, useState, type CSSProperties } from 'react';
 import { Cover, subline } from './covers';
 import { bookById } from './data';
 import { open } from './legacy';
-import { get, set, type Rect } from './state';
+import { get, set, type Layer, type Rect } from './state';
 
 export const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** When the page is shown under the opened cover, and when the closing book has settled. */
@@ -22,9 +22,14 @@ const rectOf = (el: Element | Rect | null | undefined): Rect | null => {
 
 let timer = 0;
 /** Opens a notebook from the element that was tapped (its cover), at a page or where it was left. */
-export function openBook(id: number, from?: Element | Rect | null, pg?: number): void {
+export function openBook(id: number, from?: Element | Rect | null, pg?: number, after?: Layer[]): void {
   if (get().fly || get().book || !bookById(id)) return;
   clearTimeout(timer);
+  if (after) {
+    /* from a topic of School: at once, and back to it on closing */
+    if (open(id, pg)) set({ book: true, layers: [], after });
+    return;
+  }
   set({ fly: { id, phase: 'opening', from: rectOf(from) } });
   timer = window.setTimeout(() => {
     if (!open(id, pg)) return set({ fly: null });
@@ -39,6 +44,8 @@ export const placeOf = (el: Element | null | undefined): Rect | null => rectOf(e
 
 export function bookClosed(id: number): void {
   clearTimeout(timer);
+  const after = get().after;
+  if (after) return set({ book: false, layers: after, after: null, fly: null });
   set({ book: false, fly: bookById(id) ? { id, phase: 'closing', from: null } : null });
   timer = window.setTimeout(() => set({ fly: null }), CLOSE_MS);
 }

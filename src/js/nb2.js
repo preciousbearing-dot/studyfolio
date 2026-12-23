@@ -765,13 +765,14 @@ function loop(id) {
 
 /* the page a turn goes to, and add() to make it when it is not there yet (take() takes it out again); null when there is none. No new page
    after an empty one. Solving a question, only its own pages turn, up to 3 (exercise.js) */
-function pageTo(d) {
+function pageTo(d, quiet) {
   const bk = book(), used = hasWriting(bk.pages[S.pg]) || !!sheetOf(bk, S.pg).title, n = bk.pages.length, x = exNow(), none = { add() {}, take() {} };
   const p = window.EXER && bk.sets ? EXER.step(S.pg, d, used) : S.pg + d < 0 || S.pg + d >= n && !used ? null : { to: S.pg + d, add: S.pg + d >= n ? 'page' : undefined };
   if (!p) { if (x && x.kind === 'work' && d > 0 && x.of >= EXER.SOLVE_PAGES) notice(`A question has up to ${EXER.SOLVE_PAGES} pages. Rough paper gives you more room.`); return null; }
   if (!p.add) return { to: p.to, ...none };
   if (p.add === 'work') return { to: p.to, add: () => EXER.addWork(p.to), take: () => { if (hasWriting(bk.pages[p.to])) return; const pid = bk.pids[p.to]; for (const k of ['pages', 'pids', 'dates']) bk[k].splice(p.to, 1); if (bk.looks) delete bk.looks[pid]; } };
-  return { to: p.to, add: () => { bk.pages.push(createDoc()); bk.dates.push(today()); }, take: () => { if (bk.pages.length === p.to + 1 && !hasWriting(bk.pages[p.to])) { bk.pages.pop(); bk.dates.pop(); } } };
+  if (window.STUDY && !STUDY.roomy(bk)) { if (!quiet) STUDY.full(); return null; }      /* its leaves are used up: more are offered (study.js) */
+  return { to: p.to, add: () => { bk.pages.push(createDoc()); bk.dates.push(today()); syncPids(bk); if (window.STUDY) STUDY.added(bk, S.pg, p.to); }, take: () => { if (bk.pages.length === p.to + 1 && !hasWriting(bk.pages[p.to])) { const pid = bk.pids[p.to]; bk.pages.pop(); bk.dates.pop(); if (bk.pids.length > bk.pages.length) bk.pids.pop(); if (bk.looks) delete bk.looks[pid]; } } };
 }
 export function turn(d, keepKeys) {
   const bk = book(); if (!bk) return;
@@ -837,7 +838,7 @@ function flip(old, forward, n, total) {
 function startCurl(d, gs) {
   const bk = book(); if (!bk || !curlOn() || S.zoom || RG.on) return null;   /* with rough paper open the page stays (RGH-03) */
   if (NB.ed) commit();
-  const gone = pageTo(d), from = S.pg; if (!gone) return null; const to = gone.to;
+  const gone = pageTo(d, true), from = S.pg; if (!gone) return null; const to = gone.to;
   const old = pageSnap(); if (!old) return null;
   gone.add();
   S.bars = false;                                   /* a swipe on the page puts the top bar away (0.8.8) */
