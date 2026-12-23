@@ -14,7 +14,7 @@ const IC = {
   value: '<path d="M5 8h14M5 14h9"/>', letter: '<path d="m7 7 10 10M17 7 7 17"/>', eq: '<path d="M4 17 20 7M10.500 9.500l3 5"/>', par: '<path d="M4 9h16M4 16h16M11 6.500 13.500 9 11 11.500M11 13.500 13.500 16 11 18.500"/>', mid: '<path d="M4 16 20 8"/><circle cx="12" cy="12" r="2.200"/>',
   del: '<path d="M5 7h14M7 7l1 13h8l1-13M10 7V4h4v3"/>', square: '<path d="M5 4v15h15M5 13h6v6"/>', name: '<path d="M6 19 12 5l6 14M8.200 14h7.600"/>', join: '<circle cx="5.500" cy="17.500" r="1.800"/><circle cx="18.500" cy="6.500" r="1.800"/><path d="m7 16.200 10-8.400"/>',
   height: '<path d="M4 19 10 5l10 14zM10 5v14M10 15.500h3.500V19"/>', bis: '<path d="M4 19 10 5l10 14zM10 5l1.800 14M8.500 8.500q1.800 1.300 3.700.2"/>', med: '<path d="M4 19 10 5l10 14zM10 5l2 14M7.500 17.500v3M16.500 17.500v3"/>', small: '<path d="M4 18.500 12 8l8 10.500z" transform="matrix(.7 0 0 .7 3.600 5.500)"/><path d="M4 4h4"/>', large: '<path d="M4 20 12 7l8 13zM4 5h5M6.500 2.500v5"/>',
-  words: '<path d="M4 6h16M4 11h16M4 16h9"/>', point: '<circle cx="11" cy="13" r="7"/><circle cx="16" cy="8" r="1.800"/>', one: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
+  words: '<path d="M4 6h16M4 11h16M4 16h9"/>', free: '<path d="M4 18.500 9.500 6.500q2 .8 4 4.200T20 18q-4 1.300-8 .3t-8 .2z"/>', point: '<circle cx="11" cy="13" r="7"/><circle cx="16" cy="8" r="1.800"/>', one: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
 };
 /* Q: what is being worked on. { block, node, part, draft, fresh, bar, note, bad, join, tab, words: { t, at, bad, made } } ; view, live: while a finger drags */
 let Q = null, SENT = null, EL = null;
@@ -23,6 +23,8 @@ let MEMO = null;
 const solved = f => { if (!MEMO || MEMO.f !== f || MEMO.p !== Q.part) MEMO = { f, p: Q.part, s: F.solve(f, { last: Q.part || undefined }) }; return MEMO.s; };
 const put = (f, key) => NB2.fig.put(Q.block, Q.node, f, key);
 const buzz = n => navigator.vibrate && navigator.vibrate(n || 8);
+/* what may be written on a part: a value, or in a free sketch his own label */
+const good = (f, t) => (f.free ? F.freeText : F.goodText)(t), going = (f, t) => (f.free ? F.freeText(t.trimEnd()) && t.length <= 12 : F.typing(t));
 const typeOf = (f, id) => { const p = id && F.partOf(f, id); return p ? p.t : ''; };
 /* what stands in the lit part now */
 const textOf = f => (Q.draft !== null ? Q.draft : Q.part === 'n' ? (f.n ? String(f.n) : '') : (f.val[Q.part] || { t: '' }).t);
@@ -47,20 +49,21 @@ function type(ch) {
   const was = Q.fresh ? '' : textOf(f), now = was + (ch === '-' ? '−' : ch);
   if (Q.part === 'n') { if (!/^\d{1,2}$/.test(now)) return no('Type the number of sides, 3 to 12.'); Q.fresh = false; Q.bad = false; Q.note = null; if (+now >= F.SIDES_MIN && +now <= F.SIDES_MAX) { Q.draft = null; return put(F.setVal(f, 'n', now), 'n'); } Q.draft = now; if (+now > F.SIDES_MAX || +now === 0) tell('Between 3 and 12 sides.', true); return NB2.fig.draw(); }
   if (t === 'ang' && ch === '°') return NB2.fig.draw();                     /* it has its own ° */
-  if (!F.typing(now)) return no(/\d/.test(was) && /\d/.test(ch) ? 'That number is too long.' : 'A number, or one letter such as x.');
+  if (!going(f, now)) return no(f.free ? 'Up to 12 letters, numbers and signs.' : /\d/.test(was) && /\d/.test(ch) ? 'That number is too long.' : 'A number, or one letter such as x.');
   Q.fresh = false; Q.note = null; Q.bad = false;
-  if (F.goodText(now) && (F.isNum(now) || !/^[\d.]+$/.test(now))) { Q.draft = null; if (JSON.stringify(f.val[Q.part] && f.val[Q.part].t) === JSON.stringify(now)) return NB2.fig.draw(); return put(F.setVal(f, Q.part, now), Q.part); }
+  if (good(f, now) && (F.isNum(now) || !/^[\d.]+$/.test(now))) { Q.draft = null; if (JSON.stringify(f.val[Q.part] && f.val[Q.part].t) === JSON.stringify(now)) return NB2.fig.draw(); return put(F.setVal(f, Q.part, now), Q.part); }
   Q.draft = now; NB2.fig.draw();
 }
 function rub(all) {
   const f = fig(), t = textOf(f); if (typeOf(f, Q.part) === 'pt') { light(null); return NB2.fig.draw(); }
   if (!t) { if (blank(f)) return drop(); go(-1); return NB2.fig.draw(); }
   const now = all ? '' : t.slice(0, -1); Q.fresh = false; Q.note = null; Q.bad = false;
-  if (!now || (F.goodText(now) && (F.isNum(now) || !/^[\d.]+$/.test(now)) && (Q.part !== 'n' || +now >= F.SIDES_MIN))) { Q.draft = null; return put(F.setVal(f, Q.part, now), Q.part) || NB2.fig.draw(); }
+  if (!now || (good(f, now) && (F.isNum(now) || !/^[\d.]+$/.test(now)) && (Q.part !== 'n' || +now >= F.SIDES_MIN))) { Q.draft = null; return put(F.setVal(f, Q.part, now), Q.part) || NB2.fig.draw(); }
   /* on its way to something else ("2." or "1" of 12 sides): what stood there goes, what he is typing is shown */
   Q.draft = now; put(F.setVal(f, Q.part, ''), Q.part); NB2.fig.draw();
 }
-const blank = f => !f.n && !Object.keys(f.val).length && !Object.keys(f.mark).length && !f.more.length;
+/* nothing given yet: rubbing out takes it away. What he drew is not nothing, but his own strokes go like one letter */
+const blank = f => f.kind === 'ink' || !f.w && !f.ink && !f.n && !Object.keys(f.val).length && !Object.keys(f.mark).length && !f.more.length;
 function drop() { const b = Q.block; stop(); NB2.fig.drop(b); }
 function rename(ch) {
   const f = fig(), c = ch.toUpperCase(); if (!/^[A-Z]$/.test(c) && !(/^[0-9′]$/.test(ch) && !Q.fresh)) return no('A corner’s name is one capital letter.');
@@ -71,6 +74,7 @@ function rename(ch) {
 function key(code, arg) {
   if (Q.words) return wordKey(code, arg);
   if (code === 'paste') return Q.part ? (([...String(arg).trim()].slice(0, 8).forEach(c => type(c))), true) : false;
+  if (Q.part === null && !F.roundOf(fig()).length && (code === 'left' || code === 'right')) return false;
   if (Q.part === null) { if (code === 'left') { go(-1); NB2.fig.draw(); return true; } if (code === 'right') { go(1); NB2.fig.draw(); return true; } if (code === 'del' || code === 'delword') { if (blank(fig())) { drop(); return true; } go(-1); NB2.fig.draw(); return true; } Q.bar = false; return false; }
   if (code === 'next') { next(); return true; }
   if (code === 'left' || code === 'right') { go(code === 'left' ? -1 : 1); NB2.fig.draw(); return true; }
@@ -78,7 +82,7 @@ function key(code, arg) {
   if (code === 'del' || code === 'delword') { rub(code === 'delword'); return true; }
   const t = code === 'tx' ? arg : code === 'ch' ? NB2.fig.text(arg) : null;
   if (t === null || [...t].length !== 1) { no('A number, or one letter such as x.'); return true; }
-  if (t !== ' ') type(t); return true;
+  if (t !== ' ' || (fig().free && Q.part !== 'n' && textOf(fig()) && !Q.fresh)) type(t); return true;
 }
 
 /* ---------- Describe it (KEYF-04, KEYF-05): the words are typed with our keys or the phone's, the shape follows ---------- */
@@ -92,7 +96,7 @@ function follow() {
   const w = Q.words, r = read(w.t), f = fig(); w.bad = r.bad; w.shown = false;
   if (r.f) {
     /* what the words do not say is kept: its size, and on the same kind of shape the marks and the parts he added */
-    const same = r.f.kind === f.kind && r.f.n === f.n, g = F.clean({ ...r.f, lines: f.lines, ...(f.rest ? { rest: true } : {}), ...(same ? { more: f.more, mark: f.mark, k: f.k, names: { ...f.names, ...r.f.names }, ...(f.lab ? { lab: f.lab } : {}), val: { ...Object.fromEntries(Object.entries(f.val).filter(([k]) => k[0] === 'x')), ...r.f.val } } : { more: r.f.more, mark: r.f.mark }) });
+    const same = r.f.kind === f.kind && r.f.n === f.n, g = F.clean({ ...r.f, lines: f.lines, ...(f.rest ? { rest: true } : {}), ...(f.free ? { free: true } : {}), ...(f.w ? { w: f.w } : {}), ...(same && (f.free || f.turn) ? { g: f.g, turn: f.turn } : {}), ...(same && f.ink ? { ink: f.ink } : {}), ...(same ? { more: f.more, mark: f.mark, k: f.k, names: { ...f.names, ...r.f.names }, ...(f.lab ? { lab: f.lab } : {}), val: { ...Object.fromEntries(Object.entries(f.val).filter(([k]) => k[0] === 'x')), ...r.f.val } } : { more: r.f.more, mark: r.f.mark }) });
     if (g && put(g, 'words')) return;
   }
   NB2.fig.draw();
@@ -117,7 +121,8 @@ function tools(f) {
   if (t === 'ang') return [['value', 'Value', IC.value], ['letter', 'Letter', IC.letter], ['square', 'Right angle', IC.square], ['eq', 'Equal' + n('eq'), IC.eq, m.eq], del];
   if (t === 'pt') return [['name', 'Rename', IC.name], ['join', 'Join to', IC.join], ...(tri ? [['height', 'Height', IC.height], ['bis', 'Bisector', IC.bis], ['med', 'Median', IC.med]] : []), ...(added ? [del] : [])];
   if (t === 'circ') return [['on', 'Point on it', IC.point], ...(added ? [del] : [])];
-  return [['small', 'Smaller', IC.small], ['large', 'Larger', IC.large], ['words', 'Describe it', IC.words], ...(solved(f).two ? [['one', f.one ? 'Keep both' : 'Only this', IC.one, f.one ? 1 : 0]] : []), ['gone', 'Delete', IC.del, 0, 'danger']];
+  if (f.kind === 'ink') return [['small', 'Smaller', IC.small], ['large', 'Larger', IC.large], ['gone', 'Delete', IC.del, 0, 'danger']];
+  return [['small', 'Smaller', IC.small], ['large', 'Larger', IC.large], ['words', 'Describe it', IC.words], ['free', 'Free sketch', IC.free, f.free ? 1 : 0], ...(solved(f).two ? [['one', f.one ? 'Keep both' : 'Only this', IC.one, f.one ? 1 : 0]] : []), ['gone', 'Delete', IC.del, 0, 'danger']];
 }
 const cyc = (f, k) => F.setMark(f, Q.part, k, (((f.mark[Q.part] || {})[k] || 0) + 1) % 4);
 /* parts made from others: the figure is full at 60 parts (FIG-11) */
@@ -132,12 +137,14 @@ const DO = {
   name: () => { Q.bar = false; Q.fresh = true; tell('Type its new letter.'); if (S.tab !== 'ABC') { if (!Q.tab) Q.tab = null; S.tab = 'ABC'; S.shift = true; keys(); } NB2.fig.draw(); },
   join: () => { Q.bar = false; Q.join = Q.part; tell('Tap the point to join it to.'); NB2.fig.draw(); },
   small: f => { if (F.linesOf(f) <= 4) return no('That is the smallest.'); size(f, -2); }, large: f => { if (F.linesOf(f) >= F.LINES_MAX) return no('That is the largest.'); size(f, 2); },
-  words: () => { Q.bar = false; words(false); }, one: f => put(F.patch(f, { one: !f.one })), gone: () => drop(),
+  words: () => { Q.bar = false; words(false); }, one: f => put(F.patch(f, { one: !f.one })),
+  /* a free sketch and back to true scale, when what is written on it allows (FIG-06) */
+  free: f => { const r = F.setFree(f, !f.free); if (r.why) return no(r.why); tell(r.f.free ? 'Free sketch. Drag and label it as you like.' : 'True scale again.'); put(r.f); }, gone: () => drop(),
   other: f => put(F.patch(f, { alt: f.alt ? 0 : 1 })), rest: f => put(F.patch(f, { rest: !f.rest })), done: () => done(),
   unit: f => { const v = f.val[Q.part], u = (v && F.isNum(v.t) ? v.u : f.u) || '', g = F.setUnit(f, Q.part, F.UNITS[(F.UNITS.indexOf(u) + 1) % F.UNITS.length]); Q.fresh = true; put(g, Q.part + 'unit') || NB2.fig.draw(); },
 };
 /* bigger or smaller on the page: no value changes (FIG-05); labels he moved go in step */
-function size(f, d) { const was = F.linesOf(f), now = Math.max(F.LINES_MIN, Math.min(F.LINES_MAX, was + d)), z = now / was; tell(`${now} lines tall.`); put(F.patch(f, { lines: now, ...(f.lab ? { lab: Object.fromEntries(Object.entries(f.lab).map(([k, [x, y]]) => [k, [x * z, y * z]])) } : {}) }), 'size'); }
+function size(f, d) { const was = F.linesOf(f), now = Math.max(F.LINES_MIN, Math.min(F.LINES_MAX, was + d)), z = now / was; tell(`${now} lines tall.`); put(F.patch(f, { lines: now, ...(f.w ? { w: f.w * z } : {}), ...(f.lab ? { lab: Object.fromEntries(Object.entries(f.lab).map(([k, [x, y]]) => [k, [x * z, y * z]])) } : {}) }), 'size'); }
 
 /* ---------- the line above the keys: which part, what is still needed, what is wrong ---------- */
 const b = (a, label, inner, cls = '', more = '') => `<button type="button" data-fg="${a}" class="${cls}" aria-label="${label}"${more}>${inner}</button>`;
@@ -215,7 +222,7 @@ function moveCorner(f0, s0, g, id, x, y, at, el) {
     const p = at(cx, cy), u = [Math.max(6, Math.min(g.w - 6, p[0] + off[0])), Math.max(10, Math.min(g.h - 4, p[1] + off[1]))];
     const f = F.drag(F0, s0, id, [(u[0] - g.ox) / k0, (g.oy - u[1]) / k0]); if (!f) return; const s = F.solve(f); if (!s.pts[fix]) return;
     ox = X[0] - s.pts[fix][0] * k0; oy = X[1] + s.pts[fix][1] * k0; last = f; Q.live = f; Q.view = { k: k0, ox, oy, nts: g.nts };
-    if (!Q.note) { tell((given ? given + ' ' : '') + 'Only what you have not given changes.'); line(); }
+    if (!Q.note) { tell(f0.free ? 'It goes where you take it.' : (given ? given + ' ' : '') + 'Only what you have not given changes.'); line(); }
     NB2.fig.frame(SENT = stateNow()); loupe(el, id);
   }, cancelled => { Q.view = Q.live = null; loupe(null); if (!cancelled && last !== f0 && put(last)) return; NB2.fig.draw(); });
 }

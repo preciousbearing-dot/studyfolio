@@ -18,10 +18,11 @@ async function goBack(){
   if(window.SHELL&&SHELL.back())return;/* sheets, panels, other tabs, welcome tour, splash */
   if(S.screen==='book2'){
     const gs=window.NB2&&NB2.state.gesture;
-    if(gs&&(gs.held||gs.drag||gs.curl)){NB2.cancelGesture();return}
+    if(gs&&(gs.held||gs.drag||gs.curl)&&!S.draw){NB2.cancelGesture();return}
     if(document.getElementById('fpop')){stopHolds();return}
     if(S.desk&&window.DESK){DESK.close();return}   /* the toolbar (DESK-05) */
     if(S.sheet){S.sheet=null;return render()}
+    if(S.draw&&window.DRAWER){DRAWER.close();return}   /* drawing with a finger (DRAW-02) */
     if(S.pnav&&window.NB2&&NB2.pages.back())return;   /* Pages: its question, Recently deleted, then Pages itself */
     if(window.NB2&&NB2.back())return;
     if(window.SHAPER&&SHAPER.back())return;          /* a shape's marks, or describing it */

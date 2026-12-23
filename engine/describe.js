@@ -9,7 +9,7 @@ const GON = { triangle: 3, square: 4, pentagon: 5, hexagon: 6, heptagon: 7, sept
 const re = s => new RegExp('^(?:' + s + ')$', 'iu'), EQ = '\\s*(?:=|is|:|of)?\\s*', IS = '\\s*(?:=|is|:)\\s*', THE = '(?:the\\s+|an?\\s+)?';
 const KIND = [
   [re(THE + W`right(?:[- ]angled?)?\s+(?:triangle|△)(?:\s+([a-z]{3}))?`), 'right'], [re(THE + W`isosceles(?:\s+(?:triangle|△))?(?:\s+([a-z]{3}))?`), 'iso'],
-  [re(THE + W`equilateral(?:\s+(?:triangle|△))?(?:\s+([a-z]{3}))?`), 'equi'], [re(THE + W`(?:triangle|△)(?:\s*([a-z]{3}))?`), 'tri'],
+  [re(THE + W`equilateral(?:\s+(?:triangle|△))?(?:\s+([a-z]{3}))?`), 'equi'], [re(THE + W`(?:triangle|△)(?:\s*([a-z]{3}))?`), 'tri'], [re(THE + W`(?:straight\s+)?line(?:\s+([a-z]{2}))?`), 'line'],
   [re(THE + W`(rectangle|square)(?:\s+([a-z]{4}))?`), 'rect'], [re(THE + W`(parallelogram|rhombus)(?:\s+([a-z]{4}))?`), 'para'],
   [re(THE + W`circle(?:,?\s+(?:with\s+)?cent(?:re|er))?(?:\s+([a-z]))?`), 'circle'], [re(THE + W`(?:regular\s+)?(pentagon|hexagon|heptagon|septagon|octagon|nonagon|decagon|dodecagon|polygon)(?:\s+([a-z]{3,12}))?`), 'poly'],
 ];
@@ -95,8 +95,8 @@ function turn(f, p, c) { const q = Object.keys(f.names).find(k => f.names[k] ===
 
 /* a figure in words */
 export function write(f) {
-  if (!f || !F.KINDS[f.kind]) return 'A shape'; const b = F.base(f), N = i => F.nameOf(f, i), all = b.pts.filter(p => f.names[p]).map(N).join(''), o = [], done = new Set(), v = id => { const x = f.val[id]; return x ? x.t + (x.u ? ' ' + x.u : F.partOf(f, id).t === 'ang' ? '°' : '') : ''; }, w = id => F.wordOf(f, id);
-  const said = { tri: 'Triangle ' + all, right: `Right-angled triangle ${all}, right angle at ${N('p1')}`, iso: `Isosceles triangle ${all}, ${w('s0')} = ${w('s2').split('').reverse().join('')}`, equi: 'Equilateral triangle ' + all, rect: 'Rectangle ' + all, para: 'Parallelogram ' + all, circle: 'Circle, centre ' + N('p0'), diam: 'Circle, centre ' + N('p0'), chord: 'Circle, centre ' + N('p0'), tang: 'Circle, centre ' + N('p0'), elev: 'Angle of elevation', dep: 'Angle of depression' };
+  if (!f || !F.KINDS[f.kind]) return 'A shape'; if (f.kind === 'ink') return 'A drawing'; const b = F.base(f), N = i => F.nameOf(f, i), all = b.pts.filter(p => f.names[p]).map(N).join(''), o = [], done = new Set(), v = id => { const x = f.val[id]; return x ? x.t + (x.u ? ' ' + x.u : F.partOf(f, id).t === 'ang' ? '°' : '') : ''; }, w = id => F.wordOf(f, id);
+  const said = { tri: 'Triangle ' + all, right: `Right-angled triangle ${all}, right angle at ${N('p1')}`, iso: `Isosceles triangle ${all}, ${w('s0')} = ${w('s2').split('').reverse().join('')}`, equi: 'Equilateral triangle ' + all, line: 'Line ' + all, rect: 'Rectangle ' + all, para: 'Parallelogram ' + all, circle: 'Circle, centre ' + N('p0'), diam: 'Circle, centre ' + N('p0'), chord: 'Circle, centre ' + N('p0'), tang: 'Circle, centre ' + N('p0'), elev: 'Angle of elevation', dep: 'Angle of depression' };
   if (f.kind === 'poly') o.push(Number.isInteger(f.n) ? `Polygon ${all}, ${f.n} sides` : 'Polygon'); else if (f.kind === 'angle') { o.push(`angle ${w('a0')}${f.val.a0 ? ' = ' + v('a0') : ''}`); done.add('a0'); } else if (['elev', 'dep'].includes(f.kind)) { o.push(said[f.kind] + (f.val.a0 ? ' ' + v('a0') : '')); if (all !== 'ABC') o.push('triangle ' + all); done.add('a0'); } else o.push(said[f.kind]);
   const role = { circle: { s0: N('p1') === 'A' ? 'radius' : 'radius ' + w('s0') }, diam: { s0: 'diameter ' + (w('s0')) }, chord: { s0: 'radius', s1: 'chord ' + w('s1') }, tang: { s0: 'radius', s1: 'tangent ' + w('s1') } }[f.kind] || {};
   for (const k in role) if (f.val[k]) { o.push(role[k] + ' = ' + v(k)); done.add(k); } else if (!/^radius/.test(role[k])) o.push(role[k]);

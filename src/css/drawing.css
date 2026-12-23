@@ -1,0 +1,20 @@
+/* Drawing with a finger (src/js/drawing.js): the two bars and the ink under the finger. The card keeps one height, so the paper never jumps */
+.work.drawing :is(.dkh,.pgpill,.dkbar){display:none}
+.work.drawing :is(#stage,.stg){touch-action:none}
+#drawink{position:fixed;pointer-events:none;z-index:7}
+#drawbar,#drawfoot{flex:none;position:relative;z-index:8;background:var(--card);color:var(--fg);font-family:var(--ui);user-select:none;-webkit-user-select:none}
+#drawbar{display:flex;align-items:center;gap:6px;padding:env(safe-area-inset-top,0px) 8px 0 16px;min-height:56px;border-bottom:1px solid color-mix(in srgb,var(--fg) 12%,transparent)}
+#drawbar>div{flex:1;min-width:0}#drawbar b{display:block;font-size:14px;font-weight:600;line-height:18px}#drawbar span{display:block;font-size:12px;line-height:15px;color:var(--mute)}
+#drawfoot{height:116px;padding:10px 10px calc(8px + env(safe-area-inset-bottom,0px)) 16px;box-sizing:content-box;height:98px;border-top:1px solid color-mix(in srgb,var(--fg) 12%,transparent)}
+.drt{height:38px}.drt b{display:block;font-size:14px;font-weight:600;line-height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.drt span{display:block;font-size:12px;line-height:16px;color:var(--mute)}
+.drb{display:flex;gap:7px;margin:10px 0 0 -6px;overflow-x:auto;scrollbar-width:none}.drb::-webkit-scrollbar{display:none}
+:is(#drawbar,#drawfoot) button{color:inherit;font:600 13px var(--ui);height:44px;padding:0 13px;border-radius:12px;white-space:nowrap;flex:none;background:var(--chipbg)}
+:is(#drawbar,#drawfoot) button.main{background:var(--forest);color:var(--onp)}
+#drawbar button.ic{width:44px;padding:0;display:grid;place-items:center;background:transparent}#drawbar button[disabled]{opacity:.35}
+:is(#drawbar,#drawfoot) button:focus-visible{outline:2px solid var(--brass);outline-offset:-2px}
+/* the phone on its side: the bars in a column beside the page */
+:root[data-wide] .work.drawing{display:grid;grid-template-columns:minmax(0,1fr) 250px;grid-template-rows:auto minmax(0,1fr)}
+:root[data-wide] .work.drawing>.pgst{grid-area:1/1/3/2}
+:root[data-wide] .work.drawing>#drawbar{grid-area:1/2;border-left:1px solid color-mix(in srgb,var(--fg) 12%,transparent)}
+:root[data-wide] .work.drawing>#drawfoot{grid-area:2/2;height:auto;border-top:0;border-left:1px solid color-mix(in srgb,var(--fg) 12%,transparent)}
+:root[data-wide] .drt{height:auto}:root[data-wide] .drb{flex-wrap:wrap}

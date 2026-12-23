@@ -7,7 +7,7 @@ import * as F from './figure.js';
 export const PITCH = 32, RULE = 30.8, MIN = 24;
 const RAD = Math.PI / 180, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), mid = (a, b, t = 0.5) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 const unit = (a, b) => { const l = dist(a, b) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
-export const frameOf = (f, room = 518) => { const n = F.linesOf(f); return { w: Math.min(518, Math.max(140, room), Math.max(200, 44 * n)), h: PITCH * n, base: RULE + PITCH * (n - 2) }; };
+export const frameOf = (f, room = 518) => { const n = F.linesOf(f); return { w: f.w ? Math.min(f.w, Math.max(100, room)) : Math.min(518, Math.max(140, room), Math.max(200, 44 * n)), h: PITCH * n, base: RULE + PITCH * (n - 2) }; };
 
 /* a line piece and a box (centre, half sizes) touch */
 function cuts([x1, y1, x2, y2], cx, cy, hw, hh) {
@@ -25,11 +25,12 @@ function fitted(f, s, fr, fs, shrink) {
   const mx = Math.min(fr.w * 0.2, fs * 2.5) + shrink * 14, W = Math.max(40, fr.w - 2 * mx), H = Math.max(30, fr.base - fs * 1.75 - shrink * 6);
   let P = { ...s.pts }, k, nts = false; const both = () => (s.other && !f.one ? { ...P, ...Object.fromEntries(Object.entries(s.other).map(([i, p]) => ['o' + i, p])) } : P);
   const scale = () => { const [x0, x1, y0, y1] = box(both()); return Math.min(W / Math.max(1e-9, x1 - x0), H / Math.max(1e-9, y1 - y0)); };
-  k = scale(); const redo = () => { const q = {}; for (const id of b.pts) q[id] = P[id]; P = q; F.derive(f, P); };
+  k = scale(); const redo = () => { const q = {}; for (const id of b.pts) q[id] = P[id]; P = q; F.derive(f, P); if (f.turn) P = F.leaning(f, P); };
   const short = () => Object.values(b.segs).find(([a, c]) => P[a] && P[c] && dist(P[a], P[c]) * k < MIN - 0.5);
   if (f.kind !== 'poly' && f.kind !== 'angle' && !circular(f)) {
     for (let i = 0; i < 6; i++) {
-      const L = b.pts.map(p => P[p]), h = (Math.max(...L.map(p => p[1])) - Math.min(...L.map(p => p[1]))) * k, w = (Math.max(...L.map(p => p[0])) - Math.min(...L.map(p => p[0]))) * k, sg = short(); if (h >= MIN - 0.5 && w >= MIN - 0.5 && !sg) break; nts = true;
+      if (f.turn) P = F.upright(f, P);                       /* a shape that leans is measured, and drawn bigger, standing up */
+      const L = b.pts.map(p => P[p]), h = (Math.max(...L.map(p => p[1])) - Math.min(...L.map(p => p[1]))) * k, w = (Math.max(...L.map(p => p[0])) - Math.min(...L.map(p => p[0]))) * k, sg = short(); if (h >= MIN - 0.5 && w >= MIN - 0.5 && !sg) { if (f.turn) P = F.leaning(f, P); break; } nts = true;
       if (h < MIN - 0.5) for (const p of b.pts) P[p] = [P[p][0], P[p][1] * (MIN + 1) / Math.max(h, 1e-6)];
       else if (w < MIN - 0.5) for (const p of b.pts) P[p] = [P[p][0] * (MIN + 1) / Math.max(w, 1e-6), P[p][1]];
       else { const [a, c] = sg, d = unit(P[a], P[c]), g = (MIN + 2) / k - dist(P[a], P[c]), go = b.pts.length === 4 && f.kind === 'para' ? (a === 'p0' ? [c, 'p2'] : ['p3', 'p0']) : [c]; const m = (f.kind === 'tang' || f.kind === 'right') && c === 'p1' ? [a, [-d[0], -d[1]]] : null; for (const p of m ? [m[0]] : go) { const v = m ? m[1] : d; P[p] = [P[p][0] + v[0] * g, P[p][1] + v[1] * g]; } }
@@ -39,13 +40,14 @@ function fitted(f, s, fr, fs, shrink) {
   const [x0, x1, y0, y1] = box(both()), ox = fr.w / 2 - (x0 + x1) / 2 * k, oy = fr.base + y0 * k; void y1;
   return { P, k, ox, oy, nts };
 }
-const circular = f => f.kind === 'circle' || f.kind === 'diam';
+const circular = f => f.kind === 'circle' || f.kind === 'diam' || f.kind === 'line';
 export const circles = f => F.parts(f).filter(p => p.t === 'circ').map(p => p.of);
 
 /* o: { fs: the writing's size in page units, size(label): its [width, height], sel: the lit part, view: a scale to keep (while a finger drags),
         rest: values worked out ({ id: { nodes } }) }
    label: { id, kind: 'name' | 'val' | 'rest' | 'ask' | 'word', text or nodes } */
 export function layout(f, s, o) {
+  if (f.kind === 'ink') return drawing(f, o);
   let best = null, idle = 0;                     /* one value on a thin line is no reason to draw the shape smaller */
   for (let shrink = 0; shrink < 5 && idle < 2; shrink++) { const L = once(f, s, o, shrink); if (!best || L.out < best.out) { best = L; idle = 0; } else idle++; if (L.out < 1 || o.view) break; }
   return best;
@@ -53,7 +55,7 @@ export function layout(f, s, o) {
 function once(f, s, o, shrink) {
   const fr = frameOf(f, o.room), fs = o.fs, z = o.view ? { ...o.view, P: s.pts } : fitted(f, s, fr, fs, shrink), at = p => [z.ox + p[0] * z.k, z.oy - p[1] * z.k], V = {}, b = F.base(f), K = F.KINDS[f.kind], ps = F.parts(f);
   for (const id in z.P) V[id] = at(z.P[id]);
-  const g = { ...fr, k: z.k, ox: z.ox, oy: z.oy, nts: z.nts || !!(o.view && o.view.nts), pts: V, lines: [], circles: [], arcs: [], squares: [], dots: [], ticks: [], arrows: [], labels: [], hits: [] }, dash = !s.done, wall = [];
+  const g = { ...fr, strokes: [], k: z.k, ox: z.ox, oy: z.oy, nts: z.nts || !!(o.view && o.view.nts) || !!(f.free && Object.values(f.val).some(v => /\d/.test(v.t))), pts: V, lines: [], circles: [], arcs: [], squares: [], dots: [], ticks: [], arrows: [], labels: [], hits: [] }, dash = !s.done, wall = [];
   const line = (a, c, m = {}) => { g.lines.push({ a, b: c, ...m }); wall.push([...a, ...c]); };
   const say = (id, kind, x, places, anchor) => { want.push({ id, kind, ...x, places, anchor }); }, want = [], sel = o.sel, val = id => f.val[id] && f.val[id].t, draft = id => (sel === id && o.draft !== undefined && o.draft !== null ? o.draft : null);
   /* what a part's value reads as, or null */
@@ -79,6 +81,8 @@ function once(f, s, o, shrink) {
     if (m.par) { const d = (a[0] - c[0] || (a[1] - c[1]) * 1e-6) > 0 ? unit(c, a) : unit(a, c), q = mid(a, c, n ? 0.64 : 0.5); for (let i = 0; i < m.par; i++) { const w = (i - (m.par - 1) / 2) * 6, t = [q[0] + d[0] * (w + 3.5), q[1] + d[1] * (w + 3.5)], e = [-1, 1].map(z2 => [t[0] - d[0] * 7 - d[1] * 5 * z2, t[1] - d[1] * 7 + d[0] * 5 * z2]); g.arrows.push([e[0], t, e[1]]); wall.push([...e[0], ...t], [...t, ...e[1]]); } }
   }
   mids.forEach(m => { const [, x, y] = m.by; if (dist(V[x], V[y]) < 40) return; const n = (next % 3) + 1; next++; tick(V[x], V[m.id], 0.5, n); tick(V[m.id], V[y], 0.5, n); });
+  /* strokes he added by finger, for the labels to keep clear of too */
+  if (f.ink && V.p0 && V.p1) for (const l of f.ink) { const q = F.inkOut(l, V.p0, V.p1); g.strokes.push(q); for (let i = 4; i < q.length; i += 4) wall.push([...q[i - 4], ...q[i]]); }
   /* angles: a square for a right angle, else an arc when there is something to say about it */
   const halves = new Set(); f.more.forEach((m, i) => { if (m.t === 'pt' && m.by[0] === 'bis') for (const q of f.more.slice(i + 1, i + 4)) if (q.t === 'ang' && q.of[1] === m.by[2] && q.of.includes(m.id)) halves.add(q.id); });
   const atV = {};
@@ -113,6 +117,11 @@ function once(f, s, o, shrink) {
   }
   want.unshift(...list.map(([id, places, anchor]) => ({ id, kind: 'name', text: f.names[id], places, anchor })), ...sides.map(([id, w, places, anchor]) => ({ id, ...w, places, anchor })));
   return place(f, o, g, wall, want);
+}
+/* a drawing left as he made it: his strokes where he made them; made larger or smaller, all in step (DRAW-06) */
+function drawing(f, o) {
+  const fr = frameOf(f, o.room), z = Math.min(fr.h / f.size[1], fr.w / f.size[0], 1e3), k = Math.abs(z - 1) < 1e-3 ? 1 : z;
+  return { ...fr, k, ox: 0, oy: 0, pts: {}, lines: [], circles: [], arcs: [], squares: [], dots: [], ticks: [], arrows: [], labels: [], hits: [], out: 0, strokes: f.ink.map(s => { const q = []; for (let i = 0; i < s.length; i += 2) q.push([s[i] * k, s[i + 1] * k]); return q; }) };
 }
 /* the distance from a line at which a box beside it just clears it: the box's half size across the line */
 const reach2 = (sz, n) => Math.abs(n[0]) * sz[0] / 2 + Math.abs(n[1]) * sz[1] / 2;

@@ -116,7 +116,7 @@ const givenHold = (f, s, tol = 2e-6) => { for (const p of F.parts(f)) { const v 
     if (!close(D(m, a), D(m, bb)) || Math.abs(cross(a, bb, m)) > e) bad = 'mid'; if (Math.abs(dot(a, h, c)) > 1e-5 && D(h, c) > e || Math.abs(cross(bb, c, h)) > e) bad = 'foot';
     if (!close(cosA(bb, a, b), cosA(b, a, c), 1e-5) || Math.abs(cross(bb, c, b)) > 1e-5) bad = 'bisector'; if (!close(D(a, q), D(bb, c)) || !close(D(a, bb), D(q, c))) bad = 'parallel'; if (!close(D(bb, on), D(bb, c))) bad = 'on the circle';
     if (x && (Math.abs(cross(a, h, x)) > 1e-4 * (1 + D(a, x) + D(a, h)) ** 2 || Math.abs(cross(c, m, x)) > 1e-4 * (1 + D(c, x)) ** 2)) bad = 'crossing';
-    const t = F.add(f0, [{ t: 'circ', of: [B, A] }, { t: 'pt', by: ['tan', C, '$0', pick([1, -1])] }]), T = t && F.solve(t.f), tp = T && T.pts[t.ids[1]], out2 = D(c, bb) > D(a, bb) * 1.0001;
+    const t = F.add(f0, [{ t: 'circ', of: [B, A] }, { t: 'pt', by: ['tan', C, '$0', pick([1, -1])] }]), T = t && F.solve(t.f), tp = T && T.pts[t.ids[1]], out2 = D(c, bb) > D(a, bb);
     if (out2 !== !!tp && Math.abs(D(c, bb) - D(a, bb)) > 1e-6 || tp && (!close(D(bb, tp), D(bb, a)) || Math.abs(cosA(bb, tp, c) - 90) > 1e-3)) bad = 'tangent';
   }
   check('F7 2,000 sets of recipes: midpoint, foot, bisector, parallel, on a circle, tangent and crossing keep their promises', !bad, bad);
@@ -151,7 +151,7 @@ const givenHold = (f, s, tol = 2e-6) => { for (const p of F.parts(f)) { const v 
   eq('F12 km and m', out(fill('right', {}) && F.setUnit(F.setVal(F.setUnit(F.setVal(F.make('right'), 's0', '3'), 's0', 'km'), 's1', '4000'), 's1', 'm'), 's2'), '5');
 }
 { /* names (LAB-01, FIG-02) */
-  eq('F13 names in order, for each kind', Object.keys(F.KINDS).map(k => k + ':' + Object.values(F.make(k).names).join('')).join(' '), 'tri:ABC right:ABC iso:ABC equi:ABC rect:ABCD para:ABCD poly:ABCDE circle:OA diam:OAB chord:OAB tang:OAB angle:ABC elev:ABC dep:ABC');
+  eq('F13 names in order, for each kind', Object.keys(F.KINDS).map(k => k + ':' + Object.values(F.make(k).names).join('')).join(' '), 'tri:ABC right:ABC iso:ABC equi:ABC rect:ABCD para:ABCD poly:ABCDE circle:OA diam:OAB chord:OAB tang:OAB line:AB angle:ABC elev:ABC dep:ABC');
   eq('F13 P, Q, R and X, Y, Z', Object.values(F.make('rect', { first: 'P' }).names).join('') + Object.values(F.make('rect', { first: 'X' }).names).join(''), 'PQRSXYZA');
   let f = fill('tri', { s0: 5, s1: 7, a1: 60 }); const g = F.rename(f, 'p0', 'k'); check('F13 renaming A to K changes only the name', g.names.p0 === 'K' && JSON.stringify(g.val) === JSON.stringify(f.val) && F.titleOf(g, 's0') === 'Side KB' && F.wordOf(g, 'a1') === 'KBC'); eq('F13 a name is never used twice', F.rename(f, 'p0', 'B'), null);
   const h = F.addHeight(f, 'p0'); eq('F13 an added point takes the next letter', h.f.names[h.ids[0]], 'D'); eq('F13 with two angles at a corner, the angle is named by three letters', F.titleOf(F.addBisector(f, 'p0').f, 'a0'), 'Angle BAC');

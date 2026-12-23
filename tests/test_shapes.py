@@ -10,7 +10,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(root)))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
-PARTS = sys.argv[1:] or ['work', 'draw', 'calc', 'keep', 'note']
+PARTS = __name__ == '__main__' and sys.argv[1:] or ['work', 'draw', 'calc', 'keep', 'note']
 fails = []
 def check(name, ok, info=''):
     print(('ok   ' if ok else 'FAIL ') + name + (f'  [{info}]' if info != '' and not ok else ''), flush=True)
@@ -314,6 +314,7 @@ def note(p):
     check('FIG-04 the ≈ of a rounded value is a full-size sign in every writing style', all(abs(x - 77.8 * ev('NB2.fig.scale()')) < 1 for x in wide), wide); ev("__s.remove()")
     A.done('note')
 
-with sync_playwright() as p:
-    for k in PARTS: {'work': work, 'draw': draw, 'calc': calc, 'keep': keep, 'note': note}[k](p)
-print('ALL PASSED' if not fails else f'{len(fails)} FAILED: ' + ' | '.join(fails)); sys.exit(1 if fails else 0)
+if __name__ == '__main__':      # test_draw.py borrows App
+    with sync_playwright() as p:
+        for k in PARTS: {'work': work, 'draw': draw, 'calc': calc, 'keep': keep, 'note': note}[k](p)
+    print('ALL PASSED' if not fails else f'{len(fails)} FAILED: ' + ' | '.join(fails)); sys.exit(1 if fails else 0)
