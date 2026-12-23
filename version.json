@@ -1,4 +1,4 @@
 {
-  "version": "0.10.1",
-  "notes": "Draw with your finger: hold △, or open Shapes, and choose Draw it. A rough triangle, circle, rectangle, line or angle is tidied where you drew it, with no values until you type them. Keep mine, or Undo, brings back your own strokes. Two fingers move and zoom the page while you draw. New too: Sketch, a shape you label as you like, not to scale, and a plain line."
+  "version": "0.10.2",
+  "notes": "A value on a shape can be a sum: √27, 3/2 or 180 − 65, shown the way you typed it. When you draw, three separate lines whose ends meet become one triangle, and four a rectangle or parallelogram; lines you draw may cross without pushing each other away. If a side changes after its answer is on the page, the answer stays as it is and a small mark on it offers to work it out again."
 }

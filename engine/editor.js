@@ -148,6 +148,8 @@ export function createEditor(opts = {}) {
       const h = ed.history, max = h.max, from = h.undo.length, outer = batchFrom; h.max = Infinity; batchFrom = from;
       try { fn(); } finally { batchFrom = outer; h.max = max; squash(h, from, kind); while (h.undo.length > max) h.undo.shift(); }
     },
+    /* any other change of the page as one step (CALC-07): fn(doc, cursor) -> { doc, cursor } */
+    change: fn => run('block', fn),
     setPen(look) { ed.pen = B.cleanLook(look); },
     /* numbering (spec NUM-03..10): the number the next note written takes, and numbers set or taken off as one step */
     setNum(n) { ed.num = n ? cleanNum(n) : null; },

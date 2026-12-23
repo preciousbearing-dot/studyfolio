@@ -1,6 +1,6 @@
 """Shapes on the page (0.10.0, spec tools.md 3.5 to 3.8 and CALC-06; TT-04 to TT-06, TT-08 to TT-11), with real touches on a
 phone-sized screen. The labels are checked against the pixels that are drawn, not against the layout's own numbers.
-Run: tools/build_www.sh <node_modules> && python3 tests/test_shapes.py [part ...]   parts: work draw calc keep note"""
+Run: tools/build_www.sh <node_modules> && python3 tests/test_shapes.py [part ...]   parts: work sums draw calc follow keep note"""
 import functools, http.server, io, json, math, pathlib, random, sys, threading
 from PIL import Image, ImageChops
 from playwright.sync_api import sync_playwright
@@ -10,7 +10,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(root)))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
-PARTS = __name__ == '__main__' and sys.argv[1:] or ['work', 'draw', 'calc', 'keep', 'note']
+PARTS = __name__ == '__main__' and sys.argv[1:] or ['work', 'sums', 'draw', 'calc', 'follow', 'keep', 'note']
 fails = []
 def check(name, ok, info=''):
     print(('ok   ' if ok else 'FAIL ') + name + (f'  [{info}]' if info != '' and not ok else ''), flush=True)
@@ -181,6 +181,22 @@ def work(p):
     ev('goBack()'); A.w(200); A.write(400); A.clear(); A.add('tri'); ev("NB2.act('tx','5')"); A.w(80); f = A.fig(); check('... a new shape follows them: no unit, 12 lines, P Q R', f['val']['s0'] == {'t': '5'} and f['lines'] == 12 and f['names']['p0'] == 'P', f)
     A.done('work')
 
+def sums(p):
+    """KEYF-06: a sum as a value, typed with the real keys"""
+    A = App(p); A.write(); A.geometry(); ev = A.ev; A.keys('△'); until(A.pg, "!!(window.SHAPER&&SHAPER.state)"); A.w(300); A.pg.tap('#kb >> text=Basic'); A.w(150)
+    A.keys('√ 2 7 n'); f = A.fig(); check('KEYF-06 √ 2 7 on a side', f['val']['s0'] == {'t': '√27', 'u': 'cm'} and A.part() == 'a1', (f['val'], A.part()))
+    A.keys('1 8 0 − 6 5'); check('... 180 − 65 on an angle', A.fig()['val']['a1']['t'] == '180−65' and not A.line()['bad'], (A.fig()['val'], A.line())); A.keys('n 3')
+    A.pg.tap('#kb [data-k="a⁄b"]'); A.w(60); A.keys('2'); check('... the fraction key: 3/2', A.fig()['val']['s1']['t'] == '3/2', A.fig()['val']); A.w(200)
+    got = ev("[...document.querySelectorAll('#page .fl[data-kind=val]')].map(e=>e.textContent.replace(/[\\s\u00a0\u200b]/g,''))"); check('KEYF-06 the labels show what he typed', any('(180−65)°' in x for x in got) and any('3/2cm' in x for x in got), got)
+    r = ev("(()=>{const e=document.querySelector('#page .fl[data-l=s0]'),q=e.querySelector('.rt .rs');return !!q&&q.getBoundingClientRect().width>4})()"); check('... √27 has a real root sign over it', r, ev("document.querySelector('#page .fl[data-l=s0]').innerHTML.slice(0,300)"))
+    d = [math.dist(A.at(a), A.at(b)) for a, b in (('p0', 'p1'), ('p1', 'p2'))]; ns = ev("document.querySelectorAll('#page .fg')[0]._g.nts"); check('... drawn to scale by what they come to', abs(d[0] / d[1] - math.sqrt(27) / 1.5) < 0.02 or ns, d)
+    A.pg.screenshot(path='build/shapes-sums.png')
+    A.clear(); A.add('tri'); A.w(300); A.keys('5 +'); A.keys('n'); l = A.line(); check('KEYF-06 an unfinished sum: next says so and stays', A.part() == 's0' and l['bad'] and 'not finished' in l['m'], (A.part(), l)); A.keys('3'); check('... and it can be finished', A.fig()['val']['s0']['t'] == '5+3' and not A.line()['bad'], A.fig()['val'])
+    A.clear(); A.add('tri'); A.w(300); ev("NB2.act('s',['paren',1])"); A.keys('5 + 4'); ev("NB2.act('s',['paren',1])"); A.pg.tap('#kb [data-k="a⁄b"]'); A.keys('2'); check('... one bracket key opens and closes', A.fig()['val']['s0']['t'] == '(5+4)/2', A.fig()['val'])
+    A.keys('⌫ ⌫ ⌫'); A.w(80); check('... and rubs out sign by sign', A.ev("SHAPER.state.draft") == '(5+4', A.ev("SHAPER.state.draft"))
+    A.clear(); A.add('tri'); A.w(300); A.keys('5 − 8'); check('... 5 − 8 says what it comes to', 'comes to −3' in A.line()['m'], A.line())
+    A.clear(); A.add('tri'); A.w(300); A.keys('√ 2 7 n 9 0 n 3'); A.w(100); ev("window._c=0;(async()=>{await DESK.act('calc');window._c=1})()"); until(A.pg, "window._c===1&&S.calc==='open'"); ev("CALC.press('C')"); A.w(300); A.tap(A.at('s0')); A.w(300); got = ev("JSON.stringify(CALC.result())"); check('CALC-06 the calculator takes √27 cm exactly', '√' in got or '3' in got, got[:300]); print('     calculator:', got[:260]); A.done('sums')
+
 def draw(p):
     # ---- LAB-02, LAB-03, against the pixels: each label alone, the lines alone; no ink of one on the ink of another
     A = App(p, 360, 1900, 1.5); ev = A.ev; rnd = random.Random(11); clash = []; small = []; n = 0
@@ -257,6 +273,28 @@ def calc(p):
         ev("(()=>{const h=NB2.state.ed.ed.doc,b=h.order.map(i=>h.blocks[i]).find(b=>b.row[0].type==='figure');NB2.fig.put(b.id,b.row[0].id,{...b.row[0].fig,val:{s0:{t:'x'}}})})()"); A.w(100); A.tap(A.at('s0')); check('... a letter has no number yet, and it says so', 'no number' in say() and g('sum') == '', (say(), g('sum')))
         press('4'); check('... the next key clears it', say() == '' and g('sum') == '4', (say(), g('sum'))); A.done('calculator ' + skin)
 
+def follow(p):
+    """CALC-07: a side changes after its answer was put on the page"""
+    A = App(p); ev = A.ev; A.write(); A.geometry(); A.keys('△'); A.w(300); A.keys('5 n 9 0 n 1 2 n n'); A.w(100)
+    ans = lambda: ev("(()=>{const d=NB2.calc.doc();const t=r=>r.map(n=>n.type==='char'?n.v:n.type==='space'?' ':'?').join('');return d.order.map(i=>d.blocks[i]).filter(b=>!b.row.some(n=>n.type==='figure')).map(b=>t(b.row))})()")
+    marks = lambda: ev("[...document.querySelectorAll('.ansmk')].map(e=>{const r=e.getBoundingClientRect();return [r.left,r.top]})")
+    ev("DATA.calc={...(DATA.calc||{}),mode:'basic',x:1,y:1}"); ev("DESK.act('calc')"); until(A.pg, "S.calc==='open'"); A.w(500)
+    A.tap(A.at('s0')); ev("CALC.press('+')"); A.tap(A.at('s1')); A.pg.tap('#calc [data-cx^="put"] >> nth=0'); A.w(200); a = ans(); check('CALC-07 the answer is put on the page', len(a) == 1 and a[0].endswith('17 cm'), a)
+    if not a: return A.done('follow')
+    ev("CALC.close()"); A.w(300); check('... with no mark on it', marks() == [], marks())
+    A.tap(A.at('s0')); until(A.pg, "S.kb&&!!SHAPER.state"); A.w(200); A.keys('9'); A.w(400); check('CALC-07 AB becomes 9: the answer is not touched, and a mark stands on it', ans() == a and len(marks()) == 1, (ans(), marks()))
+    if len(marks()) == 1:
+        r = ev("(()=>{const e=[...document.querySelectorAll('#page .blk')].find(b=>!b.querySelector('.fg')).getBoundingClientRect(),m=document.querySelector('.ansmk svg').getBoundingClientRect();return [e.left,e.right,e.top,e.bottom,m.left,m.top,m.right,m.bottom]})()"); check('... at the end of the answer, over none of it', r[4] >= r[1] - 8 and r[4] <= r[1] + 16 and r[7] <= r[3], r)
+        A.pg.screenshot(path='build/answer-mark.png')
+        A.tap(marks()[0]); A.w(200); t = ev("(document.querySelector('#nbask')||{}).innerText||''"); check('... a tap says what changed', 'AB is now 9 cm' in t and 'Update' in t and 'Keep mine' in t, t); b = ev("(()=>{const r=document.querySelector('#nbask').getBoundingClientRect(),n=document.querySelector('#nbask .nbask-new').innerText;return [r.left,r.top,r.right,r.bottom,innerWidth,innerHeight,n]})()"); check('... with the new answer, inside the screen', b[0] >= 0 and b[2] <= b[4] and b[1] >= 0 and b[3] <= b[5] and '21' in b[6], b)
+        A.pg.screenshot(path='build/answer-ask.png'); ev("NB2.back()"); check('... Back closes it, nothing changed', not ev("!!document.querySelector('#nbask')") and ans() == a and len(marks()) == 1)
+        A.tap(marks()[0]); A.w(150); A.pg.tap('#nbask [data-ask=yes]'); A.w(250); check('CALC-07 Update writes the new answer, and the mark goes', ans() == [a[0].replace('17', '21')] and marks() == [], (ans(), marks()))
+        A.undo(); A.w(150); check('... Undo gives the old answer back, marked', ans() == a and len(marks()) == 1, (ans(), marks()))
+        until(A.pg, "SAVE_ST==='saved'||SAVE_ST===''"); A.w(900); A.pg.goto('about:blank'); A.pg.goto(f'http://127.0.0.1:{srv.server_port}/index.html'); A.w(500); enter(A.pg); A.w(300); ev("SHELL.openBook(DATA.books.find(b=>b.title==='Shapes').id,0)"); A.w(1200); until(A.pg, OPEN); A.w(500)
+        check('CALC-07 closed and opened again: the mark is still there', ans() == a and len(marks()) == 1, (ans(), marks()))
+        A.tap(marks()[0]); A.w(150); A.pg.tap('#nbask [data-ask=no]'); A.w(250); check('... Keep mine: the mark goes for good, the answer stays', ans() == a and marks() == [], (ans(), marks()))
+    A.done('follow')
+
 def keep(p):
     # ---- a copy of the page's figure, a kill during a drag, a saved copy opened again, an older look at it
     A = App(p); ev = A.ev; A.write(); A.geometry(); A.keys('△'); A.w(300); A.keys('5 n 6 0'); A.w(1500); f = A.fig(); until(A.pg, "SAVE_ST==='saved'||SAVE_ST===''")
@@ -316,5 +354,5 @@ def note(p):
 
 if __name__ == '__main__':      # test_draw.py borrows App
     with sync_playwright() as p:
-        for k in PARTS: {'work': work, 'draw': draw, 'calc': calc, 'keep': keep, 'note': note}[k](p)
+        for k in PARTS: {'work': work, 'sums': sums, 'draw': draw, 'calc': calc, 'follow': follow, 'keep': keep, 'note': note}[k](p)
     print('ALL PASSED' if not fails else f'{len(fails)} FAILED: ' + ' | '.join(fails)); sys.exit(1 if fails else 0)

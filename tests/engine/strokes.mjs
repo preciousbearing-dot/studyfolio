@@ -4,7 +4,7 @@
 import fs from 'fs';
 import { check, eq, finish } from './dsl.mjs';
 import { read, even, lengthOf, boxOf } from '../../engine/strokes.js';
-import { toFigure, toDrawing, pointsOf, choices } from '../../engine/drawn.js';
+import { toFigure, toDrawing, pointsOf, choices, closed } from '../../engine/drawn.js';
 import { layout, frameOf } from '../../engine/figlay.js';
 import * as F from '../../engine/figure.js';
 import { rng } from './fuzz.mjs';
@@ -79,6 +79,17 @@ function apart(p, q) { const c = l => [0, 1].map(k => l.reduce((s, x) => s + x[k
 { /* a shape that leans has the same lengths, angles and worked-out values as one that stands */
   let bad = null; for (let i = 0; i < 600 && !bad; i++) { let f = F.make(['tri', 'right', 'iso', 'equi', 'rect', 'para', 'line'][i % 7]); for (const id of F.KINDS[f.kind].order) if (!F.solve(f).done) f = F.setVal(f, id, id[0] === 's' ? String(Math.round(rnd(4, 9))) : String(Math.round(rnd(40, 80)))); const g = F.patch(f, { turn: rnd(-180, 180) }), a = F.solve(f), b = F.solve(g); if (a.done !== b.done || JSON.stringify(F.workedOut(f, a)) !== JSON.stringify(F.workedOut(g, b)) && Object.entries(F.workedOut(f, a)).some(([k, v]) => Math.abs(v.n - F.workedOut(g, b)[k].n) > 1e-9 || v.exact !== F.workedOut(g, b)[k].exact)) bad = [f.kind, g.turn]; const L = layout(g, b, { fs: 18.4, size }); if (!L.nts) for (const [p, q] of Object.values(F.base(g).segs)) if (Math.abs(D(L.pts[p], L.pts[q]) - L.k * D(a.pts[p], a.pts[q])) > 1e-6) bad = [f.kind, 'proportion']; }
   check('S8 leaning changes no length, no angle and no answer', !bad, JSON.stringify(bad));
+}
+{ /* DRAW-07: lines drawn one by one, in any order and direction, whose ends nearly meet. Second way: the true corners, known only here */
+  let bad = [], n = 0; for (let i = 0; i < 1200; i++) {
+    const S = rnd(90, 240), four = i % 3 === 0, t = rnd(0, 6.28); let p; if (four) { const h = S * rnd(0.45, 1), k = i % 2 ? h / Math.tan(rnd(50, 66) * R) : 0; p = [[0, 0], [S, 0], [S + k, h], [k, h]]; } else { const a = rnd(30, 100), b = rnd(30, Math.min(100, 148 - a)), z = S * Math.sin(b * R) / Math.sin((a + b) * R); p = [[0, 0], [S, 0], [z * Math.cos(a * R), z * Math.sin(a * R)]]; }
+    p = spin(p, t, [300, 500]); const m = p.length, off = q => [q[0] + rnd(-5, 5), q[1] + rnd(-5, 5)]; let l = p.map((v, j) => { const e = [off(v), off(p[(j + 1) % m])]; return r() < 0.5 ? e : e.reverse(); });
+    if (!four && i % 4 === 1) l = [[off(p[2]), off(p[0])], [off(p[0]), off(p[1]), off(p[2])]]; l.sort(() => r() - 0.5); const far = [[700, 90], [700, 200]]; l.push(far); const g = closed(l); n++;
+    if (!g || g.use.includes(l.length - 1) || g.use.length !== l.length - 1 || (four ? !['rect', 'para'].includes(g.shape.kind) : g.shape.kind !== 'tri')) { bad.push([m, l.length, g && g.shape.kind, S.toFixed()]); continue; } const [d] = apart(g.shape.p, p); if (d > 0.075 * S + 8) bad.push(['off', d, S]);
+    if (closed(l.filter((_, j) => j !== 1))) bad.push('closed with one missing');
+  }
+  check(`S10 ${n} shapes drawn line by line are found, with their corners; with a side missing, none`, bad.length <= n * 0.005, bad.length + JSON.stringify(bad.slice(0, 6)));
+  check('S10 lines that cross, or a fork from one point, are no shape', !closed([[[0, 0], [100, 100]], [[0, 100], [100, 0]], [[50, 0], [50, 120]]]) && !closed([[[0, 0], [100, 0]], [[0, 0], [0, 100]], [[0, 0], [90, 90]]]));
 }
 { /* whatever a file holds, nothing but plain strokes comes in */
   const bad = [{ kind: 'ink' }, { kind: 'ink', ink: [] }, { kind: 'ink', ink: [[1, 2]] }, { kind: 'ink', ink: [[1, 2, 'x', 4]] }, { kind: 'ink', ink: [[1, 2, NaN, 4]] }, { kind: 'ink', ink: [[1, 2, 9e9, 4]] }]; check('S9 a damaged drawing is refused', bad.every(x => F.clean(x) === null)); const c = F.clean({ kind: 'ink', lines: 4, ink: [[1, 2, 3, 4], ['a', 1, 2, 3], [1.23456, 2, 3, 4]], onload: 'x' }); check('S9 its good strokes are kept, rounded, and nothing else', JSON.stringify(c.ink) === '[[1,2,3,4],[1.23,2,3,4]]' && !('onload' in c) && F.figOk(c));

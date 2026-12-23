@@ -2,6 +2,17 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.10.2 (23 December 2026): sums as values, several strokes, answers that know their sides, T3 release 3
+- `docs/spec/tools.md` KEYF-06, DRAW-07, CALC-07: the last items of T3. Test app only.
+- **Sums in a value (KEYF-06)**, `engine/value.js`: √27, 3/2, 180−65, 2√3, (5+4)/2, √(3²+4²), 3π, worked out exactly and used exactly; the label keeps what he typed, a root with its line over it, brackets only where a unit or ° follows a + or −. The √, fraction, x² and bracket keys write into a value. Up to 14 signs. Describe it and the calculator read them too.
+- **Several strokes (DRAW-07)**, `closed` in `engine/drawn.js`: lines and angles drawn one by one, in any order and direction, become a triangle, rectangle or parallelogram when their ends meet, with the corners where the lines meet. Keep mine gives his strokes, Undo the lines. A line that holds a value, a mark or a part of its own is never used up.
+- **When the side changes (CALC-07)**, `engine/follow.js`: the note an answer stands in keeps how it was made (`note.from`: the sum, and which side of which shape each name is). When a side it used changes, a small mark stands on the answer; a tap says what changed and what the answer would be: Update (one undo step) or Keep mine. Never changed by itself. The arithmetic is loaded only when a page has such answers (DESK-08). `DATA.v` is 12.
+- Settled while building: 3/2√2 can be read two ways, so it is refused with "Put brackets round what is under the line"; next part on an unfinished sum says so and stays, a second press moves on; a sum that comes to 0 or less says what it comes to; shapes drawn with a finger may lie across each other (two lines meeting in a corner were pushed apart before), and a tap takes the one whose lines are nearest; = or ≈ before an updated answer follows the answer; an earlier answer used as Ans is followed back to its sides.
+- No mark, on purpose, when it cannot be certain: the answer was edited, the shape is gone or was cut and pasted, two shapes in one sum both have an AB, the sum came back from the calculator's list, or the answer is on the rough paper and the shape on the page.
+- Checked a second way: about 23,000 random sums against ordinary arithmetic built from their own tree; 400 triangles typed as sums against the same triangles typed as numbers; 1,200 shapes drawn line by line at any slant against their true corners, and with one side missing; 1,500 changed triangles, the new answer against the cosine rule.
+- Tests: `tests/engine/{value,follow}.mjs`, more in `strokes.mjs`; `test_shapes.py` parts sums and follow, `test_draw.py` part lines.
+- Not verified on his phone: anything of this release.
+
 ## 0.10.1 (23 December 2026): drawing with a finger, and the free sketch, T3 release 2
 - `docs/spec/tools.md` DRAW-01 to DRAW-06 and FIG-06. Test app only.
 - `engine/strokes.js` reads one stroke: the best line, two arms, three-, four- and six-cornered outline and circle are each fitted to it by least squares, and the best is taken only when it is clearly good; two close ones are asked about; else it is left alone.

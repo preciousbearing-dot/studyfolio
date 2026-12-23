@@ -3,7 +3,7 @@
    No value is ever given (DRAW-05). Points are in the page's units, y down; a figure's own coordinates have y up. */
 import * as F from './figure.js';
 import { PITCH, RULE } from './figlay.js';
-import { boxOf } from './strokes.js';
+import { boxOf, read } from './strokes.js';
 
 const RAD = Math.PI / 180, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), up = p => p.map(([x, y]) => [x, -y]);
 const dir = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]) / RAD, turnOf = t => ((t + 540) % 360) - 180;
@@ -28,6 +28,30 @@ export function choices(of) {
   }
   return o.slice(0, 4);
 }
+/* open strokes, each as its corners (a line's two, an angle's three), the first one just drawn: do some of them, that one with them,
+   run end to end round a triangle, a rectangle or a parallelogram? (DRAW-07) -> { shape, use: which ones, gap: how far their ends
+   miss in all } or null. Ends meet when they are nearer than a small part of the lines themselves */
+const nearEnough = (a, b) => Math.min(34, Math.max(16, 0.14 * Math.min(a, b)));
+export function closed(strokes) {
+  const long = p => p.slice(1).reduce((s, q, i) => s + dist(p[i], q), 0) / (p.length - 1), L = strokes.map(long); let best = null;
+  const go = (chain, use, gap) => {
+    const tail = chain[chain.length - 1], end = tail[tail.length - 1], sides = chain.reduce((s, p) => s + p.length - 1, 0);
+    if (chain.length > 1 && sides >= 3) { const d = dist(end, chain[0][0]); if (d <= nearEnough(L[use[use.length - 1]], L[0])) { const s = round(chain); if (s && (!best || gap + d < best.gap)) best = { shape: s, use: use.slice(), gap: gap + d }; } }
+    if (sides >= 4) return;
+    for (let i = 1; i < strokes.length; i++) { if (use.includes(i) || sides + strokes[i].length - 1 > 4) continue; for (const p of [strokes[i], strokes[i].slice().reverse()]) { const d = dist(end, p[0]); if (d <= nearEnough(L[i], L[use[use.length - 1]])) go([...chain, p], [...use, i], gap + d); } }
+  };
+  if (strokes.length > 1) go([strokes[0]], [0], 0); return best;
+}
+/* the corners of a closed run: where two ends meet, the crossing of their lines when it is near, else halfway */
+function round(chain) {
+  const c = []; chain.forEach((p, i) => { const q = chain[(i + 1) % chain.length]; for (let j = 1; j < p.length - 1; j++) c.push(p[j]); const a = p[p.length - 1], b = q[0], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], x = cross(p[p.length - 2], a, q[1], b); c.push(x && dist(x, m) <= 24 ? x : m); });
+  const n = c.length, ang = c.map((v, i) => at(c[(i + n - 1) % n], v, c[(i + 1) % n])); if (c.some((v, i) => dist(v, c[(i + 1) % n]) < 22)) return null;
+  if (n === 3) return Math.min(...ang) > 9 ? { kind: 'tri', p: c } : null; if (n !== 4) return null;
+  /* four lines: read as if drawn in one stroke, so the same rules say rectangle, parallelogram, or neither */
+  const path = []; c.concat([c[0]]).forEach((v, i, l) => { if (i) for (let j = 0; j < 20; j++) path.push([l[i - 1][0] + (v[0] - l[i - 1][0]) * j / 20, l[i - 1][1] + (v[1] - l[i - 1][1]) * j / 20]); }); path.push(c[0]);
+  const r = read(path); return r && ['rect', 'para'].includes(r.of[0].kind) ? r.of[0] : null;
+}
+function cross(a, b, c, d) { const x = [b[0] - a[0], b[1] - a[1]], y = [d[0] - c[0], d[1] - c[1]], z = x[0] * y[1] - x[1] * y[0]; if (Math.abs(z) < 0.12 * Math.hypot(...x) * Math.hypot(...y)) return null; const t = ((c[0] - a[0]) * y[1] - (c[1] - a[1]) * y[0]) / z; return [a[0] + t * x[0], a[1] + t * x[1]]; }
 /* the figure for a drawn shape: { kind, g, turn } in figure.js's terms */
 function core(s) {
   if (s.kind === 'circle') return {};

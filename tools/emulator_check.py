@@ -295,7 +295,17 @@ if True:
     way = [(a[0] + (b[0] - a[0]) * i / 7, a[1] + (b[1] - a[1]) * i / 7) for a, b in zip(cs, cs[1:]) for i in range(8)]; me = lambda t, q: f'input motionevent {t} {int(q[0] * 2)} {int(q[1] * 2)}'
     adb('shell', '; '.join([me('DOWN', way[0])] + [me('MOVE', q) for q in way[1:]] + [me('UP', way[-1])])); time.sleep(1.2); shot('17f_drawn')
     card = ev("(document.querySelector('#drawfoot b')||{}).textContent||''"); check(f'0.10.1: a triangle drawn by a finger is read and tidied [{card}]', ev("document.querySelectorAll('#page .fg').length") == nf + 1 and card.startswith('Triangle'))
-    ev("DRAWER.close();S.kb=true;render();kbOpened()"); time.sleep(0.4)
+    # three separate lines whose ends meet (DRAW-07), then √27 as a value (KEYF-06)
+    ev("(()=>{const l=[...document.querySelectorAll('#page .fg,#page .blk')].map(e=>e.getBoundingClientRect().bottom),st=document.querySelector('#stage');st.scrollTop+=Math.max(0,...l)-st.getBoundingClientRect().top-10;return 1})()"); time.sleep(0.5)
+    box = ev("(()=>{const s=document.querySelector('#stage').getBoundingClientRect(),f=document.querySelector('#drawfoot'),b=f?Math.min(s.bottom,f.getBoundingClientRect().top):s.bottom;return [s.left,s.top,s.width,b-s.top]})()"); at3 = [(box[0] + box[2] * x, box[1] + box[3] * y) for x, y in ((.48, .22), (.24, .8), (.78, .8))]
+    for q in range(3):
+        a, b = at3[q], at3[(q + 1) % 3]; way = [(a[0] + (b[0] - a[0]) * i / 9, a[1] + (b[1] - a[1]) * i / 9 + 2) for i in range(10)]
+        adb('shell', '; '.join([me('DOWN', way[0])] + [me('MOVE', z) for z in way[1:]] + [me('UP', way[-1])])); time.sleep(1.2)
+    shot('17g_three_lines'); card = ev("(document.querySelector('#drawfoot')||{}).textContent||''"); check(f'0.10.2: three separate lines are one triangle [{card[:60]}]', card.startswith('Triangle') and '3 strokes' in card)
+    b = ev("(e=>e&&(r=>[r.left+r.width/2,r.top+r.height/2])(e.getBoundingClientRect()))([...document.querySelectorAll('#drawfoot button')].find(e=>/Add values/.test(e.textContent)))")
+    if b:
+        tap(*b); time.sleep(1.2); ev("NB2.act('s',['sqrt',1]);NB2.act('ch','2');NB2.act('ch','7')"); time.sleep(0.5); shot('17h_root_value'); val = ev("(h=>h&&(h.fig.val.s0||{}).t)(NB2.fig.here())"); check(f'0.10.2: √27 as a value [{val}]', val == '√27')
+    ev("S.draw&&DRAWER.close();S.kb=true;render();kbOpened()"); time.sleep(0.4)
     # the phone turned on its side with a notebook open (EDGE-30), as Android's own rotation does it
     if os.environ.get('SF_TURN', '1') == '1':
         ev("S.bars=false;S.tab='Basic';S.kb=true;render();keys()"); time.sleep(0.5)

@@ -45,6 +45,8 @@ jobs:
           node tests/engine/describe.mjs
           node tests/engine/figlay.mjs
           node tests/engine/strokes.mjs
+          node tests/engine/value.mjs
+          node tests/engine/follow.mjs
           node tests/engine/stress.mjs
           node tests/engine/fuzz.mjs 10 1000
           node --experimental-strip-types tests/shell/greet.mjs

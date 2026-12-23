@@ -1,7 +1,7 @@
 # StudyFolio: The Tools on the Desk, Specification
 
 **22 December 2026. Stages T1 (0.9.5), T2 (0.9.6) and the first release of T3 (0.10.0, shapes, in the test app) are built; Precious has not yet read this file in full, so what comes after can still change.**
-The design of T3 (shapes) is approved (TD-15). Built in 0.10.0: all of 3.5 to 3.8 except free sketch (FIG-06), finger drawing (DRAW) and the Next items: `docs/design/shapes/README.md`. Free sketch and finger drawing are built in 0.10.1.
+The design of T3 (shapes) is approved (TD-15). Built in 0.10.0: all of 3.5 to 3.8 except free sketch (FIG-06), finger drawing (DRAW) and the Next items: `docs/design/shapes/README.md`. Free sketch and finger drawing are built in 0.10.1, the three Next items in 0.10.2.
 Design (21 screens, two of them working): https://claude.ai/artifact/KJELpWEnD24TzBoJ7s68f2
 Made from Precious's vision (22 Dec), `docs/plan-tools.md` and ChatGPT's *Tools: Product and Behaviour Ideas* (213 ideas, read whole; what was taken and what was not is in section 9).
 It follows `notebook.md`: same item format, same rules, and the product contract there (section 1) stands above everything here. Once approved, the code changes to match this file, and this file changes only with his word.
@@ -128,7 +128,7 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
   - Rule: exact or decimal, his choice, at the cursor, as real maths. Nothing lands by itself.
 - [x] **CALC-06** Takes a side · MVP · T3 · Built · both
   - Rule: with the calculator open, a tap on a side or angle puts it in by name (AB = 5 cm). Units go through + and ×; 5 cm + 7 kg is refused with a reason.
-- [ ] **CALC-07** When the side changes · Next · T3 · Not built · auto
+- [ ] **CALC-07** When the side changes · Next · T3 · Built · auto
   - Rule: an answer already on the page is never changed. If its side changes later, a small mark on the answer offers to update it.
 - [x] **CALC-08** History · MVP · T2 · Built · auto
   - Rule: the last 50, kept after a restart; a tap brings one back.
@@ -170,7 +170,7 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
   - Rule: "triangle ABC, AB = 5, BC = 7, ∠B = 60°" makes the figure, from our keys or the phone's. It is a fixed small language, offline: the shape, its letters, then values. Small and capital letters, "angle B" and "∠ABC" all work.
 - [x] **KEYF-05** Not understood · MVP · T3 · Built · auto
   - Rule: the piece it could not read is underlined; the rest stays and is used.
-- [ ] **KEYF-06** Sums in a value · Next · T3 · Not built · auto
+- [ ] **KEYF-06** Sums in a value · Next · T3 · Built · auto
   - Rule: √27, 3/2 or 180 − 65 is accepted. The label shows what he typed.
 
 ### 3.7 DRAW: shapes by finger
@@ -187,7 +187,7 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
   - Rule: a tidied shape has no values. Nearly right angles and nearly equal sides are offered, never assumed.
 - [ ] **DRAW-06** Keep mine · MVP · T3 · Built · auto
   - Rule: brings back his exact strokes. Undo does the same.
-- [ ] **DRAW-07** Several strokes · Next · T3 · Not built · both
+- [ ] **DRAW-07** Several strokes · Next · T3 · Built · both
   - Rule: three separate lines whose ends meet become one triangle.
 
 ### 3.8 LAB: names and marks

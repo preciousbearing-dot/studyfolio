@@ -171,7 +171,7 @@ export function joinBlock(doc, cursor, id, from) {
   const ids = idMaker(doc);
   const gap = last && first && !isSpace(last) && !isSpace(first) && spaceBack(f, last, first) ? [SPACE(ids.n())] : [];
   const row = [...b.row, ...gap, ...f.row];
-  let d = withBlock(doc, { ...b, row }, ids.next());
+  let d = withBlock(doc, { ...b, row, ...(f.from ? { from: [...(b.from || []), ...f.from] } : {}) }, ids.next());
   d = withoutBlock(d, from);
   let c = cursor;
   if (cursor && cursor.block === from) {

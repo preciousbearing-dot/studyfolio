@@ -41,7 +41,11 @@ function go(d) {
   light(Q.part === null ? (d > 0 ? r[0] : r[r.length - 1]) : r[i + d] || null);
 }
 /* next part: round the shape, and to rest once it is complete or he has been round */
-function next() { const f = fig(), s = solved(f); if (Q.part && s.done && !s.err && Q.part !== 'n' && textOf(f)) light(null); else go(1); NB2.fig.draw(); }
+function next() {
+  const f = fig(), s = solved(f);
+  /* a sum he has not finished is not thrown away without a word: a second press moves on */
+  if (Q.draft && !Q.bad && !f.free && Q.part !== 'n' && F.sum(Q.draft).unfinished) return no(F.sum(Q.draft).why + '.');
+  if (Q.part && s.done && !s.err && Q.part !== 'n' && textOf(f)) light(null); else go(1); NB2.fig.draw(); }
 function type(ch) {
   const f = fig(), t = typeOf(f, Q.part);
   if (t === 'pt') return rename(ch);
@@ -49,10 +53,10 @@ function type(ch) {
   const was = Q.fresh ? '' : textOf(f), now = was + (ch === '-' ? '−' : ch);
   if (Q.part === 'n') { if (!/^\d{1,2}$/.test(now)) return no('Type the number of sides, 3 to 12.'); Q.fresh = false; Q.bad = false; Q.note = null; if (+now >= F.SIDES_MIN && +now <= F.SIDES_MAX) { Q.draft = null; return put(F.setVal(f, 'n', now), 'n'); } Q.draft = now; if (+now > F.SIDES_MAX || +now === 0) tell('Between 3 and 12 sides.', true); return NB2.fig.draw(); }
   if (t === 'ang' && ch === '°') return NB2.fig.draw();                     /* it has its own ° */
-  if (!going(f, now)) return no(f.free ? 'Up to 12 letters, numbers and signs.' : /\d/.test(was) && /\d/.test(ch) ? 'That number is too long.' : 'A number, or one letter such as x.');
+  if (!going(f, now)) return no(f.free ? 'Up to 12 letters, numbers and signs.' : F.isLetterValue(was) ? 'A number, or one letter such as x.' : F.sum(now).why + '.');
   Q.fresh = false; Q.note = null; Q.bad = false;
   if (good(f, now) && (F.isNum(now) || !/^[\d.]+$/.test(now))) { Q.draft = null; if (JSON.stringify(f.val[Q.part] && f.val[Q.part].t) === JSON.stringify(now)) return NB2.fig.draw(); return put(F.setVal(f, Q.part, now), Q.part); }
-  Q.draft = now; NB2.fig.draw();
+  Q.draft = now; if (!f.free && /^That comes to/.test(F.sum(now).why || '')) tell(F.sum(now).why + '.'); NB2.fig.draw();
 }
 function rub(all) {
   const f = fig(), t = textOf(f); if (typeOf(f, Q.part) === 'pt') { light(null); return NB2.fig.draw(); }
@@ -71,16 +75,22 @@ function rename(ch) {
   if (!g) return no(`There is another ${to} already.`);
   Q.fresh = false; Q.note = null; Q.bad = false; if (!put(g, Q.part + 'name')) NB2.fig.draw();
 }
+/* the structure keys as the signs of a sum (KEYF-06); one bracket key opens, and closes what is open */
+const SIGN = { '*': '×', '·': '×', '-': '−', '÷': '÷' };
+function sign(k) {
+  if (k === 'sqrt') return '√'; if (k === 'frac' || k === 'fracs') return '/'; if (k === 'sq2') return '²'; if (k !== 'paren') return null;
+  const t = Q.fresh ? '' : textOf(fig()), open = t.split('(').length - t.split(')').length; return open > 0 && /[\d.π²)]$/.test(t) ? ')' : '(';
+}
 function key(code, arg) {
   if (Q.words) return wordKey(code, arg);
-  if (code === 'paste') return Q.part ? (([...String(arg).trim()].slice(0, 8).forEach(c => type(c))), true) : false;
+  if (code === 'paste') return Q.part ? (([...String(arg).trim()].slice(0, F.SUM_MAX).forEach(c => c !== ' ' && type(c))), true) : false;
   if (Q.part === null && !F.roundOf(fig()).length && (code === 'left' || code === 'right')) return false;
   if (Q.part === null) { if (code === 'left') { go(-1); NB2.fig.draw(); return true; } if (code === 'right') { go(1); NB2.fig.draw(); return true; } if (code === 'del' || code === 'delword') { if (blank(fig())) { drop(); return true; } go(-1); NB2.fig.draw(); return true; } Q.bar = false; return false; }
   if (code === 'next') { next(); return true; }
   if (code === 'left' || code === 'right') { go(code === 'left' ? -1 : 1); NB2.fig.draw(); return true; }
   if (code === 'up' || code === 'down') { light(null); return false; }
   if (code === 'del' || code === 'delword') { rub(code === 'delword'); return true; }
-  const t = code === 'tx' ? arg : code === 'ch' ? NB2.fig.text(arg) : null;
+  const t = code === 'tx' ? SIGN[arg] || arg : code === 'ch' ? NB2.fig.text(arg) : code === 's' || code === 'sq' ? sign(code === 'sq' ? 'sq' + arg : arg[0]) : null;
   if (t === null || [...t].length !== 1) { no('A number, or one letter such as x.'); return true; }
   if (t !== ' ' || (fig().free && Q.part !== 'n' && textOf(fig()) && !Q.fresh)) type(t); return true;
 }

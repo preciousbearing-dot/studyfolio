@@ -13,11 +13,12 @@ import { convertLegacyBlock } from '../engine/legacy.js';
 import { cleanLook, HIGHLIGHTS, INKS, PAGE_MAX, inkAt, markInk } from '../engine/blocks.js';
 import * as INKH from './inkpen.js';
 import { makeCurl } from './pagecurl.js';
+import * as FW from '../engine/follow.js';
 import { pushPlan, applyPush, tapPlace, spreadPlan } from '../engine/settle.js';
 import { pageLength, lineHasWriting } from '../engine/lines.js';
 import * as NUM from '../engine/numbering.js';
 import * as PN from './pagenav.js';
-import { selNodes, selEnds, wordAt, toText, fromText, cleanNodes } from '../engine/clip.js';
+import { pasteNodes, selNodes, selEnds, wordAt, toText, fromText, cleanNodes } from '../engine/clip.js';
 import * as FG from '../engine/figure.js';
 import { tableOf, hasTable } from '../engine/table.js';
 import { tableCell } from '../engine/registry.js';
@@ -55,11 +56,13 @@ export function cleanDoc(raw) {
     const contBad = (b.cont !== undefined && b.cont !== true) || (b.sp !== undefined && (b.cont !== true || typeof b.sp !== 'boolean'));
     const num = b.num === undefined || b.cont === true ? undefined : NUM.cleanNum(b.num) || undefined;   /* NUM-12: only known names */
     const numBad = b.num !== undefined && JSON.stringify(num) !== JSON.stringify(b.num);
-    if (x !== b.x || y !== b.y || lookBad || contBad || numBad) {
+    const from = b.from === undefined ? undefined : FW.cleanFrom(b.from) || undefined, fromBad = b.from !== undefined && JSON.stringify(from) !== JSON.stringify(b.from);   /* CALC-07 */
+    if (x !== b.x || y !== b.y || lookBad || contBad || numBad || fromBad) {
       blocks = blocks || { ...doc.blocks };
       const nb = { ...b, x, y }; if (look) nb.look = look; else delete nb.look;
       if (contBad) { if (nb.cont !== true) delete nb.cont; if (nb.cont !== true || typeof nb.sp !== 'boolean') delete nb.sp; }
       if (num) nb.num = num; else delete nb.num;
+      if (from) nb.from = from; else delete nb.from;
       blocks[id] = nb; changed = true;
     }
   }
@@ -273,6 +276,7 @@ function draw() {
   INKH.paint(NB.R.page, NB.R.scale(), NB.key);   /* InkHand, when chosen: pen strokes over the laid-out note */
   placeBar();
   placeSel();
+  placeMarks();
   syncMathChip();
   syncTools();
   if (S.calc) window.CALC?.drawn();
@@ -411,10 +415,13 @@ export function act(code, arg) {
 /* the drawn box of every note, in page units */
 function boxes() { return NB.R.boxes(E().doc.order); }
 /* after a change: the notes that changed or are new push any writing they now touch down, in the same undo step */
-function settle(prev, only) {
+/* two shapes he drew with his finger lie where he drew them, even across each other, as on paper; only one made larger pushes */
+const drawnOver = doc => { const by = id => { const f = figNode(doc.blocks[id] && id); return !!(f && f.fig && f.fig.w); }; return (a, b) => by(a) && by(b); };
+function settle(prev, only, apart) {
   if (!NB.ed || !NB.R) return;
   const doc = E().doc, src = only || doc.order.filter(id => doc.blocks[id] !== prev.blocks[id]);
   if (!src.length) return;
+  const over = apart ? undefined : drawnOver(doc);
   /* first only the notes near what changed (a note's ink reaches a few lines from where it starts): when none of them is
      touched, nothing is pushed and the rest of the page is not measured, as at most keys on a page of 500 notes (PERF-01).
      A push itself is always worked out over the whole page */
@@ -422,10 +429,10 @@ function settle(prev, only) {
   for (const id of src) if (sb[id]) { lo = Math.min(lo, sb[id].t); hi = Math.max(hi, sb[id].b); }
   if (Number.isFinite(lo)) {
     const near = doc.order.filter(id => doc.blocks[id].y >= lo - 6 * PITCH && doc.blocks[id].y <= hi + 4 * PITCH);
-    const quick = pushPlan(doc, NB.R.boxes(near), src);
+    const quick = pushPlan(doc, NB.R.boxes(near), src, { over });
     if (!quick.blocked && !Object.keys(quick.dy).length) return;
   }
-  const plan = pushPlan(doc, boxes(), src);
+  const plan = pushPlan(doc, boxes(), src, { over });
   if (plan.blocked) { notice('This page is full, so there is no room below for that. Carry on on the next page (›).'); return; }
   if (applyPush(NB.ed, plan)) { commit(); draw(); }
 }
@@ -536,7 +543,7 @@ function reflow(full) {
     /* after a look change every line may have grown: the page is spread line by line (spreadPlan); on opening, only what
        wrapped pushes what it touches (NOTE-04) */
     if (full) {
-      const plan = spreadPlan(E().doc, boxes(), { first: changed });
+      const plan = spreadPlan(E().doc, boxes(), { first: changed, over: drawnOver(E().doc) });
       if (plan.blocked) notice('This page is full, so some writing may touch. Move a note, or carry on on the next page (›).');
       else if (applyPush(NB.ed, plan)) { commit(); draw(); }
     } else {
@@ -1068,6 +1075,7 @@ addEventListener('click', ev => { if (DOT && DOT.fired && dotAt(ev.target)) { ev
 addEventListener('contextmenu', ev => { if (dotAt(ev.target)) ev.preventDefault(); }, true);
 /* back button: the hold menu closes first */
 export function back() {
+  if (NB.ask) { NB.ask = null; placeAsk(null); return true; }
   if (NB.line) { closeLine(); draw(); return true; }
   if (NB.pick || NB.armMove || NB.mark) { const bar = g$('#nbbar'); if (bar && bar.className) barMain(bar); NB.pick = null; NB.armMove = null; NB.mark = null; draw(); return true; }
   if (SEL.cur) { SEL.cur = false; draw(); return true; }                      /* the cursor's Paste bar */
@@ -1081,13 +1089,16 @@ export function backMargin() { if (!NB.mg) return false; leaveMargin(); keys(); 
 const rowTop = y => y < TOP ? Math.max(4, Math.min(TOP - 32, Math.round((y - 12) / 16) * 16)) : Math.min(lastRow(), TOP + Math.floor((y - TOP) / PITCH) * PITCH);
 const snapY = y => y < TOP ? Math.max(4, Math.round(y / 4) * 4) : Math.min(lastRow(), TOP + Math.round((y - TOP) / PITCH) * PITCH);
 function bindTouches(page) {
+  page.addEventListener('click', ev => { const m = ev.target.closest('.ansmk'); if (!m || !m._q || page !== NB.R.page) return; ev.stopPropagation(); NB.ask = NB.ask === m._q.rec ? null : m._q.rec; if (NB.ask) { menusOff(); NB.ask = m._q.rec; } placeMarks(); });
   const k = () => NB.R.scale();
   page.addEventListener('pointerdown', ev => {
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
     if (S.pinch > Date.now()) return;
     /* drawing is open: the finger draws, on whichever paper it lands (DRAW-02) */
     if (S.draw && window.DRAWER) { if (page !== NB.R.page) wake(page); return DRAWER.down(ev, page); }
-    if (ev.target.closest('#nbbar')) return;
+    if (ev.target.closest('#nbbar,#nbask')) return;
+    const mk = ev.target.closest('.ansmk'); if (mk && page === NB.R.page) { NB.gesture = null; return; }
+    if (NB.ask) { NB.ask = null; placeAsk(null); }
     /* the toolbar's handle lies over the page and lets everything through: a tap or a hold on it is its own (desk.js, DESK-03) */
     const dk = window.DESK && DESK.at(ev.clientX, ev.clientY, ev.target);
     if (dk || page !== NB.R.page) {
@@ -1674,16 +1685,63 @@ function calcPlace(need = 60) {
   return next(Math.round(x), underNote(tail.id), tail.id, true);
 }
 /* the answer onto the page, as real writing and one undo step */
-function calcPut(nodes, rounded, need) {
+function calcPut(nodes, rounded, need, how) {
   if (!NB.ed) return false;
   if (RO) { notice(RO_HINT); return false; }
   quiet(); NB.pick = null; NB.mark = null; syncPen(); cursorHandle(false);
   const p = calcPlace(need), add = cleanNodes(nodes); if (!p || !add || !add.length) return false;
   if (p.full) { notice('This page is full. Go to the next page (›) and put it there.'); return false; }
   const prev = E().doc, body = p.lead || (rounded && p.kind === 'line') ? [{ type: 'char', v: rounded ? '≈' : '=', mode: 'math' }, ...add] : add; let ok = false;
-  NB.ed.batch('paste', () => { NB.ed.setCursor(p.cursor); ok = NB.ed.paste(body); if (ok) { commit(); draw(); wrap(); } });
+  NB.ed.batch('paste', () => { NB.ed.setCursor(p.cursor); ok = NB.ed.paste(body); if (ok && how) keepHow(how, add, body.length > add.length, p.lead ? 1 : p.kind === 'line' ? 2 : 0); if (ok) { commit(); draw(); wrap(); } });
   commit(); draw(); settle(prev);
   return ok && E().doc !== prev;
+}
+/* how the answer just written was made, kept with its note in the same step (CALC-07, engine/follow.js) */
+function keepHow(how, add, signed, lead) {
+  const l = locate(E().doc, E().cursor); if (!l || l.idx < add.length) return; const mine = l.row.slice(l.idx - add.length, l.idx), sign = signed ? l.row[l.idx - add.length - 1] : null;
+  const [rec] = FW.cleanFrom([{ ids: mine.map(n => n.id), ...how, lead, text: FW.wordsOf(mine), ...(sign ? { sign: sign.id } : {}) }]) || []; if (rec) NB.ed.amend(d => FW.remember(d, l.block.id, rec));
+}
+/* ---------- the small mark on an answer whose side has changed (CALC-07) ---------- */
+/* the calculator's arithmetic, read only when a page has such answers (DESK-08) */
+let ARITH = null, ARITHING = false;
+const OFFERS = new WeakMap();
+/* what each answer on the page would be now: [{ own: its note, rec, o }]. Worked out again only when a note it depends on is another */
+function offers() {
+  const doc = E().doc, out = []; let had = false;
+  for (const id of doc.order) { const l = doc.blocks[id].from; if (!l) continue; had = true; if (!ARITH) break;
+    for (const rec of l) {
+      const at = FW.place(doc, rec, id), figs = Object.values(rec.names).map(v => FW.figureOf(doc, v[0])), was = OFFERS.get(rec); if (!at) continue;
+      let o; if (was && was.row === at.row && was.block === at.block && was.figs.every((f, i) => f === figs[i])) o = was.o; else { o = FW.offer(doc, rec, id, ARITH.calcRow, ARITH.unitOf); OFFERS.set(rec, { row: at.row, block: at.block, figs, o }); }
+      if (o) out.push({ own: id, rec, o });
+    } }
+  if (had && !ARITH && !ARITHING) { ARITHING = true; import('../engine/calc.js').then(m => { ARITH = m; if (NB.R && NB.ed) placeMarks(); }).finally(() => { ARITHING = false; }); }
+  return out;
+}
+function placeMarks() {
+  if (!NB.R || !NB.ed) return; const page = NB.R.page, old = [...page.querySelectorAll('.ansmk')], l = RO || S.draw ? [] : offers(), k = NB.R.scale(); if (!l.length && !old.length && !NB.ask) return;
+  const pr = page.getBoundingClientRect(); let open = null;
+  l.forEach((q, i) => {
+    const e = page.querySelector(`.blk[data-b="${q.o.at.block}"] [data-id="${q.rec.ids[q.rec.ids.length - 1]}"]`), first = page.querySelector(`.blk[data-b="${q.o.at.block}"] [data-id="${q.rec.ids[0]}"]`); if (!e || !first) return;
+    const r = e.getBoundingClientRect(), a = first.getBoundingClientRect(), says = `${q.o.changed.map(c => c.name).join(' and ')} changed. Work this answer out again`;
+    let m = old.shift(); if (!m) { m = document.createElement('button'); m.type = 'button'; m.className = 'ansmk'; m.innerHTML = '<svg aria-hidden="true" viewBox="2 2 20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 1-2.2-5.100M19 4v4.500h-4.500"/></svg>'; page.appendChild(m); }
+    m._q = q; m.setAttribute('aria-label', says); const x = Math.min(PAGE_W - 12, (r.right - pr.left) / k + 7), y = Math.max(12, (Math.min(r.top, a.top) - pr.top) / k); m.style.left = x + 'px'; m.style.top = y + 'px';
+    if (NB.ask === q.rec) open = { q, box: { l: (a.left - pr.left) / k, r: x + 10, t: y - 10, b: (r.bottom - pr.top) / k } };
+  });
+  old.forEach(m => m.remove()); if (!open) NB.ask = null; placeAsk(open);
+}
+/* the offer: what changed, the answer as it would be, and his choice */
+function placeAsk(open) {
+  let c = g$('#nbask'); if (!open) { if (c) c.remove(); return; }
+  const host = g$('#nbbar') && g$('#nbbar').parentElement; if (!host) return;
+  if (!c) { c = document.createElement('div'); c.id = 'nbask'; c.setAttribute('role', 'dialog'); c.setAttribute('aria-label', 'This answer can be worked out again'); c.innerHTML = '<p></p><div class="nbask-new"></div><div class="nbask-do"><button type="button" data-ask="no">Keep mine</button><button type="button" data-ask="yes">Update</button></div>'; host.appendChild(c); c.addEventListener('pointerdown', e => e.stopPropagation()); c.addEventListener('click', e => { const b = e.target.closest('[data-ask]'); if (b) answer(b.dataset.ask === 'yes'); }); }
+  const { q } = open, ch = q.o.changed.map(x => `${x.name} is now ${x.v.t ? FG.shown(x.v.t, x.end) : (x.v.w.exact ? '' : '≈ ') + toText(x.v.w.nodes) + x.end}`); c.firstChild.textContent = ch.join(', ') + '. This answer would be:';
+  if (c._o !== q.o) { c._o = q.o; const w = c.children[1]; w.textContent = ''; const p = document.createElement('div'); p.className = 'eng'; w.appendChild(p); const R = createRenderer(p); R.caret.removeAttribute('id'); R.caret.hidden = true; const got = pasteNodes(createDoc(), freeCursor(0, 0), null, [{ type: 'char', v: q.o.rounded ? '≈' : '=', mode: 'math' }, ...q.o.nodes]); if (got) { R.render(got.doc, freeCursor(0, 0), null); R.caret.remove(); const b = p.querySelector('.blk'), r = b.getBoundingClientRect(), o = p.getBoundingClientRect(); b.style.transform = `translate(${o.left - r.left}px,${o.top - r.top}px)`; w.style.width = Math.ceil(r.width) + 'px'; w.style.height = Math.ceil(r.height) + 'px'; } }
+  put(c, open.box, false);
+}
+function answer(yes) {
+  const q = offers().find(x => x.rec === NB.ask); NB.ask = null; if (!q || RO) return draw(); const prev = E().doc;
+  quiet(); NB.ed.batch('block', () => { if (NB.ed.change((d, c) => (yes ? FW.update(d, c, q.own, q.rec, q.o) : FW.forget(d, c, q.own, q.rec))) && yes) { commit(); draw(); wrapChain(q.o.at.block); } });
+  commit(); draw(); if (yes) settle(prev); navigator.vibrate && navigator.vibrate(8);
 }
 /* the line the cursor is on; near: on an empty line, the writing just above it will do */
 const calcRead = (opts, near) => {
@@ -1746,9 +1804,16 @@ function figKey(code, arg) {
   return false;
 }
 /* the figure under a point of the screen: { block, node, el, x, y (in the figure's frame, page units) } */
+const segGap = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t); };
+function inkGap(g, x, y) {
+  let d = Infinity; for (const l of g.lines) d = Math.min(d, segGap(x, y, l.a, l.b)); for (const c of g.circles) d = Math.min(d, Math.abs(Math.hypot(x - c.c[0], y - c.c[1]) - c.r));
+  for (const l of g.labels) d = Math.min(d, Math.hypot(Math.max(0, Math.abs(x - l.x) - l.w / 2), Math.max(0, Math.abs(y - l.y) - l.h / 2))); for (const s of g.strokes || []) for (let i = 1; i < s.length; i++) d = Math.min(d, segGap(x, y, s[i - 1], s[i])); return d;
+}
 function figAt(cx, cy) {
-  for (const el of NB.R.page.querySelectorAll('.fg')) { const r = el.getBoundingClientRect(), k = NB.R.scale(); if (cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom) return { block: el.closest('.blk').dataset.b, node: el.dataset.id, el, x: (cx - r.left) / k, y: (cy - r.top) / k }; }
-  return null;
+  /* where drawn shapes lie across each other, the one whose own lines or writing are nearest the finger */
+  let best = null, far = Infinity;
+  for (const el of NB.R.page.querySelectorAll('.fg')) { const r = el.getBoundingClientRect(), k = NB.R.scale(); if (cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom) { const x = (cx - r.left) / k, y = (cy - r.top) / k, d = el._g ? inkGap(el._g, x, y) : 1e6; if (!best || d < far) { far = d; best = { block: el.closest('.blk').dataset.b, node: el.dataset.id, el, x, y }; } } }
+  return best;
 }
 function tapFig(p, cy, py) {
   const b = E().doc.blocks[p.block]; NB.lastTap = null;
@@ -1793,7 +1858,7 @@ const FIG = {
   /* the figure the cursor is with, when it is to be worked on */
   here() { if (!NB.ed || !NB.R || !S.kb || S.panel || S.pnav || NB.mg || E().sel || RO) return null; const c = E().cursor, n = !isFree(c) && figNode(c.block); return n && FG.known(n.fig) ? { block: c.block, node: n.id, fig: n.fig } : null; },
   get: (b, id) => { const q = NB.ed && E().doc.blocks[b], n = q && q.row.find(m => m.id === id); return n ? n.fig : null; },
-  put(b, id, fig, key) { const prev = E().doc; if (!NB.ed.figure(b, id, fig, key)) { draw(); return false; } commit(); draw(); if (fig.lines !== (prev.blocks[b].row.find(m => m.id === id) || { fig: {} }).fig.lines) settle(prev); return true; },
+  put(b, id, fig, key) { const prev = E().doc; if (!NB.ed.figure(b, id, fig, key)) { draw(); return false; } commit(); draw(); if (fig.lines !== (prev.blocks[b].row.find(m => m.id === id) || { fig: {} }).fig.lines) settle(prev, undefined, true); return true; },
   drop(b) { NB.ed.deleteBlock(b); commit(); draw(); },
   /* drawing.js: a figure put at a place of the page, or its place and shape changed, each one undo step. False: no room at the foot */
   place(fig, x, y) {
@@ -1803,6 +1868,11 @@ const FIG = {
   swap(b, id, fig, x, y) {
     const prev = E().doc; if (!prev.blocks[b] || y > MAX_ROW - (fig.lines - 1) * PITCH) return false;
     NB.ed.batch('fig', () => { NB.ed.figure(b, id, fig); NB.ed.moveBlock(b, x, y); }); commit(); draw(); settle(prev, [b]); return true;
+  },
+  /* several of them become this one: the others go, in the same step (DRAW-07) */
+  merge(b, id, fig, x, y, others) {
+    const prev = E().doc; if (!prev.blocks[b] || y > MAX_ROW - (fig.lines - 1) * PITCH) return false;
+    NB.ed.batch('fig', () => { NB.ed.figure(b, id, fig); NB.ed.moveBlock(b, x, y); for (const o of others) if (o !== b) NB.ed.deleteBlock(o); }); commit(); draw(); settle(prev, [b]); return true;
   },
   /* the keys open on a figure, its first part lit (Add values) */
   open(b, id) { const q = E().doc.blocks[b]; if (!q) return; NB.ed.setCursor(cursorAt(b, 'root', q.row, q.row.findIndex(n => n.id === id) + 1)); S.kb = true; window.kbOpened?.(); render(); withShapes(() => SHAPER.begin(b, id)); },
@@ -1822,6 +1892,7 @@ const FIG = {
    next key (or phone letter) closes it and writes (as before) */
 export function menusOff() {
   let any = false;
+  if (NB.ask) { NB.ask = null; placeAsk(null); any = true; }
   if (NB.line) { closeLine(); any = true; }
   if (NB.pick || NB.armMove || NB.mark) { const bar = g$('#nbbar'); if (bar && bar.className) barMain(bar); NB.pick = null; NB.armMove = null; NB.mark = null; any = true; }
   if (any && NB.R) draw();

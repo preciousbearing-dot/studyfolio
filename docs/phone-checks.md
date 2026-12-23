@@ -19,3 +19,9 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] A squiggle is left alone. Something between two shapes is asked about.
 - [ ] Draw on rough paper, and with the phone on its side.
 - [ ] ••• then Sketch: label it with any numbers; nothing is judged, and it says Not to scale.
+
+## 0.10.2 sums as values, several strokes, and answers that know their sides
+- [ ] On a side of a triangle type √ 2 7, then next part. On an angle type 1 8 0 − 6 5. The labels show what you typed and the drawing uses what it comes to.
+- [ ] Shapes, Draw it: draw three separate lines whose ends meet. They become one triangle. Undo gives the three lines back.
+- [ ] Draw two lines that cross: both stay where you drew them.
+- [ ] With the calculator, add two sides of a triangle and put the answer on the page. Change one side: the answer stays, and a small brown mark appears on it. Tap it, then Update. Try Keep mine too.

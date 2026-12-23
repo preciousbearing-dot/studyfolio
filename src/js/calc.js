@@ -11,6 +11,7 @@ import { pasteNodes, cleanNodes, toText } from '../engine/clip.js';
 import { calcRow, pack, unpack, unitOf } from '../engine/calc.js';
 import * as FIG from '../engine/figure.js';
 import { partAt } from '../engine/figlay.js';
+import { valueOf, asValue, mark } from '../engine/follow.js';
 import * as PSUM from '../engine/pagesum.js';
 
 const g$ = s => document.querySelector(s);
@@ -51,7 +52,7 @@ const NAME = /^∠?(?:\p{Lu}[′0-9]?){1,3}$/u;
 const unpackAll = o => (o && typeof o === 'object' && !Array.isArray(o) ? Object.fromEntries(Object.entries(o).slice(0, 40).map(([n, v]) => [n, NAME.test(n) && unpack(v)]).filter(x => x[1])) : {});
 
 /* ---------- what is kept (CALC-08, CALC-10): DATA.calc, read back with every part checked ---------- */
-const K = { el: null, mode: 'basic', dp: 3, deg: true, inv: false, view: null, ed: null, R: null, done: false, dec: false, ans: null, next: null, hist: [], take: null, opt: 0, off: new Set(), why: '', put: false, seen: null, names: {}, tell: '', at: { x: 1, y: 1 }, kb: false, sumH: 0 };
+const K = { el: null, mode: 'basic', dp: 3, deg: true, inv: false, view: null, ed: null, R: null, done: false, dec: false, ans: null, next: null, hist: [], take: null, opt: 0, off: new Set(), why: '', put: false, seen: null, names: {}, from: {}, loose: false, ansSrc: null, nextSrc: null, tell: '', at: { x: 1, y: 1 }, kb: false, sumH: 0 };
 function read() {
   const d = DATA.calc && typeof DATA.calc === 'object' && !Array.isArray(DATA.calc) ? DATA.calc : {}, f = v => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1);
   K.mode = MODES.some(m => m[0] === d.mode) ? d.mode : 'basic'; K.deg = d.deg !== 0; K.dp = [2, 3, 4, 6].includes(d.dp) ? d.dp : 3; K.at = { x: f(d.x), y: f(d.y) }; K.ans = unpack(d.ans);
@@ -69,7 +70,7 @@ const skin = () => (DATA.calc && DATA.calc.skin === 'dial' ? 'dial' : 'slip');
 const row = () => { const d = K.ed.ed.doc; return d.order.length ? d.blocks[d.order[0]].row : []; };
 function load(nodes) {
   const ok = nodes && nodes.length ? pasteNodes(createDoc(), freeCursor(0, 0), null, nodes) : null;
-  K.ed = createEditor({ doc: ok ? ok.doc : createDoc(), x: 0, y: 0 }); if (ok) K.ed.setCursor(ok.cursor); K.done = false;
+  K.ed = createEditor({ doc: ok ? ok.doc : createDoc(), x: 0, y: 0 }); if (ok) K.ed.setCursor(ok.cursor); K.done = false; K.loose = false;
 }
 /* the cursor stays in the one note: emptied, it starts again at the same place */
 const typeAll = s => { for (const c of s) K.ed.type(c, 'math'); };
@@ -99,7 +100,18 @@ function press(k) {
   draw();
 }
 /* a new sum begins: Ans is now the answer last worked out */
-function onward() { if (K.next) { K.ans = K.next; K.next = null; } }
+function onward() { if (K.next) { K.ans = K.next; K.ansSrc = K.nextSrc; K.next = null; K.nextSrc = null; } }
+/* how a sum was made, for an answer that is to know its sides (CALC-07): { sum, names: { AB: [node, part, n, unit, power] }, deg, key }, with
+   an earlier answer written out in place of Ans; or null when any part of it is not known for certain */
+function source(sum) {
+  if (K.loose) return null; const s = bare(sum), names = {}; let keys = new Set();
+  for (const [n, v] of Object.entries(some(s, K.names))) { const f = K.from[n]; if (!f || !same(f.value, v)) return null; names[n] = [f.node, f.id, ...mark(v)]; keys.add(f.key); }
+  let out = s; if (usesAns(s)) {
+    const a = K.ansSrc; if (!a || a.deg !== K.deg) return null; for (const [n, v] of Object.entries(a.names)) { if (names[n] && JSON.stringify(names[n]) !== JSON.stringify(v)) return null; names[n] = v; } if (a.key) keys.add(a.key);
+    const put = row => row.map(n => { if (n.type === 'char' && n.v === 'Ans') { const p = { type: 'paren', open: '(', close: ')', body: a.sum }; if (n.sup) p.sup = put(n.sup); return p; } const m = { ...n }; for (const k of Object.keys(m)) if (Array.isArray(m[k])) m[k] = put(m[k]); return m; }); out = put(s);
+  }
+  return keys.size > 1 || JSON.stringify(out).length > 3000 ? null : { sum: out, names, deg: K.deg, key: [...keys][0] || null };
+}
 const count = r => JSON.stringify(r).split('"type"').length - 1;
 const usesAns = r => JSON.stringify(r).includes('"v":"Ans"');
 function equals() {
@@ -111,7 +123,7 @@ function note(sum, r, ans, asAns) {
   const s = bare(sum), names = some(s, K.names), key = JSON.stringify([s, K.deg, ans && ans.n, packAll(names)]); if (!s.length) return;
   K.hist = [{ s, deg: K.deg, ans, names }, ...K.hist.filter(h => JSON.stringify([h.s, h.deg, h.ans && h.ans.n, packAll(h.names || {})]) !== key)].slice(0, KEEP);
   /* the sum on the card must go on meaning the same: with Ans in it, the answer it used stays until a new sum begins */
-  if (asAns) { K.next = r.value; if (!usesAns(sum)) onward(); } keep();
+  if (asAns) { K.next = r.value; K.nextSrc = source(sum); if (!usesAns(sum)) onward(); } keep();
 }
 
 /* ---------- the answer ---------- */
@@ -298,7 +310,8 @@ function put(which) {
   const r = result(), f = faces(r); if (!f) return; const face = which && f[which] ? f[which] : f.main;
   const sum = smart() ? (w => w.sub || w.sum)(PSUM.work(K.take, K.opt, K.off, opts())) : row();
   const was = NB2.state.ed.ed.cursor;
-  if (!NB2.calc.put(face.nodes, face.rounded, need())) return draw();
+  const src = smart() ? null : source(sum), how = src && src.key === NB2.calc.key() && Object.keys(src.names).length ? { sum: src.sum, names: src.names, deg: src.deg ? 1 : 0, dp: K.dp, exact: face.nodes === r.exact ? 1 : 0 } : null;
+  if (!NB2.calc.put(face.nodes, face.rounded, need(), how)) return draw();
   if (smart()) note(sum, r, null, false); else if (!K.done) { K.done = true; note(sum, r, usesAns(sum) ? K.ans : null, true); }
   K.put = { was }; K.seen = NB2.calc.doc(); navigator.vibrate && navigator.vibrate(8); draw(); shown();
 }
@@ -332,7 +345,7 @@ const ACT = {
   step: () => { step(); draw(); }, ans: () => press('Ans'), put, undo: () => { const p = K.put; K.put = false; NB2.undo(); if (p) NB2.calc.at(p.was); draw(); },
   opt: i => { K.opt = +i; K.put = false; K.dec = false; draw(); }, val: i => { const v = K.take.vals[+i]; if (K.off.has(v.name)) K.off.delete(v.name); else K.off.add(v.name); K.put = false; draw(); },
   change: () => { const w = PSUM.work(K.take, K.opt, K.off, opts()); load(bare(w.sub || w.sum)); K.dec = false; setMode('sci'); },
-  back: i => { const x = K.hist[+i]; if (!x) return; K.deg = x.deg; if (x.ans) K.ans = x.ans; K.names = { ...(x.names || {}) }; K.last = null; load(x.s); K.view = null; K.put = false; K.dec = false; if (smart()) setMode('sci'); else draw(); },
+  back: i => { const x = K.hist[+i]; if (!x) return; K.deg = x.deg; if (x.ans) K.ans = x.ans; K.ansSrc = null; K.from = {}; K.names = { ...(x.names || {}) }; K.last = null; load(x.s); K.view = null; K.put = false; K.dec = false; if (smart()) setMode('sci'); else draw(); },
   wipe: () => { K.hist = []; K.view = null; keep(); draw(); },
 };
 
@@ -391,11 +404,8 @@ function partOf(p) {
   const one = q.t === 'ang' && FIG.parts(f).filter(x => x.t === 'ang' && x.of[1] === q.of[1]).length === 1, name = q.t === 'ang' ? '∠' + (one ? FIG.nameOf(f, q.of[1]) : FIG.wordOf(f, id)) : FIG.wordOf(f, id);
   const val = f.val[id], t = val && val.t; if (!NAME.test(name)) return null; if (s.err) return { why: 'These values do not make a shape.' };
   if (t && !FIG.isNum(t)) return { why: `${name} is ${t}. It has no number yet.` };
-  const w = t ? null : FIG.workedOut(f, s)[id]; if (!t && !w) return { why: `${name} is not known yet.` };
-  /* what the app worked out is used in full, exact where it is, never the rounded figure on the label */
-  const got = calcRow(t ? [...t].map(ch) : w.nodes), v = t || w.exact ? got.value : { n: w.n, x: null }; if (!v) return null;
-  const u = q.t === 'seg' ? (t ? val.u : s.unit) || '' : '';
-  return { name, value: { n: v.n, x: v.x, ...(u ? { u: unitOf(u) } : {}), ...(q.t === 'ang' ? { a: 1 } : {}) }, says: `${w && !w.exact ? '≈ ' : ''}${t || toText(w.nodes)}${q.t === 'ang' ? '°' : u ? ' ' + u : ''}` };
+  const v = valueOf(f, s, id, calcRow); if (!v) return { why: `${name} is not known yet.` }; const w = v.w, u = v.unit;
+  return { name, id, node: p.node, value: asValue(v, unitOf), says: `${w && !w.exact ? '≈ ' : ''}${t ? FIG.shown(t, q.t === 'ang' ? '°' : u ? ' ' + u : '') : toText(w.nodes) + (q.t === 'ang' ? '°' : u ? ' ' + u : '')}` };
 }
 /* does a × belong between what stands before the cursor and the part? */
 function follows() { const e = K.ed.ed, l = !isFree(e.cursor) && locate(e.doc, e.cursor), n = l && l.row[l.idx - 1]; if (!n) return false; return n.type !== 'char' ? n.type !== 'space' && n.type !== 'gap' : /^[0-9.!%°π]$/.test(n.v) || [...n.v].length > 1; }
@@ -407,8 +417,8 @@ function side(p) {
   if (K.done) { K.done = false; onward(); load([]); } K.dec = false; if (!row().length) K.names = {};
   if (count(row()) >= MAXN) return draw(); if (follows()) K.ed.type('×', 'math');
   /* another figure's AB is in this sum already: this one goes in as its number, so neither is taken for the other */
-  if (K.names[x.name] && uses(row(), x.name) && !same(K.names[x.name], x.value)) { const u = x.value.u, n = calcRow([ch('Ans')], { ans: { n: x.value.n, x: x.value.x }, dp: 6 }), r = pasteNodes(K.ed.ed.doc, K.ed.ed.cursor, null, [{ type: 'paren', open: '(', close: ')', body: [...bare(n.exact || n.approx), ...(u ? [{ type: 'space' }, ...[...u.s].map(ch)] : [])] }]); if (r) { const d = r.doc; K.ed = createEditor({ doc: d, x: 0, y: 0 }); K.ed.setCursor(r.cursor); } }
-  else { K.names = { ...K.names, [x.name]: x.value }; K.ed.type(x.name, 'math'); K.last = x; }
+  if (K.names[x.name] && uses(row(), x.name) && !same(K.names[x.name], x.value)) { const u = x.value.u, n = calcRow([ch('Ans')], { ans: { n: x.value.n, x: x.value.x }, dp: 6 }), _ = (K.loose = true), r = pasteNodes(K.ed.ed.doc, K.ed.ed.cursor, null, [{ type: 'paren', open: '(', close: ')', body: [...bare(n.exact || n.approx), ...(u ? [{ type: 'space' }, ...[...u.s].map(ch)] : [])] }]); if (r) { const d = r.doc; K.ed = createEditor({ doc: d, x: 0, y: 0 }); K.ed.setCursor(r.cursor); } }
+  else { const f = K.from[x.name], key = NB2.calc.key(); if (f && uses(row(), x.name) && (f.node !== x.node || f.key !== key)) K.loose = true; K.from = { ...K.from, [x.name]: { node: x.node, id: x.id, key, value: x.value } }; K.names = { ...K.names, [x.name]: x.value }; K.ed.type(x.name, 'math'); K.last = x; }
   navigator.vibrate && navigator.vibrate(8); draw();
 }
 

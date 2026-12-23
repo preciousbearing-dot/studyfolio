@@ -15,6 +15,8 @@
    radii an isosceles triangle, a tangent a right-angled one. So one careful triangle solver (fit) serves them all, and each kind
    only says which of its parts is which measure of the core. */
 import { EX } from './exact.js';
+import { sum, shown, loose, nodesOf, SUM_MAX } from './value.js';
+export { sum, shown, loose, nodesOf, SUM_MAX };
 
 const RAD = Math.PI / 180;
 const cosd = d => (d === 90 ? 0 : d === 60 ? 0.5 : d === 120 ? -0.5 : Math.cos(d * RAD)), sind = d => (d === 180 ? 0 : d === 30 || d === 150 ? 0.5 : Math.sin(d * RAD));
@@ -100,17 +102,19 @@ export function figTitle(f) { const b = base(f), K = KINDS[f.kind], w = b.pts.fi
 const short = (f, id) => { const p = partOf(f, id); return p.t === 'ang' ? 'angle ' + (cornerAlone(f, p) ? nameOf(f, p.of[1]) : wordOf(f, id)) : wordOf(f, id); };
 
 /* ---------- values, kept as typed ---------- */
-const NUM = /^(\d{1,6}(\.\d{0,4})?|\.\d{1,4})$/, UNKNOWN = /^(\?|(\d{1,3})?[a-zα-ω]([+−]\d{1,3})?)$/u;
-export const isNum = t => typeof t === 'string' && NUM.test(t) && parseFloat(t) > 0;
-export const goodText = t => typeof t === 'string' && t.length <= 8 && (NUM.test(t) || UNKNOWN.test(t));
+const UNKNOWN = /^(\?|(\d{1,3})?[a-zα-ω]([+−]\d{1,3})?)$/u;
+/* a number, or a sum that comes to one: √27, 3/2, 180−65 (engine/value.js, KEYF-06) */
+export const isNum = t => !!sum(t).v;
+export const goodText = t => typeof t === 'string' && (isNum(t) || t.length <= 8 && UNKNOWN.test(t));
+export const isLetterValue = t => typeof t === 'string' && UNKNOWN.test(t);
 /* in a free sketch he labels as he likes: letters, numbers and the usual signs, up to 12 (FIG-06) */
 export const freeText = t => typeof t === 'string' && /^[\p{L}\d .,+−×÷=()√²³πθ°/?′:]{1,12}$/u.test(t) && t.trim() === t;
 /* what may stand there while he types ("." and "2x+" are on the way to something) */
-export const typing = t => goodText(t) || /^\.$|^\d{1,3}[a-zα-ω]?[+−]?$|^[a-zα-ω][+−]$/u.test(t);
+export const typing = t => goodText(t) || !!sum(t).unfinished || /^\d{1,3}[a-zα-ω][+−]?$|^[a-zα-ω][+−]$/u.test(t);
 /* the unit the figure's own answers come in: the first one he typed */
 export function unitOf(f) { for (const p of parts(f)) if (p.t === 'seg' && f.val[p.id] && f.val[p.id].u && isNum(f.val[p.id].t)) return f.val[p.id].u; return ''; }
 const inUnit = (v, u, to) => (u && to && u !== to ? v * METRE[u] / METRE[to] : v);
-export function numOf(f, id, to = unitOf(f)) { const v = f.val[id]; if (!v || !isNum(v.t)) return undefined; return inUnit(parseFloat(v.t), v.u, to); }
+export function numOf(f, id, to = unitOf(f)) { const v = f.val[id]; if (!v || !isNum(v.t)) return undefined; return inUnit(sum(v.t).v.n, v.u, to); }
 const say2 = x => String(Math.round(x * 100) / 100);
 const withUnit = (x, u) => say2(x) + (u ? ' ' + u : '');
 
@@ -298,7 +302,7 @@ const near = (v, n) => v && v.x && Math.abs(v.n - n) <= 1e-7 * Math.max(1, Math.
 /* the core's six measures as exact values where the steps stay exact */
 function exactCore(f, s, K) {
   const E = {}, u = s.unit, b = base(f), r = s.r, set = (k, v) => { const w = near(v, r[k]); if (w && !E[k]) { E[k] = w; return true; } return false; }, twin = { AB: 'CA', CA: 'AB', B: 'C', C: 'B' };
-  const deg = v => EX.of(v), num = (id, len) => { const v = f.val[id]; if (!v || !isNum(v.t)) return null; const e = EX.of(v.t); return len && v.u && u && v.u !== u ? EX.mul(e, EX.div(EX.of(METRE[v.u]), EX.of(METRE[u]))) : e; };
+  const deg = v => EX.of(v), num = (id, len) => { const v = f.val[id]; if (!v || !isNum(v.t)) return null; const e = sum(v.t).v; return len && v.u && u && v.u !== u ? EX.mul(e, EX.div(EX.of(METRE[v.u]), EX.of(METRE[u]))) : e; };
   for (const k in K.fixed || {}) set(k, deg(K.fixed[k]));
   Object.keys(b.segs).forEach((id, i) => set(K.sk[i], num(id, true))); Object.keys(b.angs).forEach((id, i) => { const v = num(id), k = K.ak[i]; if (v) set(k.replace('-', ''), k[0] === '-' ? EX.sub(deg(180), v) : v); });
   for (const m of f.more) if (m.t === 'seg' && [...m.of].sort().join() === 'p0,p2' && b.pts.length === 4 && !K.unnamed) set('CA', num(m.id, true));
@@ -351,7 +355,7 @@ export function workedOut(f, s) {
     if (f.kind === 'angle' && p.t === 'seg') continue;                                            /* an arm has no length of its own */
     const n = sizeOf(f, s, p); let v = null;
     if (K.place && sk.includes(p.id)) v = E[K.sk[sk.indexOf(p.id)]]; else if (K.place && ak.includes(p.id)) { const k = K.ak[ak.indexOf(p.id)], w = E[k.replace('-', '')]; v = w && k[0] === '-' ? EX.sub(EX.of(180), w) : w; }
-    else if (f.kind === 'poly') v = p.t === 'ang' ? EX.sub(EX.of(180), EX.div(EX.of(360), EX.of(nOf(f)))) : (() => { const id = sk.find(i => f.val[i] && isNum(f.val[i].t) && (f.val[i].u || s.unit) === s.unit); return id && sk.includes(p.id) ? EX.of(f.val[id].t) : null; })();
+    else if (f.kind === 'poly') v = p.t === 'ang' ? EX.sub(EX.of(180), EX.div(EX.of(360), EX.of(nOf(f)))) : (() => { const id = sk.find(i => f.val[i] && isNum(f.val[i].t) && (f.val[i].u || s.unit) === s.unit); return id && sk.includes(p.id) ? sum(f.val[id].t).v : null; })();
     if (!v && X && p.of.every(q => X.P[q])) {
       const P = p.of.map(q => X.P[q]), l = (a, c) => { const d = X.S(a, c); return EX.root(X.dot(d, d)); };
       v = p.t === 'seg' ? l(P[0], P[1]) : EX.acos(EX.div(X.dot(X.S(P[0], P[1]), X.S(P[2], P[1])), EX.mul(l(P[0], P[1]), l(P[2], P[1]))));
@@ -396,14 +400,14 @@ export function setVal(f, id, t, u) {
   const p = partOf(f, id); if (!p || (p.t !== 'seg' && p.t !== 'ang')) return f;
   if (!t) return clean({ ...f, val: without(f.val, id) });
   if (!(f.free ? freeText : goodText)(t)) return f;
-  const unit = p.t === 'seg' && NUM.test(t) ? (u !== undefined ? u : f.val[id] && f.val[id].u !== undefined ? f.val[id].u : f.u) : '';
+  const unit = p.t === 'seg' && isNum(t) ? (u !== undefined ? u : f.val[id] && f.val[id].u !== undefined ? f.val[id].u : f.u) : '';
   return clean({ ...f, val: { ...f.val, [id]: unit ? { t, u: unit } : { t } }, alt: 0, one: false });
 }
 /* the names, values and marks of corners a smaller polygon no longer has go with them */
 function trimTo(f) { const ids = new Set(parts(f).map(p => p.id)), only = o => Object.fromEntries(Object.entries(o).filter(([k]) => ids.has(k))); return { ...f, names: only(f.names), val: only(f.val), mark: only(f.mark), more: f.more }; }
 export function setUnit(f, id, u) {
   if (!UNITS.includes(u)) return f; const v = f.val[id], lens = Object.keys(f.val).filter(k => f.val[k].u !== undefined || (partOf(f, k) || {}).t === 'seg');
-  const val = v && NUM.test(v.t) ? { ...f.val, [id]: u ? { t: v.t, u } : { t: v.t } } : f.val;
+  const val = v && isNum(v.t) ? { ...f.val, [id]: u ? { t: v.t, u } : { t: v.t } } : f.val;
   return clean({ ...f, val, u: !lens.length || (lens.length === 1 && lens[0] === id) || !v ? u : f.u });
 }
 export function setMark(f, id, k, v) { const m = { ...(f.mark[id] || {}) }; if (v) m[k] = v; else delete m[k]; return clean({ ...f, mark: Object.keys(m).length ? { ...f.mark, [id]: m } : without(f.mark, id) }); }
@@ -493,7 +497,7 @@ export function clean(x) {
   { const n = {}; for (const [id, t] of have) if (t === 'pt' && f.names[id]) n[id] = f.names[id]; f.names = n; }
   const val = obj(x.val) ? x.val : {}, mark = obj(x.mark) ? x.mark : {}, lab = obj(x.lab) ? x.lab : {}, L = {};
   for (const [id, t] of have) {
-    if ((t === 'seg' || t === 'ang') && own(val, id) && obj(val[id]) && (x.free === true ? freeText : goodText)(val[id].t)) f.val[id] = t === 'seg' && NUM.test(val[id].t) && val[id].u && UNITS.includes(val[id].u) ? { t: val[id].t, u: val[id].u } : { t: val[id].t };
+    if ((t === 'seg' || t === 'ang') && own(val, id) && obj(val[id]) && (x.free === true ? freeText : goodText)(val[id].t)) f.val[id] = t === 'seg' && isNum(val[id].t) && val[id].u && UNITS.includes(val[id].u) ? { t: val[id].t, u: val[id].u } : { t: val[id].t };
     if ((t === 'seg' || t === 'ang') && own(mark, id) && obj(mark[id])) { const m = {}; for (const k of t === 'seg' ? ['eq', 'par'] : ['eq']) if ([1, 2, 3].includes(mark[id][k])) m[k] = mark[id][k]; if (Object.keys(m).length) f.mark[id] = m; }
     if (own(lab, id) && Array.isArray(lab[id]) && lab[id].length === 2 && lab[id].every(v => Number.isFinite(v) && Math.abs(v) <= 600)) L[id] = lab[id].map(v => Math.round(v * 10) / 10);
   }

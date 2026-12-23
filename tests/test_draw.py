@@ -1,6 +1,6 @@
 """Drawing with a finger, and the free sketch (0.10.1, spec tools.md DRAW-01 to DRAW-06, FIG-06; TT-07), with real touches on a
 phone-sized screen. What is on the glass is compared with the path the finger took, pixel by pixel, not with the app's own numbers.
-Run: tools/build_www.sh <node_modules> && python3 tests/test_draw.py [part ...]   parts: pen shape join free keep"""
+Run: tools/build_www.sh <node_modules> && python3 tests/test_draw.py [part ...]   parts: pen shape join lines free keep"""
 import io, json, math, pathlib, random, sys
 from PIL import Image
 from playwright.sync_api import sync_playwright
@@ -8,7 +8,7 @@ import test_shapes as T
 from sfenter import until
 check, OPEN = T.check, T.OPEN
 REAL = json.loads((pathlib.Path(__file__).parent / 'fixtures/strokes.json').read_text())
-PARTS = sys.argv[1:] or ['pen', 'shape', 'join', 'free', 'keep']
+PARTS = sys.argv[1:] or ['pen', 'shape', 'join', 'lines', 'free', 'keep']
 
 class App(T.App):
     def draw(self): self.ev("NB2.draw()"); until(self.pg, "S.draw&&!!document.querySelector('#drawfoot')"); self.w(200)
@@ -143,6 +143,25 @@ def join(p):
     A.pg.set_viewport_size({'width': 740, 'height': 360}); A.w(500); ok = ev("(()=>{const r=e=>document.querySelector(e).getBoundingClientRect(),a=r('#drawbar'),b=r('#drawfoot'),s=r('.pgst');return a.left>=s.right-1&&b.left>=s.right-1&&s.width>400&&b.bottom<=innerHeight+1&&innerWidth>=b.right-1})()"); check('EDGE-30 on its side: the bars stand beside the paper', ok)
     n = len(A.figs()); s = A.path([(100, 60), (150, 130), (200, 70), (250, 140), (300, 80)]); check('... and the finger draws where it touches', A.on(A.shot(), s, 2) > 0.98, A.on(A.shot(), s, 2)); A.pg.screenshot(path='build/draw-wide.png'); A.done('join')
 
+def lines(p):
+    """DRAW-07: a shape made of separate lines"""
+    A = App(p); ev = A.ev; A.write(); A.draw(); c = [(180, 160), (80, 330), (280, 330)]; kinds = lambda: [f['fig']['kind'] for f in A.figs()]
+    a = A.path([c[0], (c[1][0] + 4, c[1][1] - 3)]); check('DRAW-07 the first line is a line', kinds() == ['line'], kinds()); y0 = A.figs()[0]['y']
+    b = A.path([(c[1][0] - 3, c[1][1] + 2), (c[2][0] - 4, c[2][1] + 3)]); check('... the second, from its end, lies beside it: neither is pushed away', kinds() == ['line', 'line'] and A.figs()[0]['y'] == y0, (A.figs(), y0))
+    was = json.dumps(A.figs()); d = A.path([(c[2][0] + 3, c[2][1] - 4), (c[0][0] + 5, c[0][1] + 4)]); got = [A.at(q) for q in ('p0', 'p1', 'p2')] if kinds() == ['tri'] else []
+    check('DRAW-07 three separate lines whose ends meet are one triangle', kinds() == ['tri'] and A.card() == 'Triangle ABC' and not A.figs()[0]['fig']['val'], (kinds(), A.card()))
+    check('... with its corners where the lines met', got and all(min(math.dist(x, y) for y in got) < 14 for x in c), got); A.pg.screenshot(path='build/draw-lines.png')
+    A.press('Keep mine'); st = A.strokes(); check('... Keep mine: his three strokes, where he made them', kinds() == ['ink'] and len(st) == 3 and all(min(far(x, s) for s in st) < 1.6 for x in (a, b, d)), (kinds(), len(st)))
+    A.pg.tap('#drawbar [data-dr=undo]'); A.w(150); A.pg.tap('#drawbar [data-dr=undo]'); A.w(200); check('... Undo gives the three lines back', kinds() == ['line'] * 3 and json.dumps(A.figs()[:2]) == was, kinds())
+    # an angle closed by a line; four lines; a fork
+    A.clear(); A.path([(180, 160), (80, 330), (280, 330)]); k = kinds(); A.path([(280, 327), (183, 164)]); check('DRAW-07 an angle shut by a line is a triangle', k == ['angle'] and kinds() == ['tri'], (k, kinds()))
+    A.clear(); q = [(80, 180), (270, 180), (270, 300), (80, 300)]; [A.path([q[i], (q[(i + 1) % 4][0] + 3, q[(i + 1) % 4][1] - 2)]) for i in range(4)]; check('... four lines are a rectangle', kinds() == ['rect'], kinds())
+    A.clear(); A.path([(180, 300), (80, 180)]); A.path([(180, 300), (290, 180)]); A.path([(180, 300), (180, 460)]); check('... three lines from one point stay three lines', sorted(kinds()) == ['line'] * 3, kinds())
+    # a value on a line is not thrown away; a tap finds the nearer of two that lie across each other
+    A.clear(); A.path([c[0], c[1]]); A.path([c[1], c[2]]); ev("(()=>{const w=NB2.fig.all().find(x=>x.fig.kind==='line');NB2.fig.put(w.block,w.node,{...w.fig,val:{s0:{t:'5',u:'cm'}}})})()"); A.w(150); A.path([c[2], c[0]]); check('... a line that holds a value is left as it is', 'tri' not in kinds() and any(f['fig']['val'] for f in A.figs()), kinds())
+    A.pg.tap('#drawbar >> text=Done'); A.w(300); l = [f for f in A.figs()]; m = ((c[0][0] + c[1][0]) / 2, (c[0][1] + c[1][1]) / 2); A.tap((m[0] - 4, m[1])); until(A.pg, "!!(window.SHAPER&&SHAPER.state)"); A.w(200); x = ev("(()=>{const f=NB2.fig.here().fig;return Math.abs(f.turn||0)})()"); check('... a tap takes the line nearest the finger', 45 < x < 75 or 105 < x < 135, x)
+    A.done('lines')
+
 def free(p):
     A = App(p); ev = A.ev; A.write(); A.geometry(); A.keys('△'); until(A.pg, "!!(window.SHAPER&&SHAPER.state)"); A.w(300)
     A.keys('5'); rest = lambda: (ev("(()=>{const w=NB2.fig.all()[0];if(SHAPER.state)NB2.act('esc')})()"), A.w(150), [A.keys('n') for _ in range(9) if A.part() is not None], A.w(150), ev("!!document.querySelector('#figline [data-fg=free]')") or A.bar('more')); rest()
@@ -187,5 +206,5 @@ def keep(p):
 
 if __name__ == '__main__':
     with sync_playwright() as p:
-        for k in PARTS: {'pen': pen, 'shape': shape, 'join': join, 'free': free, 'keep': keep}[k](p)
+        for k in PARTS: {'pen': pen, 'shape': shape, 'join': join, 'lines': lines, 'free': free, 'keep': keep}[k](p)
     print('ALL PASSED' if not T.fails else f'{len(T.fails)} FAILED: ' + ' | '.join(T.fails)); sys.exit(1 if T.fails else 0)

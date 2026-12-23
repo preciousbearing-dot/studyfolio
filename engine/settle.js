@@ -18,7 +18,7 @@ const shares = (p, q) => Math.min(p.r, q.r) - Math.max(p.l, q.l) > TOL && Math.m
 
 /* doc, boxes (id -> box), sources (ids that grew or were placed) -> { dy: { id: pixels down }, blocked, rounds } */
 export function pushPlan(doc, boxes, sources, opts = {}) {
-  const last = opts.last ?? LAST;
+  const last = opts.last ?? LAST, over = opts.over || (() => false);      /* over(a, b): these two may lie across each other (drawn by finger, DRAW-07) */
   const dy = {}, live = new Set(sources.filter(id => doc.blocks[id] && boxes[id]));
   const y = id => doc.blocks[id].y + (dy[id] || 0);
   const bx = id => { const b = boxes[id], d = dy[id] || 0; return { l: b.l, r: b.r, t: b.t + d, b: b.b + d }; };
@@ -44,7 +44,7 @@ export function pushPlan(doc, boxes, sources, opts = {}) {
         const dq = dy[q] || 0, sq = src.has(q);
         if (dq === da && !sa && !sq) continue;
         const Q = boxes[q];
-        if (Math.min(A.r, Q.r) - Math.max(A.l, Q.l) > TOL && Math.min(ab, Q.b + dq) - Math.max(at, Q.t + dq) > TOL && (sa || sq || !shares(A, Q))) best = q;
+        if (Math.min(A.r, Q.r) - Math.max(A.l, Q.l) > TOL && Math.min(ab, Q.b + dq) - Math.max(at, Q.t + dq) > TOL && (sa || sq || !shares(A, Q)) && !over(a, q)) best = q;
       }
       if (best !== null) { pair = [a, best]; break; }
     }
@@ -71,7 +71,7 @@ export function pushPlan(doc, boxes, sources, opts = {}) {
    note (a push moves everything below the note it moves, so pushing a full page pair by pair runs away).
    doc, boxes (id -> box) -> { dy: { id: pixels down }, blocked } */
 export function spreadPlan(doc, boxes, opts = {}) {
-  const last = opts.last ?? LAST, first = opts.first || new Set();
+  const last = opts.last ?? LAST, first = opts.first || new Set(), over = opts.over || (() => false);
   const ids = doc.order.filter(id => boxes[id] && doc.blocks[id]);
   const lines = [...new Set(ids.map(id => doc.blocks[id].y))].sort((a, b) => a - b);
   const dy = {}, placed = [];
@@ -87,7 +87,7 @@ export function spreadPlan(doc, boxes, opts = {}) {
       let d = base;
       for (let guard = 0; guard < 400; guard++) {
         let need = 0; const ab = at(id, d);
-        for (const p of placed) { const qb = at(p, dy[p] || 0); if (shares(ab, qb)) need = Math.max(need, qb.b - ab.t - TOL); }
+        for (const p of placed) { const qb = at(p, dy[p] || 0); if (shares(ab, qb) && !over(id, p)) need = Math.max(need, qb.b - ab.t - TOL); }
         if (!need) break;
         d += Math.max(1, Math.ceil(need / ROW)) * ROW;
       }
