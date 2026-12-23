@@ -18,6 +18,7 @@ import { LibStyle } from './LibStyle';
 import { Library } from './Library';
 import { NewBook } from './NewBook';
 import { Classroom, School } from './School';
+import { AiKey, AiKeys } from './AiKeys';
 import { Backups, OldBooks, Settings, Trash } from './Settings';
 import { Splash } from './Splash';
 import { bump, get, pop, push, set, useShell, type Layer, type Panel, type Phase } from './state';
@@ -68,6 +69,8 @@ function LayerView({ l }: { l: Layer }) {
     case 'appearance': return <Appearance onClose={pop} />;
     case 'backups': return <Backups />;
     case 'trash': return <Trash />;
+    case 'ai': return <AiKeys />;
+    case 'aikey': return <AiKey id={l.what ?? ''} />;
     case 'old': return <OldBooks />;
     case 'soon': return <Soon what={l.what ?? ''} />;
   }

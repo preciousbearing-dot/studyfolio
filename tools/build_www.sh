@@ -7,6 +7,8 @@ rm -rf "$OUT"; mkdir -p "$OUT/vendor/katex" "$OUT/vendor/fonts"
 cp -r src/. "$OUT/"
 # the new editing engine (plain ES modules; the Engine lab imports them)
 mkdir -p "$OUT/engine"; cp engine/*.js "$OUT/engine/"
+# Conduit, the AI engine (conduit/src, TypeScript): its types taken off by Node, one file each
+node --no-warnings conduit/build.ts "$OUT/conduit"
 cp "$NM/katex/dist/katex.min.js" "$NM/katex/dist/katex.min.css" "$OUT/vendor/katex/"
 cp -r "$NM/katex/dist/fonts" "$OUT/vendor/katex/"
 for f in inter-latin-{400,500,600}-normal playfair-display-latin-600-normal kalam-latin-400-normal patrick-hand-latin-400-normal caveat-latin-500-normal \

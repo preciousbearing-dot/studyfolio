@@ -8,4 +8,5 @@ npm install --prefix build/deps --no-audit --no-fund \
   @fontsource/patrick-hand@5 @fontsource/caveat@5 @fontsource/fraunces@5
 # the new shell (TypeScript + React): exact versions from shell/package-lock.json, type-checked, then bundled
 (cd shell && npm ci --no-audit --no-fund && npm run build)
+shell/node_modules/.bin/tsc -p conduit   # the AI engine: types checked here, taken off in build_www.sh
 tools/build_www.sh build/deps/node_modules

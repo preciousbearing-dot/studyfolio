@@ -32,7 +32,7 @@ Length (one long lesson or short parts) is chosen when the lesson is made. Plain
 ## Order (approved 23 Dec)
 Department first: Science. Exams to serve: JAMB, WAEC and NECO; JAMB maths (UTME 15 to 25 March 2027, jamb.gov.ng) is the first date to be ready for, so topics are weighed by it.
 
-1. Conduit in the app: a screen for keys (kept on the phone only), limits remembered, a test against each real provider.
+1. Conduit in the app: a screen for keys (kept on the phone only), limits remembered, a test against each real provider. **Built: 0.20.0.** The test against the real services is his own Save and test.
 2. The exercise space in the notebook, marking and progress (needs no AI).
 3. Quadratic equations in School, whole.
 4. Classroom, direct mode, on that topic: the board player and the voice.

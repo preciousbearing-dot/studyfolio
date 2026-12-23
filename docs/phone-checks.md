@@ -109,3 +109,10 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Trapezium: 14, 8 and 5, then touch a top corner, Height, 4. Is it drawn right, with arrows on the parallel sides?
 - [ ] Hold △ on the keyboard. Are the names easy to read?
 - [ ] Draw it: a trapezium, then a square. Does it name them right?
+
+## 0.20.0 AI keys
+- [ ] Settings, AI keys. Open Groq, follow the steps, paste the key, Save and test. Does it say Working?
+- [ ] The same for Gemini, OpenRouter, NVIDIA and Tavily. Are the steps right? (Their pages change: say what was different.)
+- [ ] Does each link open in your browser, and does coming back to the app keep your place?
+- [ ] Close the app fully and open it again. Are the keys still there? Touch Test all.
+- [ ] Turn data off and touch Test. Does it say there is no internet?

@@ -4,5 +4,6 @@
   "webDir": "www",
   "backgroundColor": "#0D241D",
   "server": { "androidScheme": "https" },
+  "loggingBehavior": "none",
   "android": { "allowMixedContent": false }
 }

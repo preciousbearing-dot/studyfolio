@@ -353,6 +353,15 @@ if True:
     # the four-sided shapes (FIG-12): a trapezium by its values, finished and with its marks
     ev("NB2.addFigure('trap')"); time.sleep(1); ev("[...'14'].forEach(c=>NB2.act('ch',c));SHAPER.key('next');NB2.act('ch','8');SHAPER.key('next');NB2.act('ch','5')"); time.sleep(1); shot('17u_four'); got = ev("JSON.stringify((f=>[f.kind,Object.values(f.val||{}).map(v=>v.t)])((SHAPER.state&&NB2.fig.here()||{fig:{}}).fig))"); check(f'0.19.0: a trapezium with its sides [{got}]', got == '["trap",["14","8","5"]]')
     ev("SHAPER.key('up')"); time.sleep(0.4); ev("book().pages[S.pg]=window.__full;NB2.state.pg=-1;render()"); time.sleep(0.8)
+    # the AI services (0.20.0): Android keeps a key and makes a real call with it. The key is made up, so the service itself must refuse it.
+    ev("(async()=>{const {AI}=await import('./js/ai.js');await AI.ready;window.__ai=AI.can()?await AI.setKey('groq','gsk_notarealkeyjustatest0000'):{say:'no plugin'}})().catch(e=>{window.__ai={say:'failed: '+e.message}})")
+    for _ in range(30):
+        got = ev("window.__ai?JSON.stringify(window.__ai):''")
+        if got: break
+        time.sleep(1)
+    check(f'0.20.0: a made-up key goes to the service and is refused there [{got}]', 'key_refused' in (got or ''))
+    ev("window.__k='';AI.ready.then(async()=>{const r=await NativeAI.keys();window.__k=JSON.stringify(r);await AI.removeKey('groq');window.__k2=JSON.stringify(await NativeAI.keys())})"); time.sleep(1.5)
+    got = [ev("window.__k"), ev("window.__k2||''")]; check(f'0.20.0: Android keeps the key and shows only its end, then forgets it {got}', '"end":"0000"' in got[0] and 'notareal' not in got[0] and '"keys":[]' in got[1])
     # the ruler over the page (SET-01): a line drawn along its edge by Android's own touch, with its length
     ev("S.kb=false;render();NB2.kit('ruler')"); time.sleep(1.5)
     r = ev("(()=>{const v=SETKIT.view(),p=v.out(SETKIT.at.p),u=32*v.k;return [p[0]+v.st.left,p[1]+v.st.top-16,p[0]+v.st.left+5*u,p[1]+v.st.top-16]})()")

@@ -2,6 +2,17 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.20.0 (23 December 2026): the AI engine, and his keys
+- Step 1 of `docs/plan-school-classroom.md`. Test app only. Nothing teaches yet: this is what Amani, School and Classroom will think with.
+- **Conduit is in this repository** (`conduit/`, TypeScript): the part an app needs of his own engine, copied on his word (23 Dec) from its private repository, without the server. `conduit/build.ts` takes the types off into `build/www/conduit`; `ci_web.sh` checks them.
+- **What was mended or added in it**: limits per model and over a whole service, a minute's and a day's, requests and tokens, each service's own midnight; the limits a service tells (headers, refusals) beat our count; counts and health are kept between launches; a request one service will not take goes to the next, and a field a model refuses is left out and remembered; an empty answer, or no words within 15 seconds, moves on, and the slow request is really let go of; no internet is said at once and blames nobody; thinking aloud never reaches the reader; answers in JSON are checked against their shape, and by the app's own check of the maths, and sent back with what is wrong.
+- **`conduit/src/catalogue.ts`**: the four free services and their models as their own pages gave them on 23 Dec; the service's own list is asked once a day, and only models that cost nothing are used. `brain.ts` is what the app calls (chat, stream, json, search, test, usage).
+- **The keys** (`StudyFolioAIPlugin.java`): kept by Android, encrypted with a key of its key store, in the folder phone backups leave out. The page names a service and a path; Android puts the key on, sends it to that service's address only, and follows no redirect. The page can never read a key back, only its last four characters. The page's own rule against outside addresses stays. Capacitor's log is off, so that a typed key is in no log.
+- **Settings, AI keys** (`shell/src/AiKeys.tsx`, `src/js/ai.js` = `window.AI`, loaded when first opened): steps and a link for each service, Paste, Save and test (a real question with an answer that can be checked), Test all, what was asked today and what is left, Remove. A key pasted under the wrong service is noticed. Tavily is tried without spending a search.
+- Settled while building: one key a service (the services allow one account); Groq is not given long answers (8,000 tokens a minute); no location, name or notebook is sent, only what is asked.
+- Tests: `conduit/test/*.test.ts` (113; each service answers in its own form), `tests/test_ai.py`; `emulator_check.py` makes a real call with a made-up key, which Groq must refuse.
+- Not tested: a real answer from any service (there are no keys here; his first Save and test is that test). Not verified on his phone: anything of this release.
+
 ## 0.19.0 (23 December 2026): every four-sided shape
 - He looked for a square in Shapes and there was none (TD-18, FIG-12). Now: Square, Rectangle, Parallelogram, Rhombus, Trapezium, Kite, Quadrilateral; and Pentagon, Hexagon, Octagon by name beside "Any number". Test app only.
 - **One solver for all seven** (`engine/quads.js`): a shape is a few numbers, and every value given is an equation on them, whichever values they are (sides, angles, diagonals, the height, angles a diagonal makes). It knows when enough is given, when two shapes fit, and when values cannot be, and says why. Rectangle and parallelogram, solved by hand-written cases before, use it too.

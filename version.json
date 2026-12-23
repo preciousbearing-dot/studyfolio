@@ -1,4 +1,4 @@
 {
-  "version": "0.19.0",
-  "notes": "Every four-sided shape. Square, rhombus, trapezium, kite and any quadrilateral join rectangle and parallelogram in Shapes, with pentagon, hexagon and octagon by name. Give only the values you know: the app works out the sides, angles, diagonals and heights, exactly where it can, and tells you when values cannot fit. Equal sides get their ticks and parallel sides their arrows. You can also type the shape in words or draw it with your finger."
+  "version": "0.20.0",
+  "notes": "The first piece of Amani, your tutor: Settings, AI keys. Add your free keys (Gemini, Groq, OpenRouter, NVIDIA, Tavily); each has short steps and a link, and Save and test asks the service a real question. The keys stay on this phone, encrypted. When one service is busy or used up for the day, another answers. Amani himself comes next; the notebook still works fully without internet."
 }

@@ -7,3 +7,5 @@ const Updater=nativePlugin('StudyFolioUpdate');
 const NativeScreen=nativePlugin('StudyFolioScreen');
 /* the phone's clipboard (spec TYPE-10, TYPE-11): read() gives { text }, write({ text }) */
 const NativeClip=nativePlugin('StudyFolioClipboard');
+/* the AI services (src/js/ai.js): it holds the keys and makes the calls; the page only names a service */
+const NativeAI=nativePlugin('StudyFolioAI');

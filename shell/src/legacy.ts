@@ -104,6 +104,32 @@ export interface SafeApi {
   loadStressBook(): Promise<void>;
 }
 
+/** One AI service on the keys screen (src/js/ai.js AI.list). */
+export interface AiService {
+  id: string;
+  name: string;
+  has: boolean;
+  /** The last four characters of its key. */
+  end?: string;
+  testing: boolean;
+  test?: { ok: boolean; say: string; model?: string; firstMs?: number; models?: number };
+  /** Questions sent today, and left today when that is known. */
+  today?: number;
+  left?: number;
+  restingUntil?: number;
+}
+
+export interface AiApi {
+  ready: Promise<void>;
+  can(): boolean;
+  lost(): boolean;
+  list(): AiService[];
+  on(f: () => void): () => void;
+  setKey(id: string, key: string): Promise<{ ok: boolean; say: string }>;
+  removeKey(id: string): Promise<void>;
+  test(id: string): Promise<{ ok: boolean; say: string }>;
+}
+
 export interface UpdateState {
   info: { version: string } | null;
   msg: string;
@@ -150,6 +176,25 @@ export const version = (): string => (typeof APP_VERSION === 'undefined' ? '' : 
 export const newPage = (): PageDoc => (typeof emptyDoc === 'function' ? emptyDoc() : { order: [] });
 export const todayText = (): string => (typeof today === 'function' ? today() : new Date().toLocaleDateString('en-GB'));
 export const open = (id: number, pg?: number): boolean => (typeof openBook === 'function' ? openBook(id, pg) : false);
+let aiModule: Promise<AiApi> | undefined;
+/** The AI services, loaded the first time they are asked for. */
+export function ai(): Promise<AiApi> {
+  aiModule ??= (import(/* @vite-ignore */ new URL('js/ai.js', document.baseURI).href) as Promise<{ AI: AiApi }>).then(async m => {
+    await m.AI.ready;
+    return m.AI;
+  });
+  aiModule.catch(() => { aiModule = undefined; });
+  return aiModule;
+}
+declare const NativeClip: { read(): Promise<{ text?: string }> } | null | undefined;
+/** What is on the phone's clipboard, or '' (in a plain browser too). */
+export async function clipboardText(): Promise<string> {
+  try {
+    return (typeof NativeClip === 'undefined' || !NativeClip ? '' : (await NativeClip.read()).text) ?? '';
+  } catch {
+    return '';
+  }
+}
 export function checkForUpdate(): void {
   if (typeof checkUpdate === 'function') checkUpdate(true);
 }
