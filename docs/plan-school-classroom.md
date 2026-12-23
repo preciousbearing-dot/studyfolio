@@ -59,3 +59,15 @@ Goal: he never loses the history of what he studied, and nothing is confused or 
 - **The reading place** should be serious, premium and beautiful, with as much to see as possible.
 - He likes the proposed rules of how Check my working speaks. The topic after Quadratic equations waits until he has seen how this one holds up.
 - **Slow down:** one step at a time, nothing lost, and no new feature is begun before it is talked over.
+
+### His answers after hearing the voices (23 December, night)
+- ElevenLabs is out: it costs too much. **Gemini it is.** Six characters (encouraging teacher, smart girl, strict tutor, mentor, friend, bestie), each in three accents: Nigerian first, neutral, US. **Only the Nigerian bestie is made for now**, as the test. Light Pidgin is welcome.
+- **A lesson opens softly:** the meaning of the topic, then where it came from when there is a history, then a real problem, and the journey goes on from there.
+- His idea, tried and working: **the voice of a whole topic in few requests**, then cut into its pieces on the phone.
+
+### What was found by trying (gemini-3.8-flash-tts, free key)
+- One request gives at most 16,384 sound tokens at 25 a second: about 10.9 minutes (Google's model page). Half of the present Quadratic equations (6 parts, 112 pieces) came back whole from one request: 545 seconds. A topic of this size is **two requests**. About 10 requests a day are free by a forum post; Google's own page gives no number.
+- Google has no Nigerian voice ready (Kenyan and South African only), but **voice design** (`POST /v1beta/voices`, language en-NG) makes one from a description and keeps it for a year from last use. A designed voice belongs to the project of the key that made it: the app must make its own with his key.
+- Cutting: the pieces are sent as separate turns ending in `<long pause>`. By silence and length alone 23 of 25 and 106 of 112 pieces were cut right. With a listener that gives each word its time, the cut goes in the longest silence between the last word of one piece and the first of the next (`exact.py`): used for the sample's 25 pieces. How the phone gets those times is still to be settled.
+- A free key lets Google learn from what is sent: only lesson words go, never his notes.
+- The sample is https://claude.ai/artifact/2tgV1Ywm7jgUzHKLPXhSde (private to him); its words and the scripts that made the voice are in `docs/design/bestie-sample/`. Seen while making it: a square on the board (`r` with equal sides named alike) must be drawn square (`rect` in `src/js/board.js`), not yet changed in the app.
