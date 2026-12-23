@@ -1,0 +1,83 @@
+/* School's lessons (Lesson.tsx) */
+.sh-lescard { border-color: color-mix(in srgb, var(--forest) 45%, var(--rule)) !important; }
+.sh-lescard > svg { margin-left: auto; color: var(--mute); }
+.sh-les, .sh-read { max-width: 640px; margin: 0 auto; padding: 4px 0 40px; }
+.sh-lesintro { margin: 2px 2px 14px; color: var(--mute); font-size: 14px; line-height: 1.45; }
+.sh-parts { list-style: none; margin: 0 0 14px; padding: 0; }
+.sh-parts li + li { border-top: 1px solid var(--rule); }
+.sh-part { width: 100%; min-height: 62px; display: flex; align-items: center; gap: 13px; padding: 10px 14px; text-align: left; }
+.sh-part > i { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 600 13.5px Inter, sans-serif; background: var(--chipbg); color: var(--mute); }
+.sh-part.done > i { color: var(--forest); }
+.sh-part.next > i { background: var(--forest); color: var(--paper, #fff); }
+.sh-part > span { flex: 1; min-width: 0; }
+.sh-part b { display: block; font: 600 15.5px/1.3 Fraunces, Georgia, serif; }
+.sh-part small { font-size: 12px; color: var(--mute); }
+.sh-part em { flex: none; font: 600 12.5px Inter, sans-serif; padding: 4px 9px; border-radius: 99px; background: var(--chipbg); }
+.sh-part em.full { background: color-mix(in srgb, var(--forest) 16%, var(--card)); color: var(--forest); }
+.sh-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.sh-read { font-size: 16px; line-height: 1.6; overflow-x: clip; }
+.sh-read > p, .sh-read > ul { margin: 14px 2px; }
+.sh-read > ul { padding-left: 20px; }
+.sh-read > ul > li + li { margin-top: 7px; }
+.sh-read h4 { margin: 0 0 6px; font: 600 12.5px Inter, sans-serif; color: var(--forest); }
+.sh-goal { font: 500 19px/1.4 Fraunces, Georgia, serif; }
+.sh-goal small { display: block; margin-bottom: 3px; font: 500 12.5px Inter, sans-serif; color: var(--mute); }
+.sh-mv { font-family: Fraunces, Georgia, serif; font-style: italic; font-size: 1.06em; padding-right: 0.03em; }
+.sh-read sup { font-size: 0.7em; line-height: 0; }
+
+/* a line of maths, handwritten: the words are print, the working is a hand's */
+.sh-line { display: block; position: relative; font-family: Kalam, sans-serif; }
+.sh-line > span:first-child { display: block; position: relative; }
+.sh-line .cx-eng { position: absolute; left: 0; top: 0; width: 600px; height: 1px; transform-origin: 0 0; line-height: 1.25; color: inherit; pointer-events: none; }
+.sh-line .cx-eng .blk .c.t { font-family: inherit; font-size: 1em; }
+.sh-line .cx-eng .blk.act { outline: 0; }
+.sh-maths { display: grid; gap: 10px; margin: 14px 0; padding: 14px 16px; border-radius: 16px; background: color-mix(in srgb, var(--forest) 7%, var(--card)); }
+
+.sh-ex, .sh-askq, .sh-slip, .sh-lesend { margin: 18px 0; padding: 16px; border-radius: 20px; border: 1px solid var(--rule); background: var(--card); }
+.sh-exq { margin: 0 0 8px; font-weight: 500; }
+.sh-ex ol { list-style: none; margin: 0; padding: 0; }
+.sh-ex li { padding: 9px 0; }
+.sh-ex li + li { border-top: 1px dashed var(--rule); }
+.sh-ex li small { display: block; margin-top: 5px; font-size: 13.5px; line-height: 1.45; color: var(--mute); }
+.sh-exbtns { display: flex; gap: 8px; margin-top: 10px; }
+.sh-exbtns .sh-chip { min-height: 44px; }
+.sh-exbtns .sh-go { background: var(--forest); color: var(--paper, #fff); }
+.sh-exend { margin: 8px 0 0; }
+
+.sh-slip { background: color-mix(in srgb, var(--brass) 11%, var(--card)); }
+.sh-slip p { display: flex; gap: 9px; margin: 5px 0; }
+.sh-slip p > .no, .sh-slip p > .yes { flex: none; margin-top: 4px; color: var(--forest); }
+.sh-slip p > .no { color: #a8341f; }
+[data-mode='dark'] .sh-slip p > .no { color: #f0967f; }
+.sh-slip small { display: block; margin-top: 8px; font-size: 14px; line-height: 1.5; }
+
+.sh-askq > p { margin: 0 0 10px; }
+.sh-choice { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 14px; margin-bottom: 8px; text-align: left; font-size: 15.5px; line-height: 1.4; border-radius: 14px; border: 1.5px solid var(--rule) !important; }
+.sh-choice.right { border-color: var(--forest) !important; background: color-mix(in srgb, var(--forest) 10%, var(--card)); }
+.sh-choice.wrong { border-color: #b4512d !important; background: color-mix(in srgb, #b4512d 10%, var(--card)); }
+.sh-askq > .sh-said { margin: 4px 0 0; font-size: 15px; line-height: 1.5; }
+.sh-askq > .sh-said.none { margin: 0; height: 0; }
+
+.sh-graph { margin: 16px 0; }
+.sh-graph svg { display: block; width: 100%; max-width: 420px; margin: 0 auto; border-radius: 14px; background: var(--card); border: 1px solid var(--rule); }
+.sh-graph .gl { stroke: color-mix(in srgb, var(--forest) 24%, var(--card)); stroke-width: 0.8; }
+.sh-graph .ga { fill: none; stroke: currentColor; stroke-width: 1.3; }
+.sh-graph .gc { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.sh-graph circle { fill: var(--forest); }
+.sh-graph text { font: 10.5px Inter, sans-serif; fill: currentColor; paint-order: stroke; stroke: var(--card); stroke-width: 3px; }
+.sh-graph .gn { font: italic 13px Fraunces, Georgia, serif; }
+.sh-graph figcaption { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; margin-top: 8px; font-size: 14px; }
+.sh-graph figcaption span > i:first-child { display: inline-block; width: 16px; height: 3px; margin-right: 7px; border-radius: 2px; vertical-align: middle; }
+
+.sh-tablewrap { margin: 14px 0; overflow-x: auto; border: 1px solid var(--rule); border-radius: 14px; background: var(--card); }
+.sh-tablewrap table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.sh-tablewrap th, .sh-tablewrap td { padding: 7px 5px; text-align: center; font-weight: 400; }
+.sh-tablewrap th { padding-left: 10px; border-right: 1.5px solid var(--rule); }
+.sh-tablewrap tr:first-child > * { border-bottom: 1.5px solid var(--rule); }
+.sh-tablewrap .sum > * { border-top: 1.5px solid var(--rule); font-weight: 600; }
+
+.sh-lesend { margin-top: 26px; border-color: color-mix(in srgb, var(--forest) 45%, var(--rule)); }
+.sh-lesend p { margin: 0 0 12px; font-size: 15px; line-height: 1.5; }
+.sh-nextpart { width: 100%; min-height: 54px; margin-top: 12px; padding: 8px 4px; display: flex; align-items: center; justify-content: space-between; text-align: left; font: 600 16px Fraunces, Georgia, serif; }
+.sh-nextpart small { display: block; font: 500 12.5px Inter, sans-serif; color: var(--mute); }

@@ -1,0 +1,34 @@
+/* School's lessons (step 3 of docs/plan-school-classroom.md): what a lesson package is, and which there are. A package is data, never code, kept in
+   the app so it works offline, and fetched only when its topic is opened.
+     { id, topic, parts: [{ id, t: title, cls: ['SS1'], ex: ['WAEC', 'JAMB'] whose syllabus names it, goal, b: [blocks] }] }
+   blocks: ['p', text] words, $x^2$ in them maths and **so** strong   ['m', line, ...] maths on lines of its own   ['list', [text, ...]]
+     ['ex', question, [[line, why], ...], end] a worked example, shown a line at a time   ['slip', wrong, right, why] a mistake many make
+     ['ask', question, [[choice, right?, what to say], ...]] a quick check   ['table', head, rows]
+     ['graph', { c: [[a, b, c] of ax² + bx + c], x: [from, to], ax: [[min, max, step], ...], dots: [x], say }]   curves are numbers, not text to be worked out
+   Practice for a part is made fresh each time (engine/quadgen.js) and goes into his notebook. Progress is DATA.les[id][part] = time read. */
+import { same } from './journal.js';
+
+const LIST = [{ id: 'quad', topic: 'Quadratic equations', names: { what: 'What it is', zero: 'When a product is zero', factor: 'Solving by factors', special: 'Two quick kinds', split: 'A number in front', square: 'Completing the square', formula: 'The formula', disc: 'How many roots', roots: 'From the roots', graph: 'The graph', words: 'Problems in words', both: 'A line and a curve' }, load: () => import('./lessonquad.js').then(m => m.LESSON), practice: () => import('./quadgen.js').then(m => m.practice) }];
+export const lessonFor = topic => LIST.find(l => same(l.topic) === same(topic)) || null;
+/* the parts of a set's key: which lesson and which part its questions belong to */
+export const keyOf = (id, part) => `${id}-${part}`;
+
+/* the short name of the part a set was made for, or '' */
+export function partName(key) { const [id, part] = String(key || '').split('-'), l = LIST.find(x => x.id === id); return (l && Object.hasOwn(l.names, part || '') && l.names[part]) || ''; }
+
+/* words with maths in them → [{ t, b: strong, m: maths, i: a letter in maths, sup }] for the screen to draw */
+export function pieces(text) {
+  const out = []; String(text).split(/(\$[^$]*\$|\*\*[^*]*\*\*)/).forEach(s => {
+    if (!s) return; if (s.startsWith('**')) return out.push({ t: s.slice(2, -2), b: true }); if (s[0] !== '$') return out.push({ t: s }); const m = s.slice(1, -1).replace(/-/g, '−').replace(/ /g, s.length < 24 ? '\u00a0' : ' ');   /* a short piece is not broken at the end of a line */
+    for (const x of m.matchAll(/\^\(([^()]*)\)|\^(.)|(\p{L}+)|([^\p{L}^]+)/gu)) out.push(x[1] !== undefined || x[2] ? { t: x[1] ?? x[2], m: true, sup: true, i: /\p{L}/u.test(x[1] ?? x[2]) } : x[3] ? { t: x[3], m: true, i: true } : { t: x[4], m: true });
+  });
+  return out;
+}
+/* the same as plain words, for a screen reader */
+export const plain = text => pieces(text).map(p => (p.sup ? (p.t === '2' ? ' squared' : p.t === '3' ? ' cubed' : ' to the power ' + p.t) : p.t)).join('').replace(/\u00a0/g, ' ');
+
+/* how his practice of a part stands: the best score of the sets made for it, over all his notebooks → { n: right, of } or null */
+export function bestOf(books, key, tally) {
+  let b = null; for (const bk of books) for (const sid of Object.keys(bk.sets || {})) { const s = bk.sets[sid]; if (s.key !== key || !s.sub) continue; const t = tally(bk, sid); if (!b || t.score / t.all > b.n / b.of) b = { n: t.score, of: t.all }; }
+  return b;
+}

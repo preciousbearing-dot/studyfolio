@@ -2,6 +2,17 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.24.0 (23 December 2026): the first lesson, Quadratic equations
+- Step 3 of the School plan. The topic's page has **Lesson** above Notes, Practice and Exercise (SS1 and SS2 share it). Test app only; 0.23.0 goes out inside this release.
+- Twelve parts: what it is, a product that is zero, factors, two quick kinds, a number in front of x², completing the square, the formula (worked out from the square), how many roots, from the roots to the equation, the graph, problems in words, a line with a curve. WAEC and JAMB stand at a part where that syllabus asks for it (WASSCE General Mathematics 2(e) and 2(f), UTME Mathematics II.1). NECO is not marked: its own syllabus was not found to read.
+- A part has short words, worked examples that come a line at a time (or Show all), Watch out for the usual slips, quick checks that say why a choice is wrong, and graphs drawn from numbers. It all works offline and asks no AI.
+- **Practise in my notebook** puts six new questions into the subject's own notebook, easy ones first, made by rule (`engine/quadgen.js`). What is not handed in yet is opened again. The best score stands at the part and in it; Contents says which part an exercise was for. Closing the notebook comes back to the part.
+- What he has read is kept in `DATA.les`; `DATA.v` is 17.
+- Checked: every worked line is followed by the app's marker (109 lines), every worked answer and every rule is found again by plain numbers, and 8,640 made questions (12 parts, 120 sets each) are solved a second way: every right answer was marked right, and no wrong one was passed.
+- Marking got better with it: an equation that is asked for (from its roots, or put in order) is marked; an answer in words ("The width is 5 cm") is read.
+- Faults found on the way and fixed: two equations with no real roots were called the same whatever their numbers (Check my working too); "= 0 is 2. Find k" was cut in two at the 2; the first exercise in a notebook made by School stood 34 too far right; the line of a root on top of a fraction ran through its figures (on the notebook's pages too).
+- `engine/lessons.js` (what a package is, which there are), `engine/lessonquad.js` (the words), `src/js/lesson.js`, `src/js/oneline.js` (one line of maths, shared with the formula sheet), `shell/src/Lesson.tsx`, `lesson.css`. Tests: `tests/engine/lessons.mjs`, `tests/test_lesson.py` (read do all look).
+
 ## 0.23.0 (23 December 2026): snapping questions from a book
 - EX-04, step 2 of the School plan is complete with it. Test app only.
 - In "Questions to solve": **Snap a page** (the phone's camera app) and **From a picture**. He frames the part with the questions, turns the photo if need be, and touches Read it. Only the framed part is sent, at 1600 at the most, to one of his own services that can see (Gemini, OpenRouter).

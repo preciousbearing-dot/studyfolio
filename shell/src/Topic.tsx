@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { bookById, changed, createBook, useData } from './data';
 import { openBook } from './Fly';
 import { Icon, type IconName } from './icons';
-import { study, type Book } from './legacy';
+import { LessonCard, useLesson } from './Lesson';
+import { lessons, study, type Book } from './legacy';
 import { get, pop, push, set, type Layer } from './state';
 import { Chips, Panel, Sheet } from './ui';
 
@@ -17,6 +18,18 @@ function enter(b: Book, topic: string, k?: Kind, pg?: number) {
   if (!api) return;
   const at = api.enter(b, topic, k, SUBJECT);
   openBook(b.id, null, pg ?? at, get().layers.filter(l => l.kind === 'topic'));
+}
+const back = () => get().layers.filter(l => l.kind === 'topic' || l.kind === 'lesson' || l.kind === 'part');
+/** A lesson's practice: new questions for one of its parts, on real pages of the subject's own notebook. Closing it comes back to the lesson. */
+export async function toPractice(topic: string, part: string) {
+  const api = study();
+  const b = api?.home(SUBJECT);
+  if (!api) return;
+  if (!b) return push({ kind: 'homebook', what: topic, k: 'do:' + part });
+  const les = await lessons();
+  const [make, l] = await Promise.all([les.practice(topic), les.load(topic)]);
+  const at = api.practise(b, topic, SUBJECT, les.key(l.id, part), () => make(part));
+  if (at >= 0) openBook(b.id, null, at, back());
 }
 /** The subject's own notebook, or first the question which one that is. */
 export function toNotebook(topic: string, k?: Kind) {
@@ -35,7 +48,8 @@ export function HomeBook({ l }: { l: Layer }) {
     api.setHome(b, SUBJECT);
     changed();
     pop();
-    enter(b, l.what ?? '', l.k as Kind | undefined);
+    if (l.k?.startsWith('do:')) void toPractice(l.what ?? '', l.k.slice(3));
+    else enter(b, l.what ?? '', l.k as Kind | undefined);
   };
   return (
     <Sheet title={`Your ${SUBJECT} notebook`}>
@@ -68,11 +82,13 @@ const KINDS: { k: Kind; t: string; d: string; icon: IconName }[] = [
 export function Topic({ name }: { name: string }) {
   useData();
   const api = study();
+  const les = useLesson(name);
   const b = api?.home(SUBJECT);
   const done = b && api ? api.history(b, name) : [];
   return (
     <Panel title={name} id="sh-topic-title">
       <div className="sh-topicpage">
+        {les && les !== 'no' && <LessonCard topic={name} l={les.l} />}
         {KINDS.map(x => {
           const n = done.filter(e => e.k === x.k).length;
           return (
@@ -100,7 +116,7 @@ export function Topic({ name }: { name: string }) {
             </div>
           </section>
         )}
-        <p className="sh-note">The lesson itself comes in a later update. {b ? `Everything here is kept in “${b.title}”.` : ''}</p>
+        <p className="sh-note">{les === 'no' ? 'The lesson on this topic comes in a later update. ' : ''}{b ? `Everything here is kept in “${b.title}”.` : ''}</p>
       </div>
     </Panel>
   );

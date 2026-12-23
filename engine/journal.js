@@ -6,6 +6,7 @@
    Exercises are sets of questions (exercise.js); a set belongs to a topic by its name. Nothing here touches the screen. */
 import { inUse } from './pagelist.js';
 import { tally, listPages } from './exercise.js';
+import { partName } from './lessons.js';
 
 export const SIZES = [40, 60, 80, 100], MORE = 20, LEAVES_MAX = 500, TOPIC_LEN = 60;
 /* two spellings of one topic are one topic: "Quadratic Equations " and "quadratic equations" */
@@ -46,7 +47,7 @@ export function contents(bk) {
     const o = on(bk, i), l = look(bk, i); if (!o && !inUse(bk, i)) { cur = null; continue; } if (o && o.k !== 'e' && !inUse(bk, i)) continue;
     const key = o ? o.k + (o.sid || '|' + same(o.t)) : 'w'; if (cur && cur.key === key && (o || !l.title)) { cur.n++; continue; }
     if (o && o.sid) { const was = out.find(e => e.key === key); if (was) { was.n++; cur = was; continue; } }        /* one entry for an exercise, however its pages lie */
-    cur = { key, k: o ? o.k : 'w', t: (o ? o.t : l.title) || '', i, n: 1, date: (bk.dates || [])[i] || '' }; if (o && o.sid) { const s = tally(bk, o.sid); Object.assign(cur, { sid: o.sid, all: s.all, finished: s.finished, score: s.score, sub: !!bk.sets[o.sid].sub }); } out.push(cur);
+    cur = { key, k: o ? o.k : 'w', t: (o ? o.t : l.title) || '', i, n: 1, date: (bk.dates || [])[i] || '' }; if (o && o.sid) { const s = tally(bk, o.sid); Object.assign(cur, { sid: o.sid, all: s.all, finished: s.finished, score: s.score, sub: !!bk.sets[o.sid].sub, part: partName(bk.sets[o.sid].key) }); } out.push(cur);
   }
   return out.map(({ key, ...e }) => e);
 }

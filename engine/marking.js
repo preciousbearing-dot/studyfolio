@@ -39,15 +39,26 @@ const verdict = rows => { try { const v = check(rows, {}); return v[v.length - 1
 const places = r => { const m = [...toText(r).matchAll(/\d*\.(\d+)/g)]; return m.length ? Math.max(...m.map(x => x[1].length)) : 0; };
 const strip = r => { const e = r.length && isC(r[r.length - 1], '.') ? r.slice(0, -1) : r; return trim(e); };
 
+const A0 = t => asks(t) || {};
 export function mark(q, docs) {
   const lines = hisLines(docs).map(l => ({ ...l, row: strip(l.row) })); if (!lines.length) return NOTSURE('There is no working on this page.');
   const text = (q.lead ? q.lead + ' ' : '') + q.t, opt = /^\(?([A-E])[.)]?$/i.exec((q.a || '').trim());
   if (opt) { const l = [...lines].reverse().map(x => /^(?:ans(?:wer)?\s*[:=]?\s*)?\(?([A-E])[.)]?$/i.exec(toText(x.row).trim())).find(Boolean); return !l ? NOTSURE('Write the letter of your answer on a line of its own.') : l[1].toUpperCase() === opt[1].toUpperCase() ? { is: 'r' } : { is: 'w', say: 'That is not the right option.' }; }
-  const boxed = lines.filter(l => l.boxed && !wordy(l.row)), maths = lines.filter(l => !wordy(l.row)), pool = boxed.length ? boxed : maths; if (!pool.length) return NOTSURE();
+  const boxed = lines.filter(l => l.boxed && !wordy(l.row)), maths = lines.filter(l => !wordy(l.row)), pool = boxed.length ? boxed : maths;
+  if (q.a && !boxed.length && !/\n/.test(q.a) && !/[a-z]{4,}/i.test(q.a.replace(/sqrt/gi, ''))) { const k = row(q.a.trim()); const end = lines[lines.length - 1], n = k && !hasEq(k) && wordy(end.row) ? said(end.row) : null; if (n !== null) { const v = verdict([k, [ch('='), ...row(n)]]).is; if (v === 'ok') return { is: 'r' }; if (v === 'wrong') { const h = maths.length ? hold([k], 'value', maths, A0(text), null) : null; return (!h || h.is === 'w') && /(?:\b(?:is|are)|=)\s*[−-]?\d/.test(toText(end.row)) ? { is: 'w', say: 'This is not the answer.' } : NOTSURE(); } } }
+  if (!pool.length) return NOTSURE();
   const A = asks(text);
+  /* an equation is asked for (from its roots, or put in order): his last equation must say the same as the one that came with it */
+  if (q.a) { const k = row(q.a.trim()); if (k && !/\n/.test(q.a) && hasEq(k) && !solved(k) && !/\bor\b|,/.test(q.a)) return equation(k, pool, text); }
   if (q.a) { const key = q.a.split(/\s*\n\s*/).map(row).filter(Boolean); if (!key.length || /[a-z]{4,}/i.test(q.a.replace(/sqrt/gi, ''))) return NOTSURE(); return hold(key, hasEq(key[0]) ? 'solve' : 'value', pool, A || {}, null); }
   if (!A) return NOTSURE(); return hold(A.rows, A.kind, pool, A, text);
 }
+function equation(key, pool, text) {
+  const l = [...pool].reverse().find(x => hasEq(x.row)); if (!l) return NOTSURE('It asks for an equation.'); const v = verdict([key, l.row]); if (v.is === 'wrong' || v.is === 'lost' || v.is === 'extra') return { is: 'w', say: 'This is not the same equation.' };
+  if (v.is !== 'ok') return NOTSURE(); const end = rhs(l.row); if (/in the form a?x\^2/i.test(text) && (toText(end).trim() !== '0' || l.row.some(n => n.type === 'paren' || isC(n, '(')))) return NOTSURE('It is right so far. Open every bracket and bring everything to one side.'); return { is: 'r' };
+}
+/* an answer said in words, "the width is 5 cm" or "speed = 30 km/h": its number, when it has only one */
+const said = r => { const m = toText(r).match(/[−-]?\d+(?:\.\d+)?/g) || []; return m.length === 1 ? m[0] : null; };
 function hold(rows, kind, pool, A, asked) {
   const last = pool[pool.length - 1].row, fine = r => { const p = places(r); if (A.dp !== null && A.dp !== undefined && p && p !== A.dp) return NOTSURE(`It asks for ${A.dp} decimal place${A.dp === 1 ? '' : 's'}. Look at your answer again.`); return { is: 'r' }; };
   if (kind === 'solve') {

@@ -3,6 +3,8 @@
    S.study = { t: topic, sub } while he came from a topic: the bar over the page then changes between its notes, practice and exercise. */
 import * as J from '../engine/journal.js';
 import * as PL from '../engine/pagelist.js';
+import { bestOf } from '../engine/lessons.js';
+import { tally } from '../engine/exercise.js';
 
 const g$ = s => document.querySelector(s), bk = () => DATA.books.find(b => b.id === S.bookId), svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const IC = { back: svg('<path d="M15 5l-7 7 7 7"/>'), page: svg('<path d="M6 3h9l4 4v14H6z"/><path d="M12.500 10v6M9.500 13h6"/>') };
@@ -33,10 +35,11 @@ function bar() {
 
 /* ---------- the sheets ---------- */
 const pagesSay = e => (e.n > 1 ? `Pages ${e.i + 1} to ${e.i + e.n}` : `Page ${e.i + 1}`), many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const nameOf = e => (e.part ? `${KIND[e.k]}: ${e.part[0].toLowerCase() + e.part.slice(1)}` : KIND[e.k]);
 const stands = e => (e.k === 'e' ? (e.sub ? `${e.score} of ${e.all} right` : `${e.finished} of ${e.all} done`) : e.date || '');
 Object.assign(SHEET_NAMES, { contents: 'Contents', full: 'This notebook is full', size: 'Size of the notebook' });
 Object.assign(SHEETS, {
-  contents: () => { const b = bk(), l = J.topics(b); return `<h3>Contents<small class="exst">${J.used(b)} of ${J.room(b)} pages</small></h3><div class="cnts">${l.length ? l.map(t => `<section><b>${esc(t.t || 'No title')}</b>${t.list.map(e => `<button data-do="study" data-arg="to ${e.i}"${e.i <= S.pg && S.pg < e.i + e.n ? ' class="cur" aria-current="page"' : ''}><span>${KIND[e.k]}</span><i>${e.k === 'e' ? 'Page ' + (e.i + 1) : pagesSay(e)}</i><em>${esc(stands(e))}</em></button>`).join('')}</section>`).join('') : '<p class="exsay">Nothing is written yet. Pages with a title, notes and practice from School, and exercises are listed here by themselves.</p>'}</div><div class="shacts">${RO ? '' : '<button class="chip" data-do="study" data-arg="size">' + (b.leaves || 40) + ' leaves</button>'}<span></span><button class="chip" data-do="close">Close</button></div>`; },
+  contents: () => { const b = bk(), l = J.topics(b); return `<h3>Contents<small class="exst">${J.used(b)} of ${J.room(b)} pages</small></h3><div class="cnts">${l.length ? l.map(t => `<section><b>${esc(t.t || 'No title')}</b>${t.list.map(e => `<button data-do="study" data-arg="to ${e.i}"${e.i <= S.pg && S.pg < e.i + e.n ? ' class="cur" aria-current="page"' : ''}><span>${nameOf(e)}</span><i>${e.k === 'e' ? 'Page ' + (e.i + 1) : pagesSay(e)}</i><em>${esc(stands(e))}</em></button>`).join('')}</section>`).join('') : '<p class="exsay">Nothing is written yet. Pages with a title, notes and practice from School, and exercises are listed here by themselves.</p>'}</div><div class="shacts">${RO ? '' : '<button class="chip" data-do="study" data-arg="size">' + (b.leaves || 40) + ' leaves</button>'}<span></span><button class="chip" data-do="close">Close</button></div>`; },
   full: () => { const b = bk(); return `<h3>This notebook is full</h3><p class="exsay">All ${J.room(b)} pages of its ${b.leaves || 40} leaves are used. More leaves can be put in, and everything stays where it is.</p><div class="shacts"><span></span><button class="chip" data-do="close">Not now</button><button class="chip on" data-do="study" data-arg="more">Add ${J.MORE} leaves</button></div>`; },
   size: () => { const b = bk(), has = b.leaves || 40, s = [...new Set([...J.sizesFor(b), has])].sort((x, y) => x - y); return `<h3>Size of the notebook</h3><p class="exsay">${many(J.used(b), 'page')} of ${J.room(b)} used. A leaf is two pages.</p><div class="exgrp"><div>${s.map(x => `<button class="chip szs${x === has ? ' on' : ''}" data-do="study" data-arg="leaves ${x}" aria-pressed="${x === has}">${x} leaves</button>`).join('')}</div></div><div class="shacts">${has + J.MORE <= J.LEAVES_MAX ? `<button class="chip" data-do="study" data-arg="more">Add ${J.MORE}</button>` : ''}<span></span><button class="chip" data-do="close">Done</button></div>`; },
 });
@@ -52,9 +55,16 @@ window.STUDY = {
   bar, act, SIZES: J.SIZES, contents: J.contents, used: b => { syncPids(b); return J.used(b); }, room: J.room, left: J.left, cleanOn: J.cleanOn, same: J.same,
   /* School's own notebook of a subject, and making one it */
   home: sub => DATA.books.find(b => b.home === sub), setHome(b, sub) { for (const x of DATA.books) if (x.home === sub) delete x.home; b.home = sub; },
-  history(b, t) { syncPids(b); const w = J.same(t); return J.contents(b).filter(e => J.same(e.t) === w).map(e => ({ ...e, name: KIND[e.k], where: e.k === 'e' ? 'Page ' + (e.i + 1) : pagesSay(e), stands: stands(e) })); },
+  history(b, t) { syncPids(b); const w = J.same(t); return J.contents(b).filter(e => J.same(e.t) === w).map(e => ({ ...e, name: nameOf(e), where: e.k === 'e' ? 'Page ' + (e.i + 1) : pagesSay(e), stands: stands(e) })); },
   /* School: which page to open for a button of a topic (k: n, p, e; none: the notebook where he left it) */
   enter(b, t, k, sub) { if (!k) { T.next = null; return b.last; } const p = place(b, k, t); T.next = { id: b.id, t, sub }; if (p.ask) EXER.want(t); return p.pg; }, look(sheet) { T.sheet = sheet; },
+  /* a lesson's practice, put into the notebook as an exercise; one he has not handed in yet is opened again instead. qs: what makes the questions */
+  practise(b, t, sub, key, qs) {
+    syncPids(b); const had = Object.keys(b.sets || {}).filter(s => b.sets[s].key === key && !b.sets[s].sub).map(s => J.contents(b).find(e => e.sid === s)).find(Boolean); let at = had ? had.i : -1;
+    if (at < 0) { if (RO) return -1; at = EXER.put(b, { topic: t, qs: qs(), at: 1, key }); if (at < 0) return -1; } T.next = { id: b.id, t, sub }; b.last = at; save(); return at;
+  },
+  /* the best score of the practice made for one part of a lesson, over every notebook */
+  best(key) { return bestOf(DATA.books, key, tally); },
   /* main.js openBook: what the notebook is opened for */
   opened(b) { const n = T.next, s = T.sheet; T.next = T.sheet = null; S.study = n && n.id === b.id ? { t: n.t, sub: n.sub } : null; b.leaves = J.leavesFor(b); return s; }, closed(b) { tidy(b, -1); S.pg = Math.max(0, Math.min(S.pg, b.pages.length - 1)); S.study = null; },
   /* before the screen is drawn: the page he is on is remembered for its topic, and leaves are put in for pages the app itself added */

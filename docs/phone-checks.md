@@ -140,3 +140,9 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Is the text in the box easy to compare with the photo and to correct?
 - [ ] Try a poor photo (dark, slanted) and one with a diagram. Does it say what to look at?
 - [ ] Turn data off and try: does it say so plainly?
+
+## 0.24.0 the lesson on Quadratic equations
+- [ ] School, Quadratic equations, Lesson: read one part you know and one you find hard. Is it clear? Is any word too difficult?
+- [ ] A worked example a line at a time: does it help, or would you rather see it whole?
+- [ ] Practise in my notebook: solve the six and submit. Is each one marked fairly?
+- [ ] Closing the notebook brings you back to the part, and your score stands there.

@@ -20,6 +20,8 @@ export interface Book {
   /** The page it was left on. */
   last: number;
   engine: 2;
+  /** Its pages are the 600-wide ones: nothing on them is moved when it is opened. */
+  geo?: 2;
   /** When it was made and last opened (ms). */
   made?: number;
   used?: number;
@@ -50,6 +52,26 @@ interface ExerApi {
   tally(b: Book, sid: string): { all: number; finished: number; part: number; score: number; fixed: number };
 }
 export interface Done { k: string; t: string; i: number; n: number; name: string; where: string; stands: string }
+export interface Question { t: string; lead?: string; a?: string }
+/** A block of a lesson, as engine/lessons.js describes them. */
+export type Block =
+  | ['p', string] | ['m', ...string[]] | ['list', string[]] | ['slip', string, string, string]
+  | ['ex', string, [string, string][], string] | ['ask', string, [string, 0 | 1, string][]]
+  | ['table', string[], string[][]] | ['graph', Graph];
+export interface Graph { c: number[][]; x: [number, number]; ax: [number, number, number][]; dots?: number[]; say: string }
+export interface LessonPart { id: string; t: string; cls: string[]; ex: string[]; goal: string; b: Block[] }
+export interface LessonData { id: string; topic: string; parts: LessonPart[] }
+export interface Piece { t: string; b?: boolean; m?: boolean; i?: boolean; sup?: boolean }
+/** The lessons of School (src/js/lesson.js), loaded the first time one is asked for. */
+export interface LessonApi {
+  has(topic: string): boolean;
+  load(topic: string): Promise<LessonData>;
+  practice(topic: string): Promise<(part: string) => Question[]>;
+  key(id: string, part: string): string;
+  pieces(text: string): Piece[];
+  plain(text: string): string;
+  show(host: HTMLElement, line: string, size: number, room: number): void;
+}
 /** One notebook for each subject (src/js/study.js). */
 interface StudyApi {
   SIZES: number[];
@@ -60,6 +82,8 @@ interface StudyApi {
   history(b: Book, topic: string): Done[];
   enter(b: Book, topic: string, kind: string | undefined, sub: string): number;
   look(sheet: string): void;
+  practise(b: Book, topic: string, sub: string, key: string, qs: () => Question[]): number;
+  best(key: string): { n: number; of: number } | null;
 }
 export const study = (): StudyApi | undefined => (window as unknown as { STUDY?: StudyApi }).STUDY;
 export const exer = (): ExerApi | undefined => (window as unknown as { EXER?: ExerApi }).EXER;
@@ -208,6 +232,12 @@ export const version = (): string => (typeof APP_VERSION === 'undefined' ? '' : 
 export const newPage = (): PageDoc => (typeof emptyDoc === 'function' ? emptyDoc() : { order: [] });
 export const todayText = (): string => (typeof today === 'function' ? today() : new Date().toLocaleDateString('en-GB'));
 export const open = (id: number, pg?: number): boolean => (typeof openBook === 'function' ? openBook(id, pg) : false);
+let lessonModule: Promise<LessonApi> | undefined;
+export function lessons(): Promise<LessonApi> {
+  lessonModule ??= (import(/* @vite-ignore */ new URL('js/lesson.js', document.baseURI).href) as Promise<{ LESSONS: LessonApi }>).then(m => m.LESSONS);
+  lessonModule.catch(() => { lessonModule = undefined; });
+  return lessonModule;
+}
 let aiModule: Promise<AiApi> | undefined;
 /** The AI services, loaded the first time they are asked for. */
 export function ai(): Promise<AiApi> {

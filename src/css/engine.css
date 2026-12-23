@@ -45,6 +45,8 @@
 /* roots and brackets (simple here; refined in a later phase) */
 .eng .rt{display:inline-block;position:relative;padding:.2em .14em 0 .8em;margin-left:.08em}
 .eng .rt:before{content:"";position:absolute;left:.7em;right:0;top:.04em;border-top:1.4px solid currentColor}
+/* on top of a fraction the lines are set close, so the line of the root is kept clear of the figures under it */
+.eng .fr>.nu .rt{padding-top:.38em}
 .eng .rs{position:absolute;left:.08em;top:.04em;bottom:-.14em;width:.64em;display:block}
 .eng .rs svg{width:100%;height:100%;display:block}
 .eng .rt>.ix{position:absolute;left:-.12em;top:.42em;font-size:.55em;line-height:1}

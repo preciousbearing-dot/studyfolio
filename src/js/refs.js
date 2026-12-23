@@ -1,22 +1,12 @@
 /* The reference sheets (spec tools.md REF), loaded when first opened: the formula sheet (REF-01) and the four-figure tables
    (REF-02, engine/fourfig.js). engine/formulas.js holds the formulas;
    they are drawn as writing on the page is, and a touch puts one on his page, on lines of its own, for him to work on. */
-import { createRenderer } from '../engine/render.js';
-import { createDoc, freeCursor } from '../engine/doc.js';
-import { pasteNodes } from '../engine/clip.js';
+import { show } from './oneline.js';
 import { FORMULAS, TOPICS, formula, nodes } from '../engine/formulas.js';
 import { find } from '../engine/starters.js';
 import { TABLES, look, rowsOf, rowName, heads, cell, diffs } from '../engine/fourfig.js';
 
 const g$ = s => document.querySelector(s), ST = { q: '', topic: '' };
-/* one line of maths, drawn into its place at size fs, smaller only when it is wider than the sheet */
-function show(host, t, fs, maxW) {
-  host.textContent = ''; const p = document.createElement('div'); p.className = 'eng cx-eng'; host.appendChild(p); const R = createRenderer(p); R.caret.remove(); const got = pasteNodes(createDoc(), freeCursor(0, 0), null, nodes(t)); if (!got) { host.textContent = t; return; }
-  const size = f => { p.style.fontSize = f + 'px'; p.style.transform = ''; R.invalidate(); R.render(got.doc, freeCursor(0, 0), null); R.caret.remove(); const b = p.querySelector('.blk'), k = R.scale(), o = p.getBoundingClientRect(), r = b.getBoundingClientRect(); return { l: (r.left - o.left) / k, t: (r.top - o.top) / k, w: r.width / k, h: r.height / k }; };
-  let q = size(fs); if (q.w > maxW) q = size(fs * maxW / q.w * .985);
-  const z = Math.min(1, maxW / q.w);   /* the engine writes no smaller than 17: what is still too wide is shrunk as drawn */
-  host.style.width = Math.ceil(q.w * z) + 'px'; host.style.height = Math.ceil(q.h * z) + 'px'; p.style.transform = `scale(${z}) translate(${-q.l}px,${-q.t}px)`; host.dataset.drawn = '1';
-}
 const card = f => `<button class="fxc" data-do="desk" data-arg="formula ${f.id}" aria-label="Put on the page: ${esc(f.name)}. ${esc(f.lines.join(', '))}. ${esc(f.note)}"><b>${esc(f.name)}</b>${f.lines.map((t, i) => `<span class="fxl" data-f="${f.id}" data-i="${i}"></span>`).join('')}${f.note ? `<small>${esc(f.note)}</small>` : ''}</button>`;
 /* an answer as nodes, 10^n with its power raised */
 const nodes4 = t => { const m = /^(.*10)\^(.*)$/.exec(t); if (!m) return maths(t); const l = maths(m[1]); l[l.length - 1].sup = maths(m[2]); return l; };

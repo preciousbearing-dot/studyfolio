@@ -39,7 +39,7 @@ const mathsLine = l => /[=<>≤≥^√]|\d\s*[+−×÷*/-]\s*\d/.test(l) && !/[a
    that are each a question by themselves. What stands above the first number is the instruction for those under it */
 export function split(text) {
   let s = tidy(text); if (!s) return { qs: [], at: 1 };
-  if (!s.includes('\n')) { let n = 0; const parts = s.replace(/(^|\s)(\d{1,3})([.)])\s(?=\S)/g, (m, a, d, p) => { if (n ? +d !== n + 1 : +d !== 1) return m; n = +d; return `\n${d}${p} `; }); if (n > 1) s = parts.trim(); }
+  if (!s.includes('\n')) { let n = 0; const parts = s.replace(/(^|\s)(\d{1,3})([.)])\s(?=\S)/g, (m, a, d, p, i) => { if (n ? +d !== n + 1 : +d !== 1) return m; if (/(?:[=+−×÷*/<>≤≥-]|\b(?:is|are|to|of|by|and|or|from|than|at|when|with|into|between))$/i.test(s.slice(0, i))) return m; n = +d; return `\n${d}${p} `; }); if (n > 1) s = parts.trim(); }
   const lines = s.split('\n'), out = []; let at = 0, prev = 0, lead = '', before = [], cur = null;
   const isNext = m => { const d = +(m[1] ?? m[2]); return prev ? d === prev + 1 : d < 200; };
   const hit = lines.map(l => NUM.exec(l)); let marked = 0; { let p = 0; for (const m of hit) if (m) { const d = +(m[1] ?? m[2]); if (!p || d === p + 1) { p = d; marked++; } } }

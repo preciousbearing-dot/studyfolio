@@ -6,14 +6,14 @@ export type View = 'home' | 'library' | 'school' | 'classroom';
 /** Things drawn over a view. Back closes the top one first. */
 export type LayerKind =
   | 'plus' | 'newbook' | 'menu' | 'rename' | 'cover' | 'move' | 'delete'
-  | 'arrange' | 'libstyle' | 'settings' | 'appearance' | 'backups' | 'trash' | 'old' | 'soon' | 'questions' | 'topic' | 'homebook' | 'size' | 'ai' | 'aikey';
+  | 'arrange' | 'libstyle' | 'settings' | 'appearance' | 'backups' | 'trash' | 'old' | 'soon' | 'questions' | 'topic' | 'homebook' | 'lesson' | 'part' | 'size' | 'ai' | 'aikey';
 export interface Layer {
   kind: LayerKind;
   /** The notebook it is about (menu, rename, cover, move, delete). */
   id?: number;
   /** For 'soon': which feature. For 'aikey': which service. */
   what?: string;
-  /** For 'homebook': what to open then (notes, practice, exercise). */
+  /** For 'homebook': what to open then (notes, practice, exercise, or 'do:' and a part of the lesson). For 'part': which part. */
   k?: string;
 }
 /** Kept for the old contract: SHELL.open('appearance'). */

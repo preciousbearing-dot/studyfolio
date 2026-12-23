@@ -1,4 +1,4 @@
 {
-  "version": "0.23.0",
-  "notes": "Snap questions from a book. In Exercise, touch Snap a page (or From a picture), frame the questions, and your AI service reads them into the box; compare them with the photo, correct them, and put them in. It needs internet and a free Gemini or OpenRouter key (Home, Settings, AI keys)."
+  "version": "0.24.0",
+  "notes": "School teaches now. Quadratic equations is there whole: 12 short parts with worked examples a line at a time, quick checks, graphs, and practice that goes into your own notebook, with new questions every time. Also new: snap questions from a book in Exercise (it needs internet and a free Gemini or OpenRouter key)."
 }

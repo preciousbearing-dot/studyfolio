@@ -72,7 +72,7 @@ export function createBook(n: NewBook): Book {
   const now = Date.now();
   const b: Book = {
     id: nextId(), title: n.title.trim().slice(0, 80) || n.sub, cover: n.cover, paper: n.paper, leaves: n.leaves ?? 40,
-    meta: { who: d.name, sub: n.sub, cls: n.cls, date: todayText() }, pages: [newPage()], dates: [todayText()], last: 0, engine: 2,
+    meta: { who: d.name, sub: n.sub, cls: n.cls, date: todayText() }, pages: [newPage()], dates: [todayText()], last: 0, engine: 2, geo: 2,
     made: now, used: now, ...(n.rough ? { rough: true } : {}),
   };
   d.books.unshift(b);
