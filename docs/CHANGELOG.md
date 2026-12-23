@@ -2,6 +2,22 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.14.0 (23 December 2026): graphs, T4 release 4
+- `docs/spec/tools.md` DIA-04. Test app only.
+- **A graph is a figure of kind `graph`** with its own data, `engine/graphfig.js` (table, axes, points, sizes, words), `engine/graphdraw.js` (drawing), `engine/graph.js` (sums) and `src/js/graphs.js` (keys, card, fingers; `shapes.js` hands a graph over to it). `F.known` is false for it, so everything about shapes leaves it alone. In Shapes in the toolbar, and under △ held.
+- **The table**: he types x along (a new column comes as it is needed, an empty box ends the row), then y. Up to 26 values and 6 rows, so x² and −2x can have rows of their own. When x goes up evenly the next value is offered on a button. The app never fills a box itself.
+- **The axes**: from, to, and what one 2 cm square stands for, or Fit, which takes a scale a book would use and keeps his own even spacing (0 to 360 in thirties). Up to 14 squares each way.
+- **Plotting**: a touch on the paper puts a cross at the nearest small square, or at the table's own point within a small square of it. The arrows move it one small square; a finger moves it with the ring above. The card says which point is next and when one is not in the table.
+- **Joining**: curve (goes through every point; a quadratic or a cubic comes out as itself), one straight line (the nearest one, and it says when the points are not all on it), or dot to dot.
+- **Reading**: touch the graph for dashed lines to both axes; where it crosses the axes, turns, or meets another graph. Always "about".
+- **Plot equation**, a separate button: y = x² − 2x − 3, 2x + 3y = 6, x = 3, 1/x, √x, 2^x, sin x (in degrees). It fills nothing in the table.
+- Fixed on the way, there since 0.13.0: a touched answer on a circle became ? while its reason was read; the line says the value too.
+- **Loaded when needed**: a table is read by the shapes' own light arithmetic (`worth` in `engine/value.js`); equations by `engine/equation.js` with the calculator's, fetched only for a graph that has one.
+- Settled while building: the first touch on a graph only opens it, it never plots; graph paper is white (dark on a dark page) over the blue lines; tenths of a square are drawn when there is room, else fifths; a value takes a new line of the table when the row is full; a touch near a drawn graph reads it, unless points of the table still wait; equations that give two y for one x are refused in plain words.
+- Checked a second way: 4,000 parabolas and 2,000 cubics against algebra; 1,500 plotted curves read off against the formula; 5,000 tables, all on the paper after Fit; 5,000 plotted points; 20,000 damaged graphs; 400 equations, nothing off the paper and nothing left out.
+- Tests: `tests/engine/{graph,graphfig}.mjs`, `tests/test_graph.py`, a point plotted by touch on Android in `emulator_check.py`.
+- Not verified on his phone: anything of this release; how plotting feels under a real finger.
+
 ## 0.13.0 (23 December 2026): circle theorems, T4 release 3
 - `docs/spec/tools.md` DIA-03. Test app only.
 - **Seven new kinds of figure**: angle at the centre (`cen`), same segment (`same`), semicircle (`semi`), cyclic quadrilateral (`cyc`), tangent and chord with the alternate segment (`alt`), two tangents (`tans`), sector (`sect`, shaded, with its arc length and area). Under ○ held, in Shapes on the toolbar, and in words ("cyclic quadrilateral ABCD, ∠A = 82, join AC").

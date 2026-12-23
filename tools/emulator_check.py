@@ -319,6 +319,11 @@ if True:
     r = ev("(e=>e&&(r=>[r.left+r.width/2,r.top+r.height/2])(e.getBoundingClientRect()))(document.querySelector('[data-fg=rest]'))")
     if r: tap(*r); time.sleep(0.6)
     ev("SHAPER.state.part='a2';NB2.fig.draw()"); time.sleep(0.4); shot('17k_circle'); got = ev("(document.querySelector('#figline .fgm')||{}).textContent||''"); check(f'0.13.0: a cyclic quadrilateral says why [{got}]', 'Opposite angles' in got)
+    # a graph: its table typed, a point plotted by Android's own touch, joined (DIA-04)
+    ev("SHAPER.key('up');NB2.addFigure('graph')"); time.sleep(1); ev("['1','2','3'].forEach((c,i)=>{NB2.act('ch',c);SHAPER.key('next')});SHAPER.key('next');['1','4','2'].forEach(c=>{NB2.act('ch',c);SHAPER.key('next')})"); time.sleep(0.5)
+    ev("window._gp=null;import('/engine/graphfig.js').then(F=>{const e=[...document.querySelectorAll('#page .fg')].find(x=>x._g&&x._g.graph),k=NB2.fig.scale(),q=F.dims(e._f).to([2,4]),st=document.querySelector('#stage'),s=st.getBoundingClientRect(),at=()=>{const r=e.getBoundingClientRect();return [r.left+q[0]*k,r.top+q[1]*k]};st.scrollTop+=at()[1]-(s.top+s.bottom)/2;setTimeout(()=>{window._gp=at()},300)})"); time.sleep(1.2); r = ev("window._gp")
+    if r: tap(*r); time.sleep(0.6)
+    got = ev("JSON.stringify((SHAPER.state&&NB2.fig.here()||{fig:{rows:[{}]}}).fig.rows[0].p)"); shot('17l_graph'); check(f'0.14.0: a touch on the graph paper plots (2, 4) [{got}]', got == '[[2,4]]')
     # the ruler over the page (SET-01): a line drawn along its edge by Android's own touch, with its length
     ev("S.kb=false;render();NB2.kit('ruler')"); time.sleep(1.5)
     r = ev("(()=>{const v=SETKIT.view(),p=v.out(SETKIT.at.p),u=32*v.k;return [p[0]+v.st.left,p[1]+v.st.top-16,p[0]+v.st.left+5*u,p[1]+v.st.top-16]})()")

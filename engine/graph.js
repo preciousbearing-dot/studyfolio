@@ -1,7 +1,6 @@
 /* Graphs (spec tools.md DIA-04): the sums only, no drawing. Scales as a book chooses them, the smooth curve through his points,
-   a line of best fit, what can be read off a graph, and an equation worked out for the separate Plot button.
+   a line of best fit, what can be read off a graph, and the runs of an equation's graph.
    A point is [x, y] in the graph's own numbers. A curve is a list of pieces { a, b, ya, yb, ma, mb }: a cubic from x = a to b. */
-import { calcRow } from './calc.js';
 
 /* ---------- axes ---------- */
 const tidy = v => (v === 0 ? 0 : +v.toPrecision(12));
@@ -69,33 +68,12 @@ export function bestFit(pts) {
   if (sx < 1e-18 * Math.max(1, mx * mx)) return null; const m = sxy / sx; return { m, c: my - m * mx, mean: [mx, my] };
 }
 
-/* ---------- an equation, only for the Plot button ---------- */
-const eq = n => n.type === 'char' && n.v === '=', isL = (n, v) => n && n.type === 'char' && n.v === v, trim = r => r.filter((n, i) => n.type !== 'space' || i && r[i - 1].type !== 'space');
-/* f(x) in front of the equals sign is another name for y */
-const named = r => { const t = r.filter(n => n.type !== 'space'); return isL(t[0], 'y') && t.length === 1 && !t[0].sup || /^[fgh]$/.test((t[0] || {}).v || '') && t.slice(1).map(n => n.v || (n.type === 'paren' || n.type === 'group' ? '(' + (n.body || n.a || []).map(q => q.v).join('') + ')' : '?')).join('') === '(x)'; };
-const V = n => ({ n, x: null });
-/* The row as something to plot: { at: x => y or null } or { up: x } for a line straight up, or { error }.
-   y may stand anywhere as long as it is not raised, divided by or multiplied by itself: 2x + 3y = 6 is as good as y = 2 − 2x/3 */
-export function equation(row, o = {}) {
-  const parts = [[]]; for (const n of trim(row || [])) if (eq(n)) parts.push([]); else parts[parts.length - 1].push(n);
-  const deg = o.deg !== false, run = (r, x, y) => calcRow(r, { deg, vars: { x: V(x), ...(y === undefined ? {} : { y: V(y) }) } });
-  const has = r => r.some(n => n.type !== 'space'), num = v => (v.value && !v.value.u && Number.isFinite(v.value.n) ? v.value.n : null), bad = v => (v.error ? { error: v.error, unfinished: !!v.unfinished } : { error: 'This cannot be plotted' });
-  if (!parts.some(has)) return { error: 'Type the equation, like y = 2x + 1', unfinished: true }; if (parts.length > 2 || parts.length === 2 && !parts.every(has)) return parts.length > 2 ? { error: 'One equation at a time' } : { error: 'Finish the equation', unfinished: true };
-  /* a place where it may have no value (1 ÷ x at 0) says nothing about the rest: some other places are asked too */
-  const TRY = [0.7310585, 2.3141592, -1.6180339, 11.0901699, -7.3890561, 0.0432139];
-  if (parts.length === 1 || named(parts[0]) || named(parts[1])) { const r = parts.length === 1 ? parts[0] : named(parts[0]) ? parts[1] : parts[0], t = TRY.map(x => run(r, x)); if (t.every(v => num(v) === null)) return bad(t[0]); if (t.some(v => v.error && /letter|no value|known/i.test(v.error) && num(t[0]) === null)) return bad(t[0]); return { at: x => num(run(r, x)) }; }
-  const g = (x, y) => { const a = num(run(parts[0], x, y)), b = num(run(parts[1], x, y)); return a === null || b === null ? null : a - b; };
-  const two = (x) => { const a = g(x, 0), b = g(x, 1); return a === null || b === null ? null : [b - a, a]; };
-  let seen = 0, flat = 0; for (const x of TRY) { const k = two(x); if (!k) continue; seen++; const size = 1 + Math.abs(k[0]) + Math.abs(k[1]); for (const y of [-1, 2.5, 7]) { const v = g(x, y); if (v === null || Math.abs(v - (k[1] + k[0] * y)) > 1e-7 * size * 10) return { error: 'Only graphs with one y for each x can be plotted. Write it as y =' }; } if (Math.abs(k[0]) < 1e-9 * size) flat++; }
-  if (!seen) return bad(run(parts[0], TRY[0], 0).error ? run(parts[0], TRY[0], 0) : run(parts[1], TRY[0], 0));
-  if (flat === seen) { const a = g(0, 0), b = g(1, 0), c = g(3, 0); if (a === null || b === null || c === null || Math.abs(c - (a + 3 * (b - a))) > 1e-7 * (1 + Math.abs(a) + Math.abs(b)) || Math.abs(b - a) < 1e-12) return { error: 'There is no y in this equation' }; return { up: tidy(-a / (b - a)) }; }
-  return { at: x => { const k = two(x); return !k || Math.abs(k[0]) < 1e-12 ? null : -k[1] / k[0]; } };
-}
+/* ---------- an equation's graph (equation.js reads what he typed) ---------- */
 /* the equation's graph between two x: runs of points, broken where it has no value or leaps (1 ÷ x, tan x). `y0`, `y1`: what the
    paper shows, so a leap is told from a steep climb */
 export function plot(at, a, b, y0, y1, n = 240) {
   const runs = [], H = y1 - y0; let cur = []; const end = () => { if (cur.length > 1) runs.push(cur); cur = []; }, close = (x, y, u, v) => { for (let i = 0; i < 40; i++) { const m = (x + u) / 2, w = at(m); if (w === null) return false; if (Math.abs(w - y) > Math.abs(v - w)) { u = m; v = w; } else { x = m; y = w; } } return Math.abs(v - y) < H * 1e-3 + Math.abs(v) * 1e-6; };
-  let last = null; for (let i = 0; i <= n; i++) { const x = tidy(a + (b - a) * i / n), y = at(x); if (y === null) { end(); last = null; continue; } if (last && Math.abs(y - last[1]) > H / 4 && !close(last[0], last[1], x, y)) end(); cur.push([x, y]); last = [x, y]; } end(); return runs;
+  /* where it begins or ends inside the paper (√x at 0), as near as numbers go; not where it runs away (1 ÷ x) */
+  const edge = ([x, y], u, first) => { const x0 = x, yy = y; for (let k = 0; k < 50; k++) { const m = (x + u) / 2, w = at(m); if (w === null) u = m; else { x = m; y = w; } } if (x !== x0 && Math.abs(y - yy) < H / 4) cur.push(first ? [+x.toPrecision(12) || 0, y] : [x, y]); };
+  let last = null; for (let i = 0; i <= n; i++) { const x = tidy(a + (b - a) * i / n), y = at(x); if (y === null) { if (last) edge(last, x); end(); last = null; continue; } if (!last && i) { const e = [x, y]; edge(e, tidy(a + (b - a) * (i - 1) / n), true); } if (last && Math.abs(y - last[1]) > H / 4 && !close(last[0], last[1], x, y)) end(); cur.push([x, y]); last = [x, y]; } end(); return runs;
 }
-/* x and y for the table he asks to have filled: null where there is no value */
-export const tableFor = (at, xs) => xs.map(x => [x, at(x)]);

@@ -300,6 +300,8 @@ export function createRenderer(page) {
   }
   /* one figure drawn as it is now being worked on, and nothing else on the page: at every step of a drag (FIG-11) */
   R.figure = function (st) { R.fig = st; scale(); return figSync(); };
+  /* graphs drawn before the reader of their equations was here (graphdraw.js) */
+  R.late = function () { scale(); for (const fg of page.querySelectorAll('.fg')) { const dom = fg.closest('.blk'), c = fg._st === 'wait' && dom && cache.get(dom.dataset.b); if (c && c.block) { figureEl(fg, c.block); dom.querySelectorAll(':scope > .ih').forEach(e => e.remove()); } } };
   let figWas = null;
   function figSync() {
     const was = figWas, st = R.fig || null; if (was === st) return false; figWas = st;

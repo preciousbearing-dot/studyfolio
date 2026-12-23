@@ -54,3 +54,14 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Two tangents with 60° outside and radius 5. Tangent and chord with 65°.
 - [ ] Sector: 90° and radius 7 give the arc and the area. Is the grey shading right on your page?
 - [ ] In a cyclic quadrilateral tap a corner, ••• and join it to the opposite one: the new angles can be worked out too.
+
+## 0.14.0 graphs
+- [ ] Tools, Shapes, Graph. Type x: −3 next −2 next, then use the button that offers −1, 0, 1 … up to 4. Next on an empty box goes to y.
+- [ ] Type y: 12, 5, 0, −3, −4, −3, 0, 5. Touch Fit axes. Is it the scale your teacher would choose?
+- [ ] Plot the eight points with your finger. Does each cross land where you meant? The arrows move it one small square. Pull one: the ring shows it larger.
+- [ ] Join with the curve. Is it as smooth as one you draw by hand?
+- [ ] Touch the curve: read x and y. ••• then Crosses x-axis gives −1 and 3, Turning point gives (1, −4).
+- [ ] ••• then Plot equation: y = x + 1. Then read where they meet.
+- [ ] Axes: set your own from, to and 2 cm. Is it easy to understand?
+- [ ] Is the graph paper clear at normal zoom, on a light page and on a dark page?
+- [ ] ••• then Add a row, for x² or −2x. Is the table as you write it at school?

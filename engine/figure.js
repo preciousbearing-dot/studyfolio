@@ -15,6 +15,7 @@
    Nearly every kind is one triangle in disguise, its core A, B, C: a rectangle is a right angle and two sides, a chord with two
    radii an isosceles triangle, a tangent a right-angled one. So one careful triangle solver (fit) serves them all, and each kind
    only says which of its parts is which measure of the core. */
+import * as GF from './graphfig.js';
 import { EX } from './exact.js';
 import * as B from './bearing.js';
 import * as C from './construct.js';
@@ -771,6 +772,7 @@ export function drag(f, s, id, q) {
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k), obj = x => !!x && typeof x === 'object' && !Array.isArray(x);
 const r4 = x => +(+x).toPrecision(8);
 export function clean(x) {
+  if (obj(x) && x.kind === 'graph') return GF.clean(x);      /* a graph has its own data (graphfig.js); everything here about shapes leaves it alone: known() is false */
   if (!obj(x) || typeof x.kind !== 'string' || !own(KINDS, x.kind)) return null;
   const f = { kind: x.kind }; if (x.kind === 'poly' && Number.isInteger(x.n) && x.n >= SIDES_MIN && x.n <= SIDES_MAX) f.n = x.n;
   if (x.kind === 'bear') f.n = Number.isInteger(x.n) && x.n >= 2 && x.n <= LEGS_MAX + 1 ? x.n : 2; if (x.eye === true && KINDS[x.kind].eye) f.eye = true;
@@ -829,7 +831,7 @@ export const inkOut = (s, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], o
    section 4). Only plain data of a sensible size */
 export const known = f => !!f && own(KINDS, f.kind);
 function plain(x, d = 0) { if (x === null || typeof x === 'boolean') return true; if (typeof x === 'number') return Number.isFinite(x); if (typeof x === 'string') return x.length <= 200; if (typeof x !== 'object' || d > 8) return false; return Object.keys(x).every(k => k !== '__proto__' && k.length <= 40 && plain(x[k], d + 1)); }
-export const foreign = x => obj(x) && typeof x.kind === 'string' && /^[a-z]{1,16}$/.test(x.kind) && !own(KINDS, x.kind) && !(x.kind in {}) && plain(x) && JSON.stringify(x).length <= 40000;
+export const foreign = x => obj(x) && typeof x.kind === 'string' && /^[a-z]{1,16}$/.test(x.kind) && !own(KINDS, x.kind) && x.kind !== 'graph' && !(x.kind in {}) && plain(x) && JSON.stringify(x).length <= 40000;
 export const linesOf = f => Math.max(f.kind === 'poly' && nOf(f) > 6 ? 6 : LINES_MIN, Number.isInteger(f.lines) ? Math.min(LINES_MAX, f.lines) : SIZES.m);      /* a side of a many-sided polygon must stay long enough to touch */
 /* exactly what clean would give: nothing extra, nothing missing */
 export const figOk = x => { if (foreign(x)) return true; const c = clean(x); return !!c && JSON.stringify(c) === JSON.stringify(x); };

@@ -20,6 +20,7 @@ import * as NUM from '../engine/numbering.js';
 import * as PN from './pagenav.js';
 import { pasteNodes, selNodes, selEnds, wordAt, toText, fromText, cleanNodes } from '../engine/clip.js';
 import * as FG from '../engine/figure.js';
+import * as GF from '../engine/graphfig.js';
 import { tableOf, hasTable } from '../engine/table.js';
 import { tableCell } from '../engine/registry.js';
 import { mathify, looksLikeMaths } from '../engine/mathify.js';
@@ -305,7 +306,7 @@ function keepCaretInView() {
   const st = g$('#stage'), c = NB.R && NB.R.caret; if (!st || !c || !c.isConnected) return;
   const s = st.getBoundingClientRect(); let r = c.getBoundingClientRect(); if (!r.height && !NB.R.fig) return;
   /* a figure being filled in: all of it when it fits, else the part that is lit */
-  if (NB.R.fig) { const fg = NB.R.page.querySelector(`.fg[data-id="${NB.R.fig.id}"]`), all = fg && fg.getBoundingClientRect(), box = fg && fg.querySelector('.fbox'); if (!all) return; r = all.height < s.height - 60 && all.width < s.width ? all : box ? box.getBoundingClientRect() : all; }
+  if (NB.R.fig) { const fg = NB.R.page.querySelector(`.fg[data-id="${NB.R.fig.id}"]`), all = fg && fg.getBoundingClientRect(), own = fg && fg._g && fg._g.graph, box = fg && fg.querySelector(own ? '.g-lit,.f-seld,.f-hand' : '.fbox'); if (!all || own && !box) return; r = all.height < s.height - 60 && all.width < s.width ? all : box ? box.getBoundingClientRect() : all; }
   const line = 32 * (NB.R.scale ? NB.R.scale() : 1), side = 24;
   const cov = window.beside?.() ? null : g$('.aawrap'), foot = cov ? Math.min(s.bottom, cov.getBoundingClientRect().top) : s.bottom;   /* Aa docked over the page's foot (D-25) */
   const lo = foot - line, hi = Math.max(s.top + line * 0.5, clearTop());
@@ -1820,6 +1821,7 @@ function figAt(cx, cy) {
 function tapFig(p, cy, py) {
   const b = E().doc.blocks[p.block]; NB.lastTap = null;
   if (calcUp()) { cursorHandle(false); return CALC.side(p); }                      /* the calculator takes it (CALC-06) */
+  p.first = !S.kb || E().cursor.block !== p.block;      /* a first touch opens a graph, it never plots */
   if (E().cursor.block !== p.block) leaveTable();
   NB.ed.setCursor(cursorAt(b.id, 'root', b.row, b.row.findIndex(n => n.id === p.node) + 1)); cursorHandle(false);
   const go = () => withShapes(() => SHAPER.tap(p));
@@ -1846,7 +1848,7 @@ export function addFigure(kind, words) {
   return true;
 }
 /* his settings for shapes (Shapes held in the toolbar, DESK-09) */
-function newFigure(kind) { const d = shapeSet(); return FG.make(kind, { u: d.unit, lines: kind === 'bear' ? Math.max(10, FG.SIZES[d.size]) : FG.SIZES[d.size], first: d.names[0], free: d.free, ...(kind === 'bear' ? { u: ['m', 'km'].includes(d.unit) ? d.unit : 'km', brg: d.brg, pole: d.pole, lines: Math.max(d.pole ? 12 : 10, FG.SIZES[d.size]) } : {}) }); }
+function newFigure(kind) { const d = shapeSet(); if (kind === 'graph') return GF.make({ size: d.size }); return FG.make(kind, { u: d.unit, lines: kind === 'bear' ? Math.max(10, FG.SIZES[d.size]) : FG.SIZES[d.size], first: d.names[0], free: d.free, ...(kind === 'bear' ? { u: ['m', 'km'].includes(d.unit) ? d.unit : 'km', brg: d.brg, pole: d.pole, lines: Math.max(d.pole ? 12 : 10, FG.SIZES[d.size]) } : {}) }); }
 export function shapeSet() { const d = DATA.shapes && typeof DATA.shapes === 'object' ? DATA.shapes : {}; return { unit: FG.UNITS.includes(d.unit) ? d.unit : 'cm', size: Object.hasOwn(FG.SIZES, d.size) ? d.size : 'm', names: FG.NAMINGS.includes(d.names) ? d.names : 'ABC', free: d.free === true, brg: d.brg === 'c' ? 'c' : '', pole: d.pole !== false, finger: d.finger === 'keep' ? 'keep' : 'tidy' }; }
 /* drawing with a finger (drawing.js), on the paper he is on. The keys, menus and tools go; Done or Back brings the page back */
 export const drawOpen = () => overPage('draw', () => import('./drawing.js'), () => window.DRAWER);
@@ -1858,10 +1860,11 @@ function overPage(key, load, it, arg) {
   load().then(() => it().ready).then(() => { if (S.screen !== 'book2' || !NB.ed || S.draw || S.kit) return; if (S.calc) window.CALC?.close(true); if (NB.mg) leaveMargin(); if (E().sel) NB.ed.setCursor(E().cursor); cursorHandle(false); S.kb = false; S.cur = false; S.panel = false; S.pnav = false; syncPen(); it().open(arg); }, () => notice((key === 'draw' ? 'Drawing' : 'The ruler') + ' could not be opened. Close the app and open it again.'));
   return true;
 }
+document.addEventListener('graphready', () => { if (NB.R && NB.ed) { NB.R.late(); draw(); } });
 const FIG = {
   add: addFigure, set: shapeSet, at: figAt, text: a => charsFor(a), node: figNode,
   /* the figure the cursor is with, when it is to be worked on */
-  here() { if (!NB.ed || !NB.R || !S.kb || S.panel || S.pnav || NB.mg || E().sel || RO) return null; const c = E().cursor, n = !isFree(c) && figNode(c.block); return n && FG.known(n.fig) ? { block: c.block, node: n.id, fig: n.fig } : null; },
+  here() { if (!NB.ed || !NB.R || !S.kb || S.panel || S.pnav || NB.mg || E().sel || RO) return null; const c = E().cursor, n = !isFree(c) && figNode(c.block); return n && (FG.known(n.fig) || n.fig.kind === 'graph') ? { block: c.block, node: n.id, fig: n.fig } : null; },
   get: (b, id) => { const q = NB.ed && E().doc.blocks[b], n = q && q.row.find(m => m.id === id); return n ? n.fig : null; },
   put(b, id, fig, key) { const prev = E().doc; if (!NB.ed.figure(b, id, fig, key)) { draw(); return false; } commit(); draw(); if (fig.lines !== (prev.blocks[b].row.find(m => m.id === id) || { fig: {} }).fig.lines) settle(prev, undefined, true); return true; },
   drop(b) { NB.ed.deleteBlock(b); commit(); draw(); },

@@ -1,4 +1,4 @@
 {
-  "version": "0.13.0",
-  "notes": "Circle theorems. Hold ○, or open Shapes at the side of the page: angle at the centre, angles in the same segment, semicircle, cyclic quadrilateral, tangent and chord, two tangents, and sectors with their arc and area. Type what the question gives and the app works out only what must be true, whichever way the circle is drawn. Touch an answer and it says which theorem it comes from. Pull a point round the circle to see an angle stay the same. Join any two points for more angles."
+  "version": "0.14.0",
+  "notes": "Graphs. Open Shapes at the side of the page, or hold △, and choose Graph. Type your table of values, choose your axes and scale or let them fit the table, then plot each point with your finger on graph paper. The arrows move a point one small square. Join the points with a curve, a straight line or dot to dot. Touch the graph to read it, and find where it crosses, turns or meets another. Plot equation draws one for you when you want it."
 }

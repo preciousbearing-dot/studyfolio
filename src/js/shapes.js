@@ -8,6 +8,7 @@ import { toQuad, QUADS } from '../engine/bearing.js';
 import { MAKES, STEPS } from '../engine/construct.js';
 import { partAt } from '../engine/figlay.js';
 import { read, write } from '../engine/describe.js';
+import { GRAPH } from './graphs.js';
 
 const g$ = s => document.querySelector(s), CSS = new Promise((ok, no) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../css/shapes.css', import.meta.url).href; l.onload = ok; l.onerror = no; document.head.appendChild(l); });
 const svg = (d, s = 20) => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -263,21 +264,21 @@ function lineHtml(f) {
 }
 function barHtml(f) { const l = Q.bar && !Q.words ? tools(f) : []; return l.length ? `<div class="fgbar${Q.list ? ' pick' : l.length > 8 ? ' two five' : l.length > 6 ? ' two' : ''}" role="toolbar" aria-label="${esc(Q.part ? F.titleOf(f, Q.part) : F.figTitle(f))}">${l.map(([a, n, d, on, cls]) => b(a, n.replace(/′+/, m => `, ${m.length} mark${m.length > 1 ? 's' : ''}`), svg(d) + `<span>${n}</span>`, cls || '', on === undefined ? '' : ` aria-pressed="${!!on}"`)).join('')}</div>` : ''; }
 function line() {
-  const kb = g$('#kb'), f = fig();
-  if (!Q || !f || !kb || S.panel || S.pnav) { if (EL && EL.isConnected) { EL.remove(); g$('.work')?.classList.remove('figon'); keyWord(); fit(); } return; }
+  const kb = g$('#kb'), gr = GRAPH.on, f = gr ? GRAPH.fig() : fig();
+  if (!gr && !Q || !f || !kb || S.panel || S.pnav) { if (EL && EL.isConnected) { EL.remove(); g$('.work')?.classList.remove('figon'); keyWord(); fit(); } return; }
   if (!EL) { EL = document.createElement('div'); EL.id = 'figline'; EL.setAttribute('role', 'group'); EL.setAttribute('aria-label', 'The shape'); EL.innerHTML = '<div class="fgl"></div><span class="fgs" role="status"></span>'; bind(EL); }
-  const l = EL.querySelector('.fgl'), h = lineHtml(f), bar = barHtml(f); EL.classList.toggle('words', !!Q.words || !!conNow(f));
+  const l = EL.querySelector('.fgl'), [h, bar, wordy] = gr ? GRAPH.html() : [lineHtml(f), barHtml(f), !!Q.words || !!conNow(f)]; EL.classList.toggle('words', wordy);
   if (l._h !== h) { l._h = h; l.innerHTML = h; const c = l.querySelector('.fgc'), t = l.querySelector('.fgt'); if (c && t) { const y = c.offsetTop; if (y + 24 > t.scrollTop + t.clientHeight) t.scrollTop = y + 24 - t.clientHeight; else if (y < t.scrollTop) t.scrollTop = y; } }
   if (EL._b !== bar) { EL._b = bar; EL.querySelector('.fgbar')?.remove(); if (bar) EL.insertAdjacentHTML('beforeend', bar); }
-  const says = Q.words || Q.con ? '' : (Q.part ? F.titleOf(f, Q.part) + '. ' : '') + (Q.note || F.say(f, solved(f), Q.part).text), live = EL.querySelector('.fgs'); if (live.textContent !== says) live.textContent = says;
+  const says = gr ? GRAPH.says() : Q.words || Q.con ? '' : (Q.part ? F.titleOf(f, Q.part) + '. ' : '') + (Q.note || F.say(f, solved(f), Q.part).text), live = EL.querySelector('.fgs'); if (live.textContent !== says) live.textContent = says;
   keyWord(); const was = EL.offsetHeight; if (EL.parentElement !== kb.parentElement || EL.nextElementSibling !== kb) { kb.before(EL); g$('.work').classList.add('figon'); fit(); EL._t = EL.offsetHeight; } else if (was !== EL._t) { EL._t = was; fit(); }
 }
 /* the wide key says what it does now */
-function keyWord() { const k = g$('#kb .nav [data-k="↵ next line"]'), s = k && k.querySelector('small'); if (!s) return; const w = Q ? (Q.words ? 'done' : Q.con ? 'next step' : Q.part ? 'next part' : 'next line') : 'next line'; if (s.textContent !== w) { s.textContent = w; k.setAttribute('aria-label', w === 'next line' ? 'Next line' : w === 'done' ? 'Finish describing' : w === 'next step' ? 'Next step' : 'Next part'); } }
+function keyWord() { const k = g$('#kb .nav [data-k="↵ next line"]'), s = k && k.querySelector('small'); if (!s) return; const w = GRAPH.on ? GRAPH.word() : Q ? (Q.words ? 'done' : Q.con ? 'next step' : Q.part ? 'next part' : 'next line') : 'next line'; if (s.textContent !== w) { s.textContent = w; k.setAttribute('aria-label', w === 'next line' ? 'Next line' : w === 'done' ? 'Finish describing' : w === 'next part' ? 'Next part' : w[0].toUpperCase() + w.slice(1)); } }
 function bind(el) {
   el.addEventListener('pointerdown', e => e.stopPropagation());
   el.addEventListener('click', e => {
-    e.stopPropagation(); if (!Q) return; const f = fig(), t = e.target.closest('[data-fg]'); if (!f) return;
+    e.stopPropagation(); if (GRAPH.on) { const t = e.target.closest('[data-fg],[data-ax]'); if (t) { buzz(); GRAPH.act(t.dataset.fg, t); } return; } if (!Q) return; const f = fig(), t = e.target.closest('[data-fg]'); if (!f) return;
     if (t) { if (t.disabled) return; buzz(); const a = t.dataset.fg; if (a.startsWith('make ')) return choose(f, a.slice(5)); return DO[a](f); }
     const x = e.target.closest('.fgt'); if (x && Q.words) { let best = Q.words.t.length, bd = 1e9; for (const c of x.querySelectorAll('[data-i]')) { const r = c.getBoundingClientRect(), row = e.clientY >= r.top && e.clientY <= r.bottom ? 0 : 1e4 + Math.abs(e.clientY - r.top) * 10; for (const [px, i] of [[r.left, +c.dataset.i], [r.right, +c.dataset.i + c.textContent.length]]) { const d = Math.abs(e.clientX - px) + row; if (d < bd) { bd = d; best = i; } } } Q.words.at = best; NB2.fig.draw(); }
   });
@@ -305,9 +306,9 @@ function grab(cx, cy) {
   if (!pt) return null; if (!F.canDrag(f, s, pt)) return f.more.some(m => m.id === pt) ? null : { whole: true };
   return moveCorner(f, s, g, pt, x, y, at, el);
 }
-function drawn(q, end) {                                        /* one drawing a frame, however fast the finger's reports come */
-  let want = null, id = 0; const run = () => { id = 0; const w = want; want = null; if (w && Q) q(...w); };
-  return { move(x, y) { want = [x, y]; if (!id) id = requestAnimationFrame(run); }, end(cancelled) { if (id) cancelAnimationFrame(id); if (want && !cancelled) run(); want = null; if (Q) end(cancelled); } };
+function drawn(q, end, on = () => !!Q) {                                        /* one drawing a frame, however fast the finger's reports come */
+  let want = null, id = 0; const run = () => { id = 0; const w = want; want = null; if (w && on()) q(...w); };
+  return { move(x, y) { want = [x, y]; if (!id) id = requestAnimationFrame(run); }, end(cancelled) { if (id) cancelAnimationFrame(id); if (want && !cancelled) run(); want = null; if (on()) end(cancelled); } };
 }
 function moveCorner(f0, s0, g, id, x, y, at, el) {
   const [px, py] = g.pts[id], off = [px - x, py - y], B = F.base(f0).pts, flat = p => Math.abs(s0.pts[p][1] - s0.pts[B[1] || B[0]][1]) < 1e-6, fix = f0.kind === 'bear' ? (id === 'p0' ? 'p1' : 'p0') : f0.kind === 'circle' || f0.kind === 'diam' || f0.more.some(m => m.id === id) ? 'p0' : B.find(p => p !== id && flat(p)) || B.find(p => p !== id), k0 = g.k;
@@ -337,20 +338,22 @@ function loupe(el, id) {
 }
 
 const SHAPER = {
-  ready: CSS, get words() { return !!(Q && Q.words); }, on: () => !!Q && !!fig(), get state() { return Q; },
+  ready: CSS, get words() { return !!(Q && Q.words); }, on: () => GRAPH.on || !!Q && !!fig(), get state() { return GRAPH.on ? GRAPH.state : Q; },
   /* nb2.js, before it draws: what is being worked on, or null. The cursor beside a figure is enough */
   sync() {
-    const at = NB2.fig.here(); if (!at) { stop(); return SENT = null; }
+    const at = NB2.fig.here(); if (at && at.fig.kind === 'graph') { stop(); return SENT = GRAPH.sync(at); } GRAPH.stop(); if (!at) { stop(); return SENT = null; }
     if (!Q || Q.node !== at.node) { stop(); start(at.block, at.node); } Q.block = at.block;
     if (Q.part && !F.partOf(at.fig, Q.part)) light(null); if (Q.join && !F.partOf(at.fig, Q.join)) Q.join = null; if (Q.con && !F.consOf(at.fig, Q.con)) light(null); if (Q.pick && !F.partOf(at.fig, Q.pick.from)) light(null);
     const st = stateNow(); if (!SENT || ['id', 'part', 'draft', 'quad', 'view', 'fig'].some(k => SENT[k] !== st[k])) SENT = st; return SENT;
   },
-  drawn: line, mount: line, keys: keyWord, key, tap, grab,
-  begin(block, node, w) { const at = NB2.fig.here(); if (!at || at.node !== node) return; stop(); start(block, node); if (w) return words(true); light(F.roundOf(at.fig)[0]); NB2.fig.draw(); },
+  drawn: line, mount: line, keys: keyWord, key: (code, arg) => (GRAPH.on ? GRAPH.key(code, arg) : key(code, arg)),
+  tap(p) { const at = NB2.fig.here(); if (at && at.node === p.node && at.fig.kind === 'graph') { if (!GRAPH.on || GRAPH.state.node !== at.node) { stop(); GRAPH.stop(); GRAPH.sync(at); } return GRAPH.tap(p); } GRAPH.stop(); return tap(p); }, grab: (x, y) => (GRAPH.on ? GRAPH.grab(x, y) : grab(x, y)),
+  begin(block, node, w) { const at = NB2.fig.here(); if (!at || at.node !== node) return; stop(); if (at.fig.kind === 'graph') { GRAPH.stop(); GRAPH.sync(at); GRAPH.begin(); return NB2.fig.draw(); } start(block, node); if (w) return words(true); light(F.roundOf(at.fig)[0]); NB2.fig.draw(); },
   /* △ ∠ ○ while he is describing: the sign itself */
   typed(kind) { if (!Q || !Q.words) return false; wordKey('tx', { tri: '△', angle: '∠', circle: 'circle ' }[kind] || F.KINDS[kind].word.toLowerCase() + ' '); return true; },
   whole() { light(null); tell('These values fix the shape, so the whole figure moves.'); line(); },
-  reset() { if (Q) { Q.draft = null; Q.fresh = true; Q.note = null; if (Q.words) { endWords(); } } },
-  back() { if (!Q || !S.kb) return false; if (Q.pick) { light(Q.part); NB2.fig.draw(); return true; } if (Q.list) { Q.list = false; NB2.fig.draw(); return true; } if (Q.bar) { Q.bar = false; NB2.fig.draw(); return true; } if (Q.con) { light(null); NB2.fig.draw(); return true; } if (Q.words) { done(); return true; } return false; },
+  reset() { GRAPH.reset(); if (Q) { Q.draft = null; Q.fresh = true; Q.note = null; if (Q.words) { endWords(); } } },
+  back() { if (GRAPH.on && S.kb) return GRAPH.back(); if (!Q || !S.kb) return false; if (Q.pick) { light(Q.part); NB2.fig.draw(); return true; } if (Q.list) { Q.list = false; NB2.fig.draw(); return true; } if (Q.bar) { Q.bar = false; NB2.fig.draw(); return true; } if (Q.con) { light(null); NB2.fig.draw(); return true; } if (Q.words) { done(); return true; } return false; },
 };
+GRAPH.lend({ svg, IC, b, esc, drawn, loupe, buzz, line, frame: s => SENT = s });
 window.SHAPER = SHAPER;

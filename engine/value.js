@@ -39,6 +39,8 @@ export function sum(t) {
   else try { const v = read(t); r = v.n > 0 && v.n < 1e6 && v.n >= 1e-4 ? { v } : { why: v.n >= 1e6 ? 'That is too big for a drawing' : v.n > 0 ? 'That is too small for a drawing' : `That comes to ${String(Math.round(v.n * 100) / 100).replace('-', '−')}. It must be more than 0`, unfinished: true }; } catch (e) { if (!(e instanceof Bad)) throw e; r = e.wrong ? { why: e.message } : { why: e.message, unfinished: true }; }
   if (SEEN.size > 3000) SEEN.clear(); SEEN.set(t, r); return r;
 }
+/* the same reading for a table of values, where 0 and less than 0 are as good as any: { v } or { why, unfinished } */
+export function worth(t) { try { return { v: read(t) }; } catch (e) { if (!(e instanceof Bad)) throw e; return e.wrong ? { why: e.message } : { why: e.message, unfinished: true }; } }
 /* a plain number needs no brackets before its unit; a sum with + or − outside brackets does: (5+3) cm, (180−65)° */
 export function loose(t) { let d = 0; for (const c of t) { if (c === '(') d++; else if (c === ')') d--; else if (!d && (c === '+' || c === '−')) return true; } return false; }
 export const shown = (t, unit) => (unit && CHARS.test(t) && loose(t) ? `(${t})${unit}` : t + (unit || ''));

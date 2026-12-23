@@ -1,6 +1,7 @@
 /* Graphs (spec tools.md DIA-04): scales, the smooth curve and what is read off it, the best line, and equations, each against a
    second way of working it out. */
 import * as G from '../../engine/graph.js';
+import { equation } from '../../engine/equation.js';
 import { check, eq, finish } from './dsl.mjs';
 import { rng } from './fuzz.mjs';
 import { row } from './notation.mjs';
@@ -30,12 +31,11 @@ eq('the same point twice is one point', G.smooth([[1, 2], [1, 2], [2, 4]]).lengt
 { let bad = null; for (let i = 0; i < 2000 && !bad; i++) { const m = rnd(-5, 5), c = rnd(-9, 9), n = int(2, 10), p = Array.from({ length: n }, (_, k) => [k + rnd(0, 0.9), 0]).map(([x]) => [x, m * x + c + rnd(-1, 1)]), b = G.bestFit(p), E = (u, v) => p.reduce((s, [x, y]) => s + (y - u * x - v) ** 2, 0), e = E(b.m, b.c); if (!near(b.m * b.mean[0] + b.c, b.mean[1])) bad = 'mean'; for (const [u, v] of [[1e-3, 0], [-1e-3, 0], [0, 1e-3], [0, -1e-3]]) if (E(b.m + u, b.c + v) < e) bad = ['a nearer line', p]; } check('2,000 lines of best fit: through the mean, and no line beside it is nearer', !bad && G.bestFit([[1, 2], [1, 5]]) === null, J(bad)); }
 
 /* equations as he writes them */
-const Q = s => G.equation(row(s)), V = (s, x) => { const e = Q(s); return e.at ? e.at(x) : e; };
+const Q = s => equation(row(s)), V = (s, x) => { const e = Q(s); return e.at ? e.at(x) : e; };
 for (const [s, f] of [['y=2x+1', x => 2 * x + 1], ['y=x^{2}−3x+2', x => x * x - 3 * x + 2], ['x^{2}−4', x => x * x - 4], ['f(x)=x^{3}−x', x => x ** 3 - x], ['2x+3y=6', x => (6 - 2 * x) / 3], ['3y−x=0', x => x / 3], ['y−2=F[1|2](x−4)', x => 2 + (x - 4) / 2], ['x^{2}+y=4', x => 4 - x * x], ['y=F[1|x]', x => 1 / x], ['y=sin x', x => Math.sin(x * Math.PI / 180)], ['y=2cos x+1', x => 2 * Math.cos(x * Math.PI / 180) + 1], ['y=2^{x}', x => 2 ** x], ['y=5', () => 5], ['F[x|2]+F[y|3]=1', x => 3 - 1.5 * x], ['4=y', () => 4]]) {
   const e = Q(s); let ok = !!e.at; for (const x of [-3, -1.25, 0.5, 2, 7]) if (!ok || !near(e.at(x), f(x), 1e-7)) ok = false; check('equation ' + s, ok, J([e.error, V(s, 2), f(2)])); }
 eq('y = 1 ÷ x has no value at 0', V('y=F[1|x]', 0), null); eq('x = 3 goes straight up', Q('x=3').up, 3); eq('2x − 5 = 0 too', Q('2x−5=0').up, 2.5);
 for (const s of ['y^{2}=x', 'x^{2}+y^{2}=9', 'xy^{2}=4', 'y=ax+1', '3=4', '', 'y=', 'y=x=2', 'y=2x+', 'x^{2}=4']) { const e = Q(s); check(`${s || '(nothing)'}: a plain sentence, no graph [${e.error}]`, !!e.error && !e.at && e.up === undefined, J(e)); }
 { const R = (s, a, b, c, d) => G.plot(Q(s).at, a, b, c, d); eq('1 ÷ x is two curves, not joined through zero', R('y=F[1|x]', -4, 4, -5, 5).length, 2); eq('tan x from 0° to 360°: three', R('y=tan x', 0, 360, -5, 5).length, 3); eq('x³ is one, however steep', R('y=x^{3}', -5, 5, -10, 10).length, 1); eq('10x to the power 3 is one', R('y=(10x)^{3}', -5, 5, -10, 10).length, 1); eq('√x begins at 0', R('y=R[x]', -4, 4, 0, 2)[0][0][0], 0); }
-eq('the table filled for him', J(G.tableFor(Q('y=x^{2}−1').at, [-2, 0, 3])), J([[-2, 3], [0, -1], [3, 8]]));
 function pick(l) { return l[Math.floor(r() * l.length)]; } function shuffle(l) { return l.map(v => [r(), v]).sort((a, b) => a[0] - b[0]).map(v => v[1]); }
 finish();
