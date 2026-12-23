@@ -47,7 +47,7 @@ const PATHS = {};
 const strokes = c => PATHS[c] || (PATHS[c] = glyph(c).items[0].sk.map(k => k.pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('')));
 
 /* the characters of one note: element, node id, character, box and baseline, in page pixels */
-function read(blk, k) {
+export function read(blk, k) {
   const out = [], br = blk.getBoundingClientRect();
   for (const e of blk.querySelectorAll('.c, .pl, .pq')) {
     const ch = e.classList.contains('pl') ? '(' : e.classList.contains('pq') ? ')' : e.textContent;

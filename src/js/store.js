@@ -90,6 +90,7 @@ async function load(){
       if(!DATA.lib||typeof DATA.lib!=='object')DATA.lib={wall:'classic',wood:'classic',plate:'brass',space:'roomy'};
       if(!Array.isArray(DATA.shelves))DATA.shelves=[];
       if(!DATA.les||typeof DATA.les!=='object'||Array.isArray(DATA.les))DATA.les={};
+      if(!DATA.room||typeof DATA.room!=='object'||Array.isArray(DATA.room))DATA.room={};   /* the Classroom: what was watched, and how (0.25.0) */
       oneIdEach();
     }
     if(RO){setSave('ro');return}         /* nothing is written: no old-data check, no clean-up, no daily copy */

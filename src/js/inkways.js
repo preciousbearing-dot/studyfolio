@@ -47,7 +47,7 @@ const SIDE = 4096, AREA = 6e6;      /* the largest canvas for one note, in dots;
 const info = new WeakMap();         /* a canvas -> what it shows */
 const pen2d = cv => cv.getContext('2d', { willReadFrequently: true });   /* this is what keeps it off the graphics chip */
 
-function drawChar(ctx, c, d) {
+export function drawChar(ctx, c, d) {
   const p = place(c);
   ctx.save(); ctx.translate(p.cx, p.y); ctx.rotate(p.rot * Math.PI / 180); ctx.translate(-p.hw, -100 * p.s); ctx.scale(p.sx * p.s, p.s);
   ctx.lineWidth = p.pw; ctx.lineCap = ctx.lineJoin = 'round'; ctx.beginPath();

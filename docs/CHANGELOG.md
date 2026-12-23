@@ -2,6 +2,15 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.25.0 (23 December 2026): the Classroom, direct mode
+- Step 4 of the School plan, on Quadratic equations. Test app only; 0.23.0 and 0.24.0 go out inside this release.
+- **Watch it in the Classroom** at the top of each part, and the Classroom tab lists the twelve lessons (36 boards, about 26 minutes in all). Each step is said, and what it speaks of is written in InkHand while it is said: lines of maths, words, rings, underlines, ticks, crosses, a rectangle, curves on graph paper. Violet is what we look at, mint what is right or found, peach what to beware of.
+- Keys: play and pause (a touch on the board does it too), a step back and on, this board again, speed (Normal, Faster, Slower), voice on or off, a dark board. The words of the step stand under the board. It waits when the app is put away, keeps the screen on while it plays, and carries on where he stopped. At the end: Practise in my notebook, Watch again, Next lesson.
+- The voice is the phone's own English voice (`StudyFolioVoicePlugin.java`), only one that works without the internet. With no voice on the phone, or with the voice off, the board keeps its own time. The Gemini voice comes later.
+- A board is data (`engine/boards.js` says the form, and `faults` refuses anything else, for lessons an AI makes later); `engine/boardquad.js` holds the words; `src/js/board.js` plays it; `src/js/voice.js`; `shell/src/Board.tsx`. `engine/speak.js` turns maths into words. Kept in `DATA.room`.
+- Checked: every sum on the boards worked out by plain numbers, every equation has the same roots as the one before it (but for eight that are new questions or slips shown on purpose), every sentence can be read aloud, every board whole on a 320 wide phone.
+- Not tested: how the voice sounds on a real phone, and whether writing and voice feel in step there.
+
 ## 0.24.0 (23 December 2026): the first lesson, Quadratic equations
 - Step 3 of the School plan. The topic's page has **Lesson** above Notes, Practice and Exercise (SS1 and SS2 share it). Test app only; 0.23.0 goes out inside this release.
 - Twelve parts: what it is, a product that is zero, factors, two quick kinds, a number in front of x², completing the square, the formula (worked out from the square), how many roots, from the roots to the equation, the graph, problems in words, a line with a curve. WAEC and JAMB stand at a part where that syllabus asks for it (WASSCE General Mathematics 2(e) and 2(f), UTME Mathematics II.1). NECO is not marked: its own syllabus was not found to read.

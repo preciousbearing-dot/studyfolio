@@ -1,6 +1,6 @@
 /* Maths read aloud: lines as a teacher would say them, then every line and sentence of the lessons read with no sign left in it.
    node tests/engine/speak.mjs [show] */
-import { aloud, said } from '../../engine/speak.js';
+import { aloud, said, voiced } from '../../engine/speak.js';
 import { LESSON } from '../../engine/lessonquad.js';
 import { eq, finish } from './dsl.mjs';
 
@@ -8,7 +8,7 @@ const T = {
   'x^2-5x+6=0': 'x squared minus 5 x plus 6 equals 0',
   '(x+3)^2=8': 'x plus 3, all squared, equals 8',
   '(x-2)(x+5)=0': 'x minus 2, times x plus 5, equals 0',
-  '2x(x+3)+1(x+3)=0': '2 x times x plus 3, plus 1 times x plus 3, equals 0',
+  '2x(x+3)+1(x+3)=0': '2 x, times x plus 3, plus 1, times x plus 3, equals 0',
   'x=(-b±√(b^2-4ac))/(2a)': 'x equals minus b plus or minus the square root of b squared minus 4 a c, all over 2 a',
   'x=3/2 or x=-4': 'x equals 3 over 2 or x equals minus 4',
   'x=2/3 or x=-1/2': 'x equals 2 thirds or x equals minus a half',
@@ -25,6 +25,7 @@ const T = {
 for (const [a, b] of Object.entries(T)) eq(a, aloud(a), b);
 eq('a sentence', said('Put $x = 3$ in **the** equation: $3^2 - 6 × 3$. The area is 40 m².'), 'Put x equals 3 in the equation: 3 squared minus 6 times 3. The area is 40 square metres.');
 eq('signs among words', said('a × c = −12. Product −12, sum −1: they are −4 and 3.'), 'a times c equals minus 12. Product minus 12, sum minus 1: they are minus 4 and 3.');
+eq('for a voice', voiced('So $a$ is a number, $x = 1/2$ and "$b$" too.'), 'So A is a number, X equals a half and B too.');
 
 const of = b => {
   if (b[0] === 'p') return [b[1]];

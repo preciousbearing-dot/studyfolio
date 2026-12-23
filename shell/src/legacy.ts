@@ -64,6 +64,8 @@ export interface LessonData { id: string; topic: string; parts: LessonPart[] }
 export interface Piece { t: string; b?: boolean; m?: boolean; i?: boolean; sup?: boolean }
 /** The lessons of School (src/js/lesson.js), loaded the first time one is asked for. */
 export interface LessonApi {
+  /** Is it taught in the Classroom too? */
+  board(id: string): boolean;
   has(topic: string): boolean;
   load(topic: string): Promise<LessonData>;
   practice(topic: string): Promise<(part: string) => Question[]>;
@@ -237,6 +239,25 @@ export function lessons(): Promise<LessonApi> {
   lessonModule ??= (import(/* @vite-ignore */ new URL('js/lesson.js', document.baseURI).href) as Promise<{ LESSONS: LessonApi }>).then(m => m.LESSONS);
   lessonModule.catch(() => { lessonModule = undefined; });
   return lessonModule;
+}
+/** The board of the Classroom (src/js/room.js). */
+export interface BoardData { t: string; s: [string, ...unknown[][]][] }
+export interface BoardState { board: number; step: number; boards: number; steps: number; playing: boolean; over: boolean; text: string; title: string }
+export interface BoardPlayer {
+  play(): void; pause(): void; next(): void; prev(): void; go(board: number, step?: number): void;
+  rate(v: number): void; mute(v: boolean): void; redraw(): void; end(): void;
+}
+export interface BoardApi {
+  load(id: string): Promise<Record<string, BoardData[]>>;
+  minutes(id: string): Promise<Record<string, number>>;
+  create(host: HTMLElement, list: BoardData[], o: { say(s: BoardState): void }): BoardPlayer;
+  again(): void;
+}
+let boardModule: Promise<BoardApi> | undefined;
+export function boards(): Promise<BoardApi> {
+  boardModule ??= (import(/* @vite-ignore */ new URL('js/room.js', document.baseURI).href) as Promise<{ ROOM: BoardApi }>).then(m => m.ROOM);
+  boardModule.catch(() => { boardModule = undefined; });
+  return boardModule;
 }
 let aiModule: Promise<AiApi> | undefined;
 /** The AI services, loaded the first time they are asked for. */

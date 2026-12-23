@@ -19,7 +19,7 @@ function enter(b: Book, topic: string, k?: Kind, pg?: number) {
   const at = api.enter(b, topic, k, SUBJECT);
   openBook(b.id, null, pg ?? at, get().layers.filter(l => l.kind === 'topic'));
 }
-const back = () => get().layers.filter(l => l.kind === 'topic' || l.kind === 'lesson' || l.kind === 'part');
+const back = () => get().layers.filter(l => l.kind === 'topic' || l.kind === 'lesson' || l.kind === 'part' || l.kind === 'board');
 /** A lesson's practice: new questions for one of its parts, on real pages of the subject's own notebook. Closing it comes back to the lesson. */
 export async function toPractice(topic: string, part: string) {
   const api = study();

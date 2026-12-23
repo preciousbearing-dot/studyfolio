@@ -57,10 +57,13 @@ edit(manifest, r'</application>', '''    <provider android:name=".StudyFolioUpda
         </provider>
     </application>''')
 # Snapping a question (EX-04): Android 11 and later hide the camera app from an app that does not say it looks for one. The camera app takes the
-# photo, so no camera permission is asked for.
+# photo, so no camera permission is asked for. The same holds for the phone's voice (StudyFolioVoicePlugin).
 edit(manifest, r'</manifest>', '''    <queries>
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
     </queries>
 </manifest>''')

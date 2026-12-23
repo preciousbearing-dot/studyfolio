@@ -4,9 +4,10 @@
 import { useState } from 'react';
 import { CLASSES, changed, useData } from './data';
 import { openBook } from './Fly';
+import { Lessons } from './Board';
 import { Icon } from './icons';
 import { data, exer } from './legacy';
-import { push, set } from './state';
+import { push } from './state';
 import { toNotebook } from './Topic';
 import { Chips } from './ui';
 
@@ -126,28 +127,16 @@ export function Classroom() {
   return (
     <main className="sh-view sh-classroom" aria-label="Classroom">
       <h1 className="sh-title">Classroom</h1>
-      <p className="sh-ask">Your tutor and your classes.</p>
+      <p className="sh-ask">Amani teaches at the board. Stop it, go back, watch again.</p>
+      <Lessons topic="Quadratic equations" />
       <div className="sh-soon">
         <span className="sh-card-ic gold big">
           <Icon name="chat" size={26} />
         </span>
-        <b>Ask the tutor</b>
-        <p>Type or snap a question and get a hint first, then the working, step by step. It will always ask before it uses the internet.</p>
+        <b>Ask Amani</b>
+        <p>Stop a lesson and ask about it, in your own words or by voice.</p>
         <small>Coming in a later update</small>
       </div>
-      <div className="sh-soon">
-        <span className="sh-card-ic green big">
-          <Icon name="classroom" size={26} />
-        </span>
-        <b>Join a class</b>
-        <p>Your teacher shares a code; homework and notes arrive here, and your notebooks stay yours.</p>
-        <small>Coming in a later update</small>
-      </div>
-      <button className="sh-linkrow" onClick={() => set({ view: 'school' })}>
-        <Icon name="school" size={20} width={1.9} />
-        <span>Meanwhile, see this term’s topics in School</span>
-        <Icon name="chevron" size={16} />
-      </button>
     </main>
   );
 }

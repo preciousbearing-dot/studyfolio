@@ -52,7 +52,7 @@ const FSMIN=14,FSMAX=32;
 /* v: the data version. 8 (0.8.7): notebooks keep Recently deleted pages (b.bin); 9 (0.9.5): rough paper (b.sheets) and tables;
    10 (0.10.0): figures; 11 (0.10.1): his own strokes, free sketches and shapes at a slant; 12 (0.10.2): sums as values, answers that know their sides; 13 (0.11.0): bearings, and an eye above the ground; 15 (0.21.0): exercises; 16 (0.22.0): pages of a topic, School's own notebook, sizes; 17 (0.24.0): what he has read of the lessons (DATA.les). An older app
    would not keep them, so it only shows such a library (spec SAVE-05) */
-const DATA={v:17,les:{},books:[],shelves:[],uid:1,theme:'forest',mode:'light',tour:0,hand:"'Kalam'",fs:18,name:'',trash:[],lastExport:0,remindAt:0,
+const DATA={v:17,les:{},room:{},books:[],shelves:[],uid:1,theme:'forest',mode:'light',tour:0,hand:"'Kalam'",fs:18,name:'',trash:[],lastExport:0,remindAt:0,
   pen:'',lib:{wall:'classic',wood:'classic',plate:'brass',space:'roomy'},legacy:null};
 /* on screen only: 'home' means the new shell is showing; 'book2' means a notebook page is open */
 const S={screen:'home',bookId:null,pg:0,tab:'Basic',kb:false,tabX:0,sheet:null,bars:false,panel:false,pnav:false,zoom:false,z:1};

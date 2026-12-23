@@ -9,3 +9,5 @@ const NativeScreen=nativePlugin('StudyFolioScreen');
 const NativeClip=nativePlugin('StudyFolioClipboard');
 /* the AI services (src/js/ai.js): it holds the keys and makes the calls; the page only names a service */
 const NativeAI=nativePlugin('StudyFolioAI');
+/* the phone's voice (src/js/voice.js): speak({ id, text, rate }), stop(), awake({ on }) */
+const NativeVoice=nativePlugin('StudyFolioVoice');

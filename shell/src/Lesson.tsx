@@ -5,6 +5,7 @@ import { changed, useData } from './data';
 import { Icon } from './icons';
 import { data, lessons, study, type Block, type Graph, type LessonApi, type LessonData } from './legacy';
 import { get, pop, push, set } from './state';
+import { Watch } from './Board';
 import { toPractice } from './Topic';
 import { Panel } from './ui';
 
@@ -84,7 +85,7 @@ export function Lesson({ topic }: { topic: string }) {
 }
 
 /* ---------- words, maths, pictures ---------- */
-function Words({ api, t }: { api: LessonApi; t: string }) {
+export function Words({ api, t }: { api: LessonApi; t: string }) {
   return (
     <>
       {api.pieces(t).map((p, i): ReactNode => (p.b ? <strong key={i}>{p.t}</strong> : !p.m ? <Fragment key={i}>{p.t}</Fragment> : p.sup ? <sup key={i}>{p.i ? <i>{p.t}</i> : p.t}</sup> : p.i ? <i key={i} className="sh-mv">{p.t}</i> : <span key={i} className="sh-mn">{p.t}</span>))}
@@ -255,6 +256,7 @@ export function Part({ topic, id }: { topic: string; id: string }) {
     <Panel title={p.t} id="sh-part-title">
       <article className="sh-read">
         <p className="sh-goal"><small>Part {i + 1} of {l.parts.length}</small>{p.goal}</p>
+        {api.board(l.id) && <Watch topic={topic} id={id} title="Watch it in the Classroom" />}
         {p.b.map((b, k) => <Show key={k} api={api} b={b} />)}
         <div className="sh-lesend" ref={end}>
           <h4>Now you</h4>

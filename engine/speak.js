@@ -90,7 +90,7 @@ export function reading(row) {
     }
     if (n.type === 'paren') {
       const long = sum(n.body);
-      if (before && !isSign(before) && before.type !== 'space') { if (before.type === 'paren' && !last().endsWith(',')) rest(); say('times'); }
+      if (before && !isSign(before) && before.type !== 'space') { if ((long || before.type === 'paren') && !last().endsWith(',')) rest(); say('times'); }
       say(reading(n.body));
       const whole = long || n.body.some(x => x.type === 'frac');
       if (n.sup) { if (whole) rest(); say(power(n.sup, whole)); if (whole && i < row.length - 1) rest(); }
@@ -111,4 +111,7 @@ export const aloud = line => reading(mathify(line) || chars(line));
 const WORDS = [[/km\/h/g, 'kilometres per hour'], [/ m²/g, ' square metres'], [/ cm²/g, ' square centimetres'], [/²/g, ' squared'], [/³/g, ' cubed'], [/√/g, 'root '], [/±/g, ' plus or minus '], [/[−-](?=\d|\(|[a-z]\b)/g, ' minus '], [/ [−-] /g, ' minus '], [/−/g, ' minus '], [/\+/g, ' plus '], [/×/g, ' times '], [/÷/g, ' divided by '], [/=/g, ' equals '], [/\//g, ' over '], [/α/g, ' alpha '], [/β/g, ' beta '], [/[()]/g, ' ']];
 const words = s => WORDS.reduce((t, [re, w]) => t.replace(re, w), pieces(s).map(p => p.t).join(''));
 /* a sentence of a lesson: its words as they are, its maths read out */
-export const said = t => String(t).split(/(\$[^$]*\$)/).map(s => (s[0] === '$' ? aloud(s.slice(1, -1)) : words(s))).join('').replace(/\s+/g, ' ').replace(/ ([.,:;?])/g, '$1').trim();
+const join = (t, maths) => String(t).split(/(\$[^$]*\$)/).map(s => (s[0] === '$' ? maths(aloud(s.slice(1, -1))) : words(s))).join('').replace(/\s+/g, ' ').replace(/ ([.,:;?])/g, '$1').trim();
+export const said = t => join(t, m => m);
+/* the same for a voice: a letter of the maths is said by its name (A, not the "a" of "a half"), and quotation marks are left out */
+export const voiced = t => join(t, m => m.replace(/\b([a-z])\b(?! half)/g, x => x.toUpperCase())).replace(/"/g, '');

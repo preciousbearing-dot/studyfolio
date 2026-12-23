@@ -146,3 +146,10 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] A worked example a line at a time: does it help, or would you rather see it whole?
 - [ ] Practise in my notebook: solve the six and submit. Is each one marked fairly?
 - [ ] Closing the notebook brings you back to the part, and your score stands there.
+
+## 0.25.0 the Classroom
+- [ ] Classroom, first lesson, with the sound up: is the voice clear? Does it say the maths rightly?
+- [ ] Do the writing and the voice go together? Is Normal too fast or too slow?
+- [ ] Pause, a step back, leave it and come back: does it carry on from the same place?
+- [ ] The dark board: easier on the eyes at night?
+- [ ] Turn off mobile data and Wi-Fi: it should play just the same.
