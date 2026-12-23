@@ -12,6 +12,11 @@ const IC = {
   tables: svg('<path d="M9 3v18M3 9h18M3 15h18"/><path d="M13 6h4"/>'),
 };
 const TOOLS = [['rough', 'Rough'], ['tables', 'Tables'], ['calc', 'Calculate'], ['shapes', 'Shapes'], ['kit', 'Ruler']];
+/* the bar grows no longer than four tools and a half: the rest are scrolled to, and an arrow says that they are there (TD-16) */
+const MORE = [['up', 'More tools above', '<path d="M6 14.500 12 9l6 5.500"/>'], ['down', 'More tools below', '<path d="M6 9.500 12 15l6-5.500"/>']];
+const arrow = i => `<button class="dkm ${MORE[i][0]}" data-do="desk" data-arg="${MORE[i][0]}" aria-label="${MORE[i][1]}" hidden>${svg(MORE[i][2])}</button>`;   /* inside the list, so a finger that starts on it scrolls too */
+const SHOWN = 4.5, oneTool = l => l.children[2].offsetTop - l.children[1].offsetTop;
+let rolled = 0;                            /* how far the bar was scrolled when he last used it */
 /* the shapes, in the order of his book: kind, name, [the kinds beside it] (spec FIG-01) */
 const SHAPES = [['Triangles', ['tri', 'right', 'iso', 'equi']], ['Four sides and more', ['rect', 'para', 'poly']], ['Lines and angles', ['line', 'angle', 'elev', 'dep', 'bear']], ['Circles', ['circle', 'diam', 'chord', 'tang']]];
 const place0 = () => { const d = DATA.desk; return { side: d && d.side === 'l' ? 'l' : 'r', y: d && Number.isFinite(d.y) ? Math.max(0, Math.min(1, d.y)) : 0.5 }; };
@@ -23,8 +28,8 @@ const DESK = {
   html() {
     if (S.panel || S.pnav) return '';
     const p = place0();
-    const bar = S.desk ? `<button class="dkscrim" data-do="desk" data-arg="close" aria-label="Close the tools"></button><div class="dkbar ${p.side}" role="toolbar" aria-label="Tools">${TOOLS.map(([k, n]) =>
-      `<button data-do="desk" data-arg="${k}"${k === 'rough' ? ` aria-pressed="${!!(window.NB2 && NB2.rough.on)}"` : k === 'calc' ? ` aria-pressed="${!!S.calc}"` : ''}>${IC[k]}<span>${n}</span></button>`).join('')}<small>Hold for settings</small></div>` : '';
+    const bar = S.desk ? `<button class="dkscrim" data-do="desk" data-arg="close" aria-label="Close the tools"></button><div class="dkbar ${p.side}" role="toolbar" aria-label="Tools"><div class="dkl">${arrow(0)}${TOOLS.map(([k, n]) =>
+      `<button data-do="desk" data-arg="${k}"${k === 'rough' ? ` aria-pressed="${!!(window.NB2 && NB2.rough.on)}"` : k === 'calc' ? ` aria-pressed="${!!S.calc}"` : ''}>${IC[k]}<span>${n}</span></button>`).join('')}${arrow(1)}</div><small>Hold for settings</small></div>` : '';
     return `<button class="dkh ${p.side}${S.kb ? ' soft' : ''}" data-do="desk" data-arg="toggle" aria-label="Open the tools" aria-expanded="${!!S.desk}"><i></i></button>${bar}`;
   },
   /* the middle of the page that shows, above the keys and clear of its ends */
@@ -36,7 +41,16 @@ const DESK = {
     h.classList.toggle('l', p.side === 'l'); h.classList.toggle('r', p.side !== 'l');
     h.style.top = r.top - o.top + y - 40 + 'px'; at(h, p.side);
     const b = g$('.dkbar'); if (!b) return;
+    const l = b.querySelector('.dkl'), one = oneTool(l), small = b.querySelector('small'); small.hidden = r.height < 230;
+    const room = r.height - 12 - (b.offsetHeight - l.offsetHeight), all = l.scrollHeight; let fit = Math.min(room, SHOWN * one);
+    /* a tool cut through its middle shows that the list goes on; never a clean edge that looks like the end */
+    if (all > fit + 1) fit = Math.max(one, (Math.floor(fit / one - 0.5) + 0.5) * one); l.style.maxHeight = Math.max(44, Math.min(room, fit)) + 'px';
+    if (!l._on) { l._on = true; l.scrollTop = rolled; l.addEventListener('scroll', () => { rolled = l.scrollTop; letGo(); DESK.hints(); }, { passive: true }); } DESK.hints();
     const bh = b.offsetHeight; b.style.top = r.top - o.top + Math.max(6, Math.min(r.height - bh - 6, y - bh / 2)) + 'px'; at(b, p.side);
+  },
+  hints() {
+    const b = g$('.dkbar'), l = b && b.querySelector('.dkl'); if (!l) return; const up = l.scrollTop > 4, down = l.scrollTop + l.clientHeight < l.scrollHeight - 4;
+    b.querySelector('.dkm.up').hidden = !up; b.querySelector('.dkm.down').hidden = !down;
   },
   /* does a touch at (x, y) belong to the handle? Its outer 22 px always; the rest only where there is no writing under it */
   at(x, y, target) {
@@ -57,6 +71,7 @@ const DESK = {
     if (Date.now() - opened < 350) return;                /* the click that follows the tap which opened it, on whatever now lies there */
     if (a === 'toggle') return DESK.toggle();
     if (a === 'close') return DESK.close();
+    if (a === 'up' || a === 'down') { const l = g$('.dkl'); if (l) l.scrollBy({ top: (a === 'up' ? -2 : 2) * oneTool(l), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); return; }
     if (a === 'rough') {
       S.desk = false; render();
       await import('./rough.js');
@@ -129,7 +144,7 @@ const DESK = {
 let hold = 0, eat = false;
 const letGo = () => { clearTimeout(hold); hold = 0; document.querySelectorAll('.dkheld').forEach(e => e.classList.remove('dkheld')); };
 document.addEventListener('pointerdown', ev => {
-  eat = false; letGo(); const b = ev.target.closest?.('.dkbar button'); if (!b || (ev.pointerType === 'mouse' && ev.button)) return;
+  eat = false; letGo(); const b = ev.target.closest?.('.dkl button:not(.dkm)'); if (!b || (ev.pointerType === 'mouse' && ev.button)) return;
   const x = ev.clientX, y = ev.clientY, k = b.dataset.arg; b.classList.add('dkheld');
   hold = setTimeout(() => { letGo(); eat = true; navigator.vibrate && navigator.vibrate(12); DESK.settings(k); }, 480);
   const off = e2 => { if (Math.hypot(e2.clientX - x, e2.clientY - y) > 12) { letGo(); document.removeEventListener('pointermove', off, true); } };

@@ -35,15 +35,15 @@ const setReach = (f, P) => F.setOn(f, P).flatMap(m => (m.a ? [m.a, m.b] : along(
 const reachOf = (f, s, P) => setReach(f, P).concat(f.cons ? consOn(f, s, P, true).flatMap(q => [...q.arcs.flatMap(a => along(a)), ...q.lines.flatMap(l => [l.a, tip(l)])]) : []);
 
 /* a path of bearings: room above for the north lines (NORTH long, their N on top); a leg too short to touch is drawn longer */
-const NORTH = 40;
+const NORTH = 40, POLE = 32;             /* the other three poles, when he wants all four (DIA-08) */
 function fittedPath(f, s, fr, fs, shrink) {
-  const ids = F.base(f).pts, mx = Math.min(fr.w * 0.2, fs * 2.5) + shrink * 14, W = Math.max(40, fr.w - 2 * mx), H = Math.max(30, fr.base - NORTH - fs * 1.1 - shrink * 6); let P = { ...s.pts }, k, nts = false;
+  const ids = F.base(f).pts, low = f.pole ? POLE + fs * 0.5 : 0, mx = Math.min(fr.w * 0.2, Math.max(fs * 2.5, f.pole ? POLE + 24 : 0)) + shrink * 14, W = Math.max(40, fr.w - 2 * mx), H = Math.max(30, fr.base - NORTH - low - fs * 1.1 - shrink * 6); let P = { ...s.pts }, k, nts = false;
   const box = () => { const L = Object.values(P).concat(f.set ? setReach(f, P) : []), X = L.map(p => p[0]), Y = L.map(p => p[1]); return [Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y)]; }, scale = () => { const [a, b, c, d] = box(), z = Math.min(W / Math.max(1e-9, b - a), H / Math.max(1e-9, d - c)); return z < 1e8 ? z : 1; };
   k = scale(); for (let i = 0; i < 8; i++) {
     let small = false; const q = { p0: [0, 0] }; for (let j = 0; j + 1 < ids.length; j++) { const a = s.pts[ids[j]], c = s.pts[ids[j + 1]], l = dist(a, c); let w = dist(P[ids[j]], P[ids[j + 1]]); if (w * k < MIN - 0.5) { small = nts = true; w = (MIN + 1) / k; } const u = l > 0 ? step(bearing(a, c)) : [1, 0]; q[ids[j + 1]] = [q[ids[j]][0] + u[0] * w, q[ids[j]][1] + u[1] * w]; }
     if (!small) break; P = q; F.derive(f, P); k = scale();
   }
-  const [x0, x1, y0] = box(); return { P, k, ox: fr.w / 2 - (x0 + x1) / 2 * k, oy: fr.base + y0 * k, nts };
+  const [x0, x1, y0] = box(); return { P, k, ox: fr.w / 2 - (x0 + x1) / 2 * k, oy: fr.base - low + y0 * k, nts };
 }
 /* the shape scaled to its frame; a part that would be too small is drawn bigger and the figure says so (FIG-05) */
 function fitted(f, s, fr, fs, shrink) {
@@ -96,7 +96,12 @@ function once(f, s, o, shrink) {
   /* circles, as many short lines for the labels to keep clear of */
   for (const p of ps) if (p.t === 'circ' && V[p.of[0]] && V[p.of[1]]) { const c = V[p.of[0]], r = dist(c, V[p.of[1]]); g.circles.push({ id: p.id, c, r, dash: dash && b.circ[p.id] }); for (let i = 0; i < 40; i++) wall.push([c[0] + r * Math.cos(i * Math.PI / 20), c[1] + r * Math.sin(i * Math.PI / 20), c[0] + r * Math.cos((i + 1) * Math.PI / 20), c[1] + r * Math.sin((i + 1) * Math.PI / 20)]); g.dots.push({ id: p.of[0], p: c }); }
   /* north at every point (DIA-01) */
-  const N = {}; if (f.kind === 'bear') for (const id of b.pts) { const v = V[id], t = [v[0], v[1] - NORTH], n = 'n' + id.slice(1); N[n] = t; g.lines.push({ a: v, b: t, north: true }); g.arrows.push([[t[0] - 3.6, t[1] + 8], t, [t[0] + 3.6, t[1] + 8]]); wall.push([...v, ...t], [t[0] - 3.6, t[1] + 8, t[0] + 3.6, t[1] + 8]); want.push({ id: n, kind: 'word', text: 'N', pad: 7, anchor: null, places: ([w, h]) => [[t[0], t[1] - h / 2 - 2.5], [t[0] + w / 2 + 6, t[1] + h / 2], [t[0] - w / 2 - 6, t[1] + h / 2]] }); }
+  const N = {}; if (f.kind === 'bear') for (const id of b.pts) { const v = V[id], t = [v[0], v[1] - NORTH], n = 'n' + id.slice(1); N[n] = t; g.lines.push({ a: v, b: t, north: true }); g.arrows.push([[t[0] - 3.6, t[1] + 8], t, [t[0] + 3.6, t[1] + 8]]); wall.push([...v, ...t], [t[0] - 3.6, t[1] + 8, t[0] + 3.6, t[1] + 8]); want.push({ id: n, kind: 'word', text: 'N', pad: 7, opt: true, anchor: null, places: ([w, h]) => [[t[0], t[1] - h / 2 - 2.5], [t[0] + w / 2 + 6, t[1] + h / 2], [t[0] - w / 2 - 6, t[1] + h / 2]] }); }
+  /* the whole cross of N, E, S and W (DIA-08): thinner than north itself, shorter where two points stand close; a letter that has no room is left out */
+  const poles = []; if (f.pole && f.kind === 'bear') for (const id of b.pts) {
+    const v = V[id], l = Math.max(16, Math.min(POLE, 0.44 * Math.min(...b.pts.filter(q => q !== id).map(q => dist(v, V[q])).filter(d => d > 1), 1e4)));
+    for (const [t, x, y] of [['E', 1, 0], ['S', 0, 1], ['W', -1, 0]]) { const e = [v[0] + x * l, v[1] + y * l]; g.lines.push({ a: v, b: e, pole: true }); wall.push([...v, ...e]); poles.push({ id: t + id.slice(1), kind: 'word', text: t, pad: 4, opt: true, anchor: null, places: ([w, h]) => [0, 4, 9].flatMap(q => x ? [[e[0] + x * (w / 2 + 3 + q), e[1]], [e[0] + x * (w / 2 + 3 + q), e[1] - 5], [e[0] + x * (w / 2 + 3 + q), e[1] + 5]] : [[e[0], e[1] + h / 2 + 3 + q], [e[0] + 5, e[1] + h / 2 + 3 + q], [e[0] - 5, e[1] + h / 2 + 3 + q]]) }); }
+  }
   const X = { ...V, ...N }, close = F.closing(f), eye = f.eye && K.eye;
   /* with an eye above the ground the whole height stands beside the wall, between two short marks (DIA-02) */
   const ends = p => { const l = p.of.map(i => V[i]); if (!eye || p.id !== eye.dim) return l; const x = V.p1[0] + (f.kind === 'elev' ? DIM : -DIM); return l.map(q => [x, q[1]]); };
@@ -151,7 +156,7 @@ function once(f, s, o, shrink) {
     for (const q of ps) if (q.t === 'seg' && V[q.of[0]] && V[q.of[1]]) { if (q.of[0] === p.id) dirs.push(unit(v, V[q.of[1]])); else if (q.of[1] === p.id) dirs.push(unit(v, V[q.of[0]])); }
     const m = f.more.find(x => x.id === p.id); if (m && ['mid', 'foot', 'bis'].includes(m.by[0])) { const [x, y] = m.by[0] === 'mid' ? [1, 2] : m.by[0] === 'foot' ? [2, 3] : [1, 3], d = unit(V[m.by[x]], V[m.by[y]]); dirs.push(d, [-d[0], -d[1]]); }
     const c = ps.find(q => q.t === 'circ' && q.of[1] === p.id || (f.kind === 'chord' || f.kind === 'diam') && q.id === 'c0' && ['p1', 'p2'].includes(p.id)); if (c) { const d = unit(v, V[c.of[0]]); dirs.push(d, d); }
-    if (N['n' + p.id.slice(1)] && p.id[0] === 'p') dirs.push([0, -1]);
+    if (N['n' + p.id.slice(1)] && p.id[0] === 'p') dirs.push([0, -1], ...(f.pole ? [[1, 0], [0, 1], [-1, 0]] : []));
     /* the middle of the widest opening */
     let M; if (!dirs.length) M = Math.PI / 2; else { const t = dirs.map(d => Math.atan2(d[1], d[0])).sort((x, y) => x - y); let w = -1; t.forEach((x, i) => { const y = i + 1 < t.length ? t[i + 1] : t[0] + 2 * Math.PI; if (y - x > w + 1e-6) { w = y - x; M = (x + y) / 2; } }); if (t.length > 1 && Math.abs(w - Math.PI) < 1e-3) { const d = [Math.cos(M), Math.sin(M)], out = [v[0] - mean[0], v[1] - mean[1]]; if (d[0] * out[0] + d[1] * out[1] < 0) M += Math.PI; } }
     list.push([p.id, sz => { const l = []; for (const q of [0, 5, 11, 18, 27, 38]) for (const e of [0, 18, -18, 36, -36, 54, -54, 75, -75, 100, -100, 130, -130, 165, -165]) { const d = [Math.cos(M + e * RAD), Math.sin(M + e * RAD)], R = 7 + reach(...sz, d) + q; l.push([v[0] + d[0] * R, v[1] + d[1] * R, q + Math.abs(e) / 9]); } return l.sort((x, y) => x[2] - y[2]); }, v]);
@@ -162,6 +167,7 @@ function once(f, s, o, shrink) {
     sides.push([p.id, w, sz => { const l = []; for (const q of [0, 6, 13, 21, 31]) for (const e of [1, -1]) for (const t of [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74]) { const R = 5 + reach2(sz, n) + q, x = mid(a, c, t); l.push([x[0] + n[0] * e * R, x[1] + n[1] * e * R, q + (e < 0 ? 16 : 0) + Math.abs(t - 0.5) * 30]); } return l.sort((x, y) => x[2] - y[2]); }, m]);
   }
   want.unshift(...list.map(([id, places, anchor]) => ({ id, kind: 'name', text: f.names[id], places, anchor })), ...sides.map(([id, w, places, anchor]) => ({ id, ...w, places, anchor })));
+  want.push(...poles);
   return place(f, o, g, wall, want);
 }
 /* a drawing left as he made it: his strokes where he made them; made larger or smaller, all in step (DRAW-06) */
@@ -203,7 +209,7 @@ function placeOnce(f, o, g, wall, want) {
     const [w, h] = o.size(l), e = { id: l.id, kind: l.kind, text: l.text, nodes: l.nodes, exact: l.exact, unit: l.unit, w, h, anchor: l.anchor, ...(l.pad ? { pad: l.pad } : {}) }; let at = null;
     if (moved(l)) { const m = f.lab[l.id]; at = [Math.max(w / 2, Math.min(g.w - w / 2, l.anchor[0] + m[0])), Math.max(h / 2, Math.min(g.h - h / 2, l.anchor[1] + m[1]))]; if (Math.hypot(at[0] - l.anchor[0], at[1] - l.anchor[1]) > Math.max(w, h) / 2 + 34) e.leader = tie(l.anchor, at, w, h); }
     else {
-      const ps = l.places([w, h]), ok = ps.filter(p => clear(p[0], p[1], w, h)); at = ok.find(p => inside(p[0], p[1], w, h));
+      const ps = l.places([w, h]), ok = ps.filter(p => clear(p[0], p[1], w, h)); at = ok.find(p => inside(p[0], p[1], w, h)); if (!at && l.opt) continue;
       if (!at && ok.length && !o.view && !l.ang) { const near = ok[0]; g.out = Math.max(g.out, 1); at = near; }
       if (!at || !inside(at[0], at[1], w, h)) {
         /* a thin line to the nearest clear place */

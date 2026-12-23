@@ -4,7 +4,8 @@
      { kind, n?, names: { p0: 'A' }, val: { s0: { t: '5', u: 'cm' } }, mark: { s0: { eq: 1, par: 1 } }, more: [parts made by a recipe],
        k (next id), g (the shape while too little is known), alt, one, rest, u (the unit offered next), lines, lab (labels he moved),
        turn (degrees it leans, as he drew it), free (a free sketch: g alone is the shape, FIG-06), w (its frame's width, when drawn
-       by finger), ink (his own strokes, DRAW-01), size, brg ('c': its bearings are written N 60° E), eye (true: an eye above the ground) }
+       by finger), ink (his own strokes, DRAW-01), size, brg ('c': its bearings are written N 60° E), eye (true: an eye above the ground),
+       pole (true: north, east, south and west at every point of a path) }
    A drawing left as he made it is a figure too: kind 'ink', no parts, only its strokes in the frame's own units (size: [w, h]).
    Strokes added to a shape are kept against its first two points, so they grow, turn and move with it.
    Every point, side, angle and circle has an id that never changes; its name is only a label (FIG-02).
@@ -520,7 +521,7 @@ export function say(f, s) {
 export function make(kind, o = {}) {
   const f = { kind, names: {}, val: {}, mark: {}, more: [], k: 1, lines: o.lines || SIZES.m, u: UNITS.includes(o.u) ? o.u : 'cm' };
   if (kind === 'poly' && o.n) f.n = o.n;
-  if (kind === 'bear') { f.n = o.n || 2; f.u = UNITS.includes(o.u) ? o.u : 'km'; if (o.brg) f.brg = o.brg; } if (o.eye) f.eye = true;
+  if (kind === 'bear') { f.n = o.n || 2; f.u = UNITS.includes(o.u) ? o.u : 'km'; if (o.brg) f.brg = o.brg; if (o.pole) f.pole = true; } if (o.eye) f.eye = true;
   if (o.free) f.free = true;
   return clean(name(f, o.first));
 }
@@ -713,7 +714,7 @@ export function clean(x) {
   f.lines = Number.isInteger(x.lines) ? Math.max(LINES_MIN, Math.min(LINES_MAX, x.lines)) : SIZES.m; f.u = UNITS.includes(x.u) ? x.u : '';
   if (x.kind !== 'bear' && Array.isArray(x.g) && x.g.length === 3 && x.g.every(Number.isFinite) && x.g[0] > 0 && x.g[1] > 0 && x.g[0] < 1e8 && x.g[1] < 1e8 && x.g[0] / x.g[1] < 1e4 && x.g[1] / x.g[0] < 1e4 && (['circle', 'diam'].includes(f.kind) ? x.g[2] >= 0 && x.g[2] < 360 : f.kind === 'angle' ? x.g[2] > 0 && x.g[2] <= 360 : x.g[2] > 0 && x.g[2] < 180)) f.g = x.g.map(r4);
   if (x.kind === 'bear' && Array.isArray(x.g) && x.g.length === 2 * (f.n - 1) && x.g.every((v, i) => Number.isFinite(v) && (i % 2 ? v >= 0 && v < 360 : v > 1e-6 && v < 1e8))) f.g = x.g.map(r4);
-  if (x.kind === 'bear' && x.brg === 'c') f.brg = 'c';
+  if (x.kind === 'bear' && x.brg === 'c') f.brg = 'c'; if (x.kind === 'bear' && x.pole === true) f.pole = true;
   if (x.alt === 1 || x.kind === 'bear' && [2, 3].includes(x.alt)) f.alt = x.alt; if (x.one === true) f.one = true; if (x.rest === true) f.rest = true;
   if (Object.keys(L).length) f.lab = L;
   if (LEAN.includes(f.kind) && Number.isFinite(x.turn) && Math.abs(x.turn) <= 360) { const t = r1(((x.turn + 540) % 360) - 180); if (t) f.turn = t; }

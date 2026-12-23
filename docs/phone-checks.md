@@ -35,6 +35,8 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 
 ## 0.12.0 ruler, protractor, compass, and constructions
 - [ ] Tools, Ruler. Pull it by its body until its 0 catches on a corner of a triangle. Turn it by the round button until it catches the next corner: it says the length before you lift your finger.
+- [ ] The toolbar: push the tools up with your finger. Is it clear from the arrow that there are more? Ruler is the last one.
+- [ ] Bearings (hold ∠): are the four poles as you draw them in your own book? ••• then N E S W leaves only north.
 - [ ] Draw along its upper edge: the line follows your finger and says how long it is. Does your finger hide anything you need to see?
 - [ ] Protractor: centre on a corner. It reads the angle. Draw round its rim at 35°.
 - [ ] Compass: needle on a corner, open it with the round button, draw round the dotted circle. Move it to the next corner: it keeps its width. Then lay the ruler through the two crossings.

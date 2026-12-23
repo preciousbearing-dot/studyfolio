@@ -33,6 +33,8 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
 | TD-13 | **A tool held opens its settings**, for every tool that has any (DESK-09). "Pressing and holding a tool brings up the settings for that tool if there is need of any settings." | P, 22 Dec |
 | TD-14 | **Two quick taps on the rough paper's handle close it**, smoothly, into the tools' handle (RGH-11). | P, 22 Dec |
 | TD-15 | **The shapes design is approved; build it.** "For now I think we can go with it. So you can build them, make sure you build them properly, you think deeply and you calculate them very well." | P, 22 Dec |
+| TD-16 | **The toolbar stops growing; the rest of the tools are scrolled to**, and it shows that more are hidden (DESK-10). "The tools in them should be scrollable, instead of extending it further ... and it should be indicated that there are more tools hidden." | P, 23 Dec |
+| TD-17 | **Bearings are drawn with all four poles**, north, east, south and west (DIA-08). "I love drawing those poles ... then drawing my bearings." | P, 23 Dec |
 | TD-10 | No teacher is needed for now: Claude checks the constructions, formula sheet and tables, and he tests them himself. | P, 22 Dec |
 | TD-07 | When a rough sheet is full he adds another; a sheet does not grow without end. | Claude's proposal, part of TD-06 |
 
@@ -61,6 +63,9 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
 
 - [x] **DESK-09** A tool held: its settings · MVP · every stage · Built · both · TD-13 · Phone ✓ 22 Dec
   - Rule: held for half a second, a tool's button opens a card with that tool's settings; a shorter press opens the tool. Every new tool with something to choose has one. Calculator: design, angles, decimal places, its place. Rough paper: paper for new sheets, width. Tables: their own sheet.
+- [ ] **DESK-10** The tools scroll · MVP · T4 · Built 0.12.0 · both · TD-16
+  - Rule: the toolbar shows four tools and a half at most, fewer where the page is short. The rest are scrolled to with a finger; an arrow at the end it is cut says there are more, and a tap on it scrolls. It opens where he left it.
+  - Done when: with any number of tools it fits above open keys at 360 by 640, and a finger that starts on the arrow scrolls too.
 
 ### 3.2 RGH: rough paper
 - [x] **RGH-01** A torn-out page · MVP · T1 · Built · both · Phone ✓ 22 Dec
@@ -226,6 +231,8 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
 - [ ] **DIA-06** Solids · Later · T4 · Not built · auto
 - [ ] **DIA-07** Starter diagrams · Next · T4 · Not built · auto
   - Rule: a searchable set by topic, always with the values blank.
+- [ ] **DIA-08** The four poles · MVP · T4 · Built 0.12.0 · both · TD-17
+  - Rule: a new bearings drawing has north, east, south and west at every point, north longest with its arrow. N E S W under ••• leaves only north, and the choice is remembered. A letter that has no room is left out, never put astray.
 
 ### 3.11 REF: reference and exam tools
 - [ ] **REF-01** Formula sheet · Next · T4 · Not built · auto · TD-10

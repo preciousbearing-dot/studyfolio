@@ -524,6 +524,9 @@ body{--keyboard-zindex:15}
 @keyframes dkin{from{opacity:0;transform:scale(.92)}}
 .dkbar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:62px;min-height:56px;border-radius:14px;background:none;color:inherit;font:500 11.5px var(--ui)}
 .dkbar button[aria-pressed=true]{background:color-mix(in srgb,var(--forest) 16%,transparent)}
+.dkl{display:flex;flex-direction:column;gap:2px;position:relative;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;border-radius:14px}.dkl::-webkit-scrollbar{display:none}.dkl>button{flex:none}
+.dkbar .dkm{position:sticky;z-index:1;min-height:32px;height:32px;border-radius:0;color:var(--forest);transition:none}.dkbar .dkm[hidden],.dkbar small[hidden]{display:none}.dkbar .dkm svg{width:22px;height:22px;stroke-width:2.6}
+.dkbar .dkm.up{top:0;margin-bottom:-34px;background:linear-gradient(var(--card) 55%,transparent)}.dkbar .dkm.down{bottom:0;margin-top:-34px;background:linear-gradient(transparent,var(--card) 45%)}:root[data-dark] .dkbar .dkm{color:var(--brass)}
 .dkbar small{font:500 11px/1.25 var(--ui);color:var(--mute);text-align:center;padding:3px 0 4px;max-width:62px}
 .dkbar button.dkheld{background:color-mix(in srgb,var(--forest) 16%,transparent);transform:scale(.94)}
 .dkbar button{transition:transform .2s;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}

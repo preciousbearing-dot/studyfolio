@@ -28,6 +28,14 @@ run('L1 500 random triangles, three sides and three names: no label touches a li
 run('L2 500 more with every side and angle written on them', 500, () => F.patch(tri(), { rest: true }));
 run('L3 300 large ones', 300, () => F.patch(tri({ lines: 12 }), { rest: true }));
 run('L4 300 small ones, all values', 300, () => F.patch(tri({ lines: 6 }), { rest: true }), 3);
+{ let bad = null; for (let i = 0; i < 700 && !bad; i++) {
+  const n = 2 + Math.floor(r() * 5); let f = F.make('bear', { n, pole: true, lines: 12 }); for (let j = 0; j < n - 1; j++) { f = F.setVal(f, 'a' + j, String(Math.floor(r() * 360)).padStart(3, '0')); f = F.setVal(f, 's' + j, String(1 + Math.floor(r() * 20))); }
+  const s = F.solve(f), g = layout(f, s, { fs: 19, room: 518, size: l => [l.kind === 'word' ? 11 : 9 * String(l.text || 'xxxxx').length, l.kind === 'word' ? 12 : 18], rest: i % 2 ? F.workedOut(f, s) : null }); if (JSON.stringify(F.clean(f)) !== JSON.stringify(f)) bad = ['clean', f];
+  if (g.lines.filter(l => l.pole).length !== 3 * n) bad = ['poles', f.val];
+  for (const l of g.labels) if (/^[nESW]\d$/.test(l.id)) { const p = g.pts['p' + l.id[1]], x = l.x - p[0], y = l.y - p[1]; if (!{ n: -y > Math.abs(x), S: y > Math.abs(x), E: x > Math.abs(y), W: -x > Math.abs(y) }[l.id[0]] || Math.hypot(x, y) > 62 || l.x - l.w / 2 < 0 || l.x + l.w / 2 > g.w || l.y - l.h / 2 < 0 || l.y + l.h / 2 > g.h) bad = [l.id, x, y, f.val]; }
+  } check('L12 700 paths with all four poles: each letter at its own pole, or left out, never astray', !bad, bad); }
+const polar = m => { const n = 2 + Math.floor(r() * 2); let f = F.make('bear', { n, pole: true, lines: 12 }); for (let j = 0; j < n - 1; j++) { f = F.setVal(f, 'a' + j, String(Math.floor(r() * 360)).padStart(3, '0')); f = F.setVal(f, 's' + j, String(3 + Math.floor(r() * 9))); } return m ? F.patch(f, { rest: true }) : f; };
+run('L13 300 paths of one or two legs with all four poles: no label on a pole or on another', 300, () => polar(false), 3);
 run('L5 600 of every kind, some values, worked out where they can be', 600, () => { const k = pick(Object.keys(F.KINDS)); let f = F.make(k, { lines: pick([8, 8, 12]) }); if (k === 'poly') f = F.setVal(f, 'n', String(3 + Math.floor(r() * 8))); for (const id of F.KINDS[k].order) if (id !== 'n' && !F.solve(f).done && r() < 0.8) f = F.setVal(f, id, id[0] === 's' ? v(3, 12) : v(25, 75)); return F.patch(f, { rest: r() < 0.5 && k !== 'poly' }); }, 6);
 run('L6 300 triangles with a height, a bisector or a midpoint, and marks', 300, () => { let f = tri(); f = pick([F.addHeight, F.addBisector, F.addMedian])(f, pick(['p0', 'p1', 'p2'])).f; if (r() < 0.5) f = F.setMark(f, 's0', 'eq', 2); if (r() < 0.5) f = F.setMark(f, 's1', 'par', 2); return f; }, 3);
 { let bad = [], n = 0; for (let i = 0; i < 2000; i++) {       /* true proportion, base on a blue line, never too small (FIG-01, FIG-05) */
