@@ -39,12 +39,24 @@ const GROUPS={
 const grouped=k=>{const g=GROUPS[k.label||k.aria];if(g&&!k.pop)k.pop=g;return k};
 const nums=a=>[...a].map(n=>c(n));
 const EQ=()=>grouped(c('='));
+/* shapes (spec tools.md KEYF-01): one tap stands the shape on the page. Held: its kinds, then the signs that are only writing */
+const SHP=d=>`<svg class="shp" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const SHAPE_ICON={tri:'<path d="M4 18.500 9 6l11 12.500z"/>',right:'<path d="M5 5v13.500h14.500zM5 14.500h4v4"/>',iso:'<path d="M6 19 12 4.500 18 19zM7.500 11.200l2.600 1M16.500 11.200l-2.600 1"/>',equi:'<path d="M4 18.500 12 4.800l8 13.700zM6.600 11l2.600 1.500M17.400 11l-2.600 1.500M12 17v3"/>',
+ rect:'<path d="M3.500 7h17v11h-17z"/>',para:'<path d="M8 7h13l-5 11H3z"/>',poly:'<path d="m12 4 8.200 6-3.100 9.600H6.900L3.800 10z"/>',angle:'<path d="M18 6 5 18.500h15M10.500 18.500a6 6 0 0 0-1.600-4"/>',elev:'<path d="M4 19h16V6zM9.500 19a6 6 0 0 0-1.700-3.800"/>',dep:'<path d="M4 6v13h16zM4 6h15M9.500 6a6 6 0 0 1-1.500 3.700" />',
+ circle:'<circle cx="12" cy="12" r="8"/><path d="M12 12h8"/>',diam:'<circle cx="12" cy="12" r="8"/><path d="M4 12h16"/>',chord:'<circle cx="12" cy="12" r="8"/><path d="M5.500 16.700h13M12 11.900v.1"/>',tang:'<circle cx="9.500" cy="14" r="6.500"/><path d="M3 4.500 21 8.500M9.500 14l1.400-7"/>',words:'<path d="M4 6h16M4 11h16M4 16h9"/>'};
+const shape=(kind,name,words)=>({html:SHP(SHAPE_ICON[words?'words':kind]),name,run:()=>NB2.addFigure(kind,words)}),sign=(l,name)=>({...sym(l),name});
+/* the same pictures and names on the toolbar's sheet (desk.js) */
+const SHAPE_NAME={tri:['Triangle','Any'],right:['Right-angled triangle','Right-angled'],iso:['Isosceles triangle','Isosceles'],equi:['Equilateral triangle','Equilateral'],rect:['Rectangle'],para:['Parallelogram'],poly:['Regular polygon','Polygon'],angle:['Angle'],elev:['Angle of elevation','Elevation'],dep:['Angle of depression','Depression'],circle:['Circle with its radius','Radius'],diam:['Circle with its diameter','Diameter'],chord:['Circle with a chord','Chord'],tang:['Circle with a tangent','Tangent']};
+const shapeIcon=k=>SHP(SHAPE_ICON[k]),shapeName=(k,short)=>SHAPE_NAME[k][short&&SHAPE_NAME[k][1]?1:0];
+const TRI={...shape('tri','△'),f:1,pop:[shape('tri','Any'),shape('right','Right-angled'),shape('iso','Isosceles'),shape('equi','Equilateral'),shape('rect','Rectangle'),shape('para','Parallelogram'),shape('poly','Polygon'),shape('tri','Describe it',true),sym('\\triangle'),sym('\\cong'),sym('\\sim')]};
+const ANG={...shape('angle','∠'),f:1,pop:[shape('angle','Angle'),shape('elev','Elevation'),shape('dep','Depression'),sym('\\angle'),sym('\\perp'),sym('\\parallel')]};
+const CIRC={...shape('circle','○'),f:1,pop:[shape('circle','Radius'),shape('diam','Diameter'),shape('chord','Chord'),shape('tang','Tangent'),sym('\\odot'),c('⌒')]};
 const LAY={
  Basic:[[...nums('789'),c('÷','\\div '),{tex:'\\tfrac{a}{b}',aria:'a⁄b',f:1,run:()=>act('s',['frac',2]),pop:[...FRACS,sym('\\%')]},s('√','sqrt',1)],[...nums('456'),c('×','\\times '),{label:'x²',f:1,run:()=>act('sq','2')},{...mac('log','log'),f:1}],[...nums('123'),c('−','-'),s('( )','paren',1),c('=')],[c('0'),c('.'),c('x'),c('+'),c('y'),c('±','\\pm '),c(';')]],
  Algebra:[[...nums('abcnkm')],[sym('x'),sym('y'),sym('z'),s('xₙ','sub',1),s('ⁿ√','nroot',2),s('|x|','abs',1)],[c('<'),c('>'),sym('\\le'),sym('\\ge'),sym('\\ne'),sym('\\approx')],[{...h(mac('log','log'),LOGS.slice(1)),f:1},mac('ln','ln'),sym('\\propto'),sym('\\therefore'),sym('\\Rightarrow'),sym('\\infty')],
   [h(c('Σ'),[c('Π'),mac('Σ with limits','sumab','Sum with limits'),mac('Π with limits','prodab','Product with limits')]),h(mac('f(x)','fx'),[mac('f⁻¹(x)','finv'),mac('g(x)','gx'),c('f∘g')]),h(sym('\\to'),[c('↦')]),sym('!','!'),h(MATRIX[0],MATRIX.slice(1)),sym('\\Delta')]],
  'Geometry & trig':[[h(fn('sin'),[mac('sin⁻¹','asin'),mac('cosec','cosec')]),h(fn('cos'),[mac('cos⁻¹','acos'),mac('sec','sec')]),h(fn('tan'),[mac('tan⁻¹','atan'),mac('cot','cot')]),h(sym('\\theta'),[sym('\\alpha'),sym('\\beta'),sym('\\gamma'),sym('\\phi'),sym('\\lambda'),c('ω')]),sym('\\pi'),h(sym('^\\circ','^{\\circ}'),[c('′'),c('″')])],
-  [h(sym('\\angle'),[sym('\\triangle'),sym('\\perp'),sym('\\parallel'),sym('\\cong'),sym('\\sim'),sym('\\odot'),c('⌒')]),h(VEC,[SEG,ARC]),SEG,c('A'),c('B'),c('C')],[...nums('12345'),EQ()],[...nums('67890'),grouped(c('.'))]],
+  [TRI,ANG,CIRC,h(c('A'),[VEC,SEG,ARC]),h(c('B'),[...'DEFGHKLM'].map(c)),h(c('C'),[...'NOPQRSTXYZ'].map(c))],[...nums('12345'),EQ()],[...nums('67890'),grouped(c('.'))]],
  'Sets & stats':[[h(sym('\\in'),[sym('\\notin')]),h(sym('\\subset'),[sym('\\subseteq'),c('⊄'),c('⊃'),c('⊇')]),h(sym('\\cup'),[sym('\\cap')]),h(sym('\\emptyset'),[sym('\\xi')]),h(c('A′'),[c('B′')]),mac('n( )','nset','n(A)')],
   [mac('x\u0304','xbar'),h(sym('\\sigma'),[mac('σ²','sigma2'),sym('\\mu'),c('Σf'),c('Σfx')]),h(mac('ⁿPᵣ','{}^{n}P_{r}'),[mac('ⁿCᵣ','{}^{n}C_{r}'),sym('!','!')]),h(mac('P( )','prob','P(A)'),[mac('P(|)','probg','P(A|B)'),mac('P(′)','probc','P(A′)')]),h(c('ℕ'),[c('ℤ'),c('ℚ'),c('ℝ')]),s('{ }','brace',1)],
   [...nums('12345'),c(','),c(':')],[...nums('67890'),EQ(),h(sym('\\land'),[sym('\\lor'),sym('\\neg'),sym('\\Rightarrow'),sym('\\Leftrightarrow'),sym('\\forall'),sym('\\exists')])]],
@@ -71,18 +83,18 @@ const SAY={'÷':'Divided by','×':'Times','−':'Minus','+':'Plus','=':'Equals',
  'Σ':'Sigma, sum','Π':'Capital pi, product','f(x)':'f of x','g(x)':'g of x','f⁻¹(x)':'f inverse of x','f∘g':'f composed with g','f′(x)':'f prime of x',
  'sin':'Sine','cos':'Cosine','tan':'Tangent','sin⁻¹':'Inverse sine','cos⁻¹':'Inverse cosine','tan⁻¹':'Inverse tangent','sec':'Secant','cosec':'Cosecant','cot':'Cotangent',
  'θ':'Theta','π':'Pi','α':'Alpha','β':'Beta','γ':'Gamma','λ':'Lambda','μ':'Mu','φ':'Phi','ϕ':'Phi','ω':'Omega','Δ':'Capital delta','σ':'Sigma, standard deviation','σ²':'Sigma squared, variance','ξ':'Xi, universal set',
- '∠':'Angle','△':'Triangle','⊥':'Perpendicular to','∥':'Parallel to','≅':'Congruent to','∼':'Similar to','~':'Similar to','⊙':'Circle','⌒':'Arc sign',
+ '∠':'Angle','△':'Triangle','○':'Circle, with its radius','Any':'Triangle','Angle':'Angle','Right-angled':'Right-angled triangle','Isosceles':'Isosceles triangle','Equilateral':'Equilateral triangle','Rectangle':'Rectangle','Parallelogram':'Parallelogram','Polygon':'Regular polygon','Describe it':'Describe a shape in words','Elevation':'Angle of elevation','Depression':'Angle of depression','Radius':'Circle with its radius','Diameter':'Circle with its diameter','Chord':'Circle with a chord','Tangent':'Circle with a tangent','⊥':'Perpendicular to','∥':'Parallel to','≅':'Congruent to','∼':'Similar to','~':'Similar to','⊙':'Circle','⌒':'Arc sign',
  '∈':'Is a member of','∉':'Is not a member of','⊂':'Is a subset of','⊆':'Is a subset of or equal to','⊄':'Is not a subset of','⊃':'Contains','⊇':'Contains or equals','∪':'Union','∩':'Intersection','∅':'Empty set','A′':'A complement','B′':'B complement','n(A)':'Number in a set','x\u0304':'x bar, mean','Σf':'Sum of f','Σfx':'Sum of f x','ⁿPᵣ':'n P r, permutations','ⁿCᵣ':'n C r, combinations','P(A)':'Probability','P(A|B)':'Probability of A given B','P(A′)':'Probability of not A','ℕ':'Natural numbers','ℤ':'Integers','ℚ':'Rational numbers','ℝ':'Real numbers','∧':'And','∨':'Or','¬':'Not','∀':'For all','∃':'There exists',
  'dy/dx':'dy by dx','d/dx':'d by dx','d²y/dx²':'Second derivative, d 2 y by d x squared','∂y/∂x':'Partial derivative','∫':'Integral','∫ₐᵇ':'Integral with limits','lim':'Limit','lim x→0':'Limit as x tends to 0','lim x→∞':'Limit as x tends to infinity','δx':'Small change in x','Δx':'Change in x','Δy':'Change in y','+c':'Plus c, constant',
  '◀':'Cursor left','▶':'Cursor right','▲':'Cursor up','▼':'Cursor down','⌫':'Delete','⇧':'Capital letters','space':'Space','↵ next line':'Next line','▾':'Close the keys','→ Write':'Write'};
 /* on the ABC tab ! ? and . are punctuation, not maths */
 const SAYTX={'!':'Exclamation mark','.':'Full stop','-':'Hyphen'};
-const keyName=k=>k.aria||k.label||(k.code==='ch'&&NB2.chars(k.arg))||k.name||k.tex;
+const keyName=k=>k.aria||k.label||(k.html&&k.name)||(k.code==='ch'&&NB2.chars(k.arg))||k.name||k.tex;
 const sayKey=(k,abc)=>{const l=String(keyName(k)).trim(),w=(abc&&SAYTX[l])||SAY[l]||l;return (/^[A-Z]$/.test(l)?'Capital '+l:w)};
 const TABS=['Basic','Algebra','Geometry & trig','Sets & stats','Calculus','ABC','Phone'];
 function keys(){const kb=$('#kb');if(!kb)return phoneSync();const t=TABS;
  let rows;if(S.tab==='ABC'){rows=['qwertyuiop','asdfghjkl','zxcvbnm'].map(r=>[...r].map(x=>{const v=S.shift?x.toUpperCase():x;return{label:v,run:()=>{S.shift=false;act('tx',v)}}}));rows[2].unshift({label:'⇧',f:1,run:()=>{S.shift=!S.shift;keys()}});rows[2].push(del());
-  const typed=x=>({label:x,run:()=>act('tx',x)});rows.unshift([...'1234567890'].map(typed));rows.push([...'.,;:?-()'].map(typed))}else if(S.tab==='Phone')rows=[];else if(S.tab==='Num')rows=NUMPAD.map(r=>r.slice());else rows=LAY[S.tab].map(r=>S.tab==='Basic'?r.map(grouped):r);
+  const typed=x=>({label:x,run:()=>act('tx',x)});rows.unshift([...'1234567890'].map(typed));rows.push([...(window.SHAPER&&SHAPER.words?'.,;:=∠°-':'.,;:?-()')].map(typed))}else if(S.tab==='Phone')rows=[];else if(S.tab==='Num')rows=NUMPAD.map(r=>r.slice());else rows=LAY[S.tab].map(r=>S.tab==='Basic'?r.map(grouped):r);
  if(S.tab==='Num')rows.push(NUMEND());else if(S.tab!=='Phone')   /* Phone: Gboard has its own arrows, Enter and ⌫ (PHONE-02) */
  rows.push(Object.assign([{label:'◀',f:1,run:()=>act('left')},{label:'▲',f:1,run:()=>act('up')},{label:'▼',f:1,run:()=>act('down')},{label:'▶',f:1,run:()=>act('right')},{label:'space',run:()=>act(S.tab==='ABC'?'tx':'ch',S.tab==='ABC'?' ':'\\ ')},{label:'↵ next line',html:'↵<small>next line</small>',f:1,run:nextLine},...(S.tab==='ABC'?[]:[del()])],{nav:1}));
  if(typeof fitKeep==='function')fitKeep();
@@ -99,7 +111,7 @@ function keys(){const kb=$('#kb');if(!kb)return phoneSync();const t=TABS;
  const ph=kb.querySelector('.phint .pshow');if(ph)ph.onclick=()=>phoneFocus(true);
  /* Make maths (spec TYPE-12): x^2, sqrt(16), 1/2 typed with the phone keyboard become structures */
  const mm=kb.querySelector('.phint .mkm');if(mm)mm.onclick=()=>{if(B2())NB2.makeMaths()};
- tabInView(kb);
+ tabInView(kb);if(window.SHAPER)SHAPER.keys();   /* the wide key says 'next part' while a shape is filled in */
  document.querySelectorAll('#kb [data-tab],.work .tools [data-tab]').forEach(b=>b.onclick=()=>pickTab(b.dataset.tab));swipeTabs(kb,t);phoneSync();
  if(typeof fit==='function'&&typeof B2==='function'&&B2())fit();
  if(typeof shortCheck==='function')shortCheck()}
@@ -130,7 +142,7 @@ function pick(o){closePop();swallow();o.run()}
    second row when it is wider than the screen */
 function showPop(b,opts){closePop();const p=document.createElement('div');p.id='fpop';
  opts=opts.filter(o=>!o.code||NB2.can(o.code,o.arg));if(opts.length>6)p.classList.add('grid');
- opts.forEach(o=>{const x=document.createElement('button');x.className='k f';x.innerHTML=(o.tex?K(o.tex):'<span></span>')+(o.name?`<small>${o.name}</small>`:'');if(!o.tex)x.firstChild.textContent=o.label;x.dataset.k=o.name||keyName(o);x.setAttribute('aria-label',o.name?SAY[o.name]||o.name:sayKey(o));x._o=o;
+ opts.forEach(o=>{const x=document.createElement('button');x.className='k f';x.innerHTML=(o.tex?K(o.tex):o.html||'<span></span>')+(o.name?`<small>${o.name}</small>`:'');if(!o.tex&&!o.html)x.firstChild.textContent=o.label;x.dataset.k=o.name||keyName(o);x.setAttribute('aria-label',o.name?SAY[o.name]||o.name:sayKey(o));x._o=o;
   x.onpointerdown=e=>{e.preventDefault();e.stopPropagation()};
   x.onpointerup=e=>{e.preventDefault();e.stopPropagation();pick(o)};p.appendChild(x)});
  const M=8;p.style.maxWidth=(innerWidth-2*M)+'px';document.body.appendChild(p);
@@ -218,4 +230,4 @@ function kbOpened(){KBOPEN=Date.now();if(window.CALC)CALC.keysOpened();   /* nb2
  if(RO){S.kb=false;if(window.NB2)NB2.hint(RO_HINT)}}   /* read only (spec SAVE-05): the keys never open, so nothing is typed that would be lost */
 /* a finger on the page, the tools or the keys must never take the focus from the phone keyboard's box (PHONE-03): the
    mouse-down that would move the focus is cancelled; taps and holds still work (they are pointer events) */
-document.addEventListener('mousedown',e=>{const t=e.target;if(t&&t.closest&&t.closest('#page,.tools,#kb,#nbbar,#fpop,#selui,#calc')&&t.id!=='phonein')e.preventDefault()},true);
+document.addEventListener('mousedown',e=>{const t=e.target;if(t&&t.closest&&t.closest('#page,.tools,#kb,#nbbar,#fpop,#selui,#calc,#figline')&&t.id!=='phonein')e.preventDefault()},true);

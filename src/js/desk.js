@@ -7,9 +7,12 @@ const svg = d => `<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24
 const IC = {
   rough: svg('<path d="M7 3h12v18H7l-1.5-1.5L7 18l-1.5-1.5L7 15l-1.5-1.5L7 12l-1.5-1.5L7 9 5.5 7.5 7 6z"/><path d="M11 8h5M11 12h5M11 16h3"/>'),
   calc: svg('<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.500h7M8.500 12h.01M12 12h.01M15.500 12h.01M8.500 16.500h.01M12 16.500h.01M15.500 16.500h.01"/>'),
+  shapes: svg('<path d="M3.500 19.500 10 7l6.500 12.500z"/><circle cx="16.500" cy="8" r="4.500"/>'),
   tables: svg('<path d="M9 3v18M3 9h18M3 15h18"/><path d="M13 6h4"/>'),
 };
-const TOOLS = [['rough', 'Rough'], ['tables', 'Tables'], ['calc', 'Calculate']];
+const TOOLS = [['rough', 'Rough'], ['tables', 'Tables'], ['calc', 'Calculate'], ['shapes', 'Shapes']];
+/* the shapes, in the order of his book: kind, name, [the kinds beside it] (spec FIG-01) */
+const SHAPES = [['Triangles', ['tri', 'right', 'iso', 'equi']], ['Four sides and more', ['rect', 'para', 'poly']], ['Angles', ['angle', 'elev', 'dep']], ['Circles', ['circle', 'diam', 'chord', 'tang']]];
 const place0 = () => { const d = DATA.desk; return { side: d && d.side === 'l' ? 'l' : 'r', y: d && Number.isFinite(d.y) ? Math.max(0, Math.min(1, d.y)) : 0.5 }; };
 const WIDE = [[0.34, 'A third'], [0.5, 'Half'], [0.75, 'Three quarters'], [1, 'Widest']];
 const T = { n: 2, r: 3, c: 3 };            /* the tables sheet's choices, as he left them */
@@ -66,6 +69,8 @@ const DESK = {
       return;
     }
     if (a.startsWith('set ')) return DESK.set(...a.split(' ').slice(1));
+    if (a === 'shapes') { stopHolds(); S.desk = false; S.sheet = 'shapes'; return render(); }
+    if (a.startsWith('shape ')) { S.sheet = null; render(); const k = a.slice(6); return NB2.addFigure(k === 'words' ? 'tri' : k, k === 'words'); }
     if (a === 'tables') { stopHolds(); S.desk = false; S.sheet = 'tables'; return render(); }
     const step = { 'r-': ['r', -1, 1, 12], 'r+': ['r', 1, 1, 12], 'c-': ['c', -1, 1, 6], 'c+': ['c', 1, 1, 6] }[a];
     if (step) { const [k, d, lo, hi] = step; T[k] = Math.max(lo, Math.min(hi, T[k] + d)); return DESK.again(); }
@@ -84,6 +89,7 @@ const DESK = {
     const row = (name, key, now, l) => `<div class="dks" role="group" aria-label="${name}"><b>${name}</b><div class="chips">${l.map(([v, t]) => `<button class="chip${v === now ? ' on' : ''}" data-do="desk" data-arg="set ${key} ${v}"${now === undefined ? '' : ` aria-pressed="${v === now}"`}>${t}</button>`).join('')}</div></div>`;
     if (KIND === 'rough') return '<h3>Rough paper</h3>' + row('Paper for new sheets', 'paper', DATA.rgpaper || 'grid', PAPERS.map(p => [p, { ruled: 'Ruled', grid: 'Squared', graph: 'Graph', dotted: 'Dotted', blank: 'Blank' }[p]]))
       + row('Width', 'width', WIDE.find(w => Math.abs(w[0] - (Number.isFinite(DATA.rgw) ? DATA.rgw : 0.75)) < 0.02)?.[0] ?? null, WIDE) + '<p class="hint">Pull the handle on its torn edge to any width. Two quick taps on it close the paper.</p>';
+    if (KIND === 'shapes') { const o = DATA.shapes || {}; return '<h3>Shapes</h3>' + row('Unit to start with', 'unit', o.unit === undefined ? 'cm' : o.unit || 'none', [['none', 'None'], ['mm', 'mm'], ['cm', 'cm'], ['m', 'm'], ['km', 'km']]) + row('Size on the page', 'size', o.size || 'm', [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']]) + row('Corner names', 'names', o.names || 'ABC', [['ABC', 'A B C'], ['PQR', 'P Q R'], ['XYZ', 'X Y Z']]) + '<p class="hint">For new shapes. Each shape can be changed on the page.</p>'; }
     const c = DATA.calc || {};
     return '<h3>Calculator</h3>' + row('Design', 'skin', c.skin === 'dial' ? 'dial' : 'slip', [['slip', 'The Slip'], ['dial', 'The Night Dial']]) + row('Angles', 'deg', c.deg === 0 ? 0 : 1, [[1, 'Degrees'], [0, 'Radians']])
       + row('Decimal places', 'dp', [2, 3, 4, 6].includes(c.dp) ? c.dp : 3, [[2, '2'], [3, '3'], [4, '4'], [6, '6']]) + row('Its place on the page', 'home', undefined, [['1', 'Back to the corner']]);
@@ -91,6 +97,7 @@ const DESK = {
   set(key, v) {
     if (key === 'paper') { if (!PAPERS.includes(v)) return; DATA.rgpaper = v; save(); }
     else if (key === 'width') { const f = WIDE.find(w => String(w[0]) === v); if (!f) return; if (window.ROUGH) ROUGH.width(f[0]); else { DATA.rgw = f[0]; save(); } }
+    else if (['unit', 'size', 'names'].includes(key)) { DATA.shapes = { ...(DATA.shapes || {}), [key]: v === 'none' ? '' : v }; save(); }
     else {
       const d = { skin: { skin: v === 'dial' ? 'dial' : 'slip' }, deg: { deg: v === '0' ? 0 : 1 }, dp: { dp: +v }, home: { x: 1, y: 1 } }[key]; if (!d) return;
       DATA.calc = { ...(DATA.calc || {}), ...d }; save(); if (window.CALC) CALC.changed();
@@ -99,6 +106,10 @@ const DESK = {
     DESK.again();
   },
   again() { const s = g$('#app > .sheet'); if (s) s.innerHTML = S.sheet === 'toolset' ? DESK.toolset() : DESK.tables(); },
+  shapes() {
+    const b = k => `<button data-do="desk" data-arg="shape ${k}" aria-label="Add: ${shapeName(k)}">${shapeIcon(k)}<span>${shapeName(k, true)}</span></button>`;
+    return `<h3>Shapes</h3>${SHAPES.map(([t, l]) => `<div class="dksh"><b>${t}</b><div>${l.map(b).join('')}</div></div>`).join('')}<button class="dkwords" data-do="desk" data-arg="shape words">${shapeIcon('words')}<span><b>Describe it</b><i>triangle ABC, AB = 5, angle B = 60</i></span></button>`;
+  },
   tables() {
     const b = (a, t, l, off) => `<button data-do="desk" data-arg="${a}" aria-label="${l}"${off ? ' disabled' : ''}>${t}</button>`;
     const card = (a, name, text, more = '') => `<div class="dkt"><div><b>${name}</b><p>${text}</p></div><button class="chip on" data-do="desk" data-arg="${a}" aria-label="Add: ${name}">Add</button>${more}</div>`;

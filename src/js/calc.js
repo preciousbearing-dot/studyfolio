@@ -8,7 +8,9 @@ import { createEditor } from '../engine/editor.js';
 import { createRenderer, RULE } from '../engine/render.js';
 import { createDoc, freeCursor, isFree, cursorAt, locate } from '../engine/doc.js';
 import { pasteNodes, cleanNodes, toText } from '../engine/clip.js';
-import { calcRow, pack, unpack } from '../engine/calc.js';
+import { calcRow, pack, unpack, unitOf } from '../engine/calc.js';
+import * as FIG from '../engine/figure.js';
+import { partAt } from '../engine/figlay.js';
 import * as PSUM from '../engine/pagesum.js';
 
 const g$ = s => document.querySelector(s);
@@ -41,17 +43,24 @@ const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ch = v => ({ type: 'char', v, mode: 'math' });
 const bare = row => cleanNodes(JSON.parse(JSON.stringify(row || []))) || [];
 
+/* sides and angles taken from a figure (CALC-06): the sum says AB, K.names what AB is. Only what the sum uses is kept */
+const uses = (sum, n) => JSON.stringify(sum).includes(`"v":"${n}"`);
+const some = (sum, names) => Object.fromEntries(Object.entries(names || {}).filter(([n]) => uses(sum, n)));
+const packAll = names => { const l = Object.entries(names); return l.length ? { names: Object.fromEntries(l.map(([n, v]) => [n, pack(v)])) } : {}; };
+const NAME = /^∠?(?:\p{Lu}[′0-9]?){1,3}$/u;
+const unpackAll = o => (o && typeof o === 'object' && !Array.isArray(o) ? Object.fromEntries(Object.entries(o).slice(0, 40).map(([n, v]) => [n, NAME.test(n) && unpack(v)]).filter(x => x[1])) : {});
+
 /* ---------- what is kept (CALC-08, CALC-10): DATA.calc, read back with every part checked ---------- */
-const K = { el: null, mode: 'basic', dp: 3, deg: true, inv: false, view: null, ed: null, R: null, done: false, dec: false, ans: null, next: null, hist: [], take: null, opt: 0, off: new Set(), why: '', put: false, seen: null, at: { x: 1, y: 1 }, kb: false, sumH: 0 };
+const K = { el: null, mode: 'basic', dp: 3, deg: true, inv: false, view: null, ed: null, R: null, done: false, dec: false, ans: null, next: null, hist: [], take: null, opt: 0, off: new Set(), why: '', put: false, seen: null, names: {}, tell: '', at: { x: 1, y: 1 }, kb: false, sumH: 0 };
 function read() {
   const d = DATA.calc && typeof DATA.calc === 'object' && !Array.isArray(DATA.calc) ? DATA.calc : {}, f = v => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1);
   K.mode = MODES.some(m => m[0] === d.mode) ? d.mode : 'basic'; K.deg = d.deg !== 0; K.dp = [2, 3, 4, 6].includes(d.dp) ? d.dp : 3; K.at = { x: f(d.x), y: f(d.y) }; K.ans = unpack(d.ans);
-  K.hist = (Array.isArray(d.hist) ? d.hist : []).map(h => { const s = h && cleanNodes(h.s); return s && s.length ? { s, deg: h.deg !== 0, ans: unpack(h.ans) } : null; }).filter(Boolean).slice(0, KEEP);
-  load(cleanNodes(d.sum) || []);
+  K.hist = (Array.isArray(d.hist) ? d.hist : []).map(h => { const s = h && cleanNodes(h.s); return s && s.length ? { s, deg: h.deg !== 0, ans: unpack(h.ans), names: unpackAll(h.names) } : null; }).filter(Boolean).slice(0, KEEP);
+  load(cleanNodes(d.sum) || []); K.names = unpackAll(d.names);
 }
 function keep() {
   if (!K.ed || RO) return;
-  DATA.calc = { skin: skin(), mode: K.mode, deg: K.deg ? 1 : 0, dp: K.dp, x: K.at.x, y: K.at.y, sum: bare(row()), ans: pack(usesAns(row()) ? K.ans : K.next || K.ans), hist: K.hist.map(h => ({ s: h.s, deg: h.deg ? 1 : 0, ...(h.ans ? { ans: pack(h.ans) } : {}) })) };
+  DATA.calc = { skin: skin(), mode: K.mode, deg: K.deg ? 1 : 0, dp: K.dp, x: K.at.x, y: K.at.y, sum: bare(row()), ...packAll(some(row(), K.names)), ans: pack(usesAns(row()) ? K.ans : K.next || K.ans), hist: K.hist.map(h => ({ s: h.s, deg: h.deg ? 1 : 0, ...(h.ans ? { ans: pack(h.ans) } : {}), ...packAll(h.names || {}) })) };
   save();
 }
 const skin = () => (DATA.calc && DATA.calc.skin === 'dial' ? 'dial' : 'slip');
@@ -67,7 +76,7 @@ const typeAll = s => { for (const c of s) K.ed.type(c, 'math'); };
 const nested = () => { const e = K.ed.ed; return !isFree(e.cursor) && locate(e.doc, e.cursor)?.ref !== 'root'; };
 /* out of the slot he is in: numerator to denominator, then on past the fraction, root, bracket or power */
 function step() { const e = K.ed, l = locate(e.ed.doc, e.ed.cursor); if (!l) return; e.setCursor(cursorAt(l.block.id, l.ref, l.row, l.row.length)); e.move('right'); }
-const opts = () => ({ deg: K.deg, dp: K.dp, ans: K.ans });
+const opts = () => ({ deg: K.deg, dp: K.dp, ans: K.ans, names: K.names });
 const GOES_ON = new Set(['+', '-', '×', '÷', '%', '!', 'sq', 'pow', 'frac', 'nCr', 'nPr', 'ten']);
 const DO = {
   frac: () => K.ed.structure('frac'), root: () => K.ed.structure('root'), '(': () => K.ed.structure('paren'), ')': () => { if (nested()) step(); },
@@ -78,7 +87,7 @@ const DO = {
 };
 for (const f of ['sin', 'cos', 'tan']) { DO[f] = () => typeAll(f + ' '); DO['inv ' + f] = () => { typeAll(f); K.ed.script('sup'); typeAll('-1'); K.ed.move('right'); typeAll(' '); }; }
 function press(k) {
-  K.put = false; K.view = null;
+  K.put = false; K.view = null; K.tell = '';
   if (k === 'inv') { K.inv = !K.inv; pad(); return draw(); }
   if (k === '=') return equals();
   if (k === 'C') { onward(); load([]); K.dec = false; return draw(); }
@@ -99,8 +108,8 @@ function equals() {
 }
 /* into the list of earlier sums; the same sum again only moves up. asAns: it is the last answer now */
 function note(sum, r, ans, asAns) {
-  const s = bare(sum), key = JSON.stringify([s, K.deg, ans && ans.n]); if (!s.length) return;
-  K.hist = [{ s, deg: K.deg, ans }, ...K.hist.filter(h => JSON.stringify([h.s, h.deg, h.ans && h.ans.n]) !== key)].slice(0, KEEP);
+  const s = bare(sum), names = some(s, K.names), key = JSON.stringify([s, K.deg, ans && ans.n, packAll(names)]); if (!s.length) return;
+  K.hist = [{ s, deg: K.deg, ans, names }, ...K.hist.filter(h => JSON.stringify([h.s, h.deg, h.ans && h.ans.n, packAll(h.names || {})]) !== key)].slice(0, KEEP);
   /* the sum on the card must go on meaning the same: with Ans in it, the answer it used stays until a new sum begins */
   if (asAns) { K.next = r.value; if (!usesAns(sum)) onward(); } keep();
 }
@@ -110,7 +119,7 @@ const smart = () => K.mode === 'smart';
 let MEMO = null;
 function result() {
   if (smart()) return K.take ? PSUM.work(K.take, K.opt, K.off, opts()).res : { error: '', unfinished: true };
-  const r = row(), key = [r, K.deg, K.dp, K.ans]; if (MEMO && key.every((x, i) => x === MEMO.key[i])) return MEMO.res;
+  const r = row(), key = [r, K.deg, K.dp, K.ans, K.names]; if (MEMO && key.every((x, i) => x === MEMO.key[i])) return MEMO.res;
   const res = r.length ? calcRow(r, opts()) : { error: '', unfinished: true }; MEMO = { key, res }; return res;
 }
 /* the ways an answer can be written: { exact, approx (rounded: not the whole answer), two, main, sub } */
@@ -152,7 +161,7 @@ function frame() {
   const c2 = slip ? clock : '', low = h('cx-low', `<div class="cx-tags"></div>${b('swap', 'Exact or decimal', 'cx-ans', '<span class="cx-err"></span><span class="cx-sub"></span><span class="cx-big"></span>')}`);
   el.innerHTML = head + (smart() ? h('cx-paper', `<div class="cx-from"><span></span>${c2}</div><div class="cx-line"></div><div class="cx-opts" role="group" aria-label="What to work out"></div><div class="cx-chips"></div><div class="cx-fill"></div><div class="cx-why"></div>${low}`) + h('cx-puts', '') + h('cx-foot', `<span>Tap another line to use it</span>${b('change', 'Change the sum', 'cx-t', 'Change the sum')}`)
     : h('cx-paper', `<div class="cx-top">${c2}<div class="cx-sum" role="group" aria-label="The sum"></div>${b('del', 'delete', 'cx-i cx-del', svg(IC.del, 21))}</div>${low}`) + h('cx-puts', '') + h('cx-pad', '')) + h('cx-pop', '', ' hidden') + '<span class="cx-live" role="status"></span>';
-  if (!smart()) { const p = document.createElement('div'); p.className = 'eng cx-eng'; el.querySelector('.cx-sum').appendChild(p); K.R = createRenderer(p); K.R.caret.removeAttribute('id'); pad(); }
+  if (!smart()) { const p = document.createElement('div'); p.className = 'eng cx-eng'; el.querySelector('.cx-sum').appendChild(p); K.R = createRenderer(p); K.R.caret.removeAttribute('id'); el.querySelector('.cx-top').insertAdjacentHTML('beforeend', '<span class="cx-named"></span>'); pad(); }
 }
 function pad() {
   const p = K.el && K.el.querySelector('.cx-pad'); if (!p) return;
@@ -164,7 +173,7 @@ function pad() {
 const q$ = s => K.el.querySelector(s);
 function draw() {
   if (!K.el || !K.el.isConnected || !S.calc) return;
-  side(); if (S.calc === 'fold') { drawFold(); place(); return glow(); }
+  beside$(); if (S.calc === 'fold') { drawFold(); place(); return glow(); }
   if (smart()) drawSmart(); else drawSum();
   drawAnswer(); pop(); place(); const g = glow(), at = g ? g.style.left + g.style.top : '';
   if (at !== K.lit) { K.lit = at; if (at) clear(); }          /* an answer has just found its place: the page shows it */
@@ -186,6 +195,8 @@ function drawSum() {
   let y = line - q.base; const top = q.t + y, foot = q.t + q.h + y;
   if (q.h && q.h > 30) y += q.h >= H ? -top : foot > H ? H - foot : top < 0 ? -top : 0;
   p.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; R.caret.hidden = K.done; box.setAttribute('aria-label', 'The sum: ' + (toText(row()) || 'empty'));
+  /* what he has just taken from a figure, in the free corner beside the sum */
+  const n = q$('.cx-named'), last = K.last && uses(row(), K.last.name) ? K.last : null; n.textContent = last ? `${last.name} = ${last.says}` : ''; n.hidden = !last || (q.h > 34 && q.w > W - 90);
   box.classList.toggle('more', q.w > W - 8); box.classList.toggle('cx-done', K.done);
 }
 const cls = (s, on) => { const e = q$(s); if (e) e.hidden = !on; };
@@ -203,7 +214,7 @@ function drawSmart() {
 }
 function drawAnswer() {
   const r = result(), f = faces(r), slip = skin() === 'slip', live = !smart() && !K.done, box = q$('.cx-ans'), err = q$('.cx-err'), big = q$('.cx-big'), sub = q$('.cx-sub');
-  const bad = r.error && (smart() || K.done) ? r.error : ''; err.textContent = bad; box.classList.toggle('live', live && !!f); box.classList.toggle('bad', !!bad); box.disabled = !(f && f.two);
+  const bad = K.tell || (r.error && (smart() || K.done) ? r.error : ''); err.textContent = bad; box.classList.toggle('live', live && !!f); box.classList.toggle('bad', !!bad); box.disabled = !(f && f.two);
   const tags = [];
   if (K.mode !== 'basic' || angles()) tags.push(b('deg', K.deg ? 'Angles in degrees. Change to radians' : 'Angles in radians. Change to degrees', 'cx-tag', K.deg ? 'Degrees' : 'Radians'));
   if (!smart() && nested() && !K.done) tags.push(b('step', 'Next: out of this box', 'cx-tag cx-next', 'Next ▸'));
@@ -221,7 +232,10 @@ function drawAnswer() {
     big.className = 'cx-big' + (f.main.rounded ? ' cx-about' : ''); sub.className = 'cx-sub' + (f.sub && f.sub.rounded ? ' cx-about' : ' cx-equal'); sub.hidden = !f.sub;
     if (f.sub) { sub._in = sub._in || sub.appendChild(document.createElement('span')); show(sub._in, f.sub.nodes, slip ? 16 : 15, Math.min(110, room * 0.42), 40); }
     if (!big._in) { big.textContent = ''; big._in = big.appendChild(document.createElement('span')); }
-    show(big._in, f.main.nodes, live ? fs * 0.72 : fs, Math.max(70, room - (f.sub ? sub.offsetWidth + 10 : 0) - (f.main.rounded ? 24 : 0)), tall, 0.4);
+    const most = Math.max(70, room - (f.sub ? sub.offsetWidth + 10 : 0) - (f.main.rounded ? 24 : 0)), size = w => show(big._in, f.main.nodes, live ? fs * 0.72 : fs, w, tall, 0.4); size(most);
+    /* never a part of a number: the big one gives way first, and with no room for both the second is left out (a tap still changes them round) */
+    const cut = () => { const b1 = box.getBoundingClientRect(), s1 = sub.getBoundingClientRect(), i1 = sub._in.getBoundingClientRect(); return Math.max(i1.right - s1.right, s1.left - i1.left, b1.left - s1.left, sub.scrollWidth - sub.clientWidth); };
+    if (f.sub) { const c = cut(); if (c > 1) { size(Math.max(70, most - c - 4)); if (cut() > 1) { sub.hidden = true; size(Math.max(70, room - (f.main.rounded ? 24 : 0))); } } }
   }
   if (!f) big._in = null;
   const says = K.put ? 'Put on the page.' : bad || (f && (K.done || smart()) ? `${f.main.rounded ? 'About ' : ''}${toText(f.main.nodes)}${f.sub ? `, ${f.sub.rounded ? 'about' : 'exactly'} ${toText(f.sub.nodes)}` : ''}` : ''), live$ = q$('.cx-live'); if (live$.textContent !== says) live$.textContent = says;
@@ -237,7 +251,7 @@ function pop() {
   if (want === 'menu') p.innerHTML = MODES.map(([k, n, d]) => b('mode ' + k, n, 'cx-m', `${svg(IC.tick, 18, 2.4)}<span>${n}<small>${d}</small></span>`, ` aria-pressed="${k === K.mode}"`)).join('');
   if (want === 'hist') {
     p.innerHTML = h('cx-ph', `<b>Earlier sums</b>${b('hist', 'Close the list', 'cx-i', svg(IC.close, 18))}`) + (K.hist.length ? K.hist.map((x, i) => `<button type="button" data-cx="back ${i}" class="cx-h" aria-label="${esc(toText(x.s))}"><span></span><span></span></button>`).join('') + b('wipe', 'Clear the list', 'cx-w', 'Clear the list') : '<p>Your last 50 sums stay here.</p>'); p.scrollTop = 0;
-    const list = [...p.querySelectorAll('.cx-h')], W = p.clientWidth - 40, some = i => { for (const n = i + 10; i < n && i < list.length; i++) { const x = K.hist[i], f = faces(calcRow(x.s, { deg: x.deg, dp: K.dp, ans: x.ans })), [l, r] = list[i].children; show(l, x.s, 16, W * 0.58, 40); if (f) show(r, f.main.rounded ? [ch('≈'), ...f.main.nodes] : f.main.nodes, 17, W * 0.38, 40); } if (i < list.length) setTimeout(() => { if (p.dataset.v === 'hist' && list[i].isConnected) some(i); }, 16); };
+    const list = [...p.querySelectorAll('.cx-h')], W = p.clientWidth - 40, some = i => { for (const n = i + 10; i < n && i < list.length; i++) { const x = K.hist[i], f = faces(calcRow(x.s, { deg: x.deg, dp: K.dp, ans: x.ans, names: x.names })), [l, r] = list[i].children; show(l, x.s, 16, W * 0.58, 40); if (f) show(r, f.main.rounded ? [ch('≈'), ...f.main.nodes] : f.main.nodes, 17, W * 0.38, 40); } if (i < list.length) setTimeout(() => { if (p.dataset.v === 'hist' && list[i].isConnected) some(i); }, 16); };
     some(0);
   }
 }
@@ -245,11 +259,11 @@ function pop() {
 /* ---------- where the card is (CALC-01): moved by its heading, kept as a part of the free room, so it fits any screen ---------- */
 function area() { const w = g$('#app > .work'), st = g$('.pgst'); if (!w || !st) return null; const o = w.getBoundingClientRect(), r = st.getBoundingClientRect(); return { l: r.left - o.left, t: r.top - o.top, w: r.width, h: r.height }; }
 /* on its side the keys stand beside the sum: known before the sum is drawn, whose room it changes */
-const side = () => K.el.classList.toggle('cx-side', wide() && S.calc === 'open' && !smart());
+const beside$ = () => K.el.classList.toggle('cx-side', wide() && S.calc === 'open' && !smart());
 function place() {
   const el = K.el; if (!el || !el.isConnected) return; const hide = !!(S.panel || S.pnav); el.hidden = hide; if (hide) return;
   const a = area(); if (!a || !a.w) return;
-  side(); el.style.maxWidth = a.w - 2 * GAP + 'px';
+  beside$(); el.style.maxWidth = a.w - 2 * GAP + 'px';
   const W = el.offsetWidth, H = el.offsetHeight, s = S.calc === 'open' ? Math.min(1, (a.h - 12) / H) : 1, fx = Math.max(0, a.w - 2 * GAP - W * s), fy = Math.max(0, a.h - 12 - H * s);
   el.style.left = a.l + GAP + fx * K.at.x + 'px'; el.style.top = a.t + 6 + fy * K.at.y + 'px'; el.style.setProperty('--s', s.toFixed(4)); K.room = { fx, fy };
   const box = [S.calc, K.mode, Math.round(a.w), Math.round(a.h), Math.round(H)].join(); if (box !== K.box) { K.box = box; if (S.calc === 'open') clear(); }
@@ -318,7 +332,7 @@ const ACT = {
   step: () => { step(); draw(); }, ans: () => press('Ans'), put, undo: () => { const p = K.put; K.put = false; NB2.undo(); if (p) NB2.calc.at(p.was); draw(); },
   opt: i => { K.opt = +i; K.put = false; K.dec = false; draw(); }, val: i => { const v = K.take.vals[+i]; if (K.off.has(v.name)) K.off.delete(v.name); else K.off.add(v.name); K.put = false; draw(); },
   change: () => { const w = PSUM.work(K.take, K.opt, K.off, opts()); load(bare(w.sub || w.sum)); K.dec = false; setMode('sci'); },
-  back: i => { const x = K.hist[+i]; if (!x) return; K.deg = x.deg; if (x.ans) K.ans = x.ans; load(x.s); K.view = null; K.put = false; K.dec = false; if (smart()) setMode('sci'); else draw(); },
+  back: i => { const x = K.hist[+i]; if (!x) return; K.deg = x.deg; if (x.ans) K.ans = x.ans; K.names = { ...(x.names || {}) }; K.last = null; load(x.s); K.view = null; K.put = false; K.dec = false; if (smart()) setMode('sci'); else draw(); },
   wipe: () => { K.hist = []; K.view = null; keep(); draw(); },
 };
 
@@ -369,6 +383,35 @@ function slide(el) {
   });
 }
 
+/* ---------- a side or an angle of a figure, tapped on the page (CALC-06) ---------- */
+/* what it is called in a sum, its value, and how that is said; or why it cannot be used */
+function partOf(p) {
+  const el = NB2.fig.el(p.node), g = el && el._g, f = el && el._f, s = el && el._s; if (!g || !f || !s) return null;
+  const id = partAt(g, p.x, p.y, 18), q = id && FIG.partOf(f, id); if (!q || (q.t !== 'seg' && q.t !== 'ang')) return null;
+  const one = q.t === 'ang' && FIG.parts(f).filter(x => x.t === 'ang' && x.of[1] === q.of[1]).length === 1, name = q.t === 'ang' ? '∠' + (one ? FIG.nameOf(f, q.of[1]) : FIG.wordOf(f, id)) : FIG.wordOf(f, id);
+  const val = f.val[id], t = val && val.t; if (!NAME.test(name)) return null; if (s.err) return { why: 'These values do not make a shape.' };
+  if (t && !FIG.isNum(t)) return { why: `${name} is ${t}. It has no number yet.` };
+  const w = t ? null : FIG.workedOut(f, s)[id]; if (!t && !w) return { why: `${name} is not known yet.` };
+  /* what the app worked out is used in full, exact where it is, never the rounded figure on the label */
+  const got = calcRow(t ? [...t].map(ch) : w.nodes), v = t || w.exact ? got.value : { n: w.n, x: null }; if (!v) return null;
+  const u = q.t === 'seg' ? (t ? val.u : s.unit) || '' : '';
+  return { name, value: { n: v.n, x: v.x, ...(u ? { u: unitOf(u) } : {}), ...(q.t === 'ang' ? { a: 1 } : {}) }, says: `${w && !w.exact ? '≈ ' : ''}${t || toText(w.nodes)}${q.t === 'ang' ? '°' : u ? ' ' + u : ''}` };
+}
+/* does a × belong between what stands before the cursor and the part? */
+function follows() { const e = K.ed.ed, l = !isFree(e.cursor) && locate(e.doc, e.cursor), n = l && l.row[l.idx - 1]; if (!n) return false; return n.type !== 'char' ? n.type !== 'space' && n.type !== 'gap' : /^[0-9.!%°π]$/.test(n.v) || [...n.v].length > 1; }
+const same = (a, b) => JSON.stringify(pack(a)) === JSON.stringify(pack(b));
+function side(p) {
+  const x = partOf(p); K.put = false; K.view = null; K.tell = ''; if (!x) return CALC.tapped();
+  if (smart()) { load([]); K.names = {}; setMode('sci'); }
+  if (x.why) { K.tell = x.why; navigator.vibrate && navigator.vibrate(20); return draw(); }
+  if (K.done) { K.done = false; onward(); load([]); } K.dec = false; if (!row().length) K.names = {};
+  if (count(row()) >= MAXN) return draw(); if (follows()) K.ed.type('×', 'math');
+  /* another figure's AB is in this sum already: this one goes in as its number, so neither is taken for the other */
+  if (K.names[x.name] && uses(row(), x.name) && !same(K.names[x.name], x.value)) { const u = x.value.u, n = calcRow([ch('Ans')], { ans: { n: x.value.n, x: x.value.x }, dp: 6 }), r = pasteNodes(K.ed.ed.doc, K.ed.ed.cursor, null, [{ type: 'paren', open: '(', close: ')', body: [...bare(n.exact || n.approx), ...(u ? [{ type: 'space' }, ...[...u.s].map(ch)] : [])] }]); if (r) { const d = r.doc; K.ed = createEditor({ doc: d, x: 0, y: 0 }); K.ed.setCursor(r.cursor); } }
+  else { K.names = { ...K.names, [x.name]: x.value }; K.ed.type(x.name, 'math'); K.last = x; }
+  navigator.vibrate && navigator.vibrate(8); draw();
+}
+
 /* ---------- opening, folding, closing ---------- */
 const CSS = new Promise((ok, no) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../css/calc.css', import.meta.url).href; l.onload = ok; l.onerror = no; document.head.appendChild(l); });
 function away() { stopHolds(); if (S.kb) K.kb = true; S.kb = false; S.cur = true; S.bars = false; }
@@ -397,12 +440,12 @@ const CALC = {
     const el = K.el; if (!S.calc || S.screen !== 'book2') { if (el) el.remove(); return; }
     const w = g$('#app > .work'); if (!w) return; if (el.parentElement !== w) w.appendChild(el); K.box = ''; draw();
   },
-  place, cover, keep,
+  place, cover, keep, side,
   /* the tool's settings (desk.js) were changed: DATA.calc is read again, what is being typed stays */
   changed() { const d = DATA.calc; K.dp = [2, 3, 4, 6].includes(d.dp) ? d.dp : 3; K.at = { x: d.x ?? 1, y: d.y ?? 1 }; if (K.deg !== (d.deg !== 0)) { K.deg = !K.deg; if (K.take && K.take.ids) { K.seen = null; again(); } } K.put = false; K.view = null; keep(); if (S.calc) { frame(); K.box = ''; draw(); } },
   /* nb2.js drew the page */
   drawn() { if (!K.el || !K.el.isConnected) return; if (smart() && S.calc === 'open') { const was = K.take; again(); if (K.take !== was) return draw(); } glow(); },
   /* a tap on the page with the card open (nb2.js tap) */
-  tapped() { K.put = false; K.view = null; if (smart()) takeLine(); draw(); clear(); },
+  tapped() { K.put = false; K.tell = ''; K.view = null; if (smart()) takeLine(); draw(); clear(); },
 };
 NB2.calc.use(PSUM); window.CALC = CALC;

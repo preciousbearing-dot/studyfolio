@@ -47,7 +47,7 @@ export function drawFigure(fg, node, o) {
   for (const t of g.ticks) line(`M${n2(t[0])} ${n2(t[1])}L${n2(t[2])} ${n2(t[3])}`, 'f-mk');
   for (const d of g.dots) x.push(`<circle class="f-dot" cx="${n2(d.p[0])}" cy="${n2(d.p[1])}" r="2.4"/>`);
   for (const l of g.labels) if (l.leader) line(`M${n2(l.leader[0])} ${n2(l.leader[1])}L${n2(l.leader[2])} ${n2(l.leader[3])}`, 'f-lead');
-  if (st && !g.apart && f.kind !== 'poly') for (const id of base(f).pts) if (g.pts[id]) x.push(`<circle class="f-hand" cx="${n2(g.pts[id][0])}" cy="${n2(g.pts[id][1])}" r="7"/>`);
+  if (st && !g.apart && f.kind !== 'poly') for (const id of base(f).pts) if (g.pts[id]) x.push(`<circle class="f-hand" cx="${n2(g.pts[id][0])}" cy="${n2(g.pts[id][1])}" r="5.8"/>`);
   fg.insertAdjacentHTML('afterbegin', `<svg class="fs" width="${n2(fr.w)}" height="${n2(fr.h)}" viewBox="0 0 ${n2(fr.w)} ${n2(fr.h)}" aria-hidden="true">${x.join('')}</svg>`);
   const bad = new Set(s.err ? s.err.ids : []);
   for (const l of g.labels) {

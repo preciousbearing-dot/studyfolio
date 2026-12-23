@@ -24,7 +24,7 @@ function render(){
     pg.className=np.className;headSync(pg,np);
     kw.className=nw.className;
     const su=$('#selui');   /* the selection's bar and handles (nb2.js) stay too */
-    for(const c of [...kw.children])if(c!==st&&c!==bar&&c!==su&&c.id!=='rough'&&c.id!=='calc'&&!c.classList.contains('pgst')&&!c.classList.contains('rgout'))c.remove();
+    for(const c of [...kw.children])if(c!==st&&c!==bar&&c!==su&&c.id!=='rough'&&c.id!=='calc'&&c.id!=='figline'&&!c.classList.contains('pgst')&&!c.classList.contains('rgout'))c.remove();
     ns.remove();kw.append(...nw.childNodes);if(bar)kw.appendChild(bar);if(su)kw.appendChild(su);
     app.querySelectorAll(':scope > .sheet,:scope > .shscrim').forEach(e=>e.remove());if(sheet)app.insertAdjacentHTML('beforeend',sheet);
   }else{if(open&&window.NB2)NB2.roughClose(true);app.innerHTML=open?V.book2()+sheet:''}
@@ -32,6 +32,7 @@ function render(){
   if(open){const n=FITN;if($('#stage')!==old)$('#stage')._top=top;if(window.NB2)NB2.mount();fit();$('#stage')._top=undefined;if(FITN===n){$('#stage').scrollTop=top;$('#stage').scrollLeft=left}pinch($('#stage'));if(window.NB2)NB2.follow();pillAfter()}
   if(window.DESK)DESK.place();
   if(window.CALC)CALC.mount();
+  if(window.SHAPER)SHAPER.mount();
   if(window.SHELL)SHELL.refresh();
   phoneSync();   /* keyboard.js: the phone keyboard is open only on the Phone tab with the keys open (PHONE-03) */
   noteKb();

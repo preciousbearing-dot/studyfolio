@@ -21,6 +21,7 @@
 .cx-low{display:flex;align-items:center;gap:8px}
 .cx-tags{display:flex;align-items:center;gap:6px;flex:none}
 .cx .cx-tag{height:32px;padding:0 10px;border-radius:99px;font-size:12.5px;font-weight:600;background:var(--ct);color:var(--ctf);position:relative}
+.cx-top{position:relative}.cx .cx-named{position:absolute;left:44px;top:6px;font:600 12px/16px var(--ui);white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis;opacity:.8;pointer-events:none}.cx-dial .cx-named{left:20px;top:2px}.cx .cx-named[hidden]{display:none}
 .cx .cx-tag:after{content:"";position:absolute;inset:-6px 0}
 .cx .cx-next{background:var(--ca);color:var(--cof)}
 .cx .cx-ans{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:10px;white-space:nowrap;overflow:hidden;color:inherit;opacity:1}

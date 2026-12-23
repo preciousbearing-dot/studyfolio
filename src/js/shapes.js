@@ -1,0 +1,254 @@
+/* Working on a shape (spec tools.md KEYF, LAB-04, FIG-08..10; design docs/design/shapes): the lit part, what a key does to it, the
+   one line above the keys, a part's marks, Describe it, and dragging a corner or a label. engine/figure.js holds what a shape is;
+   nb2.js holds the paper and calls in here (NB2.fig, window.SHAPER). Loaded the first time a shape is worked on (DESK-08).
+   The figure under the cursor is the one being worked on: there is no mode to open or close. Every change is a new figure put in
+   the document at once, so Undo, saving and the page see an ordinary note. */
+import * as F from '../engine/figure.js';
+import { partAt } from '../engine/figlay.js';
+import { read, write } from '../engine/describe.js';
+
+const g$ = s => document.querySelector(s), CSS = new Promise((ok, no) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../css/shapes.css', import.meta.url).href; l.onload = ok; l.onerror = no; document.head.appendChild(l); });
+const svg = (d, s = 20) => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const IC = {
+  prev: '<path d="m14.500 6-6 6 6 6"/>', next: '<path d="m9.500 6 6 6-6 6"/>', more: '<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/>', shut: '<path d="M7 7l10 10M17 7 7 17"/>',
+  value: '<path d="M5 8h14M5 14h9"/>', letter: '<path d="m7 7 10 10M17 7 7 17"/>', eq: '<path d="M4 17 20 7M10.500 9.500l3 5"/>', par: '<path d="M4 9h16M4 16h16M11 6.500 13.500 9 11 11.500M11 13.500 13.500 16 11 18.500"/>', mid: '<path d="M4 16 20 8"/><circle cx="12" cy="12" r="2.200"/>',
+  del: '<path d="M5 7h14M7 7l1 13h8l1-13M10 7V4h4v3"/>', square: '<path d="M5 4v15h15M5 13h6v6"/>', name: '<path d="M6 19 12 5l6 14M8.200 14h7.600"/>', join: '<circle cx="5.500" cy="17.500" r="1.800"/><circle cx="18.500" cy="6.500" r="1.800"/><path d="m7 16.200 10-8.400"/>',
+  height: '<path d="M4 19 10 5l10 14zM10 5v14M10 15.500h3.500V19"/>', bis: '<path d="M4 19 10 5l10 14zM10 5l1.800 14M8.500 8.500q1.800 1.300 3.700.2"/>', med: '<path d="M4 19 10 5l10 14zM10 5l2 14M7.500 17.500v3M16.500 17.500v3"/>', small: '<path d="M4 18.500 12 8l8 10.500z" transform="matrix(.7 0 0 .7 3.600 5.500)"/><path d="M4 4h4"/>', large: '<path d="M4 20 12 7l8 13zM4 5h5M6.500 2.500v5"/>',
+  words: '<path d="M4 6h16M4 11h16M4 16h9"/>', point: '<circle cx="11" cy="13" r="7"/><circle cx="16" cy="8" r="1.800"/>', one: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
+};
+/* Q: what is being worked on. { block, node, part, draft, fresh, bar, note, bad, join, tab, words: { t, at, bad, made } } ; view, live: while a finger drags */
+let Q = null, SENT = null, EL = null;
+const fig = () => Q && NB2.fig.get(Q.block, Q.node);
+let MEMO = null;
+const solved = f => { if (!MEMO || MEMO.f !== f || MEMO.p !== Q.part) MEMO = { f, p: Q.part, s: F.solve(f, { last: Q.part || undefined }) }; return MEMO.s; };
+const put = (f, key) => NB2.fig.put(Q.block, Q.node, f, key);
+const buzz = n => navigator.vibrate && navigator.vibrate(n || 8);
+const typeOf = (f, id) => { const p = id && F.partOf(f, id); return p ? p.t : ''; };
+/* what stands in the lit part now */
+const textOf = f => (Q.draft !== null ? Q.draft : Q.part === 'n' ? (f.n ? String(f.n) : '') : (f.val[Q.part] || { t: '' }).t);
+function light(id) { Q.part = id; Q.draft = null; Q.fresh = true; Q.bar = false; Q.note = null; Q.bad = false; Q.join = null; }
+const tell = (t, bad) => { Q.note = t; Q.bad = !!bad; };
+const no = t => { tell(t, true); buzz(24); NB2.fig.draw(); };
+function start(block, node) { Q = { block, node, part: null, draft: null, fresh: true, bar: false, note: null, bad: false, join: null, tab: null, words: null }; if (S.tab === 'Phone' || S.tab === 'Num') { Q.tab = S.tab; S.tab = 'Geometry & trig'; keys(); } }
+function stop() { if (!Q) return; const t = Q.tab; if (Q.words) endWords(true); Q = null; MEMO = null; if (t === 'Phone' && S.kb && S.tab === 'Geometry & trig') { S.tab = t; keys(); } }
+
+/* ---------- keys (KEYF-02) ---------- */
+const LETTERS = { seg: ['x', 'y', 'z', 'a', 'b', 'c', 'h', 'r'], ang: ['θ', 'x', 'y', 'α', 'β', 'z'] };
+function go(d) {
+  const f = fig(), r = F.roundOf(f).slice(), i = r.indexOf(Q.part); if (Q.part && i < 0) { const all = F.parts(f).filter(p => p.t === 'seg' || p.t === 'ang').map(p => p.id), j = all.indexOf(Q.part) + d; return light(all[j] || null); }
+  light(Q.part === null ? (d > 0 ? r[0] : r[r.length - 1]) : r[i + d] || null);
+}
+/* next part: round the shape, and to rest once it is complete or he has been round */
+function next() { const f = fig(), s = solved(f); if (Q.part && s.done && !s.err && Q.part !== 'n' && textOf(f)) light(null); else go(1); NB2.fig.draw(); }
+function type(ch) {
+  const f = fig(), t = typeOf(f, Q.part);
+  if (t === 'pt') return rename(ch);
+  if (t === 'circ') return no('Choose the radius or a line to write on.');
+  const was = Q.fresh ? '' : textOf(f), now = was + (ch === '-' ? '−' : ch);
+  if (Q.part === 'n') { if (!/^\d{1,2}$/.test(now)) return no('Type the number of sides, 3 to 12.'); Q.fresh = false; Q.bad = false; Q.note = null; if (+now >= F.SIDES_MIN && +now <= F.SIDES_MAX) { Q.draft = null; return put(F.setVal(f, 'n', now), 'n'); } Q.draft = now; if (+now > F.SIDES_MAX || +now === 0) tell('Between 3 and 12 sides.', true); return NB2.fig.draw(); }
+  if (t === 'ang' && ch === '°') return NB2.fig.draw();                     /* it has its own ° */
+  if (!F.typing(now)) return no(/\d/.test(was) && /\d/.test(ch) ? 'That number is too long.' : 'A number, or one letter such as x.');
+  Q.fresh = false; Q.note = null; Q.bad = false;
+  if (F.goodText(now) && (F.isNum(now) || !/^[\d.]+$/.test(now))) { Q.draft = null; if (JSON.stringify(f.val[Q.part] && f.val[Q.part].t) === JSON.stringify(now)) return NB2.fig.draw(); return put(F.setVal(f, Q.part, now), Q.part); }
+  Q.draft = now; NB2.fig.draw();
+}
+function rub(all) {
+  const f = fig(), t = textOf(f); if (typeOf(f, Q.part) === 'pt') { light(null); return NB2.fig.draw(); }
+  if (!t) { if (blank(f)) return drop(); go(-1); return NB2.fig.draw(); }
+  const now = all ? '' : t.slice(0, -1); Q.fresh = false; Q.note = null; Q.bad = false;
+  if (!now || (F.goodText(now) && (F.isNum(now) || !/^[\d.]+$/.test(now)) && (Q.part !== 'n' || +now >= F.SIDES_MIN))) { Q.draft = null; return put(F.setVal(f, Q.part, now), Q.part) || NB2.fig.draw(); }
+  /* on its way to something else ("2." or "1" of 12 sides): what stood there goes, what he is typing is shown */
+  Q.draft = now; put(F.setVal(f, Q.part, ''), Q.part); NB2.fig.draw();
+}
+const blank = f => !f.n && !Object.keys(f.val).length && !Object.keys(f.mark).length && !f.more.length;
+function drop() { const b = Q.block; if (Q.words) Q.words = null; stop(); NB2.fig.drop(b); }
+function rename(ch) {
+  const f = fig(), c = ch.toUpperCase(); if (!/^[A-Z]$/.test(c) && !(/^[0-9′]$/.test(ch) && !Q.fresh)) return no('A corner’s name is one capital letter.');
+  const to = /^[A-Z]$/.test(c) ? c : F.nameOf(f, Q.part)[0] + ch, g = F.rename(f, Q.part, to);
+  if (!g) return no(`There is another ${to} already.`);
+  Q.fresh = false; Q.note = null; Q.bad = false; if (!put(g, Q.part + 'name')) NB2.fig.draw();
+}
+function key(code, arg) {
+  if (Q.words) return wordKey(code, arg);
+  if (code === 'paste') return Q.part ? (([...String(arg).trim()].slice(0, 8).forEach(c => type(c))), true) : false;
+  if (Q.part === null) { if (code === 'left') { go(-1); NB2.fig.draw(); return true; } if (code === 'right') { go(1); NB2.fig.draw(); return true; } if (code === 'del' || code === 'delword') { if (blank(fig())) { drop(); return true; } go(-1); NB2.fig.draw(); return true; } Q.bar = false; return false; }
+  if (code === 'next') { next(); return true; }
+  if (code === 'left' || code === 'right') { go(code === 'left' ? -1 : 1); NB2.fig.draw(); return true; }
+  if (code === 'up' || code === 'down') { light(null); return false; }
+  if (code === 'del' || code === 'delword') { rub(code === 'delword'); return true; }
+  const t = code === 'tx' ? arg : code === 'ch' ? NB2.fig.text(arg) : null;
+  if (t === null || [...t].length !== 1) { no('A number, or one letter such as x.'); return true; }
+  if (t !== ' ') type(t); return true;
+}
+
+/* ---------- Describe it (KEYF-04, KEYF-05): the words are typed with our keys or the phone's, the shape follows ---------- */
+function words(made) {
+  const f = fig(); light(null); const t = made ? '' : write(f);
+  Q.words = { t, at: t.length, bad: [], made: !!made, shown: false, tab: Q.tab || S.tab }; Q.tab = null; S.tab = 'ABC'; S.shift = false; keys();
+  NB2.fig.draw();
+}
+function endWords(quiet) { const w = Q.words; Q.words = null; if (!w) return; if (S.tab === 'ABC' || S.tab === 'Phone') { S.tab = w.tab === 'Num' ? 'Geometry & trig' : w.tab; if (!quiet) keys(); else if (S.kb) keys(); } }
+function follow() {
+  const w = Q.words, r = read(w.t), f = fig(); w.bad = r.bad; w.shown = false;
+  if (r.f) {
+    /* what the words do not say is kept: its size, and on the same kind of shape the marks and the parts he added */
+    const same = r.f.kind === f.kind && r.f.n === f.n, g = F.clean({ ...r.f, lines: f.lines, ...(f.rest ? { rest: true } : {}), ...(same ? { more: f.more, mark: f.mark, k: f.k, names: { ...f.names, ...r.f.names }, ...(f.lab ? { lab: f.lab } : {}), val: { ...Object.fromEntries(Object.entries(f.val).filter(([k]) => k[0] === 'x')), ...r.f.val } } : { more: r.f.more, mark: r.f.mark }) });
+    if (g && put(g, 'words')) return;
+  }
+  NB2.fig.draw();
+}
+/* the piece he is still writing is not called wrong yet */
+const wrong = w => w.bad.filter(([a, b]) => w.shown || !(w.at >= a && w.at <= b + 1 && !/[,;.\n]/.test(w.t.slice(b, w.at))));
+function wordKey(code, arg) {
+  const w = Q.words, ins = t => { const s = [...t.replace(/\s+/g, ' ')].join('').slice(0, 300 - w.t.length); w.t = w.t.slice(0, w.at) + s + w.t.slice(w.at); w.at += s.length; follow(); };
+  if (code === 'left' || code === 'right') { w.at = Math.max(0, Math.min(w.t.length, w.at + (code === 'left' ? -1 : 1))); NB2.fig.draw(); return true; }
+  if (code === 'up' || code === 'down') { w.at = code === 'up' ? 0 : w.t.length; NB2.fig.draw(); return true; }
+  if (code === 'del' || code === 'delword') { if (!w.at) return true; const n = code === 'del' ? 1 : Math.max(1, w.at - (w.t.slice(0, w.at).replace(/\s+$/, '').search(/\S+$/))); w.t = w.t.slice(0, w.at - n) + w.t.slice(w.at); w.at -= n; follow(); return true; }
+  if (code === 'next') { if (w.bad.length && !w.shown) { w.shown = true; buzz(24); NB2.fig.draw(); return true; } done(); return true; }
+  const t = code === 'paste' ? String(arg) : code === 'tx' ? arg : code === 'ch' ? NB2.fig.text(arg) : null; if (t !== null) ins(t); return true;
+}
+function done() { const w = Q.words; if (w && w.made && !w.t.trim() && blank(fig())) return drop(); endWords(); NB2.fig.draw(); }
+
+/* ---------- a part's marks (LAB-04), and the whole figure's ---------- */
+function tools(f) {
+  const t = Q.words ? '' : typeOf(f, Q.part), m = (Q.part && f.mark[Q.part]) || {}, added = f.more.some(x => x.id === Q.part), n = k => (m[k] ? ' ' + '′'.repeat(m[k]) : ''), tri = t === 'pt' && F.across(f, Q.part);
+  const del = ['del', 'Delete', IC.del, 0, 'danger'];
+  if (t === 'seg') return [['value', 'Value', IC.value], ['letter', 'Letter', IC.letter], ['eq', 'Equal' + n('eq'), IC.eq, m.eq], ['par', 'Parallel' + n('par'), IC.par, m.par], ['mid', 'Midpoint', IC.mid], del];
+  if (t === 'ang') return [['value', 'Value', IC.value], ['letter', 'Letter', IC.letter], ['square', 'Right angle', IC.square], ['eq', 'Equal' + n('eq'), IC.eq, m.eq], del];
+  if (t === 'pt') return [['name', 'Rename', IC.name], ['join', 'Join to', IC.join], ...(tri ? [['height', 'Height', IC.height], ['bis', 'Bisector', IC.bis], ['med', 'Median', IC.med]] : []), ...(added ? [del] : [])];
+  if (t === 'circ') return [['on', 'Point on it', IC.point], ...(added ? [del] : [])];
+  return [['small', 'Smaller', IC.small], ['large', 'Larger', IC.large], ['words', 'Describe it', IC.words], ...(solved(f).two ? [['one', f.one ? 'Keep both' : 'Only this', IC.one, f.one ? 1 : 0]] : []), ['gone', 'Delete', IC.del, 0, 'danger']];
+}
+const cyc = (f, k) => F.setMark(f, Q.part, k, (((f.mark[Q.part] || {})[k] || 0) + 1) % 4);
+/* parts made from others: the figure is full at 60 parts (FIG-11) */
+function made(r, id) { if (!r) return no('This shape is full, or has that already.'); put(r.f); light(id === undefined ? r.ids[0] : id); NB2.fig.draw(); }
+const DO = {
+  prev: () => { go(-1); NB2.fig.draw(); }, next: () => { next(); }, more: () => { Q.bar = !Q.bar; Q.join = null; NB2.fig.draw(); },
+  value: () => { Q.bar = false; Q.fresh = true; NB2.fig.draw(); },
+  letter: f => { const l = LETTERS[typeOf(f, Q.part)] || LETTERS.seg, now = (f.val[Q.part] || {}).t, i = l.indexOf(now), used = new Set(Object.entries(f.val).filter(([k]) => k !== Q.part).map(([, v]) => v.t)); let j = i; for (let g = 0; g < l.length; g++) { j = (j + 1) % l.length; if (!used.has(l[j])) break; } Q.draft = null; Q.fresh = true; put(F.setVal(f, Q.part, l[j]), Q.part + 'letter'); },
+  eq: f => put(cyc(f, 'eq'), Q.part + 'eq'), par: f => put(cyc(f, 'par'), Q.part + 'par'), square: f => { Q.draft = null; Q.fresh = true; put(F.setVal(f, Q.part, (f.val[Q.part] || {}).t === '90' ? '' : '90')) || NB2.fig.draw(); },
+  mid: f => made(F.addMid(f, Q.part)), height: f => made(F.addHeight(f, Q.part)), bis: f => made(F.addBisector(f, Q.part)), med: f => made(F.addMedian(f, Q.part)), on: f => made(F.addOn(f, Q.part, 60)),
+  del: f => { const own = f.more.some(x => x.id === Q.part), g = F.remove(f, Q.part); if (own) { const p = Q.part; Q.part = null; put(g, null); void p; light(null); } else { Q.draft = null; Q.fresh = true; put(g); } NB2.fig.draw(); },
+  name: () => { Q.bar = false; Q.fresh = true; tell('Type its new letter.'); if (S.tab !== 'ABC') { if (!Q.tab) Q.tab = null; S.tab = 'ABC'; S.shift = true; keys(); } NB2.fig.draw(); },
+  join: () => { Q.bar = false; Q.join = Q.part; tell('Tap the point to join it to.'); NB2.fig.draw(); },
+  small: f => { if (F.linesOf(f) <= 4) return no('That is the smallest.'); size(f, -2); }, large: f => { if (F.linesOf(f) >= F.LINES_MAX) return no('That is the largest.'); size(f, 2); },
+  words: () => { Q.bar = false; words(false); }, one: f => put(F.patch(f, { one: !f.one })), gone: () => drop(),
+  other: f => put(F.patch(f, { alt: f.alt ? 0 : 1 })), rest: f => put(F.patch(f, { rest: !f.rest })), done: () => done(),
+  unit: f => { const v = f.val[Q.part], u = (v && F.isNum(v.t) ? v.u : f.u) || '', g = F.setUnit(f, Q.part, F.UNITS[(F.UNITS.indexOf(u) + 1) % F.UNITS.length]); Q.fresh = true; put(g, Q.part + 'unit') || NB2.fig.draw(); },
+};
+/* bigger or smaller on the page: no value changes (FIG-05); labels he moved go in step */
+function size(f, d) { const was = F.linesOf(f), now = Math.max(F.LINES_MIN, Math.min(F.LINES_MAX, was + d)), z = now / was; tell(`${now} lines tall.`); put(F.patch(f, { lines: now, ...(f.lab ? { lab: Object.fromEntries(Object.entries(f.lab).map(([k, [x, y]]) => [k, [x * z, y * z]])) } : {}) }), 'size'); }
+
+/* ---------- the line above the keys: which part, what is still needed, what is wrong ---------- */
+const b = (a, label, inner, cls = '', more = '') => `<button type="button" data-fg="${a}" class="${cls}" aria-label="${label}"${more}>${inner}</button>`;
+function lineHtml(f) {
+  if (Q.words) {
+    const w = Q.words, bad = wrong(w), cs = [...w.t], at = i => bad.some(([a, c]) => i >= a && i < c); let i = 0, h = '';
+    for (const c of cs) { if (i === w.at) h += '<i class="fgc"></i>'; h += `<span data-i="${i}"${at(i) ? ' class="fgb"' : ''}>${c === ' ' ? '&nbsp;' : esc(c)}</span>${c === ' ' ? '<wbr>' : ''}`; i += c.length; } if (w.at >= w.t.length) h += '<i class="fgc"></i>';
+    const say = !w.t.trim() ? 'Like: triangle ABC, AB = 5, angle B = 60' : bad.length ? `Not understood: ${esc(w.t.slice(...bad[0]).slice(0, 24))}. The rest is used.` : F.say(f, solved(f)).text;
+    return `<div class="fgw"><div class="fgt" role="textbox" aria-label="Describe the shape: ${esc(w.t) || 'empty'}">${h}</div><div class="fgm${bad.length ? ' bad' : ''}" role="status">${say}</div></div>${b('done', 'Finish describing', 'Done', 'fgp main')}`;
+  }
+  const s = solved(f), m = Q.note ? { text: Q.note, bad: Q.bad } : Q.part && typeOf(f, Q.part) === 'pt' ? { text: 'Type a letter to rename it.' } : F.say(f, s), title = Q.part ? F.titleOf(f, Q.part) : F.figTitle(f), t = typeOf(f, Q.part), v = f.val[Q.part], rest = !Q.part;
+  let r = '';
+  if (rest) {
+    if (s.two && !f.one) r += b('other', 'Show the other triangle', 'Show the other', 'fgp main');
+    else if (s.done && !s.err && Object.keys(F.workedOut(f, s)).length) r += b('rest', f.rest ? 'Hide what the app worked out' : 'Show what the app can work out', f.rest ? 'Hide the rest' : 'Show the rest', 'fgp');
+    r += b('more', 'Size, describe, delete', svg(Q.bar ? IC.shut : IC.more, 22), 'fgi', ` aria-expanded="${Q.bar}"`);
+  } else {
+    if (t === 'seg') { const u = (v && F.isNum(v.t) ? v.u : f.u) || ''; r += b('unit', `Unit: ${u || 'none'}. Change it`, u || 'unit', 'fgu' + (u ? '' : ' none')); }
+    r += b('prev', 'The part before', svg(IC.prev), 'fgi') + b('next', 'The next part', svg(IC.next), 'fgi');
+  }
+  return b('more', `${title}. ${Q.bar ? 'Close its marks' : 'Its marks and more'}`, `<b>${esc(title)}</b>`, 'fgh', ` aria-expanded="${Q.bar}"`) .replace('</b></button>', `</b><span class="fgm${m.bad ? ' bad' : ''}">${esc(m.text)}</span></button>`) + r;
+}
+function barHtml(f) { return Q.bar && !Q.words ? `<div class="fgbar" role="toolbar" aria-label="${esc(Q.part ? F.titleOf(f, Q.part) : F.figTitle(f))}">${tools(f).map(([a, n, d, on, cls]) => b(a, n.replace(/′+/, m => `, ${m.length} mark${m.length > 1 ? 's' : ''}`), svg(d) + `<span>${n}</span>`, cls || '', on === undefined ? '' : ` aria-pressed="${!!on}"`)).join('')}</div>` : ''; }
+function line() {
+  const kb = g$('#kb'), f = fig();
+  if (!Q || !f || !kb || S.panel || S.pnav) { if (EL && EL.isConnected) { EL.remove(); g$('.work')?.classList.remove('figon'); keyWord(); fit(); } return; }
+  if (!EL) { EL = document.createElement('div'); EL.id = 'figline'; EL.setAttribute('role', 'group'); EL.setAttribute('aria-label', 'The shape'); EL.innerHTML = '<div class="fgl"></div><span class="fgs" role="status"></span>'; bind(EL); }
+  const l = EL.querySelector('.fgl'), h = lineHtml(f), bar = barHtml(f); EL.classList.toggle('words', !!Q.words);
+  if (l._h !== h) { l._h = h; l.innerHTML = h; const c = l.querySelector('.fgc'), t = l.querySelector('.fgt'); if (c && t) { const y = c.offsetTop; if (y + 24 > t.scrollTop + t.clientHeight) t.scrollTop = y + 24 - t.clientHeight; else if (y < t.scrollTop) t.scrollTop = y; } }
+  if (EL._b !== bar) { EL._b = bar; EL.querySelector('.fgbar')?.remove(); if (bar) EL.insertAdjacentHTML('beforeend', bar); }
+  const says = Q.words ? '' : (Q.part ? F.titleOf(f, Q.part) + '. ' : '') + (Q.note || F.say(f, solved(f)).text), live = EL.querySelector('.fgs'); if (live.textContent !== says) live.textContent = says;
+  keyWord(); const was = EL.offsetHeight; if (EL.parentElement !== kb.parentElement || EL.nextElementSibling !== kb) { kb.before(EL); g$('.work').classList.add('figon'); fit(); EL._t = EL.offsetHeight; } else if (was !== EL._t) { EL._t = was; fit(); }
+}
+/* the wide key says what it does now */
+function keyWord() { const k = g$('#kb .nav [data-k="↵ next line"]'), s = k && k.querySelector('small'); if (!s) return; const w = Q ? (Q.words ? 'done' : Q.part ? 'next part' : 'next line') : 'next line'; if (s.textContent !== w) { s.textContent = w; k.setAttribute('aria-label', w === 'next line' ? 'Next line' : w === 'done' ? 'Finish describing' : 'Next part'); } }
+function bind(el) {
+  el.addEventListener('pointerdown', e => e.stopPropagation());
+  el.addEventListener('click', e => {
+    e.stopPropagation(); if (!Q) return; const f = fig(), t = e.target.closest('[data-fg]'); if (!f) return;
+    if (t) { buzz(); return DO[t.dataset.fg](f); }
+    const x = e.target.closest('.fgt'); if (x && Q.words) { let best = Q.words.t.length, bd = 1e9; for (const c of x.querySelectorAll('[data-i]')) { const r = c.getBoundingClientRect(), row = e.clientY >= r.top && e.clientY <= r.bottom ? 0 : 1e4 + Math.abs(e.clientY - r.top) * 10; for (const [px, i] of [[r.left, +c.dataset.i], [r.right, +c.dataset.i + c.textContent.length]]) { const d = Math.abs(e.clientX - px) + row; if (d < bd) { bd = d; best = i; } } } Q.words.at = best; NB2.fig.draw(); }
+  });
+}
+
+/* ---------- fingers on the figure ---------- */
+/* a tap: that part is lit; the same part again shows its marks; clear paper inside the figure puts it to rest */
+function tap(p) {
+  const at = NB2.fig.here(); if (!at || at.node !== p.node) return; if (!Q || Q.node !== p.node) { stop(); start(at.block, at.node); }
+  const f = fig(), el = NB2.fig.el(p.node), g = el && el._g; if (!f || !g) return; if (Q.words) endWords();
+  const id = partAt(g, p.x, p.y, Math.max(14, 20 / NB2.fig.scale() * 0.8)), one = id && F.partOf(f, id);
+  if (Q.join) { const from = Q.join; if (one && one.t === 'pt' && id !== from) return made(F.addLine(f, from, id)); light(null); return NB2.fig.draw(); }
+  if (!id) { const was = Q.part; light(null); if (was === null) Q.bar = !Q.bar; } else if (id === Q.part) { Q.bar = !Q.bar; Q.note = null; } else light(id);
+  if (id) buzz(); NB2.fig.draw();
+}
+const stateNow = () => Object.assign({ id: Q.node, part: Q.part, draft: Q.draft }, Q.view ? { view: Q.view, fig: Q.live } : {});
+/* a finger came down on the figure being worked on: on a corner (22 px round it) or a label of it */
+function grab(cx, cy) {
+  const el = Q && !Q.words && !Q.join && NB2.fig.el(Q.node), g = el && el._g, f = fig(); if (!g || g.apart || !f || NB2.fig.here()?.node !== Q.node) return null;
+  const k = NB2.fig.scale(), r = el.getBoundingClientRect(), at = (x, y) => [(x - r.left) / k, (y - r.top) / k], [x, y] = at(cx, cy), s = el._s;
+  let pt = null, pd = 22 / k; for (const id in g.pts) { const p = F.partOf(f, id); if (!p) continue; const d = Math.hypot(x - g.pts[id][0], y - g.pts[id][1]); if (d < pd) { pd = d; pt = id; } }
+  let lab = null, ld = Infinity; for (const l of g.labels) if (l.anchor && ['val', 'name', 'rest'].includes(l.kind) && Math.abs(x - l.x) <= l.w / 2 + 8 && Math.abs(y - l.y) <= l.h / 2 + 8) { const d = Math.hypot(x - l.x, y - l.y); if (d < ld) { ld = d; lab = l; } }
+  if (lab && (!pt || ld < pd - 4)) return moveLabel(f, g, lab, x, y, at);
+  if (!pt) return null; if (!F.canDrag(f, s, pt)) return f.more.some(m => m.id === pt) ? null : { whole: true };
+  return moveCorner(f, s, g, pt, x, y, at, el);
+}
+function drawn(q, end) {                                        /* one drawing a frame, however fast the finger's reports come */
+  let want = null, id = 0; const run = () => { id = 0; const w = want; want = null; if (w && Q) q(...w); };
+  return { move(x, y) { want = [x, y]; if (!id) id = requestAnimationFrame(run); }, end(cancelled) { if (id) cancelAnimationFrame(id); if (want && !cancelled) run(); want = null; if (Q) end(cancelled); } };
+}
+function moveCorner(f0, s0, g, id, x, y, at, el) {
+  const [px, py] = g.pts[id], off = [px - x, py - y], B = F.base(f0).pts, flat = p => Math.abs(s0.pts[p][1] - s0.pts[B[1] || B[0]][1]) < 1e-6, fix = f0.kind === 'circle' || f0.kind === 'diam' || f0.more.some(m => m.id === id) ? 'p0' : B.find(p => p !== id && flat(p)) || B.find(p => p !== id), k0 = g.k;
+  const given = F.parts(f0).filter(p => p.t === 'seg' && f0.val[p.id] && F.isNum(f0.val[p.id].t)).map(p => `${F.wordOf(f0, p.id)} stays ${f0.val[p.id].t}${f0.val[p.id].u ? ' ' + f0.val[p.id].u : ''}.`)[0];
+  light(id); let last = f0, F0 = f0; const X = g.pts[fix]; let ox = g.ox, oy = g.oy;
+  return drawn((cx, cy) => {
+    const p = at(cx, cy), u = [Math.max(6, Math.min(g.w - 6, p[0] + off[0])), Math.max(10, Math.min(g.h - 4, p[1] + off[1]))];
+    const f = F.drag(F0, s0, id, [(u[0] - g.ox) / k0, (g.oy - u[1]) / k0]); if (!f) return; const s = F.solve(f); if (!s.pts[fix]) return;
+    ox = X[0] - s.pts[fix][0] * k0; oy = X[1] + s.pts[fix][1] * k0; last = f; Q.live = f; Q.view = { k: k0, ox, oy, nts: g.nts };
+    if (!Q.note) { tell((given ? given + ' ' : '') + 'Only what you have not given changes.'); line(); }
+    NB2.fig.frame(SENT = stateNow()); loupe(el, id);
+  }, cancelled => { Q.view = Q.live = null; loupe(null); if (!cancelled && last !== f0 && put(last)) return; NB2.fig.draw(); });
+}
+function moveLabel(f0, g, l, x, y, at) {
+  let last = null; const off = [l.x - x, l.y - y];
+  return drawn((cx, cy) => { const p = at(cx, cy); last = F.patch(f0, { lab: { ...(f0.lab || {}), [l.id]: [p[0] + off[0] - l.anchor[0], p[1] + off[1] - l.anchor[1]] } }); Q.live = last; Q.view = { k: g.k, ox: g.ox, oy: g.oy, nts: g.nts }; NB2.fig.frame(SENT = stateNow()); },
+    cancelled => { Q.view = Q.live = null; if (!cancelled && last && put(last)) return; NB2.fig.draw(); });
+}
+/* the point under his finger, twice as large, in a ring above it (FIG-09) */
+let RING = null;
+function loupe(el, id) {
+  if (!el) { if (RING) RING.remove(); RING = null; return; } const g = el._g, p = g && g.pts[id]; if (!p) return;
+  if (!RING) { RING = document.createElement('div'); RING.id = 'figring'; RING.setAttribute('aria-hidden', 'true'); RING.innerHTML = '<div class="pgcopy eng"></div>'; g$('#app').appendChild(RING); }
+  const r = el.getBoundingClientRect(), k = NB2.fig.scale(), x = r.left + p[0] * k, y = r.top + p[1] * k, c = el.cloneNode(true), box = RING.firstChild; c.querySelectorAll('.f-seld,.fbox').forEach(e => e.remove()); c.style.position = 'absolute'; c.style.left = c.style.top = '0';
+  const look = el.closest('.blk'); box.className = 'pgcopy eng ' + [...look.classList].filter(q => q.startsWith('ink-')).join(' '); box.style.transform = `translate(46px,46px) scale(${2 * k}) translate(${-p[0]}px,${-p[1]}px)`; box.replaceChildren(c);
+  RING.style.left = Math.max(4, Math.min(innerWidth - 96, x - 46)) + 'px'; RING.style.top = (y - 130 < 4 ? y + 44 : y - 130) + 'px';
+}
+
+const SHAPER = {
+  ready: CSS, get words() { return !!(Q && Q.words); }, on: () => !!Q && !!fig(), get state() { return Q; },
+  /* nb2.js, before it draws: what is being worked on, or null. The cursor beside a figure is enough */
+  sync() {
+    const at = NB2.fig.here(); if (!at) { stop(); return SENT = null; }
+    if (!Q || Q.node !== at.node) { stop(); start(at.block, at.node); } Q.block = at.block;
+    if (Q.part && !F.partOf(at.fig, Q.part)) light(null); if (Q.join && !F.partOf(at.fig, Q.join)) Q.join = null;
+    const st = stateNow(); if (!SENT || ['id', 'part', 'draft', 'view', 'fig'].some(k => SENT[k] !== st[k])) SENT = st; return SENT;
+  },
+  drawn: line, mount: line, keys: keyWord, key, tap, grab,
+  begin(block, node, w) { const at = NB2.fig.here(); if (!at || at.node !== node) return; stop(); start(block, node); if (w) return words(true); light(F.roundOf(at.fig)[0]); NB2.fig.draw(); },
+  /* △ ∠ ○ while he is describing: the sign itself */
+  typed(kind) { if (!Q || !Q.words) return false; wordKey('tx', { tri: '△', angle: '∠', circle: 'circle ' }[kind] || F.KINDS[kind].word.toLowerCase() + ' '); return true; },
+  whole() { light(null); tell('These values fix the shape, so the whole figure moves.'); line(); },
+  reset() { if (Q) { Q.draft = null; Q.fresh = true; Q.note = null; if (Q.words) { endWords(); } } },
+  back() { if (!Q || !S.kb) return false; if (Q.bar) { Q.bar = false; NB2.fig.draw(); return true; } if (Q.words) { done(); return true; } return false; },
+};
+window.SHAPER = SHAPER;

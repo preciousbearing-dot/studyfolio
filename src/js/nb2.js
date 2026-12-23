@@ -18,6 +18,7 @@ import { pageLength, lineHasWriting } from '../engine/lines.js';
 import * as NUM from '../engine/numbering.js';
 import * as PN from './pagenav.js';
 import { selNodes, selEnds, wordAt, toText, fromText, cleanNodes } from '../engine/clip.js';
+import * as FG from '../engine/figure.js';
 import { tableOf, hasTable } from '../engine/table.js';
 import { tableCell } from '../engine/registry.js';
 import { mathify, looksLikeMaths } from '../engine/mathify.js';
@@ -124,7 +125,7 @@ const SYM = {
   '\\to': '→', '\\partial': '∂', '\\delta': 'δ', '\\int': '∫', '\\ ': ' ',
 };
 const WORDS = /^\\(sin|cos|tan|log|ln) $/;
-const SHAPES = { frac: 'frac', fracs: 'slanted', fracm: 'mixed', sqrt: 'root', nroot: 'nroot', paren: 'paren', brk: 'paren', brace: 'paren', abs: 'paren' };
+const STRUCTS = { frac: 'frac', fracs: 'slanted', fracm: 'mixed', sqrt: 'root', nroot: 'nroot', paren: 'paren', brk: 'paren', brace: 'paren', abs: 'paren' };
 /* the four kinds of brackets (spec MATH-11): one structure, its two marks */
 const BRACKETS = { paren: ['(', ')'], brk: ['[', ']'], brace: ['{', '}'], abs: ['|', '|'] };
 /* matrices (spec MATH-16): rows, columns and the bracket; marks over letters (vector, segment, arc) */
@@ -183,7 +184,7 @@ function charsFor(l) {
 /* can the engine do what this key asks? (keys it cannot do yet are shown greyed out) */
 export function can(code, arg) {
   if (code === 'ch') return charsFor(arg) !== null || !!MACROS[arg];
-  if (code === 's') return !!SHAPES[arg[0]] || !!MATS[arg[0]] || !!MARKS[arg[0]] || arg[0] === 'sup' || arg[0] === 'sub';
+  if (code === 's') return !!STRUCTS[arg[0]] || !!MATS[arg[0]] || !!MARKS[arg[0]] || arg[0] === 'sup' || arg[0] === 'sub';
   return true;
 }
 
@@ -263,6 +264,7 @@ function keepSpot() {
 function draw() {
   if (!NB.R) return;
   syncNum();
+  NB.R.fig = window.SHAPER ? SHAPER.sync() : null;      /* the figure being worked on (shapes.js) */
   NB.R.pick = NB.pick; NB.R.picked = NB.mark;
   NB.R.render(E().doc, E().cursor, E().sel);
   const sp = spot(true); if (sp) sp.c = E().cursor;
@@ -274,6 +276,7 @@ function draw() {
   syncMathChip();
   syncTools();
   if (S.calc) window.CALC?.drawn();
+  window.SHAPER?.drawn();
   if (S.kb) keepCaretInView();
   window.TIMING?.drawn();
 }
@@ -294,7 +297,9 @@ function sizePage() {
 function keepCaretInView() {
   if (window.camHeld?.()) return;                        /* our keys and the phone keyboard are swapping (PHONE-06): once, after */
   const st = g$('#stage'), c = NB.R && NB.R.caret; if (!st || !c || !c.isConnected) return;
-  const r = c.getBoundingClientRect(), s = st.getBoundingClientRect(); if (!r.height) return;
+  const s = st.getBoundingClientRect(); let r = c.getBoundingClientRect(); if (!r.height && !NB.R.fig) return;
+  /* a figure being filled in: all of it when it fits, else the part that is lit */
+  if (NB.R.fig) { const fg = NB.R.page.querySelector(`.fg[data-id="${NB.R.fig.id}"]`), all = fg && fg.getBoundingClientRect(), box = fg && fg.querySelector('.fbox'); if (!all) return; r = all.height < s.height - 60 && all.width < s.width ? all : box ? box.getBoundingClientRect() : all; }
   const line = 32 * (NB.R.scale ? NB.R.scale() : 1), side = 24;
   const cov = window.beside?.() ? null : g$('.aawrap'), foot = cov ? Math.min(s.bottom, cov.getBoundingClientRect().top) : s.bottom;   /* Aa docked over the page's foot (D-25) */
   const lo = foot - line, hi = Math.max(s.top + line * 0.5, clearTop());
@@ -345,7 +350,7 @@ export function mount() {
   if (S.pnav) PN.mount();
 }
 /* a second finger came down: whatever the first one started (hold, drag, tap) is called off */
-export function cancelGesture() { if (DOT) { clearTimeout(DOT.t); DOT = null; } const gs = NB.gesture; if (!gs) return; clearTimeout(gs.timer); if (gs.curl) gs.curl.end(0, true); if (gs.drag) { NB.R.dragEnd(gs.id); draw(); } NB.gesture = null; }
+export function cancelGesture() { if (DOT) { clearTimeout(DOT.t); DOT = null; } const gs = NB.gesture; if (!gs) return; clearTimeout(gs.timer); if (gs.curl) gs.curl.end(0, true); if (gs.fig && gs.fig.on) gs.fig.end(true); if (gs.drag) { NB.R.dragEnd(gs.id); draw(); } NB.gesture = null; }
 export function relayout() { if (S.screen === 'book2' && NB.R) { NB.R.invalidate(); draw(); layoutCheck(); } }
 /* leaving the screen */
 export function leave() { roughClose(true); if (NB.ed) leaveTable(); hideSel(); SEL.show = false; SEL.cur = false; SEL.drag = null; NB.lastTap = null; INKH.stop(); if (NB.ed) commit(); NB.hist.clear(); NB.key = null; PN.forget(); if (NB.mg) leaveMargin(); NB.pend = null; NB.ed = null; NB.R = null; NB.pg = -1; NB.pick = null; NB.armMove = null; NB.line = null; NB.mark = null; NB.borrow = null; NB.chosen = null; NB.laid = null; NB.h = PAGE_H; NB.restore = null; }   /* the page is read again on the next visit */
@@ -366,6 +371,7 @@ function wordBack() {
 export function act(code, arg) {
   if (!NB.ed) return;
   if (NB.mg) { if (code === 'del') return margin('del'); leaveMargin(); keys(); }
+  if (figKey(code, arg)) return;
   if (SEL.show || SEL.cur) cursorHandle(false);
   const e = NB.ed, prev = E().doc, was = E().cursor; NB.pick = null; NB.mark = null; syncPen();
   if (code === 'left' || code === 'right' || code === 'up' || code === 'down') { dropPend(); e.step(code, { ...NB.R.ctx(E().doc), last: lastRow }); if (titled() && isFree(E().cursor) && E().cursor.y < TOP) e.setCursor(was); if (!isFree(was) && E().cursor.block !== was.block) leaveTable(was.block); window.phoneReset?.(); return draw(); }
@@ -380,7 +386,7 @@ export function act(code, arg) {
   } else if (code === 'tx') e.type(arg, 'text');
   else if (code === 's') {
     if (arg[0] === 'sup' || arg[0] === 'sub') e.script(arg[0]);
-    else if (SHAPES[arg[0]]) e.structure(SHAPES[arg[0]], BRACKETS[arg[0]] ? { open: BRACKETS[arg[0]][0], close: BRACKETS[arg[0]][1] } : undefined);
+    else if (STRUCTS[arg[0]]) e.structure(STRUCTS[arg[0]], BRACKETS[arg[0]] ? { open: BRACKETS[arg[0]][0], close: BRACKETS[arg[0]][1] } : undefined);
     else if (MATS[arg[0]]) { const [rows, cols, open] = MATS[arg[0]]; e.structure('matrix', { rows, cols, open }); }
     else if (MARKS[arg[0]]) e.structure(arg[0]);
   } else if (code === 'sq' || code === 'sb') { e.script(code === 'sq' ? 'sup' : 'sub'); typeAll(e, arg); e.move('right'); }
@@ -553,14 +559,15 @@ function layoutCheck() {
   NB.laid = { key, look };
   reflow(!!was && was.key === key);
 }
-export function undo() { if (NB.ed) { quiet(); NB.pick = null; NB.armMove = null; if (NB.ed.undo()) commit(); draw(); } }
-export function redo() { if (NB.ed) { quiet(); NB.pick = null; NB.armMove = null; if (NB.ed.redo()) commit(); draw(); } }
+export function undo() { if (NB.ed) { quiet(); window.SHAPER?.reset(); NB.pick = null; NB.armMove = null; if (NB.ed.undo()) commit(); draw(); } }
+export function redo() { if (NB.ed) { quiet(); window.SHAPER?.reset(); NB.pick = null; NB.armMove = null; if (NB.ed.redo()) commit(); draw(); } }
 /* the margin and a waiting number end when something else happens on the page */
 function quiet() { if (NB.mg) { leaveMargin(); keys(); } dropPend(); }
 /* the next line: under the note being written (below its lowest part), at the same left edge */
 export function nextLine() {
   if (!NB.ed) return;
   cursorHandle(false);
+  if (figKey('next')) return;                              /* round the shape (KEYF-02) */
   if (NB.mg) return margin('write');                       /* in the margin, next line is → Write (KEY-10) */
   if (NB.pend) { dropPend(); return draw(); }               /* next line on an empty step ends the list (NUM-05, D-13) */
   if (!isFree(E().cursor)) {
@@ -1085,9 +1092,10 @@ function bindTouches(page) {
     const pr0 = page.getBoundingClientRect(), inMargin = (ev.clientX - pr0.left) / k() < RED;
     const blk = inMargin ? null : ev.target.closest('.blk');
     const gs = NB.gesture = { id: blk ? blk.dataset.b : null, x0: ev.clientX, y0: ev.clientY, held: false, drag: false, cancel: false, timer: null, tap: ev.target };
+    if (gs.id && !NB.armMove && window.SHAPER) gs.fig = SHAPER.grab(ev.clientX, ev.clientY);      /* a corner or a label of the figure being worked on */
     if (gs.id && NB.armMove === gs.id) gs.held = true;
     else if (gs.id) gs.timer = setTimeout(() => {
-      if (NB.gesture === gs && !gs.cancel) { gs.held = true; navigator.vibrate && navigator.vibrate(12); NB.pick = gs.id; draw(); }
+      if (NB.gesture === gs && !gs.cancel) { gs.held = true; gs.fig = null; navigator.vibrate && navigator.vibrate(12); NB.pick = gs.id; draw(); }
     }, HOLD_MS);
     else {
       /* an empty spot of a line (no note under the finger): held still, it opens that line's menu (LINE-02) */
@@ -1105,6 +1113,10 @@ function bindTouches(page) {
       if (Math.hypot(dx, dy) > 8) { clearTimeout(gs.timer); gs.cancel = true; if (gs.desk && Math.abs(dx) > 14 && Math.abs(dx) > 1.5 * Math.abs(dy) && page === NB.R.page) { gs.desk = false; gs.curl = startCurl(dx < 0 ? 1 : -1, gs); if (gs.curl) gs.curl.move(ev.clientX, ev.clientY); } }
       return;
     }
+    if (gs.fig) {
+      if (!gs.fig.on) { if (Math.hypot(dx, dy) < 6) return; clearTimeout(gs.timer); if (gs.fig.whole) { SHAPER.whole(); gs.fig = null; gs.held = gs.whole = true; } else gs.fig.on = true; }
+      if (gs.fig) return gs.fig.move(ev.clientX, ev.clientY);
+    }
     if (gs.line) return;                                   /* a held line: the finger lifting is all that is left */
     if (!gs.held) {
       if (gs.curl) return gs.curl.move(ev.clientX, ev.clientY);
@@ -1119,12 +1131,13 @@ function bindTouches(page) {
       if (t) NB.R.drag(gs.id, t.x - b.x, t.y - b.y);      /* the note follows the finger, snapped to where it would land */
     }
   });
-  page.addEventListener('touchmove', ev => { if (NB.gesture && (NB.gesture.held || NB.gesture.curl)) ev.preventDefault(); }, { passive: false });
+  page.addEventListener('touchmove', ev => { if (NB.gesture && (NB.gesture.held || NB.gesture.curl || NB.gesture.fig)) ev.preventDefault(); }, { passive: false });
   const finish = (ev, cancelled) => {
     const gs = NB.gesture; if (!gs) return; NB.gesture = null; clearTimeout(gs.timer);
     if (S.pinch > Date.now()) cancelled = true;          /* a pinch is not a tap, a hold or a swipe */
     const dx = ev.clientX - gs.x0, dy = ev.clientY - gs.y0;
     if (gs.curl) return gs.curl.end(dx, cancelled);
+    if (gs.fig && gs.fig.on) return gs.fig.end(cancelled);
     if (gs.desk) { if (gs.held) return DESK.drop(cancelled); if (!gs.cancel && !cancelled) { NB.ttap = 0; return DESK.toggle(); } }
     if (gs.other) { if (gs.cancel || cancelled) return; wake(page); return tap(gs.tap, ev.clientX, ev.clientY); }
     if (gs.held) {
@@ -1136,6 +1149,7 @@ function bindTouches(page) {
           const prev = E().doc;
           if (NB.ed.moveBlock(gs.id, t.x, t.y)) { NB.armMove = null; commit(); draw(); settle(prev, [gs.id]); }
         }
+        if (gs.whole) NB.pick = null;                    /* a corner was dragged: the note is not held */
       }
       return draw();
     }
@@ -1206,6 +1220,7 @@ function tap(target, cx, cy) {
   /* anywhere else ends the margin and the loop (NUM-05) */
   if (NB.mg) { leaveMargin(); if (S.kb) keys(); }
   dropPend();
+  const fig = figAt(cx, cy); if (fig) return tapFig(fig, cy, py);
   let c = NB.R.hit(under(target, cx, cy), cx, cy);
   if (!c) {
     /* empty paper: near writing it goes into it (NOTE-02), else a new note that keeps clear of it (NOTE-03) */
@@ -1423,6 +1438,7 @@ async function doPaste() {
 }
 /* text pasted from outside (the Paste button, or a paste into the phone keyboard): cleaned, at most PASTE_MAX characters */
 export function pasteText(text) {
+  if (window.SHAPER && SHAPER.on() && SHAPER.key('paste', text)) return;
   if (!NB.ed) return;
   const r = fromText(text);
   if (!r.chars) return;
@@ -1437,7 +1453,7 @@ const PIECE = 120;
 function pasteLines(lines, cut) {
   quiet(); NB.pick = null; NB.mark = null; syncPen(); cursorHandle(false);
   /* a working table stands on lines of its own (TAB-05): never inside another note, or inside another table */
-  if (lines.some(hasTable) && !isFree(E().cursor)) { if (E().sel) NB.ed.setCursor(E().cursor); const id = E().cursor.block; NB.ed.setCursor(freeCursor(MARGIN_X, clearOf(MARGIN_X, clearLine(underNote(id)), null))); }
+  if ((lines.some(hasTable) || lines.some(hasFig) || figNode(E().cursor.block)) && !isFree(E().cursor)) { if (E().sel) NB.ed.setCursor(E().cursor); const id = E().cursor.block; NB.ed.setCursor(freeCursor(MARGIN_X, clearOf(MARGIN_X, clearLine(underNote(id)), null))); }
   const prev = E().doc; let left = 0;
   NB.ed.batch('paste', () => {
     for (let i = 0; i < lines.length; i++) {
@@ -1699,6 +1715,77 @@ function leaveTable(id = NB.ed && !isFree(E().cursor) ? E().cursor.block : null)
   if (NB.ed.trimTables(id)) { commit(); NB.R && draw(); }
 }
 
+/* ---------- figures (spec tools.md FIG, KEYF): engine/figure.js is the shape, shapes.js the work on it, here is the paper ---------- */
+const hasFig = row => row.some(n => n.type === 'figure');
+const figNode = id => { const b = typeof id === 'string' && E().doc.blocks[id]; return (b && b.row.find(n => n.type === 'figure')) || null; };
+/* shapes.js, loaded the first time a shape is worked on (DESK-08). What he does while it loads waits its turn */
+let WAIT = null;
+function withShapes(fn) {
+  if (window.SHAPER) return fn();
+  if (!WAIT) {
+    WAIT = []; const go = ok => { const q = WAIT; WAIT = null; if (!ok) return notice('Shapes could not be opened. Close the app and open it again.'); if (S.screen === 'book2' && NB.ed) q.forEach(f => f()); };
+    import('./shapes.js').then(() => window.SHAPER.ready).then(() => go(true), () => go(false));
+  }
+  WAIT.push(fn);
+}
+/* a key while a figure has the cursor. True: it was for the figure. Writing never runs through a figure: with no part lit, what he
+   types goes on the line under it */
+const TYPES = new Set(['ch', 'tx', 's', 'sq', 'sb']);
+function figKey(code, arg) {
+  if (WAIT) { WAIT.push(() => (code === 'next' ? nextLine() : act(code, arg))); return true; }
+  if (window.SHAPER && SHAPER.on() && SHAPER.key(code, arg)) return true;
+  if (TYPES.has(code) && !E().sel && figNode(E().cursor.block)) { if (charsFor(arg) === ' ' || arg === ' ') return true; NB.ed.setCursor(freeCursor(E().doc.blocks[E().cursor.block].x, clearOf(E().doc.blocks[E().cursor.block].x, underNote(E().cursor.block), null))); }
+  return false;
+}
+/* the figure under a point of the screen: { block, node, el, x, y (in the figure's frame, page units) } */
+function figAt(cx, cy) {
+  for (const el of NB.R.page.querySelectorAll('.fg')) { const r = el.getBoundingClientRect(), k = NB.R.scale(); if (cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom) return { block: el.closest('.blk').dataset.b, node: el.dataset.id, el, x: (cx - r.left) / k, y: (cy - r.top) / k }; }
+  return null;
+}
+function tapFig(p, cy, py) {
+  const b = E().doc.blocks[p.block]; NB.lastTap = null;
+  if (calcUp()) { cursorHandle(false); return CALC.side(p); }                      /* the calculator takes it (CALC-06) */
+  if (E().cursor.block !== p.block) leaveTable();
+  NB.ed.setCursor(cursorAt(b.id, 'root', b.row, b.row.findIndex(n => n.id === p.node) + 1)); cursorHandle(false);
+  const go = () => withShapes(() => SHAPER.tap(p));
+  if (!S.kb) { if (RO) return notice(RO_HINT); const st = g$('#stage'); S.at = { u: py, y: cy - st.getBoundingClientRect().top }; S.kb = true; window.kbOpened?.(); render(); S.at = null; }
+  go();
+}
+/* a shape on lines of its own, under what he is writing or where the cursor stands, its first part lit (KEYF-01). kind: a kind of
+   figure.js; words: made to be described */
+export function addFigure(kind, words) {
+  if (!NB.ed) return false;
+  if (window.SHAPER && SHAPER.typed(kind)) return true;       /* ∠ and △ are words while he describes one */
+  if (WAIT) { WAIT.push(() => addFigure(kind, words)); return true; }
+  if (RO) { notice(RO_HINT); return false; }
+  quiet(); leaveTable(); NB.pick = null; NB.mark = null; cursorHandle(false); syncPen();
+  const fig = newFigure(kind), prev = E().doc, c = E().cursor, x = MARGIN_X;
+  let y = isFree(c) ? Math.max(TOP, c.y) : underNote(c.block);
+  const h = fig.lines; y = clearOf(x, clearLine(y), null);
+  if (y > MAX_ROW - (h - 1) * PITCH) { notice('There is no room for a shape at the foot of this page.'); return false; }
+  NB.ed.setCursor(freeCursor(x, y));
+  if (!NB.ed.structure('figure', { fig })) return false;
+  const id = E().cursor.block, node = figNode(id).id;
+  commit(); if (!S.kb) { S.kb = true; window.kbOpened?.(); } render(); settle(prev);
+  withShapes(() => SHAPER.begin(id, node, words));
+  return true;
+}
+/* his settings for shapes (Shapes held in the toolbar, DESK-09) */
+function newFigure(kind) { const d = shapeSet(); return FG.make(kind, { u: d.unit, lines: FG.SIZES[d.size], first: d.names[0] }); }
+export function shapeSet() { const d = DATA.shapes && typeof DATA.shapes === 'object' ? DATA.shapes : {}; return { unit: FG.UNITS.includes(d.unit) ? d.unit : 'cm', size: Object.hasOwn(FG.SIZES, d.size) ? d.size : 'm', names: FG.NAMINGS.includes(d.names) ? d.names : 'ABC' }; }
+const FIG = {
+  add: addFigure, set: shapeSet, at: figAt, text: a => charsFor(a), node: figNode,
+  /* the figure the cursor is with, when it is to be worked on */
+  here() { if (!NB.ed || !NB.R || !S.kb || S.panel || S.pnav || NB.mg || E().sel || RO) return null; const c = E().cursor, n = !isFree(c) && figNode(c.block); return n && FG.known(n.fig) ? { block: c.block, node: n.id, fig: n.fig } : null; },
+  get: (b, id) => { const q = NB.ed && E().doc.blocks[b], n = q && q.row.find(m => m.id === id); return n ? n.fig : null; },
+  put(b, id, fig, key) { const prev = E().doc; if (!NB.ed.figure(b, id, fig, key)) { draw(); return false; } commit(); draw(); if (fig.lines !== (prev.blocks[b].row.find(m => m.id === id) || { fig: {} }).fig.lines) settle(prev); return true; },
+  drop(b) { NB.ed.deleteBlock(b); commit(); draw(); },
+  draw, scale: () => NB.R.scale(), el: id => NB.R && NB.R.page.querySelector(`.fg[data-id="${id}"]`),
+  /* one frame of a drag: only the figure is drawn again */
+  frame(st) { NB.R.figure(st); INKH.paint(NB.R.page, NB.R.scale(), NB.key); },
+  see: () => { if (S.kb) keepCaretInView(); },
+};
+
 /* One input mode at a time (spec GEST-01). The places input can go: our keys, the numbering pad, the phone keyboard, a line's
    menu, Aa. Only one is ever live: the line menu closes the keyboard (EDGE-23), Aa closes the phone keyboard (B-26) and ends any
    menu, the numbering pad takes the place of the keys. A note's menu is not a place input goes: it rests over the keys, and the
@@ -1723,4 +1810,4 @@ export function mode() {
 /* the classic scripts reach this module through window.NB2 */
 /* the app's render(): is the page that is drawn still the one to show? Then only the frame around it is drawn again */
 const keeps = () => { const bk = book(); return !!(bk && NB.R && NB.ed && NB.bookId === bk.id && NB.pg === S.pg && NB.R.page.isConnected && g$('#page') === NB.R.page); };
-window.NB2 = { calc: { place: calcPlace, put: calcPut, read: calcRead, use: m => { PSUM = m; }, again: calcAgain, at: calcAt, doc: () => (NB.ed ? E().doc : null), page: () => NB.R && NB.R.page, key: () => NB.key }, keeps, wake, otherFit, roughOpen, roughClose, addTable, rough: RG, headWriting, pasteText, makeMaths, texts: () => (NB.ed ? E().doc.order.map(id => toText(E().doc.blocks[id].row)) : []), clip: { copy: () => copySel(false), cut: () => copySel(true), paste: () => doPaste(), get last() { return CLIP; }, set last(v) { CLIP = v; } }, stressLibrary: () => import('../engine/stress.js').then(m => m.stressLibrary()), pages: { toggle: PN.toggle, back: PN.back, open: PN.open, close: PN.close, get isOpen() { return PN.isOpen(); } }, backMargin, margin, menusOff, mode, get inMargin() { return !!NB.mg; }, pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };
+window.NB2 = { calc: { place: calcPlace, put: calcPut, read: calcRead, use: m => { PSUM = m; }, again: calcAgain, at: calcAt, doc: () => (NB.ed ? E().doc : null), page: () => NB.R && NB.R.page, key: () => NB.key }, keeps, wake, otherFit, roughOpen, roughClose, addTable, addFigure, fig: FIG, rough: RG, headWriting, pasteText, makeMaths, texts: () => (NB.ed ? E().doc.order.map(id => toText(E().doc.blocks[id].row)) : []), clip: { copy: () => copySel(false), cut: () => copySel(true), paste: () => doPaste(), get last() { return CLIP; }, set last(v) { CLIP = v; } }, stressLibrary: () => import('../engine/stress.js').then(m => m.stressLibrary()), pages: { toggle: PN.toggle, back: PN.back, open: PN.open, close: PN.close, get isOpen() { return PN.isOpen(); } }, backMargin, margin, menusOff, mode, get inMargin() { return !!NB.mg; }, pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };

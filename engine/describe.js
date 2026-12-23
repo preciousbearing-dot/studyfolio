@@ -25,7 +25,7 @@ export function read(text) {
     const two = /^(.*?(?:triangle|△|circle|rectangle|square|rhombus|gon|parallelogram)(?:\s*[a-z]{3,12})?)\s+(?:with|where|has|having)\s+(.+)$/iu.exec(s); if (two && KIND.some(([r]) => r.test(two[1]))) { P.push({ s: two[2], at: [p.at[1] - two[2].length, p.at[1]] }); s = two[1]; }
     const k = !kind && KIND.find(([r]) => (m = r.exec(s)));
     if (k) { kind = k[1]; letters = up(m[m.length - 1]); if (/^(square|rhombus)$/i.test(m[1])) both = true; if (kind === 'poly') n = GON[m[1].toLowerCase()] || 0; if (kind === 'circle') { if (letters) facts.push({ p, x: ['centre', letters] }); letters = ''; } if (new Set(letters).size < letters.length) letters = ''; }
-    else if (!kind && (m = re(THE + W`angle\s+of\s+(elevation|depression)(?:${EQ}${NUMV}\s*${UNIT})?`).exec(s))) { kind = m[1].toLowerCase() === 'elevation' ? 'elev' : 'dep'; if (m[2]) add('look', len(m[2])); }
+    else if (!kind && (m = re(THE + W`(?:angle\s+of\s+)?(elevation|depression)(?:${EQ}${NUMV}\s*${UNIT})?`).exec(s))) { kind = m[1].toLowerCase() === 'elevation' ? 'elev' : 'dep'; if (m[2]) add('look', len(m[2])); }
     else if (!kind && (m = re(THE + W`(?:angle|∠)\s*([a-z]{3})`).exec(s)) && new Set(up(m[1])).size === 3) { kind = 'angle'; letters = up(m[1]); }
     else if (['elev', 'dep'].includes(kind) && !letters && (m = re(THE + W`triangle\s+([a-z]{3})`).exec(s)) && new Set(up(m[1])).size === 3) letters = up(m[1]);
     else if ((m = re(THE + W`angle\s+of\s+(elevation|depression)${EQ}${NUMV}\s*${UNIT}`).exec(s))) { kind = kind || (m[1].toLowerCase() === 'elevation' ? 'elev' : 'dep'); add('look', len(m[2])); }

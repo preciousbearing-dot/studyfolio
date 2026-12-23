@@ -296,13 +296,19 @@ export function createRenderer(page) {
   const tools = { node: n => nodeEl(n, 1), settle: e => settleAll([[null, e]], k) };
   function figureEl(fg, b) {
     const cs = getComputedStyle(fg.closest('.blk'));
-    drawFigure(fg, fg._n, { k, room: WRITE_R - b.x - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0), low: R.low, st: R.fig && R.fig.id === fg._n.id ? R.fig : null, tools });
+    drawFigure(fg, fg._n, { k, room: WRITE_R - b.x - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0), low: R.low, st: fg._st = R.fig && R.fig.id === fg._n.id ? R.fig : null, tools });
   }
-  R.figure = function (st) {
-    const was = R.fig; R.fig = st; scale(); let any = false;
-    for (const id of new Set([was && was.id, st && st.id])) { const fg = id && page.querySelector(`.fg[data-id="${id}"]`), dom = fg && fg.closest('.blk'), c = dom && cache.get(dom.dataset.b); if (!c || !c.block) continue; figureEl(fg, c.block); dom.querySelectorAll(':scope > .ih').forEach(e => e.remove()); any = true; }
-    return any;
-  };
+  /* one figure drawn as it is now being worked on, and nothing else on the page: at every step of a drag (FIG-11) */
+  R.figure = function (st) { R.fig = st; scale(); return figSync(); };
+  let figWas = null;
+  function figSync() {
+    const was = figWas, st = R.fig || null; if (was === st) return false; figWas = st;
+    for (const id of new Set([was && was.id, st && st.id])) {
+      const fg = id && page.querySelector(`.fg[data-id="${id}"]`), dom = fg && fg.closest('.blk'), c = dom && cache.get(dom.dataset.b), mine = st && st.id === id ? st : null;
+      if (c && c.block && fg._st !== mine) { figureEl(fg, c.block); dom.querySelectorAll(':scope > .ih').forEach(e => e.remove()); }
+    }
+    return true;
+  }
   function lay(list) {
     for (const [b, dom] of list) for (const fg of dom.querySelectorAll('.fg')) figureEl(fg, b);
     const tab = list.filter(([, dom]) => dom.querySelector('.tb'));
@@ -362,6 +368,7 @@ export function createRenderer(page) {
       }
     }
     if (fresh.length) lay(fresh);
+    figSync();
     R.mark(doc, cursor, sel);
   };
   /* active slot fill and selection, then the caret. Only the notes that are or were marked are touched (a page of 500 notes

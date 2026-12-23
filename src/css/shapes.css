@@ -1,0 +1,27 @@
+/* Working on a shape (src/js/shapes.js): the line above the keys, its marks, the ring over a dragged corner */
+#figline{position:relative;flex:none;background:var(--card);color:var(--fg);border-top:1px solid color-mix(in srgb,var(--fg) 12%,transparent);font-family:var(--ui);user-select:none;-webkit-user-select:none;z-index:6}
+#figline .fgl{display:flex;align-items:center;gap:4px;min-height:56px;padding:0 6px 0 4px}
+#figline button{color:inherit;font-family:var(--ui)}
+#figline .fgh{flex:1;min-width:0;text-align:left;padding:6px 8px 6px 10px;display:block;border-radius:12px;min-height:48px}
+.fgh b{display:block;font-size:14px;font-weight:600;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fgm{display:block;font-size:12px;line-height:15px;color:var(--mute)}.fgm.bad{color:#b3282d}:root[data-dark] .fgm.bad{color:#ff9a9a}
+#figline .fgi{width:40px;height:44px;display:grid;place-items:center;flex:none;border-radius:12px}
+#figline .fgp{height:44px;padding:0 13px;border-radius:12px;font-size:13px;font-weight:600;white-space:nowrap;flex:none;background:var(--chipbg)}#figline .fgp.main{background:var(--forest);color:var(--onp)}
+#figline .fgu{height:44px;min-width:46px;padding:0 8px;border-radius:12px;font-size:13px;font-weight:600;background:var(--chipbg);flex:none}#figline .fgu.none{color:var(--mute);font-weight:500}
+#figline button:focus-visible{outline:2px solid var(--brass);outline-offset:-2px}
+.fgbar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 8px);display:flex;padding:4px;border-radius:15px;background:var(--card);border:1px solid color-mix(in srgb,var(--fg) 14%,transparent);box-shadow:0 14px 34px -10px #0007;max-width:calc(100% - 12px)}
+#figline .fgbar button{width:55px;min-width:0;flex:0 1 55px;height:54px;border-radius:11px;font-size:10.500px;line-height:1.1;font-weight:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;white-space:nowrap}
+#figline .fgbar button[aria-pressed=true]{background:var(--forest);color:var(--onp)}#figline .fgbar button.danger{border:0;margin:0;color:#b3282d}:root[data-dark] #figline .fgbar button.danger{color:#ff9a9a}
+#figline .fgs{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#figline .fgw{flex:1;min-width:0;padding:6px 4px 6px 8px}.fgt{font-size:15px;line-height:24px;max-height:72px;overflow-y:auto;padding:4px 8px;border-radius:8px;background:color-mix(in srgb,var(--brass) 12%,transparent);box-shadow:inset 0 -2px 0 var(--brass);overflow-wrap:anywhere;cursor:text}
+.fgw .fgm{padding:4px 8px 0}.fgt .fgb{text-decoration:underline wavy #b3282d 1.5px;text-underline-offset:3px}:root[data-dark] .fgt .fgb{text-decoration-color:#ff9a9a}
+.fgc{display:inline-block;width:2px;height:18px;margin:0 -1px;vertical-align:-3px;background:var(--brass);animation:blink 1.05s steps(1,end) infinite}
+#figring{position:fixed;z-index:30;width:92px;height:92px;border-radius:50%;overflow:hidden;pointer-events:none;background:var(--paper);box-shadow:0 0 0 2.500px var(--brass),0 8px 20px #0005}
+#figring .pgcopy{position:absolute;left:0;top:0;transform-origin:0 0;background:none}
+#figring .fs path,#figring .fs circle{vector-effect:none}
+:root[data-wide] .work.side.figon{grid-template-rows:auto auto minmax(0,1fr)}
+:root[data-wide] .work.side.figon>#figline{grid-area:2/2;border-left:1px solid color-mix(in srgb,var(--fg) 12%,transparent)}
+:root[data-wide] .work.side.figon>#kb{grid-area:3/2}
+:root[data-wide] .work.side.figon>.pgst{grid-row:1/4}
+:root[data-wide] #figline .fgl{min-height:50px}
+:root[data-wide] .fgt{max-height:48px}
