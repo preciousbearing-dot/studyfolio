@@ -226,19 +226,19 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
   - Rule: centre, chord, tangent, arc, sector and points on the circle. The app claims no theorem from how a drawing looks.
 - [x] **DIA-04** Graphs · Next · T4 · Built 0.14.0 · both
   - Rule: axes and scale of his choice on graph paper, a table of values he fills, points he plots, then a straight line or smooth curve. Plotting an equation for him is a separate button.
-- [ ] **DIA-05** Venn, number line, charts · Next · T4 · Built 0.15.0 (Venn), 0.16.0 (number line, charts); in CI · auto
+- [x] **DIA-05** Venn, number line, charts · Next · T4 · Built 0.15.0 (Venn), 0.16.0 (number line, charts) · auto
   - Rule: Venn with 2 or 3 sets, counts and shading; number lines with open and closed ends; bar, pie, histogram and cumulative frequency from a frequency table.
 - [ ] **DIA-06** Solids · Later · T4 · Not built · auto
-- [ ] **DIA-07** Starter diagrams · Next · T4 · Built 0.17.0; in CI · auto
+- [x] **DIA-07** Starter diagrams · Next · T4 · Built 0.17.0 · auto
   - Rule: a searchable set by topic, always with the values blank.
 - [x] **DIA-08** The four poles · MVP · T4 · Built · both · TD-17
   - Rule: a new bearings drawing has north, east, south and west at every point, north longest with its arrow. N E S W under ••• leaves only north, and the choice is remembered. A letter that has no room is left out, never put astray.
 
 ### 3.11 REF: reference and exam tools
-- [ ] **REF-01** Formula sheet · Next · T4 · Built 0.17.0; in CI · auto · TD-10
-- [ ] **REF-02** Four-figure tables · Next · T4 · Built 0.17.0; in CI · auto
+- [x] **REF-01** Formula sheet · Next · T4 · Built 0.17.0 · auto · TD-10
+- [x] **REF-02** Four-figure tables · Next · T4 · Built 0.17.0 · auto
   - Rule: read as the printed tables are, with rows, columns and differences. The values are worked out by us and checked against a printed set.
-- [ ] **REF-03** Question card · Next · T4 · Built 0.17.0; in CI · both
+- [x] **REF-03** Question card · Next · T4 · Built 0.17.0 · both
   - Rule: the question stays at the top of the page while he works, folded to one line by a tap.
 - [ ] **REF-04** Exam timer · Later · with School · Not built · auto
 
