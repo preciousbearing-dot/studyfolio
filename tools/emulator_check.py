@@ -280,12 +280,12 @@ if True:
     ev("NB2.addFigure('tri')"); time.sleep(0.8); at = lambda i: ev("(f=>{const r=f.getBoundingClientRect(),k=NB2.fig.scale(),p=f._g.pts['%s'];return [r.left+p[0]*k,r.top+p[1]*k]})(%s)" % (i, figs))
     a = at('p0'); w0 = ev("JSON.stringify(NB2.fig.here().fig)"); adb('shell', 'input', 'swipe', *[str(int(v * 2)) for v in (a[0], a[1], a[0] + 40, a[1] + 20)], '700'); time.sleep(0.8); shot('17d_shape_pulled')
     check('0.10.0: a corner pulled by a finger changes the shape, and the ring is gone', ev("JSON.stringify(NB2.fig.here().fig)") != w0 and not ev("!!document.querySelector('#figring')"))
-    ev("NB2.act('tx','8')"); ev("window._c=0;DATA.calc={...(DATA.calc||{}),skin:'slip',mode:'sci',x:1,y:1};S.kb=false;render();(async()=>{await DESK.act('calc');window._c=1})()")
+    ev("window._c=0;DATA.calc={...(DATA.calc||{}),skin:'slip',mode:'sci',x:1,y:1};S.kb=false;render();(async()=>{await DESK.act('calc');window._c=1})()")
     for _ in range(20):
         time.sleep(0.5)
         if ev("window._c===1&&S.calc==='open'"): break
-    ev("CALC.press('C')"); seen = ev("(()=>{const st=document.querySelector('#stage'),f=" + figs + ".getBoundingClientRect();st.scrollTop+=f.top-st.getBoundingClientRect().top-30;return 1})()"); time.sleep(0.5)
-    side = ev("(f=>{const r=f.getBoundingClientRect(),k=NB2.fig.scale(),l=f._g.labels.find(x=>x.kind==='val');return l?[l.id,r.left+l.x*k,r.top+l.y*k]:null})([...document.querySelectorAll('#page .fg')].find(f=>f._g&&f._g.labels.some(x=>x.kind==='val')&&f.getBoundingClientRect().top>0&&f.getBoundingClientRect().top<200)||" + figs + ")")
+    ev("CALC.press('C')"); seen = ev("(()=>{const st=document.querySelector('#stage'),f=[...document.querySelectorAll('#page .fg')].at(-2).getBoundingClientRect();st.scrollTop+=f.top-st.getBoundingClientRect().top-30;return 1})()"); time.sleep(0.5)
+    side = ev("(f=>{const r=f.getBoundingClientRect(),k=NB2.fig.scale(),l=f._g.labels.find(x=>x.kind==='val'&&x.id==='s0');return l?[l.id,r.left+l.x*k,r.top+l.y*k]:null})([...document.querySelectorAll('#page .fg')].at(-2))")
     if side: tap(side[1], side[2]); time.sleep(0.5)
     shot('17e_shape_calc'); got = ev("(r=>r?r.main.nodes.map(n=>n.v||' ').join(''):'')(CALC.result())"); check(f'0.10.0: a tap on a value puts it in the calculator with its unit [{side} {got}]', 'cm' in got)
     ev("CALC.close();S.kb=true;render();kbOpened()"); time.sleep(0.4)

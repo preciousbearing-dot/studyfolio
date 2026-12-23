@@ -13,3 +13,5 @@
 /* InkHand's own strokes as a font (tools/make_inkfont.py, spec INK-08), read only when that way of drawing is chosen */
 @font-face{font-family:'StudyFolio InkHand';font-weight:400;font-display:block;src:url(../fonts/inkhand.woff2) format('woff2')}
 @font-face{font-family:'StudyFolio InkHand';font-weight:700;font-display:block;src:url(../fonts/inkhand-small.woff2) format('woff2')}
+/* ≈ is in none of the writing styles, and Android's own is so small that it reads as = : the maths font's is used, for this sign alone */
+@font-face{font-family:'StudyFolio Signs';font-display:block;src:url(../vendor/katex/fonts/KaTeX_Main-Regular.woff2) format('woff2');unicode-range:U+2248}

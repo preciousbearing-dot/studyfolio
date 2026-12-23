@@ -2,7 +2,7 @@
 /* Colours: the defaults below are the Forest theme in light mode. The new shell (shell/src/theme.ts) sets these
    variables on <html> for the chosen theme and mode, so every screen follows one switch. */
 :root{color-scheme:light;--forest:#153C32;--onp:#F6F1E7;--brass:#A9803A;--bg:#F6F1E7;--paper:#fcfbf7;--ink:#1f2b57;--fg:#1C2622;--mute:#5B6661;--line:#9cc6da;--margin:#d98c99;--card:#FFFDF8;--chipbg:#EAE2D2;--rule:#DDD3C1;--bar:#153C32;--onbar:#F6F1E7;--key:#FFFDF8;--keyalt:#EAE2D2;
---disp:'Playfair Display',Georgia,serif;--ui:Inter,system-ui,sans-serif;--hand:'Kalam','Patrick Hand',cursive;--hw:'Kalam','KaTeX_Math','KaTeX_Main',cursive;--fs:18px}
+--disp:'Playfair Display',Georgia,serif;--ui:Inter,system-ui,sans-serif;--hand:'Kalam','Patrick Hand','StudyFolio Signs',cursive;--hw:'Kalam','KaTeX_Math','KaTeX_Main',cursive;--fs:18px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}body{background:var(--bg);color:var(--fg);font:14px var(--ui);overflow:hidden}
 #app{height:100%;max-width:460px;margin:0 auto;position:relative;overflow:hidden;background:var(--bg)}

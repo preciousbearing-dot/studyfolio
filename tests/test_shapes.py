@@ -308,6 +308,10 @@ def note(p):
     # ---- the marks and the ring in the dark, every part of the line named for a screen reader
     ev("SHELL.applyTheme&&0"); A.tap(A.at('s0', 0)) if ev('S.kb') else (A.tap(A.at('s0', 0)), A.w(200)); A.tap(A.at('s0', 0)) if not ev("SHAPER.state&&SHAPER.state.bar") else None
     un = ev("[...document.querySelectorAll('#figline button')].filter(b=>!(b.getAttribute('aria-label')||'').trim()).length"); check('A11Y every button of the line and the marks has a spoken name; the figure says itself in words', un == 0 and 'Triangle ABC' in ev("document.querySelector('#page .fg').getAttribute('aria-label')"), un)
+    # ---- ≈ is drawn by the maths font in every writing style: the phone's own is so small that it reads as =
+    ev("window.__s=document.createElement('span');__s.className='eng';__s.style.cssText='position:absolute;font-size:100px';__s.textContent='≈';document.querySelector('#page').appendChild(__s)")
+    wide = [ev("f=>{S.hand=f;render();const p=document.querySelector('#page');p.appendChild(__s);return __s.getBoundingClientRect().width}", f) for f in ("'Kalam'", "'Patrick Hand'", "'Caveat'", "'Inter'")]
+    check('FIG-04 the ≈ of a rounded value is a full-size sign in every writing style', all(abs(x - 77.8 * ev('NB2.fig.scale()')) < 1 for x in wide), wide); ev("__s.remove()")
     A.done('note')
 
 with sync_playwright() as p:

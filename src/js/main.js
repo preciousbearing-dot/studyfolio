@@ -11,7 +11,7 @@ function wide(){return innerWidth>=560&&innerHeight<=540}
 function beside(){return wide()&&!!(S.kb||S.panel||S.pnav)}
 function render(){
   document.documentElement.toggleAttribute('data-wide',wide());
-  if(window.SHELL)SHELL.applyTheme();app.style.setProperty('--hand',S.hand+',cursive');app.style.setProperty('--hw',S.hand+",'KaTeX_Math','KaTeX_Main',cursive");app.style.setProperty('--fs',DATA.fs+'px');app.dataset.ws='std';
+  if(window.SHELL)SHELL.applyTheme();app.style.setProperty('--hand',S.hand+",'StudyFolio Signs',cursive");app.style.setProperty('--hw',S.hand+",'KaTeX_Math','KaTeX_Main',cursive");app.style.setProperty('--fs',DATA.fs+'px');app.dataset.ws='std';
   const open=S.screen==='book2'&&!!book();if(S.screen==='book2'&&!open)S.screen='home';
   app.hidden=!open;document.documentElement.toggleAttribute('data-book',open);
   const old=$('#stage'),same=lastScreen===S.screen,top=old&&same?old.scrollTop:0,left=old&&same?old.scrollLeft:0;lastScreen=S.screen;
@@ -227,5 +227,6 @@ load().then(()=>{
     setTimeout(()=>{const c=$('#boot');if(c)c.remove()},8000);
     /* the update check waits until the splash and welcome tour are over, so its pop-up never covers them */
     (window.SHELL?SHELL.whenApp():Promise.resolve()).then(()=>setTimeout(()=>checkUpdate(false),CHECK_AFTER));
+    if(document.fonts)document.fonts.load("18px 'StudyFolio Signs'",'≈').catch(()=>{});   /* there before the first ≈ is measured */
     if(document.fonts)document.fonts.ready.then(()=>{if(B2())NB2.relayout()});
   }});

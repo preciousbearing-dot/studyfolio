@@ -25,7 +25,7 @@ function measurer(fg, tools, k, style, fs) {
     const b = host.getBoundingClientRect(), y = r.querySelector('.pr').getBoundingClientRect().top; let up = (y - b.top) / k, down = (b.bottom - y) / k;
     /* a plain label is its letters, from the top of a capital to the foot of a comma, not the whole height of the font */
     if (!l.nodes || !l.nodes.some(n => n.type !== 'char')) { up = fs * (l.kind === 'word' ? 0.62 : 0.76); down = fs * (l.kind === 'word' ? 0.14 : 0.2); }
-    m = { w: Math.max(4, b.width / k), h: up + down, up }; if (SIZES.size > 2000) SIZES.clear(); SIZES.set(key, m); return m;
+    m = { w: Math.max(4, b.width / k), h: up + down, up }; if (SIZES.size > 2000) SIZES.clear(); if (!document.fonts || document.fonts.status !== 'loading') SIZES.set(key, m); return m;   /* a size taken before the writing's font is there is not kept */
   };
   return { sizes, done() { if (host) host.remove(); } };
 }
