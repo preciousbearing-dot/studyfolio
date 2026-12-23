@@ -16,6 +16,7 @@
    only says which of its parts is which measure of the core. */
 import { EX } from './exact.js';
 import * as B from './bearing.js';
+import * as C from './construct.js';
 import { sum, shown, loose, nodesOf, SUM_MAX } from './value.js';
 export { sum, shown, loose, nodesOf, SUM_MAX };
 
@@ -596,6 +597,30 @@ export function addBearing(f, id) {
 export const setStyle = (f, c) => clean({ ...f, brg: c ? 'c' : undefined });
 export const setEye = (f, on) => clean({ ...f, eye: !!on, alt: 0, one: false });
 
+/* ---------- constructions (SET-03, SET-04): arcs worked out from the figure's own points every time ---------- */
+export const CONS_MAX = 6, canCons = f => f.kind !== 'bear' && f.kind !== 'ink' && !f.eye;
+export const consOf = (f, id) => (f.cons || []).find(c => c.id === id);
+export function addCons(f, c, of) {
+  if (!canCons(f) || (f.cons || []).length >= CONS_MAX) return null; const id = 'y' + f.k, g = clean({ ...f, k: f.k + 1, cons: [...(f.cons || []), { id, c, of, at: 1 }] });
+  return g && consOf(g, id) ? { f: g, id } : null;
+}
+export const setCons = (f, id, o) => clean({ ...f, cons: (f.cons || []).map(c => (c.id === id ? { ...c, ...o } : c)) });
+export const dropCons = (f, id) => clean({ ...f, cons: (f.cons || []).filter(c => c.id !== id) });
+/* its steps on points P (y up, in the figure's unit); a distance needs a shape whose size is known */
+export function consSteps(f, s, c, P = s.pts) {
+  const M = C.MAKES[c.c]; let v, text; if (M.v && c.v) { if (!s.done || s.sizeOnly) return { steps: [], why: 'Give the shape a length first, so the distance has a size.' }; const n = sum(c.v.t).v.n, u = s.unit || ''; v = n; if (c.v.u && u && c.v.u !== u) v = n * METRE[c.v.u] / METRE[u]; text = c.v.t + (c.v.u ? ' ' + c.v.u : ''); }
+  return C.build(c.c, c.of.map(i => P[i]), c.of.map(i => f.names[i] || ''), { v, text, up: c.up || 1 });
+}
+function cleanCons(l, f, have) {
+  const o = [], ids = new Set(); for (const c of Array.isArray(l) ? l.slice(0, CONS_MAX) : []) {
+    if (!obj(c) || typeof c.id !== 'string' || !/^y[1-9]\d{0,5}$/.test(c.id) || ids.has(c.id) || typeof c.c !== 'string' || !own(C.MAKES, c.c)) continue; const M = C.MAKES[c.c];
+    if (!Array.isArray(c.of) || c.of.length !== C.needs(c.c) || new Set(c.of).size !== c.of.length || !c.of.every(p => typeof p === 'string' && have.get(p) === 'pt' && f.names[p])) continue;
+    const q = { id: c.id, c: c.c, of: c.of.slice(), at: Number.isInteger(c.at) ? Math.max(1, Math.min(C.STEPS[c.c], c.at)) : 1 }; if (c.up === -1 && /^a\d/.test(c.c)) q.up = -1;
+    if (M.v && obj(c.v) && typeof c.v.t === 'string' && isNum(c.v.t)) q.v = c.v.u && UNITS.includes(c.v.u) ? { t: c.v.t, u: c.v.u } : { t: c.v.t }; if (c.fade === true) q.fade = true; o.push(q); ids.add(c.id);
+  }
+  return o;
+}
+
 /* a part he added goes, with everything made from it; a part of the shape itself only loses its value and marks */
 export function remove(f, id) {
   if (!f.more.some(m => m.id === id)) return clean({ ...f, val: without(f.val, id), mark: without(f.mark, id), lab: f.lab ? without(f.lab, id) : undefined });
@@ -677,6 +702,7 @@ export function clean(x) {
   if (LEAN.includes(f.kind) && Number.isFinite(x.turn) && Math.abs(x.turn) <= 360) { const t = r1(((x.turn + 540) % 360) - 180); if (t) f.turn = t; }
   if (x.free === true && f.kind !== 'ink') f.free = true;
   if (Number.isFinite(x.w)) f.w = Math.round(Math.max(W_MIN, Math.min(W_MAX, x.w)));
+  if (x.cons !== undefined && canCons(f)) { const l = cleanCons(x.cons, f, have); if (l.length) { f.cons = l; f.k = Math.max(f.k, ...l.map(c => +c.id.slice(1) + 1)); } }
   const ink = cleanInk(x.ink, f.kind === 'ink'); if (f.kind === 'ink') { if (!ink) return null; f.size = Array.isArray(x.size) && x.size.length === 2 && x.size.every(v => Number.isFinite(v) && v >= 1 && v <= 4000) ? x.size.map(r2) : [f.w || W_MIN, f.lines * 32]; delete f.rest; } if (ink) f.ink = ink;
   return f;
 }

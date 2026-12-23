@@ -3,6 +3,7 @@
    Labels: each tries a list of places, nearest and most usual first, and takes the first where it touches no line, mark or other
    label; when there is none it stands in the nearest clear place, joined to its part by a thin line. */
 import * as F from './figure.js';
+import { sweep } from './construct.js';
 import { bearing, step, write } from './bearing.js';
 
 /* how far from the wall the whole height stands, with an eye above the ground */
@@ -24,6 +25,14 @@ const over = (a, b, pad) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + pad && Math.
 /* how far a box's edge is from its middle in a direction */
 const reach = (w, h, [x, y]) => Math.min(Math.abs(x) > 1e-9 ? w / 2 / Math.abs(x) : Infinity, Math.abs(y) > 1e-9 ? h / 2 / Math.abs(y) : Infinity);
 
+/* every construction as drawn on points P (y up): only the steps he has done, or all of them, so its room is there from the first */
+function consOn(f, s, P, all) {
+  return (f.cons || []).map(c => { const q = F.consSteps(f, s, c, P); return { c, arcs: [], lines: [], pts: [], ...(q.steps.length ? { arcs: q.steps.slice(0, all ? 99 : c.at).flatMap(t => t.arcs), lines: q.steps.slice(0, all ? 99 : c.at).flatMap((t, i, l) => t.lines.map(e => ({ ...e, end: i === q.steps.length - 1 && l.length === q.steps.length }))), pts: q.steps.slice(0, all ? 99 : c.at).flatMap(t => t.pts) } : {}) }; });
+}
+const tip = l => (l.on ? [l.a[0] + (l.b[0] - l.a[0]) * l.on, l.a[1] + (l.b[1] - l.a[1]) * l.on] : l.b);
+const along = (a, n = 12) => { const w = sweep(a); return Array.from({ length: n + 1 }, (_, i) => { const t = (w.from + w.turn * i / n) * RAD; return [a.c[0] + a.r * Math.cos(t), a.c[1] + a.r * Math.sin(t)]; }); };
+const reachOf = (f, s, P) => (f.cons ? consOn(f, s, P, true).flatMap(q => [...q.arcs.flatMap(a => along(a)), ...q.lines.flatMap(l => [l.a, tip(l)])]) : []);
+
 /* a path of bearings: room above for the north lines (NORTH long, their N on top); a leg too short to touch is drawn longer */
 const NORTH = 40;
 function fittedPath(f, s, fr, fs, shrink) {
@@ -38,7 +47,7 @@ function fittedPath(f, s, fr, fs, shrink) {
 /* the shape scaled to its frame; a part that would be too small is drawn bigger and the figure says so (FIG-05) */
 function fitted(f, s, fr, fs, shrink) {
   if (f.kind === 'bear') return fittedPath(f, s, fr, fs, shrink);
-  const b = F.base(f), box = P => { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; const take = (x, y) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }; for (const p of Object.values(P)) take(...p); for (const [o, e] of circles(f)) if (P[o] && P[e]) { const r = dist(P[o], P[e]); take(P[o][0] - r, P[o][1] - r); take(P[o][0] + r, P[o][1] + r); } return [x0, x1, y0, y1]; };
+  const b = F.base(f), box = P => { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; const take = (x, y) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }; for (const p of Object.values(P)) take(...p); if (f.cons) for (const p of reachOf(f, s, P)) take(...p); for (const [o, e] of circles(f)) if (P[o] && P[e]) { const r = dist(P[o], P[e]); take(P[o][0] - r, P[o][1] - r); take(P[o][0] + r, P[o][1] + r); } return [x0, x1, y0, y1]; };
   const eye = f.eye && F.KINDS[f.kind].eye, mx = Math.min(fr.w * 0.2, fs * 2.5) + shrink * 14, W = Math.max(40, fr.w - 2 * mx - (eye ? SIDE : 0)), H = Math.max(30, fr.base - fs * 1.75 - shrink * 6);
   let P = { ...s.pts }, k, nts = false; const both = () => (s.other && !f.one ? { ...P, ...Object.fromEntries(Object.entries(s.other).map(([i, p]) => ['o' + i, p])) } : P);
   const scale = () => { const [x0, x1, y0, y1] = box(both()); return Math.min(W / Math.max(1e-9, x1 - x0), H / Math.max(1e-9, y1 - y0)); };
@@ -74,7 +83,7 @@ export function layout(f, s, o) {
 function once(f, s, o, shrink) {
   const fr = frameOf(f, o.room), fs = o.fs, z = o.view ? { ...o.view, P: s.pts } : fitted(f, s, fr, fs, shrink), at = p => [z.ox + p[0] * z.k, z.oy - p[1] * z.k], V = {}, b = F.base(f), K = F.KINDS[f.kind], ps = F.parts(f);
   for (const id in z.P) V[id] = at(z.P[id]);
-  const g = { ...fr, strokes: [], k: z.k, ox: z.ox, oy: z.oy, nts: z.nts || !!(o.view && o.view.nts) || !!(f.free && Object.values(f.val).some(v => /\d/.test(v.t))), pts: V, lines: [], circles: [], arcs: [], squares: [], dots: [], ticks: [], arrows: [], labels: [], hits: [] }, dash = !s.done, wall = [];
+  const g = { ...fr, strokes: [], cons: [], k: z.k, ox: z.ox, oy: z.oy, nts: z.nts || !!(o.view && o.view.nts) || !!(f.free && Object.values(f.val).some(v => /\d/.test(v.t))), pts: V, lines: [], circles: [], arcs: [], squares: [], dots: [], ticks: [], arrows: [], labels: [], hits: [] }, dash = !s.done, wall = [];
   const line = (a, c, m = {}) => { g.lines.push({ a, b: c, ...m }); wall.push([...a, ...c]); };
   const say = (id, kind, x, places, anchor) => { want.push({ id, kind, ...x, places, anchor }); }, want = [], sel = o.sel, val = id => f.val[id] && f.val[id].t, draft = id => (sel === id && o.draft !== undefined && o.draft !== null ? o.draft : null);
   /* what a part's value reads as, or null */
@@ -106,6 +115,12 @@ function once(f, s, o, shrink) {
     if (m.par) { const d = (a[0] - c[0] || (a[1] - c[1]) * 1e-6) > 0 ? unit(c, a) : unit(a, c), q = mid(a, c, n ? 0.64 : 0.5); for (let i = 0; i < m.par; i++) { const w = (i - (m.par - 1) / 2) * 6, t = [q[0] + d[0] * (w + 3.5), q[1] + d[1] * (w + 3.5)], e = [-1, 1].map(z2 => [t[0] - d[0] * 7 - d[1] * 5 * z2, t[1] - d[1] * 7 + d[0] * 5 * z2]); g.arrows.push([e[0], t, e[1]]); wall.push([...e[0], ...t], [...t, ...e[1]]); } }
   }
   mids.forEach(m => { const [, x, y] = m.by; if (dist(V[x], V[y]) < 40) return; const n = (next % 3) + 1; next++; tick(V[x], V[m.id], 0.5, n); tick(V[m.id], V[y], 0.5, n); });
+  /* construction arcs and lines, thinner than the shape's own (SET-04) */
+  if (f.cons) for (const q of consOn(f, s, z.P)) {
+    const fade = !!q.c.fade; for (const a of q.arcs) { const w = sweep(a), l = along(a, Math.max(6, Math.ceil(w.turn / 10))).map(at); g.cons.push({ id: q.c.id, fade, c: at(a.c), r: a.r * z.k, from: -w.from, turn: -w.turn }); l.forEach((p, i) => { if (i) wall.push([...l[i - 1], ...p]); }); }
+    for (const l of q.lines) { const a = at(l.a), c = at(tip(l)); g.cons.push({ id: q.c.id, fade: fade && !l.end, a, b: c, end: l.end }); wall.push([...a, ...c]); }
+    for (const p of q.pts) g.dots.push({ id: q.c.id, p: at(p), con: true, fade });
+  }
   /* strokes he added by finger, for the labels to keep clear of too */
   if (f.ink && V.p0 && V.p1) for (const l of f.ink) { const q = F.inkOut(l, V.p0, V.p1); g.strokes.push(q); for (let i = 4; i < q.length; i += 4) wall.push([...q[i - 4], ...q[i]]); }
   /* angles: a square for a right angle, else an arc when there is something to say about it */

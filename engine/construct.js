@@ -28,6 +28,8 @@ export const MAKES = {
   same: { word: 'As far from two points', of: 'S', locus: true }, arms: { word: 'As far from two lines', of: 'A', locus: true },
   round: { word: 'A fixed distance from a point', of: 'P', locus: true, v: true }, along: { word: 'A fixed distance from a line', of: 'S', locus: true, v: true },
 };
+/* how many steps each has (checked in tests/engine/construct.mjs) */
+export const STEPS = { bisect: 3, half: 3, a60: 3, a30: 4, a90: 3, a45: 5, drop: 3, para: 3, same: 3, arms: 3, round: 1, along: 2 };
 const NEED = { P: 1, S: 2, A: 3 };
 export const needs = c => [...MAKES[c].of].reduce((n, k) => n + NEED[k], 0);
 

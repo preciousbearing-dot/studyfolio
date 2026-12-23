@@ -5,12 +5,14 @@
    the document at once, so Undo, saving and the page see an ordinary note. */
 import * as F from '../engine/figure.js';
 import { toQuad, QUADS } from '../engine/bearing.js';
+import { MAKES, STEPS } from '../engine/construct.js';
 import { partAt } from '../engine/figlay.js';
 import { read, write } from '../engine/describe.js';
 
 const g$ = s => document.querySelector(s), CSS = new Promise((ok, no) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../css/shapes.css', import.meta.url).href; l.onload = ok; l.onerror = no; document.head.appendChild(l); });
 const svg = (d, s = 20) => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const IC = {
+  cons: '<circle cx="12" cy="4.500" r="1.700"/><path d="M11 6 6 20M13 6l5 14M8.200 14.500c2.400 1.400 5.200 1.400 7.600 0"/>', side: '<path d="M4 12h16M12 8V3M12 21v-5M9.500 5.500 12 3l2.500 2.500M9.500 18.500 12 21l2.500-2.500"/>', fade: '<path d="M4 18a11 11 0 0 1 16 0" stroke-dasharray="2.500 3.500"/><path d="M5 9l14 0"/>',
   prev: '<path d="m14.500 6-6 6 6 6"/>', next: '<path d="m9.500 6 6 6-6 6"/>', more: '<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/>', shut: '<path d="M7 7l10 10M17 7 7 17"/>',
   value: '<path d="M5 8h14M5 14h9"/>', letter: '<path d="m7 7 10 10M17 7 7 17"/>', eq: '<path d="M4 17 20 7M10.500 9.500l3 5"/>', par: '<path d="M4 9h16M4 16h16M11 6.500 13.500 9 11 11.500M11 13.500 13.500 16 11 18.500"/>', mid: '<path d="M4 16 20 8"/><circle cx="12" cy="12" r="2.200"/>',
   del: '<path d="M5 7h14M7 7l1 13h8l1-13M10 7V4h4v3"/>', square: '<path d="M5 4v15h15M5 13h6v6"/>', name: '<path d="M6 19 12 5l6 14M8.200 14h7.600"/>', join: '<circle cx="5.500" cy="17.500" r="1.800"/><circle cx="18.500" cy="6.500" r="1.800"/><path d="m7 16.200 10-8.400"/>',
@@ -33,10 +35,10 @@ function brgText(f) { const v = f.val[Q.part]; if (!v) return ''; const n = F.ex
 const typeOf = (f, id) => { const p = id && F.partOf(f, id); return p ? p.t : ''; };
 /* what stands in the lit part now */
 const textOf = f => (Q.draft !== null ? Q.draft : Q.part === 'n' ? (f.n ? String(f.n) : '') : onBrg(f) ? brgText(f) : (f.val[Q.part] || { t: '' }).t);
-function light(id) { Q.part = id; { const f = fig(); Q.quad = id && f ? quadOf(f, id) : ''; } Q.draft = null; Q.fresh = true; Q.bar = false; Q.note = null; Q.bad = false; Q.join = null; }
+function light(id) { Q.part = id; Q.con = null; Q.pick = null; Q.list = false; { const f = fig(); Q.quad = id && f ? quadOf(f, id) : ''; } Q.draft = null; Q.fresh = true; Q.bar = false; Q.note = null; Q.bad = false; Q.join = null; }
 const tell = (t, bad) => { Q.note = t; Q.bad = !!bad; };
 const no = t => { tell(t, true); buzz(24); NB2.fig.draw(); };
-function start(block, node) { Q = { block, node, part: null, draft: null, fresh: true, bar: false, note: null, bad: false, join: null, tab: null, words: null, quad: '' }; if (S.tab === 'Phone' || S.tab === 'Num') { Q.tab = S.tab; S.tab = 'Geometry & trig'; keys(); } }
+function start(block, node) { Q = { block, node, part: null, draft: null, fresh: true, bar: false, note: null, bad: false, join: null, tab: null, words: null, quad: '', con: null, pick: null, list: false }; if (S.tab === 'Phone' || S.tab === 'Num') { Q.tab = S.tab; S.tab = 'Geometry & trig'; keys(); } }
 function stop() { if (!Q) return; const t = Q.tab; if (Q.words) endWords(true); Q = null; MEMO = null; if (t === 'Phone' && S.kb && S.tab === 'Geometry & trig') { S.tab = t; keys(); } }
 
 /* ---------- keys (KEYF-02) ---------- */
@@ -98,6 +100,7 @@ function sign(k) {
 }
 function key(code, arg) {
   if (Q.words) return wordKey(code, arg);
+  if (Q.con && fig()) return conKey(code, arg);
   if (code === 'paste') return Q.part ? (([...String(arg).trim()].slice(0, F.SUM_MAX).forEach(c => c !== ' ' && type(c))), true) : false;
   if (Q.part === null && !F.roundOf(fig()).length && (code === 'left' || code === 'right')) return false;
   if (Q.part === null) { if (code === 'left') { go(-1); NB2.fig.draw(); return true; } if (code === 'right') { go(1); NB2.fig.draw(); return true; } if (code === 'del' || code === 'delword') { if (blank(fig())) { drop(); return true; } go(-1); NB2.fig.draw(); return true; } Q.bar = false; return false; }
@@ -121,7 +124,7 @@ function follow() {
   const w = Q.words, r = read(w.t), f = fig(); w.bad = r.bad; w.shown = false;
   if (r.f) {
     /* what the words do not say is kept: its size, and on the same kind of shape the marks and the parts he added */
-    const same = r.f.kind === f.kind && r.f.n === f.n, g = F.clean({ ...r.f, lines: f.lines, ...(f.rest ? { rest: true } : {}), ...(f.free ? { free: true } : {}), ...(f.w ? { w: f.w } : {}), ...(same && (f.free || f.turn) ? { g: f.g, turn: f.turn } : {}), ...(same && f.ink ? { ink: f.ink } : {}), ...(same ? { more: f.more, mark: f.mark, k: f.k, names: { ...f.names, ...r.f.names }, ...(f.lab ? { lab: f.lab } : {}), val: { ...Object.fromEntries(Object.entries(f.val).filter(([k]) => k[0] === 'x')), ...r.f.val } } : { more: r.f.more, mark: r.f.mark }) });
+    const same = r.f.kind === f.kind && r.f.n === f.n, g = F.clean({ ...r.f, lines: f.lines, ...(f.rest ? { rest: true } : {}), ...(f.free ? { free: true } : {}), ...(f.w ? { w: f.w } : {}), ...(same && (f.free || f.turn) ? { g: f.g, turn: f.turn } : {}), ...(same && f.ink ? { ink: f.ink } : {}), ...(same && f.cons ? { cons: f.cons } : {}), ...(same ? { more: f.more, mark: f.mark, k: f.k, names: { ...f.names, ...r.f.names }, ...(f.lab ? { lab: f.lab } : {}), val: { ...Object.fromEntries(Object.entries(f.val).filter(([k]) => k[0] === 'x')), ...r.f.val } } : { more: r.f.more, mark: r.f.mark }) });
     if (g && put(g, 'words')) return;
   }
   NB2.fig.draw();
@@ -138,8 +141,58 @@ function wordKey(code, arg) {
 }
 function done() { const w = Q.words; if (w && w.made && !w.t.trim() && blank(fig())) return drop(); endWords(); NB2.fig.draw(); }
 
+/* ---------- constructions (SET-03): chosen on a part, then step by step; Q.con: the one on the card, Q.pick: what it still needs, Q.list ---------- */
+const conNow = f => Q.con && F.consOf(f, Q.con), unitNow = f => solved(f).unit || f.u || '';
+/* what can be made from the lit part: from a point its angles and what runs through it, from a line what cuts or follows it */
+const LISTS = { seg: ['bisect', 'drop', 'para', 'same', 'along'], ang: ['half', 'arms'], pt: ['a90', 'a60', 'a45', 'a30', 'drop', 'para', 'round'] };
+const canMake = f => F.canCons(f) && !f.free && LISTS[typeOf(f, Q.part)];
+function choose(f, c) {
+  const p = F.partOf(f, Q.part), t = p.t, need = MAKES[c].of; Q.list = false; Q.bar = false;
+  if (need === 'S' && t === 'seg' || need === 'A') return make(f, c, p.of); if (need === 'P') return make(f, c, [p.id]);
+  Q.pick = { c, from: p.id, want: t === 'pt' ? 'seg' : 'pt' }; tell(t === 'pt' ? (need === 'S' ? `Tap a line that starts at ${F.nameOf(f, p.id)}.` : 'Tap the line.') : 'Tap the point.'); NB2.fig.draw();
+}
+function picked(f, one) {
+  const k = Q.pick, need = MAKES[k.c].of, a = F.partOf(f, k.from); if (!one || one.t !== k.want) return no(k.want === 'seg' ? 'Tap a line of the shape.' : 'Tap a point of the shape.');
+  const [pt, sg] = a.t === 'pt' ? [a, one] : [one, a]; if (need === 'S' && !sg.of.includes(pt.id)) return no(`That line does not start at ${F.nameOf(f, pt.id)}.`);
+  if (need === 'PS' && sg.of.includes(pt.id)) return no(`${F.nameOf(f, pt.id)} is an end of that line. Choose another.`);
+  make(f, k.c, need === 'S' ? [pt.id, sg.of.find(x => x !== pt.id)] : [pt.id, ...sg.of]);
+}
+function make(f, c, of) {
+  const r = F.addCons(f, c, of); if (!r) return no(`A shape holds up to ${F.CONS_MAX} constructions.`); const q = F.consSteps(r.f, solved(f), F.consOf(r.f, r.id)); if (!q.steps.length && !MAKES[c].v) return no(q.why);
+  light(null); let g = r.f; if (/^a\d/.test(c)) { const [A, B] = of.map(i => solved(f).pts[i]), m = F.base(f).pts.map(i => solved(f).pts[i]), z = m.reduce((s, p) => s + (B[0] - A[0]) * (p[1] - A[1]) - (B[1] - A[1]) * (p[0] - A[0]), 0); if (z < 0) g = F.setCons(g, r.id, { up: -1 }); }
+  put(g.lines < 10 ? F.patch(g, { lines: 10 }) : g); Q.con = r.id; Q.fresh = true; Q.draft = null; NB2.fig.draw();
+}
+const unitCon = v => (v && v.u) || unitNow(fig());
+function conStep(d) { const f = fig(), c = conNow(f), n = STEPS[c.c], at = c.at + d; Q.note = null; if (at < 1) return conDrop(); if (at > n) { light(null); return NB2.fig.draw(); } put(F.setCons(f, c.id, { at })); }
+function conDrop() { const f = fig(), id = Q.con; light(null); put(F.dropCons(f, id)); }
+/* the distance of a locus is typed here; next part is the next step */
+function conKey(code, arg) {
+  const f = fig(), c = conNow(f); if (!c) { light(null); return false; } if (code === 'next' || code === 'right') { conStep(1); return true; } if (code === 'left') { if (c.at > 1) conStep(-1); return true; }
+  if (code === 'up' || code === 'down') { light(null); return false; } if (!MAKES[c.c].v) { if (code === 'del' || code === 'delword') { conStep(-1); return true; } light(null); return false; }
+  const was = Q.draft !== null ? Q.draft : (c.v || { t: '' }).t, del = code === 'del' || code === 'delword', t = del ? null : code === 'tx' ? SIGN[arg] || arg : code === 'ch' ? NB2.fig.text(arg) : code === 's' || code === 'sq' ? sign(code === 'sq' ? 'sq' + arg : arg[0]) : null;
+  if (!del && (t === null || [...t].length !== 1)) { no('Type a distance.'); return true; } const now = del ? was.slice(0, -1) : (Q.fresh ? '' : was) + (t === '-' ? '−' : t); Q.fresh = false; Q.note = null; Q.bad = false;
+  if (del && !was) { conStep(-1); return true; } if (now && !F.isNum(now) && !F.typing(now) || F.isLetterValue(now)) { no('Type a distance, such as 3.'); return true; }
+  if (F.isNum(now)) { Q.draft = null; const u = unitCon(c.v); put(F.setCons(f, c.id, { v: u ? { t: now, u } : { t: now } }), c.id); } else { Q.draft = now; if (!put(F.setCons(f, c.id, { v: undefined }), c.id)) NB2.fig.draw(); } return true;
+}
+function conHtml(f, c) {
+  const M = MAKES[c.c], n = STEPS[c.c], q = F.consSteps(f, solved(f), c), at = Math.min(c.at, n), names = c.of.map(i => F.nameOf(f, i)), on = M.of === 'S' && /^a\d/.test(c.c) ? ' at ' + names[0] : M.of === 'P' ? ' ' + names[0] : M.of === 'PS' ? ` ${names[0]} to ${names[1]}${names[2]}` : ' ' + names.join('');
+  const say = Q.bad ? Q.note : Q.draft !== null ? Q.draft : q.steps.length ? q.steps[at - 1].say : q.why, v = M.v ? b('cunit', `Unit: ${unitCon(c.v) || 'none'}. Change it`, `${esc(Q.draft !== null ? Q.draft : (c.v || { t: '?' }).t)} ${unitCon(c.v)}`, 'fgu') : '';
+  return `<div class="fgw con"><div class="fgcn"><b>${esc(M.word)}</b><span>${esc(on.trim())}</span><i>${q.steps.length ? `${at} of ${n}` : ''}</i></div><div class="fgcs${Q.bad ? ' bad' : ''}" role="status">${esc(say)}</div><div class="fgcb">${/^a\d/.test(c.c) ? b('cside', 'Make it on the other side', svg(IC.side, 20), 'fgi') : ''}${b('cfade', c.fade ? 'Show the arcs darker' : 'Fade the arcs', svg(IC.fade, 20), 'fgi', ` aria-pressed="${!!c.fade}"`)}${b('cdel', 'Delete this construction', svg(IC.del, 20), 'fgi')}${v}<em></em>${at > 1 ? b('cback', 'Back one step', 'Back', 'fgp') : ''}${b('cnext', at < n ? 'The next step' : 'Finish', at < n ? 'Next step' : 'Done', 'fgp main', q.steps.length ? '' : ' disabled')}</div></div>`;
+}
+
 /* ---------- a part's marks (LAB-04), and the whole figure's ---------- */
 function tools(f) {
+  if (Q.list) return (LISTS[typeOf(f, Q.part)] || []).map(c => ['make ' + c, SHORT[c], PIC[c]]);
+  const l = partTools(f); if (canMake(f)) l.splice(l.length && l[l.length - 1][4] ? -1 : l.length, 0, ['cons', 'Construct', IC.cons]);
+  if (Q.part === null && f.cons) l.splice(-1, 0, ...f.cons.slice(-1).map(() => ['conlast', 'Steps', IC.cons])); return l;
+}
+const arcs2 = '<path d="M9 4.500q3 1 5 4M15 4.500q-3 1-5 4" stroke-width="1.300"/>', PIC = {
+  bisect: arcs2 + '<path d="M3 16h18M12 7v14"/>', same: arcs2 + '<path d="M12 7v14"/><path d="M5 16h.01M19 16h.01" stroke-width="3"/>', drop: '<path d="M3 17h18M12 5v12M12 13.500h3.500V17"/><path d="M12 5h.01" stroke-width="3.500"/>', para: '<path d="M4 17h16M4 8h16"/><path d="M8 8h.01" stroke-width="3.500"/>',
+  along: '<path d="M7 12h10"/><path d="M7 7h10a5 5 0 0 1 0 10H7A5 5 0 0 1 7 7Z" stroke-width="1.300"/>', round: '<circle cx="12" cy="12" r="8" stroke-width="1.300"/><path d="M12 12h.01" stroke-width="3.500"/><path d="M12 12h8"/>', half: '<path d="M20 19H4L14 4M4 19l15-8"/>', arms: '<path d="M20 19H4L14 4"/><path d="M4 19l15-8" stroke-dasharray="2.500 3"/>',
+  a90: '<path d="M5 4v15h15M5 15h4v4"/>', a60: '<path d="M20 19H4L12.500 4.300M10 19a6 6 0 0 0-3-5.200"/>', a45: '<path d="M20 19H4L16 7M10 19a6 6 0 0 0-1.800-4.200"/>', a30: '<path d="M20 19H4l14-8M12 19a8 8 0 0 0-1.100-4"/>',
+};
+const SHORT = { bisect: 'Bisect it', drop: '90° line from a point', para: 'Parallel through a point', same: 'As far from both ends', along: 'Fixed distance from it', half: 'Bisect it', arms: 'As far from both lines', a90: '90° angle here', a60: '60° angle here', a45: '45° angle here', a30: '30° angle here', round: 'Fixed distance from it' };
+function partTools(f) {
   const t = Q.words ? '' : typeOf(f, Q.part), m = (Q.part && f.mark[Q.part]) || {}, added = f.more.some(x => x.id === Q.part), n = k => (m[k] ? ' ' + '′'.repeat(m[k]) : ''), tri = t === 'pt' && F.across(f, Q.part);
   const del = ['del', 'Delete', IC.del, 0, 'danger'];
   if (t === 'seg' && f.kind === 'bear') return [['value', 'Value', IC.value], ['letter', 'Letter', IC.letter], ['brg', 'Bearing', IC.north], ['mid', 'Midpoint', IC.mid], del];
@@ -156,7 +209,10 @@ const cyc = (f, k) => F.setMark(f, Q.part, k, (((f.mark[Q.part] || {})[k] || 0) 
 /* parts made from others: the figure is full at 60 parts (FIG-11) */
 function made(r, id) { if (!r) return no('This shape is full, or has that already.'); put(r.f); light(id === undefined ? r.ids[0] : id); NB2.fig.draw(); }
 const DO = {
-  prev: () => { go(-1); NB2.fig.draw(); }, next: () => { next(); }, more: () => { Q.bar = !Q.bar; Q.join = null; NB2.fig.draw(); },
+  cons: () => { Q.list = true; NB2.fig.draw(); }, conlast: f => { const l = f.cons.map(c => c.id), i = l.indexOf(Q.last); Q.last = l[(i + 1) % l.length]; const id = Q.last; light(null); Q.con = id; NB2.fig.draw(); },
+  cnext: () => conStep(1), cback: () => conStep(-1), cdel: () => conDrop(), cfade: f => put(F.setCons(f, Q.con, { fade: !conNow(f).fade })), cside: f => put(F.setCons(f, Q.con, { up: conNow(f).up === -1 ? 1 : -1 })),
+  cunit: f => { const c = conNow(f), u = unitCon(c.v), n = F.UNITS[(F.UNITS.indexOf(u) + 1) % F.UNITS.length]; if (!c.v) return no('Type the distance first.'); put(F.setCons(f, Q.con, { v: n ? { t: c.v.t, u: n } : { t: c.v.t } })); },
+  prev: () => { go(-1); NB2.fig.draw(); }, next: () => { next(); }, more: () => { Q.bar = !Q.bar; Q.list = false; Q.join = null; NB2.fig.draw(); },
   value: () => { Q.bar = false; Q.fresh = true; NB2.fig.draw(); },
   letter: f => { const l = LETTERS[typeOf(f, Q.part)] || LETTERS.seg, now = (f.val[Q.part] || {}).t, i = l.indexOf(now), used = new Set(Object.entries(f.val).filter(([k]) => k !== Q.part).map(([, v]) => v.t)); let j = i; for (let g = 0; g < l.length; g++) { j = (j + 1) % l.length; if (!used.has(l[j])) break; } Q.draft = null; Q.fresh = true; put(set(f, l[j]), Q.part + 'letter'); },
   /* a path: legs, a bearing from a line's other end, how bearings are written (DIA-01); an eye above the ground (DIA-02) */
@@ -188,6 +244,7 @@ function lineHtml(f) {
     const say = !w.t.trim() ? 'Like: triangle ABC, AB = 5, angle B = 60' : bad.length ? `Not understood: ${esc(w.t.slice(...bad[0]).slice(0, 24))}. The rest is used.` : F.say(f, solved(f)).text;
     return `<div class="fgw"><div class="fgt" role="textbox" aria-label="Describe the shape: ${esc(w.t) || 'empty'}">${h}</div><div class="fgm${bad.length ? ' bad' : ''}" role="status">${say}</div></div>${b('done', 'Finish describing', 'Done', 'fgp main')}`;
   }
+  if (conNow(f)) return conHtml(f, conNow(f));
   const s = solved(f), m = Q.note ? { text: Q.note, bad: Q.bad } : Q.part && typeOf(f, Q.part) === 'pt' ? { text: 'Type a letter to rename it.' } : F.say(f, s), title = Q.part ? F.titleOf(f, Q.part) : F.figTitle(f), t = typeOf(f, Q.part), v = f.val[Q.part], rest = !Q.part;
   let r = '';
   if (rest) {
@@ -202,24 +259,24 @@ function lineHtml(f) {
   }
   return b('more', `${title}. ${Q.bar ? 'Close its marks' : 'Its marks and more'}`, `<b>${esc(title)}</b>`, 'fgh', ` aria-expanded="${Q.bar}"`) .replace('</b></button>', `</b><span class="fgm${m.bad ? ' bad' : ''}">${esc(m.text)}</span></button>`) + r;
 }
-function barHtml(f) { const l = Q.bar && !Q.words ? tools(f) : []; return l.length ? `<div class="fgbar${l.length > 6 ? ' two' : ''}" role="toolbar" aria-label="${esc(Q.part ? F.titleOf(f, Q.part) : F.figTitle(f))}">${l.map(([a, n, d, on, cls]) => b(a, n.replace(/′+/, m => `, ${m.length} mark${m.length > 1 ? 's' : ''}`), svg(d) + `<span>${n}</span>`, cls || '', on === undefined ? '' : ` aria-pressed="${!!on}"`)).join('')}</div>` : ''; }
+function barHtml(f) { const l = Q.bar && !Q.words ? tools(f) : []; return l.length ? `<div class="fgbar${Q.list ? ' pick' : l.length > 6 ? ' two' : ''}" role="toolbar" aria-label="${esc(Q.part ? F.titleOf(f, Q.part) : F.figTitle(f))}">${l.map(([a, n, d, on, cls]) => b(a, n.replace(/′+/, m => `, ${m.length} mark${m.length > 1 ? 's' : ''}`), svg(d) + `<span>${n}</span>`, cls || '', on === undefined ? '' : ` aria-pressed="${!!on}"`)).join('')}</div>` : ''; }
 function line() {
   const kb = g$('#kb'), f = fig();
   if (!Q || !f || !kb || S.panel || S.pnav) { if (EL && EL.isConnected) { EL.remove(); g$('.work')?.classList.remove('figon'); keyWord(); fit(); } return; }
   if (!EL) { EL = document.createElement('div'); EL.id = 'figline'; EL.setAttribute('role', 'group'); EL.setAttribute('aria-label', 'The shape'); EL.innerHTML = '<div class="fgl"></div><span class="fgs" role="status"></span>'; bind(EL); }
-  const l = EL.querySelector('.fgl'), h = lineHtml(f), bar = barHtml(f); EL.classList.toggle('words', !!Q.words);
+  const l = EL.querySelector('.fgl'), h = lineHtml(f), bar = barHtml(f); EL.classList.toggle('words', !!Q.words || !!conNow(f));
   if (l._h !== h) { l._h = h; l.innerHTML = h; const c = l.querySelector('.fgc'), t = l.querySelector('.fgt'); if (c && t) { const y = c.offsetTop; if (y + 24 > t.scrollTop + t.clientHeight) t.scrollTop = y + 24 - t.clientHeight; else if (y < t.scrollTop) t.scrollTop = y; } }
   if (EL._b !== bar) { EL._b = bar; EL.querySelector('.fgbar')?.remove(); if (bar) EL.insertAdjacentHTML('beforeend', bar); }
-  const says = Q.words ? '' : (Q.part ? F.titleOf(f, Q.part) + '. ' : '') + (Q.note || F.say(f, solved(f)).text), live = EL.querySelector('.fgs'); if (live.textContent !== says) live.textContent = says;
+  const says = Q.words || Q.con ? '' : (Q.part ? F.titleOf(f, Q.part) + '. ' : '') + (Q.note || F.say(f, solved(f)).text), live = EL.querySelector('.fgs'); if (live.textContent !== says) live.textContent = says;
   keyWord(); const was = EL.offsetHeight; if (EL.parentElement !== kb.parentElement || EL.nextElementSibling !== kb) { kb.before(EL); g$('.work').classList.add('figon'); fit(); EL._t = EL.offsetHeight; } else if (was !== EL._t) { EL._t = was; fit(); }
 }
 /* the wide key says what it does now */
-function keyWord() { const k = g$('#kb .nav [data-k="↵ next line"]'), s = k && k.querySelector('small'); if (!s) return; const w = Q ? (Q.words ? 'done' : Q.part ? 'next part' : 'next line') : 'next line'; if (s.textContent !== w) { s.textContent = w; k.setAttribute('aria-label', w === 'next line' ? 'Next line' : w === 'done' ? 'Finish describing' : 'Next part'); } }
+function keyWord() { const k = g$('#kb .nav [data-k="↵ next line"]'), s = k && k.querySelector('small'); if (!s) return; const w = Q ? (Q.words ? 'done' : Q.con ? 'next step' : Q.part ? 'next part' : 'next line') : 'next line'; if (s.textContent !== w) { s.textContent = w; k.setAttribute('aria-label', w === 'next line' ? 'Next line' : w === 'done' ? 'Finish describing' : w === 'next step' ? 'Next step' : 'Next part'); } }
 function bind(el) {
   el.addEventListener('pointerdown', e => e.stopPropagation());
   el.addEventListener('click', e => {
     e.stopPropagation(); if (!Q) return; const f = fig(), t = e.target.closest('[data-fg]'); if (!f) return;
-    if (t) { buzz(); return DO[t.dataset.fg](f); }
+    if (t) { if (t.disabled) return; buzz(); const a = t.dataset.fg; if (a.startsWith('make ')) return choose(f, a.slice(5)); return DO[a](f); }
     const x = e.target.closest('.fgt'); if (x && Q.words) { let best = Q.words.t.length, bd = 1e9; for (const c of x.querySelectorAll('[data-i]')) { const r = c.getBoundingClientRect(), row = e.clientY >= r.top && e.clientY <= r.bottom ? 0 : 1e4 + Math.abs(e.clientY - r.top) * 10; for (const [px, i] of [[r.left, +c.dataset.i], [r.right, +c.dataset.i + c.textContent.length]]) { const d = Math.abs(e.clientX - px) + row; if (d < bd) { bd = d; best = i; } } } Q.words.at = best; NB2.fig.draw(); }
   });
 }
@@ -230,6 +287,7 @@ function tap(p) {
   const at = NB2.fig.here(); if (!at || at.node !== p.node) return; if (!Q || Q.node !== p.node) { stop(); start(at.block, at.node); }
   const f = fig(), el = NB2.fig.el(p.node), g = el && el._g; if (!f || !g) return; if (Q.words) endWords();
   const id = partAt(g, p.x, p.y, Math.max(14, 20 / NB2.fig.scale() * 0.8)), one = id && F.partOf(f, id);
+  if (Q.pick) return picked(f, one);
   if (Q.join) { const from = Q.join; if (one && one.t === 'pt' && id !== from) return made(F.addLine(f, from, id)); light(null); return NB2.fig.draw(); }
   if (!id) { const was = Q.part; light(null); if (was === null) Q.bar = !Q.bar; } else if (id === Q.part) { Q.bar = !Q.bar; Q.note = null; } else light(id);
   if (id) buzz(); NB2.fig.draw();
@@ -237,7 +295,7 @@ function tap(p) {
 const stateNow = () => Object.assign({ id: Q.node, part: Q.part, draft: Q.draft, quad: Q.quad || '' }, Q.view ? { view: Q.view, fig: Q.live } : {});
 /* a finger came down on the figure being worked on: on a corner (22 px round it) or a label of it */
 function grab(cx, cy) {
-  const el = Q && !Q.words && !Q.join && NB2.fig.el(Q.node), g = el && el._g, f = fig(); if (!g || g.apart || !f || NB2.fig.here()?.node !== Q.node) return null;
+  const el = Q && !Q.words && !Q.join && !Q.pick && NB2.fig.el(Q.node), g = el && el._g, f = fig(); if (!g || g.apart || !f || NB2.fig.here()?.node !== Q.node) return null;
   const k = NB2.fig.scale(), r = el.getBoundingClientRect(), at = (x, y) => [(x - r.left) / k, (y - r.top) / k], [x, y] = at(cx, cy), s = el._s;
   let pt = null, pd = 22 / k; for (const id in g.pts) { const p = F.partOf(f, id); if (!p) continue; const d = Math.hypot(x - g.pts[id][0], y - g.pts[id][1]); if (d < pd) { pd = d; pt = id; } }
   let lab = null, ld = Infinity; for (const l of g.labels) if (l.anchor && ['val', 'name', 'rest'].includes(l.kind) && Math.abs(x - l.x) <= l.w / 2 + 8 && Math.abs(y - l.y) <= l.h / 2 + 8) { const d = Math.hypot(x - l.x, y - l.y); if (d < ld) { ld = d; lab = l; } }
@@ -282,7 +340,7 @@ const SHAPER = {
   sync() {
     const at = NB2.fig.here(); if (!at) { stop(); return SENT = null; }
     if (!Q || Q.node !== at.node) { stop(); start(at.block, at.node); } Q.block = at.block;
-    if (Q.part && !F.partOf(at.fig, Q.part)) light(null); if (Q.join && !F.partOf(at.fig, Q.join)) Q.join = null;
+    if (Q.part && !F.partOf(at.fig, Q.part)) light(null); if (Q.join && !F.partOf(at.fig, Q.join)) Q.join = null; if (Q.con && !F.consOf(at.fig, Q.con)) light(null); if (Q.pick && !F.partOf(at.fig, Q.pick.from)) light(null);
     const st = stateNow(); if (!SENT || ['id', 'part', 'draft', 'quad', 'view', 'fig'].some(k => SENT[k] !== st[k])) SENT = st; return SENT;
   },
   drawn: line, mount: line, keys: keyWord, key, tap, grab,
@@ -291,6 +349,6 @@ const SHAPER = {
   typed(kind) { if (!Q || !Q.words) return false; wordKey('tx', { tri: '△', angle: '∠', circle: 'circle ' }[kind] || F.KINDS[kind].word.toLowerCase() + ' '); return true; },
   whole() { light(null); tell('These values fix the shape, so the whole figure moves.'); line(); },
   reset() { if (Q) { Q.draft = null; Q.fresh = true; Q.note = null; if (Q.words) { endWords(); } } },
-  back() { if (!Q || !S.kb) return false; if (Q.bar) { Q.bar = false; NB2.fig.draw(); return true; } if (Q.words) { done(); return true; } return false; },
+  back() { if (!Q || !S.kb) return false; if (Q.pick) { light(Q.part); NB2.fig.draw(); return true; } if (Q.list) { Q.list = false; NB2.fig.draw(); return true; } if (Q.bar) { Q.bar = false; NB2.fig.draw(); return true; } if (Q.con) { light(null); NB2.fig.draw(); return true; } if (Q.words) { done(); return true; } return false; },
 };
 window.SHAPER = SHAPER;

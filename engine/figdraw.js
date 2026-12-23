@@ -44,11 +44,12 @@ export function drawFigure(fg, node, o) {
   if (sel) { const h = g.hits.find(q => q.id === sel); if (h && h.a) line(`M${P(h.a)}L${P(h.b)}`, 'f-sel'); else if (h) x.push(`<circle class="f-seld" cx="${n2(h.v[0])}" cy="${n2(h.v[1])}" r="${n2(Math.min(30, h.r + 12))}"/>`); else if (g.pts[sel]) x.push(`<circle class="f-seld" cx="${n2(g.pts[sel][0])}" cy="${n2(g.pts[sel][1])}" r="14"/>`); }
   for (const q of g.strokes || []) line(strokePath(q), 'f-ink');
   for (const l of g.lines) line(`M${P(l.a)}L${P(l.b)}`, l.gap ? 'f-gap' : l.ghost ? 'f-ghost' : l.faint ? 'f-faint' : l.north ? 'f-north' : l.thin ? 'f-mk' : l.dash ? 'f-ln f-dash' : 'f-ln');
+  for (const c of g.cons || []) { const k = (c.end ? 'f-cl' : 'f-con') + (c.fade ? ' f-out' : ''); if (c.a) line(`M${P(c.a)}L${P(c.b)}`, k); else if (Math.abs(c.turn) >= 359.9) x.push(`<circle class="${k}" cx="${n2(c.c[0])}" cy="${n2(c.c[1])}" r="${n2(c.r)}"/>`); else { const at = t => [c.c[0] + c.r * Math.cos(t * RAD), c.c[1] + c.r * Math.sin(t * RAD)]; line(`M${P(at(c.from))}A${n2(c.r)} ${n2(c.r)} 0 ${Math.abs(c.turn) > 180 ? 1 : 0} ${c.turn > 0 ? 1 : 0} ${P(at(c.from + c.turn))}`, k); } }
   for (const c of g.circles) x.push(`<circle class="f-ln${c.dash ? ' f-dash' : ''}" cx="${n2(c.c[0])}" cy="${n2(c.c[1])}" r="${n2(c.r)}"/>`);
   for (const a of g.arcs) { const at = t => [a.v[0] + a.r * Math.cos(t), a.v[1] + a.r * Math.sin(t)], to = a.from + a.turn * RAD; line(`M${P(at(a.from))}A${n2(a.r)} ${n2(a.r)} 0 ${Math.abs(a.turn) > 180 ? 1 : 0} ${a.turn > 0 ? 1 : 0} ${P(at(to))}`, 'f-mk'); }
   for (const q of g.squares.concat(g.arrows)) line('M' + q.map(P).join('L'), 'f-mk');
   for (const t of g.ticks) line(`M${n2(t[0])} ${n2(t[1])}L${n2(t[2])} ${n2(t[3])}`, 'f-mk');
-  for (const d of g.dots) x.push(`<circle class="f-dot" cx="${n2(d.p[0])}" cy="${n2(d.p[1])}" r="2.4"/>`);
+  for (const d of g.dots) x.push(`<circle class="f-dot${d.fade ? ' f-out' : ''}" cx="${n2(d.p[0])}" cy="${n2(d.p[1])}" r="${d.con ? 1.7 : 2.4}"/>`);
   for (const l of g.labels) if (l.leader) line(`M${n2(l.leader[0])} ${n2(l.leader[1])}L${n2(l.leader[2])} ${n2(l.leader[3])}`, 'f-lead');
   if (st && !g.apart && f.kind !== 'poly' && f.kind !== 'ink') for (const id of base(f).pts) if (g.pts[id] && !(f.eye && /^p[34]$/.test(id))) x.push(`<circle class="f-hand" cx="${n2(g.pts[id][0])}" cy="${n2(g.pts[id][1])}" r="5.8"/>`);
   fg.insertAdjacentHTML('afterbegin', `<svg class="fs" width="${n2(fr.w)}" height="${n2(fr.h)}" viewBox="0 0 ${n2(fr.w)} ${n2(fr.h)}" aria-hidden="true">${x.join('')}</svg>`);
