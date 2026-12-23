@@ -39,7 +39,7 @@ export function insertPage(bk, at, doc, date) {
    same, so nothing done to one can ever reach the other */
 export function duplicatePage(bk, at, date) {
   const l = looked(bk, bk.pids[at]), pid = insertPage(bk, at + 1, JSON.parse(JSON.stringify(bk.pages[at])), date);
-  if (l) setLooked(bk, pid, { ...l });
+  if (l) { const { ex, ...own } = l; setLooked(bk, pid, own); }      /* a copy is an ordinary page, no part of an exercise (exercise.js) */
   const s = sheets(bk, bk.pids[at]);
   if (s) { let n = Math.max(0, ...Object.values(bk.sheets).flat().map(x => +String(x.sid).slice(1) || 0)); setSheets(bk, pid, s.map(x => ({ ...JSON.parse(JSON.stringify(x)), sid: 'r' + ++n }))); }
   return pid;

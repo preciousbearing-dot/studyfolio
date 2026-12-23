@@ -236,10 +236,26 @@ function notice(text) {
   t.textContent = text; clearTimeout(t._h); t._h = setTimeout(() => t.remove(), 6000);
 }
 const E = () => NB.ed.ed;
+/* ---------- a question's page (exercise.js): the question at its top is not his writing ---------- */
+const exNow = () => (window.EXER ? EXER.now() : null);
+const askOf = doc => doc.order.map(id => doc.blocks[id]).filter(b => b.ask);
+const asks = () => { const x = exNow(); return x && x.kind === 'work' && NB.ed ? askOf(E().doc) : []; };
+/* the first line under the question, 0 when there is none here */
+function askEnd() { let y = 0; for (const b of asks()) { const box = NB.R && NB.R.box(b.id); y = Math.max(y, box ? lineBelow(b, box) : b.y + PITCH); } return y; }
+/* the cursor never stands in the question: it goes to the first line under it */
+function underAsk() {
+  const l = asks(); if (!l.length) return false; const c = E().cursor, low = Math.max(...l.map(b => b.y));
+  if (isFree(c) ? c.y > low + 6 * PITCH : !(E().doc.blocks[c.block] || {}).ask) return false;
+  const y = askEnd(); if (isFree(c) && c.y >= y) return false; NB.ed.setCursor(freeCursor(MARGIN_X, y)); return true;
+}
+/* its words, however its lines are broken: a change that would touch them is not kept */
+const askSig = doc => askOf(doc).sort((a, b) => a.y - b.y || a.x - b.x).map(b => toText(b.row)).join('').replace(/\s+/g, '');
+function askKept(was, doc) { const l = askOf(was); return !l.length || l.every(b => doc.blocks[b.id] === b) || askSig(was) === askSig(doc); }
 /* store the page after a change; drawing follows. Read only (spec SAVE-05): a change is taken back at once and he is told */
 function commit() {
   const bk = book(); if (!bk || NB.pg < 0 || NB.pg >= bk.pages.length || docNow() === E().doc) return;   /* NB.pg -1: the page list changed, nothing is stored by place */
   if (RO) { NB.ed = createEditor({ doc: docNow(), x: MARGIN_X, y: TOP, pen: pen() }); syncPen(); NB.pick = null; NB.mark = null; notice(RO_HINT); return; }
+  if (asks().length || !S.rg && exNow() && askOf(docNow()).length) { if (!askKept(docNow(), E().doc)) { NB.ed = createEditor({ doc: docNow(), x: MARGIN_X, y: TOP, pen: pen() }); syncPen(); NB.pick = null; NB.mark = null; notice('The question stays as it is. Go back to the list and touch it to change it.'); return; } }
   keepDoc(E().doc); save();
 }
 /* where he was on each page (spec STYLE-02): { t: the scroll, in page units, c: the cursor }, kept with the notebook by the
@@ -270,6 +286,7 @@ function draw() {
   NB.R.fig = window.SHAPER ? SHAPER.sync() : null;      /* the figure being worked on (shapes.js) */
   NB.R.pick = NB.pick; NB.R.picked = NB.mark;
   NB.R.render(E().doc, E().cursor, E().sel);
+  if (underAsk()) NB.R.render(E().doc, E().cursor, E().sel);
   const sp = spot(true); if (sp) sp.c = E().cursor;
   drawNums();
   sizePage();
@@ -284,6 +301,7 @@ function draw() {
   if (S.draw) window.DRAWER?.drawn();
   if (S.kit) window.SETKIT?.drawn();
   if (S.mark) window.MARKER?.drawn();
+  if (window.EXER) EXER.drawn();
   if (S.kb) keepCaretInView();
   window.TIMING?.drawn();
 }
@@ -564,6 +582,7 @@ function layoutCheck() {
     if (!fontWait) { fontWait = true; document.fonts.ready.then(() => { fontWait = false; if (S.screen === 'book2' && NB.R) relayout(); }); }
     return;
   }
+  if (exNow()?.kind === 'list') return;                     /* laid out by exercise.js */
   const key = NB.key, look = lookOf(), was = NB.laid;   /* by the page's id: after a move or delete another page can stand at this place */
   if (was && was.key === key && was.look === look) return;
   NB.laid = { key, look };
@@ -744,6 +763,16 @@ function loop(id) {
 
 /* ---------- pages ---------- */
 
+/* the page a turn goes to, and add() to make it when it is not there yet (take() takes it out again); null when there is none. No new page
+   after an empty one. Solving a question, only its own pages turn, up to 3 (exercise.js) */
+function pageTo(d) {
+  const bk = book(), used = hasWriting(bk.pages[S.pg]) || !!sheetOf(bk, S.pg).title, n = bk.pages.length, x = exNow(), none = { add() {}, take() {} };
+  const p = window.EXER && bk.sets ? EXER.step(S.pg, d, used) : S.pg + d < 0 || S.pg + d >= n && !used ? null : { to: S.pg + d, add: S.pg + d >= n ? 'page' : undefined };
+  if (!p) { if (x && x.kind === 'work' && d > 0 && x.of >= EXER.SOLVE_PAGES) notice(`A question has up to ${EXER.SOLVE_PAGES} pages. Rough paper gives you more room.`); return null; }
+  if (!p.add) return { to: p.to, ...none };
+  if (p.add === 'work') return { to: p.to, add: () => EXER.addWork(p.to), take: () => { if (hasWriting(bk.pages[p.to])) return; const pid = bk.pids[p.to]; for (const k of ['pages', 'pids', 'dates']) bk[k].splice(p.to, 1); if (bk.looks) delete bk.looks[pid]; } };
+  return { to: p.to, add: () => { bk.pages.push(createDoc()); bk.dates.push(today()); }, take: () => { if (bk.pages.length === p.to + 1 && !hasWriting(bk.pages[p.to])) { bk.pages.pop(); bk.dates.pop(); } } };
+}
 export function turn(d, keepKeys) {
   const bk = book(); if (!bk) return;
   if (S.rg && keepKeys) return roughNew();        /* the sheet is full: he goes on on another (TD-07) */
@@ -752,12 +781,7 @@ export function turn(d, keepKeys) {
   if (S.z > 1.001 && typeof fitPage === 'function') { fitPage(() => turn(d, keepKeys)); return; }
   if (NB.ed) commit();
   if (NB.mg) leaveMargin(); if (NB.ed) dropPend();
-  const to = S.pg + d;
-  if (to < 0) return;
-  if (to >= bk.pages.length) {
-    if (!hasWriting(bk.pages[S.pg]) && !sheetOf(bk, S.pg).title) return;   /* no new page after an empty one */
-    bk.pages.push(createDoc()); bk.dates.push(today());
-  }
+  const go = pageTo(d); if (!go) return; const to = go.to; go.add();
   const snap = pageSnap();
   S.pg = to; bk.last = to; NB.pg = -1;
   if (!keepKeys) S.kb = false;
@@ -812,11 +836,10 @@ function flip(old, forward, n, total) {
 /* a turn made with the finger: the corner follows it; let go past a fifth of the page and it turns, else it lies back */
 function startCurl(d, gs) {
   const bk = book(); if (!bk || !curlOn() || S.zoom || RG.on) return null;   /* with rough paper open the page stays (RGH-03) */
-  const to = S.pg + d, from = S.pg; if (to < 0) return null;
-  let pushed = false;
-  if (to >= bk.pages.length) { if (!hasWriting(bk.pages[S.pg]) && !sheetOf(bk, S.pg).title) return null; bk.pages.push(createDoc()); bk.dates.push(today()); pushed = true; }
   if (NB.ed) commit();
+  const gone = pageTo(d), from = S.pg; if (!gone) return null; const to = gone.to;
   const old = pageSnap(); if (!old) return null;
+  gone.add();
   S.bars = false;                                   /* a swipe on the page puts the top bar away (0.8.8) */
   S.pg = to; bk.last = to; NB.pg = -1; render();
   const now = pageSnap(); if (!now) return null;
@@ -836,7 +859,7 @@ function startCurl(d, gs) {
         pageLabel(to + 1, bk.pages.length);
       } else c.to(start, Cy, 220, () => {
         S.pg = from; bk.last = from; NB.pg = -1;
-        if (pushed && bk.pages.length === to + 1 && !hasWriting(bk.pages[to])) { bk.pages.pop(); bk.dates.pop(); }
+        gone.take();
         render(); box.remove();
       });
     },
@@ -1110,7 +1133,8 @@ function bindTouches(page) {
       return;
     }
     const pr0 = page.getBoundingClientRect(), inMargin = (ev.clientX - pr0.left) / k() < RED;
-    const blk = inMargin ? null : ev.target.closest('.blk');
+    const ex = exNow(); if (ex && ex.kind === 'list') { NB.gesture = { list: true, x0: ev.clientX, y0: ev.clientY, held: false, cancel: false, tap: ev.target, timer: null }; return; }   /* a tap asks about the question, a swipe turns (exercise.js) */
+    let blk = inMargin ? null : ev.target.closest('.blk'); const onAsk = !!ex && !!(E().doc.blocks[blk?.dataset.b] || {}).ask; if (onAsk) blk = null;
     const gs = NB.gesture = { id: blk ? blk.dataset.b : null, x0: ev.clientX, y0: ev.clientY, held: false, drag: false, cancel: false, timer: null, tap: ev.target };
     if (gs.id && !NB.armMove && window.SHAPER) gs.fig = SHAPER.grab(ev.clientX, ev.clientY);      /* a corner or a label of the figure being worked on */
     if (gs.id && NB.armMove === gs.id) gs.held = true;
@@ -1120,7 +1144,7 @@ function bindTouches(page) {
     else {
       /* an empty spot of a line (no note under the finger): held still, it opens that line's menu (LINE-02) */
       const y = (ev.clientY - page.getBoundingClientRect().top) / k();
-      if (y >= TOP && y < NB.h) gs.timer = setTimeout(() => {
+      if (y >= Math.max(TOP, askEnd()) && y < NB.h) gs.timer = setTimeout(() => {
         if (NB.gesture === gs && !gs.cancel) { gs.held = true; gs.line = true; openLine(rowTop(y), (ev.clientX - page.getBoundingClientRect().left) / k()); }
       }, HOLD_MS);
     }
@@ -1192,7 +1216,7 @@ function bindTouches(page) {
 const SNAP = 12;
 function dropAt(id, dx, dy) {
   const b = E().doc.blocks[id]; if (!b) return null;
-  const y = Math.max(titled() ? TOP : 0, snapY(b.y + dy)); let x = b.x + dx;
+  const y = Math.max(titled() ? TOP : 0, askEnd(), snapY(b.y + dy)); let x = b.x + dx;
   if (y >= TOP) {
     let best = null;
     for (const o of E().doc.order) { const q = E().doc.blocks[o]; if (o !== id && q.y === y - PITCH && Math.abs(q.x - x) <= SNAP && (best === null || Math.abs(q.x - x) < Math.abs(best - x))) best = q.x; }
@@ -1227,6 +1251,7 @@ function under(target, cx, cy) {
 function tap(target, cx, cy) {
   /* the top bar open (0.8.8): a tap on the page closes it and does nothing else, as for Aa and Pages */
   if (S.bars) { S.bars = false; return render(); }
+  { const ex = exNow(); if (ex && ex.kind === 'list') return EXER.tapped((cy - g$('#page').getBoundingClientRect().top) / NB.R.scale()); }
   if (!NB.pick && !NB.line && !NB.mark && target?.closest?.('.ptitle')) { NB.ttap = Date.now(); return; }   /* the page's title: its sheet opens on the click that follows, so that click cannot land on the sheet and close it */
   window.phoneReset?.();
   /* with a note held, a tap right on its box edge or underline picks just that line, for its colour (NOTE-17). Only then:
@@ -1238,7 +1263,7 @@ function tap(target, cx, cy) {
   if (NB.pick || NB.armMove || NB.line || NB.mark) { NB.pick = null; NB.armMove = null; NB.mark = null; closeLine(); return draw(); }
   /* left of the red line, on a line: the margin (NUM-01) */
   const pr = g$('#page').getBoundingClientRect(), px = (cx - pr.left) / NB.R.scale(), py = (cy - pr.top) / NB.R.scale();
-  if (px < RED && py >= TOP && py < NB.h && !calcUp()) return enterMargin(rowTop(py));
+  if (px < RED && py >= Math.max(TOP, askEnd()) && py < NB.h && !calcUp()) return enterMargin(rowTop(py));
   /* anywhere else ends the margin and the loop (NUM-05) */
   if (NB.mg) { leaveMargin(); if (S.kb) keys(); }
   dropPend();
@@ -1929,4 +1954,4 @@ export function mode() {
 /* the classic scripts reach this module through window.NB2 */
 /* the app's render(): is the page that is drawn still the one to show? Then only the frame around it is drawn again */
 const keeps = () => { const bk = book(); return !!(bk && NB.R && NB.ed && NB.bookId === bk.id && NB.pg === S.pg && NB.R.page.isConnected && g$('#page') === NB.R.page); };
-window.NB2 = { calc: { place: calcPlace, put: calcPut, read: calcRead, use: m => { PSUM = m; }, again: calcAgain, at: calcAt, doc: () => (NB.ed ? E().doc : null), page: () => NB.R && NB.R.page, boxes: ids => (NB.R ? NB.R.boxes(ids) : {}), block: () => (NB.ed && E().cursor.block) || null, key: () => NB.key }, keeps, wake, otherFit, roughOpen, roughClose, addTable, addFigure, starterSet, putLines, noteText, draw: drawOpen, kit: kitOpen, fig: FIG, rough: RG, headWriting, pasteText, makeMaths, texts: () => (NB.ed ? E().doc.order.map(id => toText(E().doc.blocks[id].row)) : []), clip: { copy: () => copySel(false), cut: () => copySel(true), paste: () => doPaste(), get last() { return CLIP; }, set last(v) { CLIP = v; } }, stressLibrary: () => import('../engine/stress.js').then(m => m.stressLibrary()), pages: { toggle: PN.toggle, back: PN.back, open: PN.open, close: PN.close, get isOpen() { return PN.isOpen(); } }, backMargin, margin, menusOff, mode, get inMargin() { return !!NB.mg; }, pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };
+window.NB2 = { sheet: { settle: () => { settlePage(); }, reopen: () => { NB.pg = -1; }, used: () => !!NB.ed && E().doc.order.some(id => !E().doc.blocks[id].ask) }, calc: { place: calcPlace, put: calcPut, read: calcRead, use: m => { PSUM = m; }, again: calcAgain, at: calcAt, doc: () => (NB.ed ? E().doc : null), page: () => NB.R && NB.R.page, boxes: ids => (NB.R ? NB.R.boxes(ids) : {}), block: () => (NB.ed && E().cursor.block) || null, key: () => NB.key }, keeps, wake, otherFit, roughOpen, roughClose, addTable, addFigure, starterSet, putLines, noteText, draw: drawOpen, kit: kitOpen, fig: FIG, rough: RG, headWriting, pasteText, makeMaths, texts: () => (NB.ed ? E().doc.order.map(id => toText(E().doc.blocks[id].row)) : []), clip: { copy: () => copySel(false), cut: () => copySel(true), paste: () => doPaste(), get last() { return CLIP; }, set last(v) { CLIP = v; } }, stressLibrary: () => import('../engine/stress.js').then(m => m.stressLibrary()), pages: { toggle: PN.toggle, back: PN.back, open: PN.open, close: PN.close, get isOpen() { return PN.isOpen(); } }, backMargin, margin, menusOff, mode, get inMargin() { return !!NB.mg; }, pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { CLASSES, bookById, changed, createBook, lastUsed, useData } from './data';
 import { openBook } from './Fly';
 import { Icon } from './icons';
-import { data, newPage, todayText } from './legacy';
+import { data, exer, newPage, todayText } from './legacy';
 import { set } from './state';
 import { Chips } from './ui';
 
@@ -83,6 +83,7 @@ export function School() {
           Write
         </button>
       </div>
+      <Exercises />
       {TOPICS[cls].map(([term, list]) => (
         <section key={term}>
           <h3 className="sh-h">{term}</h3>
@@ -103,6 +104,30 @@ export function School() {
       ))}
       <p className="sh-note">The topics follow the usual senior secondary scheme; your school’s order may be a little different.</p>
     </main>
+  );
+}
+
+/** The sets of questions in his notebooks, newest first, with how each stands. */
+function Exercises() {
+  const api = exer();
+  if (!api) return null;
+  const sets = data().books.flatMap(b => Object.entries(b.sets ?? {}).map(([sid, s]) => ({ b, sid, s }))).sort((x, y) => (y.s.made ?? 0) - (x.s.made ?? 0)).slice(0, 12);
+  if (!sets.length) return null;
+  return (
+    <section>
+      <h3 className="sh-h">Your exercises</h3>
+      <div className="sh-list">
+        {sets.map(({ b, sid, s }) => {
+          const t = api.tally(b, sid);
+          return (
+            <button key={b.id + sid} className="sh-listrow" onClick={e => openBook(b.id, e.currentTarget, api.listPages(b, sid)[0])}>
+              <span>{s.topic || 'Questions'}</span>
+              <small>{s.sub ? `${t.score} of ${t.all} right` : `${t.finished} of ${t.all} done`} · {b.title}</small>
+            </button>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 

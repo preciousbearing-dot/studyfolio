@@ -4,8 +4,8 @@ import { useMemo } from 'react';
 import { openBook } from './Fly';
 import { greet } from './greet';
 import { Icon, PATHS, type IconName } from './icons';
-import { data, safeApi, update, showTheUpdate } from './legacy';
-import { quickPage, recent, useData, written } from './data';
+import { data, exer, safeApi, update, showTheUpdate } from './legacy';
+import { createBook, quickPage, recent, useData, written } from './data';
 import { get, push, set, useShell, type View } from './state';
 import { BookButton, Sheet } from './ui';
 
@@ -208,6 +208,7 @@ export function PlusSheet() {
         openBook(q.id, null, q.pg);
       },
     },
+    { t: 'Questions to solve', d: 'Paste or type an exercise', icon: 'exercise', tone: 'deep', go: () => set({ layers: [{ kind: 'questions' }] }) },
     { t: 'Add a file', d: 'A PDF or a photo of a page', icon: 'upload', tone: 'soft', go: () => set({ layers: [{ kind: 'soon', what: 'files' }] }) },
     { t: 'Ask the tutor', d: 'Type or snap a question', icon: 'chat', tone: 'gold', go: () => set({ layers: [{ kind: 'soon', what: 'tutor' }] }) },
   ];
@@ -228,6 +229,31 @@ export function PlusSheet() {
         ))}
       </div>
     </div>
+  );
+}
+
+/** Which notebook the questions go into; it opens asking for them. */
+export function Questions() {
+  const list = recent(8).filter(b => !b.rough);
+  const into = (id: number) => {
+    set({ layers: [] });
+    exer()?.want();
+    openBook(id);
+  };
+  return (
+    <Sheet title="Where should the questions go?">
+      <div className="sh-list">
+        {list.map(b => (
+          <button key={b.id} className="sh-listrow" onClick={() => into(b.id)}>
+            <span>{b.title}</span>
+            <small>{b.meta.sub}</small>
+          </button>
+        ))}
+      </div>
+      <button className="sh-dashed" onClick={() => into(createBook({ title: 'Exercises', cover: 'exercise', sub: 'Mathematics', cls: '', paper: 'ruled' }).id)}>
+        <Icon name="plus" size={18} width={2.2} /> A new notebook, Exercises
+      </button>
+    </Sheet>
   );
 }
 

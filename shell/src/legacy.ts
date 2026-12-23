@@ -28,9 +28,26 @@ export interface Book {
   /** Each page's id, in page order, and what a page has of its own by that id (0.9.1): its paper and title. */
   pids?: string[];
   looks?: Record<string, { paper?: string; title?: string }>;
+  /** The sets of questions in it (0.21.0). */
+  sets?: Record<string, ExSet>;
   /** Each page's rough sheets, by the page's id (0.9.5). */
   sheets?: Record<string, { sid: string; paper: string; page?: { order?: string[] } }[]>;
 }
+
+/** One set of questions in a notebook (src/js/exercise.js). */
+export interface ExSet {
+  topic: string;
+  made?: number;
+  /** When it was last submitted for marking. */
+  sub?: number;
+  qs: unknown[];
+}
+interface ExerApi {
+  want(): void;
+  listPages(b: Book, sid: string): number[];
+  tally(b: Book, sid: string): { all: number; finished: number; part: number; score: number; fixed: number };
+}
+export const exer = (): ExerApi | undefined => (window as unknown as { EXER?: ExerApi }).EXER;
 
 export interface Shelf {
   id: number;

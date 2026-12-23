@@ -2,6 +2,17 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.21.0 (23 December 2026): exercises in the notebook
+- Step 2 of `docs/plan-school-classroom.md`; the rules are in `docs/spec/exercises.md`. Test app only. No AI in it, no internet needed.
+- **Putting questions in**: ＋ on Home, Questions to solve; or the tool Exercise on a page. Paste or type; they are taken apart by their numbers, the topic is named from what they ask. They are laid out as real pages, in black ink, numbered in the margin.
+- **Solving**: a touch on a question, Solve it myself: a page of its own with the question at the top, 3 pages at the most. Done, Unfinished, or simply back. The list shows a tick, a clock, or after marking right, wrong and ?.
+- **Submit** marks by the engine of Check my working, against the question itself: x = 2 or x = 3 for x² − 5x + 6 = 0 needs no answer key. One finished after that is marked at once. School lists every set with its score.
+- **How it works**: `engine/exercise.js` (sets, topics, taking text apart, which page is next), `engine/marking.js` (marking), `src/js/exercise.js` (`window.EXER`: the bar, the sheets, laying out). A set is `book.sets[sid]`; its pages carry `looks[pid].ex` = `{s}` (the list) or `{s,q}` (working on a question); a question's own lines on a working page carry `ask`, and `commit` in nb2.js refuses any change to them. `pageTo(d)` in nb2.js is the only answer to "which page is next". `DATA.v` 15.
+- Checked a second way: 2,500 markings of questions made up by rule, whose answers are known by whole numbers; a right answer is never called wrong.
+- Settled while building: the score is what was right the first time; a copied page is an ordinary page; a list is taken away from its own menu, not from Pages.
+- Tests: `tests/engine/exercise.mjs`, `tests/test_exercise.py` (parts put solve turn lock mark change keep home look); `17v_list`, `17w_solve` in `emulator_check.py`.
+- Not verified on his phone: anything of this release. Not there yet: snapping, sharing from another app, Amani.
+
 ## 0.20.0 (23 December 2026): the AI engine, and his keys
 - Step 1 of `docs/plan-school-classroom.md`. Test app only. Nothing teaches yet: this is what Amani, School and Classroom will think with.
 - **Conduit is in this repository** (`conduit/`, TypeScript): the part an app needs of his own engine, copied on his word (23 Dec) from its private repository, without the server. `conduit/build.ts` takes the types off into `build/www/conduit`; `ci_web.sh` checks them.

@@ -11,11 +11,12 @@ const IC = {
   kit: svg('<path d="M3 16 16 3l5 5L8 21zM7 12l2 2M10 9l3 3M13 6l2 2"/>'),
   check: svg('<path d="M4 6h9M4 11h6M4 16h5"/><path d="M11.500 15.500l3.500 3.500 6-8"/>'),
   question: svg('<path d="M4 5h16v11H11l-4 4v-4H4z"/><path d="M10 9.200c.3-2.200 4-2 4 .2 0 1.300-2 1.500-2 2.700M12 13.900v.1"/>'),
+  exercise: svg('<path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5.500l1.300 1.300L7.500 4.500M4 11.500l1.300 1.300 2.200-2.300M4.500 18h2.500"/>'),
   tables4: svg('<path d="M4 4h16v16H4zM4 9h16M9.500 4v16M14.700 9v11"/><path d="M4 14.500h16"/>'),
   formulas: svg('<path d="M17 4.500H7l6 7.500-6 7.500h10.500"/>'),
   tables: svg('<path d="M9 3v18M3 9h18M3 15h18"/><path d="M13 6h4"/>'),
 };
-const TOOLS = [['rough', 'Rough'], ['tables', 'Tables'], ['calc', 'Calculate'], ['check', 'Check'], ['shapes', 'Shapes'], ['kit', 'Ruler'], ['formulas', 'Formulas'], ['tables4', 'Log tables'], ['question', 'Question']];
+const TOOLS = [['rough', 'Rough'], ['tables', 'Tables'], ['calc', 'Calculate'], ['check', 'Check'], ['shapes', 'Shapes'], ['kit', 'Ruler'], ['formulas', 'Formulas'], ['tables4', 'Log tables'], ['question', 'Question'], ['exercise', 'Exercise']];
 /* the bar grows no longer than four tools and a half: the rest are scrolled to, and an arrow says that they are there (TD-16) */
 const MORE = [['up', 'More tools above', '<path d="M6 14.500 12 9l6 5.500"/>'], ['down', 'More tools below', '<path d="M6 9.500 12 15l6-5.500"/>']];
 const arrow = i => `<button class="dkm ${MORE[i][0]}" data-do="desk" data-arg="${MORE[i][0]}" aria-label="${MORE[i][1]}" hidden>${svg(MORE[i][2])}</button>`;   /* inside the list, so a finger that starts on it scrolls too */
@@ -31,7 +32,7 @@ let HELD = null, opened = 0, KIND = null;  /* KIND: the tool whose settings are 
 
 const DESK = {
   html() {
-    if (S.panel || S.pnav) return '';
+    if (S.panel || S.pnav || window.EXER && EXER.isList()) return '';
     const p = place0();
     const bar = S.desk ? `<button class="dkscrim" data-do="desk" data-arg="close" aria-label="Close the tools"></button><div class="dkbar ${p.side}" role="toolbar" aria-label="Tools"><div class="dkl">${arrow(0)}${TOOLS.map(([k, n]) =>
       `<button data-do="desk" data-arg="${k}"${k === 'rough' ? ` aria-pressed="${!!(window.NB2 && NB2.rough.on)}"` : k === 'calc' || k === 'check' ? ` aria-pressed="${!!(k === 'calc' ? S.calc : S.mark)}"` : ''}>${IC[k]}<span>${n}</span></button>`).join('')}${arrow(1)}</div><small>Hold for settings</small></div>` : '';
@@ -95,6 +96,7 @@ const DESK = {
     if (a.startsWith('topic ')) { ST.topic = ST.topic === a.slice(6) ? '' : a.slice(6); ST.q = ''; const s = g$('#app > .sheet'); if (s) s.innerHTML = DESK.starters(); return; }
     if (a.startsWith('start ')) { const g = STARTS && STARTS.build(a.slice(6), NB2.starterSet()); if (!g) return; S.sheet = null; render(); return NB2.addFigure(g); }
     if (a === 'check') { S.desk = false; render(); if (S.mark) return MARKER.close(); try { await import('./marker.js'); } catch (e) { return NB2.hint('Check could not be opened. Close the app and open it again.'); } if (S.screen === 'book2') MARKER.open(); return; }
+    if (a === 'exercise') { S.desk = false; render(); return EXER.act('new'); }
     if (a === 'question') { S.desk = false; return QCARD.act('edit'); }
     if (a === 'formulas' || a === 'tables4') {
       stopHolds(); S.desk = false; render(); try { await import('./refs.js'); if (!document.querySelector('link[href*="calc.css"]')) await new Promise((ok, no) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/calc.css'; l.onload = ok; l.onerror = no; document.head.appendChild(l); }); } catch (e) { return NB2.hint('The formulas could not be opened. Close the app and open it again.'); }
@@ -120,7 +122,7 @@ const DESK = {
   /* a tool held: its settings (DESK-09). The tables' own sheet already has everything there is to choose */
   settings(k) {
     if (k === 'tables') { opened = 0; return DESK.act('tables'); }
-    if (k === 'kit' || k === 'formulas' || k === 'tables4' || k === 'question') { opened = 0; return DESK.act(k); }      /* everything there is to choose is on its own card */
+    if (k === 'kit' || k === 'formulas' || k === 'tables4' || k === 'question' || k === 'exercise') { opened = 0; return DESK.act(k); }      /* everything there is to choose is on its own card */
     stopHolds(); KIND = k; opened = 0; S.desk = false; S.sheet = 'toolset'; render();
   },
   toolset() {

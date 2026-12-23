@@ -1,4 +1,4 @@
 {
-  "version": "0.20.0",
-  "notes": "The first piece of Amani, your tutor: Settings, AI keys. Add your free keys (Gemini, Groq, OpenRouter, NVIDIA, Tavily); each has short steps and a link, and Save and test asks the service a real question. The keys stay on this phone, encrypted. When one service is busy or used up for the day, another answers. Amani himself comes next; the notebook still works fully without internet."
+  "version": "0.21.0",
+  "notes": "Exercises in your notebook. Touch + on Home, then Questions to solve (or Exercise in the tools of a page): paste or type questions, and they go in numbered and neat, with the topic on top. Touch a question to solve it on a clean page of its own, up to 3 pages. Done ticks it, Unfinished keeps it for later. Submit marks your answers without internet, and what the app cannot be sure of, you mark yourself. Your exercises and scores are listed in School. Amani's explanations come later."
 }

@@ -140,6 +140,7 @@ export function splitBlock(doc, cursor, id, at, x, y, into) {
     nid = ids.b();
     const nb = { id: nid, x: clamp(Math.round(x), MIN_X, MAX_X), y: clamp(Math.round(y), TOP, LAST_Y), row: tail };
     if (b.look) nb.look = { ...b.look };
+    if (b.ask) nb.ask = true;                        /* a question's own line stays the question's (exercise.js) */
     nb.cont = true; nb.sp = dropped;                 /* made by wrapping: a later wrap may join it */
     const order = []; for (const o of d.order) { order.push(o); if (o === id) order.push(nid); }
     d = { nextId: ids.next(), blocks: { ...d.blocks, [nid]: nb }, order };

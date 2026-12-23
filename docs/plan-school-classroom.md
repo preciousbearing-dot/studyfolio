@@ -41,3 +41,12 @@ Department first: Science. Exams to serve: JAMB, WAEC and NECO; JAMB maths (UTME
 
 ## Limits found (23 Dec 2026)
 NVIDIA about 40 requests a minute, not published, for trying out only; Tavily 1,000 credits a month; Gemini counts per project and forbids getting round its limits; OpenRouter 50 free requests a day; Groq as its account page says.
+
+## One notebook for each subject (his idea of 23 December, with what we add)
+Goal: he never loses the history of what he studied, and nothing is confused or made twice. To be release 0.22.0; snapping a question moves to the release after it.
+- **Size.** A new notebook is 40, 60, 80 or 100 leaves (2 pages to a leaf), chosen when it is made; the Library shows how much is used. When it is nearly full, one tap adds leaves. A full notebook never stops him in the middle of his work. A notebook from before that already holds more gets the next size up.
+- **One notebook for a subject.** School remembers which notebook is the subject's own by a link, not by its title, so renaming it changes nothing. With none yet, he picks one he has or makes one there, once. It lives in the Library like any other.
+- **On a topic, three buttons.** Notes and Practice open the page he left *in that topic* (ours: not simply the last page of the notebook, or notes on one topic would land under another); the first time, the next free page, with the topic written in the title's place, and he may change it. Exercise takes the next free page; one already started is opened, never made a second time.
+- **Closing** the notebook goes back to the topic he was reading.
+- **History.** Everything lies in the order he did it, and he swipes through it. Ours: Contents, a list in each notebook of topics with their notes, practice and exercises (with scores); a touch goes to the page. The topic in School shows the same.
+- The same topic in two classes (Quadratic equations in SS1 and SS2) is one topic, so its notes stay together.

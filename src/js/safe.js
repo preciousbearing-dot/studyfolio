@@ -88,13 +88,14 @@ function cleanBook(b) {
   /* each page's rough sheets (0.9.5), under the fresh page ids too */
   const hadS = eng ? cleanSheets(b.sheets, from, s => NB2.cleanDoc(texSafe(s.page)).doc) : {}, sheets = {};
   pages.forEach((_, i) => { const l = hadS[from[i]]; if (l) sheets[String(i)] = l.map(({ sid, paper, page }) => ({ sid, paper, page })); });
+  const sets = eng && window.EXER ? EXER.clean(texSafe(b.sets)) : {};   /* the questions, their state and marks (0.21.0) */
   const now = Date.now();
   return {
     id: DATA.uid++, title: str(b.title, 80) || 'Notebook', cover: cleanCover(b.cover),
     paper: PAPERS.includes(b.paper) ? b.paper : 'ruled', leaves: num(b.leaves, 1, 500, 40) | 0,
     meta: { who: str(meta.who, 80), sub: str(meta.sub, 80), cls: str(meta.cls, 80), date: str(meta.date, 20) || today() },
     pages, dates, last: num(b.last, 0, pages.length - 1, 0) | 0, engine: 2, made: num(b.made, 0, now, now), used: num(b.used, 0, now, 0),
-    ...(b.rough === true ? { rough: true } : {}), ...(Object.keys(looks).length ? { looks } : {}), ...(Object.keys(sheets).length ? { sheets } : {}),
+    ...(b.rough === true ? { rough: true } : {}), ...(Object.keys(looks).length ? { looks } : {}), ...(Object.keys(sheets).length ? { sheets } : {}), ...(Object.keys(sets).length ? { sets } : {}),
     ...(b.geo === 2 ? { geo: 2 } : {}),   /* already on the 600-wide page (nb2.js widen): never moved twice */
   };
 }

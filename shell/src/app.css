@@ -691,7 +691,15 @@
 .sh-listrow + .sh-listrow {
   border-top: 1px solid var(--rule) !important;
 }
+.sh-listrow span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .sh-listrow small {
+  flex: none;
+  max-width: 52%;
+  text-align: right;
+  padding-left: 12px;
   color: var(--mute);
   font-size: 12.5px;
 }

@@ -12,7 +12,7 @@ import { BookMenu, CoverSheet, DeleteSheet, MoveSheet, RenameSheet } from './Boo
 import { setTextures } from './covers';
 import { placeAll } from './data';
 import { FlyingBook, bookClosed, openBook } from './Fly';
-import { Home, Nav, PlusSheet, Soon } from './Home';
+import { Home, Nav, PlusSheet, Questions, Soon } from './Home';
 import { saveSettings, settings } from './legacy';
 import { LibStyle } from './LibStyle';
 import { Library } from './Library';
@@ -72,6 +72,7 @@ function LayerView({ l }: { l: Layer }) {
     case 'ai': return <AiKeys />;
     case 'aikey': return <AiKey id={l.what ?? ''} />;
     case 'old': return <OldBooks />;
+    case 'questions': return <Questions />;
     case 'soon': return <Soon what={l.what ?? ''} />;
   }
 }

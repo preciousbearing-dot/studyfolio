@@ -36,6 +36,7 @@ async function goBack(){
     if(window.CALC&&CALC.back(true))return;          /* folded away, it goes after the keyboard */
     if(window.ROUGH&&ROUGH.back())return;   /* rough paper, after the keyboard (DESK-05) */
     if(S.cur){S.cur=false;return render()}
+    if(window.EXER&&EXER.back())return;   /* from a question to the list of questions (0.21.0) */
     return closeBook();
   }
   if(Date.now()<exitUntil){exitDisarm();await flush();return AppPlugin.exitApp()}

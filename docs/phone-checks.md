@@ -116,3 +116,12 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Does each link open in your browser, and does coming back to the app keep your place?
 - [ ] Close the app fully and open it again. Are the keys still there? Touch Test all.
 - [ ] Turn data off and touch Test. Does it say there is no internet?
+
+## 0.21.0 exercises
+- [ ] Copy a few questions from WhatsApp or the internet. Home, +, Questions to solve, choose a notebook, Paste. Is the number of questions right? Is the topic right?
+- [ ] Do the questions look neat on the page, like a question paper? Is any word or fraction out of place?
+- [ ] Touch question 1, Solve it myself. Is it clear where to begin? Write an answer, Done. Is it ticked?
+- [ ] Start another and touch Unfinished. Close the app, come back. Is your working still there?
+- [ ] While solving, swipe. Does it stay with that question? Is 3 pages enough?
+- [ ] Submit. Is the marking right? Does it call any right answer wrong? (Tell me at once.)
+- [ ] School: is your exercise there with its score?

@@ -1,0 +1,77 @@
+/* Marking an answer without AI (spec exercises.md EX-MARK). The question is read for what it asks; his last line is held against the answer that came
+   with the question, or, when none did, against the question itself: an equation is solved, a sum is worked out, and compared (engine/working.js).
+     mark(q, docs) → { is: 'r' right | 'w' wrong | 'u' not sure, say }
+   It says wrong only when it can prove it. Anything else is 'u', and he marks that one himself. */
+import { check } from './working.js';
+import { pageLines } from './pagesum.js';
+import { mathify } from './mathify.js';
+import { toText } from './clip.js';
+import { tidy } from './exercise.js';
+
+const ch = v => ({ type: 'char', v, mode: 'math' }), row = t => { const s = t.trim().replace(/\s+/g, ' '); if (!s) return null; try { return mathify(s) || [...s.replace(/-/g, '−')].map(v => (v === ' ' ? { type: 'space' } : ch(v))); } catch (e) { return null; } };
+const gap = n => n.type === 'space' || n.type === 'char' && n.v === ' ', isC = (n, v) => !!n && n.type === 'char' && n.v === v;
+const trim = r => { let a = 0, b = r.length; while (a < b && gap(r[a])) a++; while (b > a && gap(r[b - 1])) b--; return r.slice(a, b); };
+const NOTSURE = (say = 'The app cannot be sure of this one. Compare it with the answer, then mark it yourself.') => ({ is: 'u', say });
+const VERB = /\b(solve|evaluate|simplify|calculate|work out|find the value of|find|factori[sz]e|expand|compute|what is)\b/gi;
+const noise = s => s.replace(/\b(?:each of )?(?:these |the |this )?(?:following |quadratic |linear |simple |simultaneous |given |pairs? of )*(?:equations?|expressions?|products?|completely|fully|correctly|by factori[sz]ation|by factori[sz]ing|using the (?:quadratic )?formula|by completing the square|by formula|hence|for [a-z]|the value of|and simplify|(?:each of )?(?:the following|these))\b/gi, ' ');
+
+/* what a question asks, when it is a plain one: { kind, rows } or null */
+export function asks(text) {
+  let s = tidy(text).replace(/\n/g, ' '); if (/\([a-e]\)|\bi{1,3}\)/i.test(s) && !/^\([a-e]\)[^()]*$/i.test(s) || /(^|\s)A[.)]\s.*\sB[.)]\s/.test(s)) return null;
+  let dp = null, sf = null; s = s.replace(/[,;]?\s*(?:\b(?:correct|giving|give|leaving)\b[^.]*?)?(?:\bto\b)?\s*\(?\b(\d+|one|two|three|four)\s*(d\.?p\.?|decimal places?|s\.?f\.?|significant figures?)\)?/gi, (m, n, k) => { const v = { one: 1, two: 2, three: 3, four: 4 }[String(n).toLowerCase()] || +n; if (/^d/i.test(k)) dp = v; else sf = v; return ' '; });
+  if (/\b(if|given|when|where|hence|and find|sum of|product of|difference)\b/i.test(s)) return null;
+  const m = [...s.matchAll(VERB)], last = m[m.length - 1], verb = last ? last[0].toLowerCase() : ''; let body = noise(last ? s.slice(last.index + last[0].length) : s).replace(/[:.?]+\s*$/, '').replace(/^\s*[.:]\s+/, '').replace(/^[\s:,]+/, '').replace(/^x\s*(?:if|in|:)\s*/i, '').trim();
+  if (!body || /[a-z]{4,}/i.test(body.replace(/cosec|sqrt|cbrt/gi, '')) || /[<>≤≥≠]/.test(body)) return null;
+  const eqs = body.split(/\s*[,;]\s*|\s+and\s+/).filter(Boolean), kind = /^factor/.test(verb) ? 'factorise' : verb === 'expand' ? 'expand' : verb === 'simplify' ? 'simplify' : 'value';
+  if (eqs.every(e => (e.match(/=/g) || []).length === 1)) { const rows = eqs.map(row); return rows.every(Boolean) && eqs.length < 4 ? { kind: 'solve', rows, dp, sf } : null; } if (body.includes('=')) return null;
+  const r = row(body); return r ? { kind, rows: [r], dp, sf } : null;
+}
+
+/* his lines, last page first to last, without the question; and the answer among them: what he boxed, or his last line of maths */
+export function hisLines(docs) { return docs.flatMap(d => pageLines(own(d)).sort((a, b) => a.y - b.y || a.x - b.x).map(l => ({ row: trim(l.row), boxed: l.ids.some(id => d.blocks[id].look && (d.blocks[id].look.box || d.blocks[id].look.under)) }))).filter(l => l.row.length); }
+const own = d => { const order = d.order.filter(id => !d.blocks[id].ask); return { ...d, order, blocks: Object.fromEntries(order.map(id => [id, d.blocks[id]])) }; };
+const hasEq = r => r.some(n => n.type === 'char' && '=≈'.includes(n.v)), wordy = r => /[a-z]{4,}/i.test(toText(r).replace(/sqrt|cosec|frac/gi, '')) || r.some(n => n.type === 'figure' || n.type === 'table');
+const rhs = r => { let k = -1; r.forEach((n, i) => { if (n.type === 'char' && '=≈'.includes(n.v)) k = i; }); return trim(r.slice(k + 1)); };
+const solved = r => { const b = trim(r.filter(n => !(n.type === 'char' && '∴⇒→'.includes(n.v)))); return b.length > 2 && b[0].type === 'char' && /^\p{L}$/u.test(b[0].v) && !b[0].sup && /^[=≈]$/.test((trim(b.slice(1))[0] || {}).v || '') && !rhs(b).some(n => n.type === 'char' && /^\p{L}$/u.test(n.v) && n.v !== 'π' && n.v !== b[0].v && !'ord'.includes(n.v) ); };
+/* a letter left on the right (x = 2y) is not an answer; "or" and units are not letters */
+const join = l => l.reduce((a, r) => (a.length ? [...a, ch(' '), ch('o'), ch('r'), ch(' '), ...r] : r), []), joinAnd = l => l.reduce((a, r) => (a.length ? [...a, ch(','), ch(' '), ...r] : r), []);
+const verdict = rows => { try { const v = check(rows, {}); return v[v.length - 1] || { is: 'skip' }; } catch (e) { return { is: 'skip' }; } };
+const places = r => { const m = [...toText(r).matchAll(/\d*\.(\d+)/g)]; return m.length ? Math.max(...m.map(x => x[1].length)) : 0; };
+const strip = r => { const e = r.length && isC(r[r.length - 1], '.') ? r.slice(0, -1) : r; return trim(e); };
+
+export function mark(q, docs) {
+  const lines = hisLines(docs).map(l => ({ ...l, row: strip(l.row) })); if (!lines.length) return NOTSURE('There is no working on this page.');
+  const text = (q.lead ? q.lead + ' ' : '') + q.t, opt = /^\(?([A-E])[.)]?$/i.exec((q.a || '').trim());
+  if (opt) { const l = [...lines].reverse().map(x => /^(?:ans(?:wer)?\s*[:=]?\s*)?\(?([A-E])[.)]?$/i.exec(toText(x.row).trim())).find(Boolean); return !l ? NOTSURE('Write the letter of your answer on a line of its own.') : l[1].toUpperCase() === opt[1].toUpperCase() ? { is: 'r' } : { is: 'w', say: 'That is not the right option.' }; }
+  const boxed = lines.filter(l => l.boxed && !wordy(l.row)), maths = lines.filter(l => !wordy(l.row)), pool = boxed.length ? boxed : maths; if (!pool.length) return NOTSURE();
+  const A = asks(text);
+  if (q.a) { const key = q.a.split(/\s*\n\s*/).map(row).filter(Boolean); if (!key.length || /[a-z]{4,}/i.test(q.a.replace(/sqrt/gi, ''))) return NOTSURE(); return hold(key, hasEq(key[0]) ? 'solve' : 'value', pool, A || {}, null); }
+  if (!A) return NOTSURE(); return hold(A.rows, A.kind, pool, A, text);
+}
+function hold(rows, kind, pool, A, asked) {
+  const last = pool[pool.length - 1].row, fine = r => { const p = places(r); if (A.dp !== null && A.dp !== undefined && p && p !== A.dp) return NOTSURE(`It asks for ${A.dp} decimal place${A.dp === 1 ? '' : 's'}. Look at your answer again.`); return { is: 'r' }; };
+  if (kind === 'solve') {
+    const ends = []; for (let i = pool.length - 1; i >= 0 && solved(pool[i].row) && ends.length < 4; i--) ends.unshift(pool[i].row);
+    if (!ends.length) { if (solved(last) || hasEq(last)) return NOTSURE('It does not end with an answer, such as x = 2.'); return NOTSURE(); }
+    const names = new Set(ends.map(r => (r.find(n => n.type === 'char' && /^\p{L}$/u.test(n.v)) || {}).v)), many = rows.length > 1 || names.size > 1;
+    if (many) {
+      const vars = [...new Set(rows.flat().filter(n => n.type === 'char' && /^\p{L}$/u.test(n.v)).map(n => n.v))];
+      for (let k = 1; k <= ends.length; k++) {
+        const all = joinAnd(ends.slice(-k)), got = toText(all); if (!vars.every(x => new RegExp(`${x}\\s*[=≈]`).test(got))) continue;
+        /* every equation has to be true for his values, each looked at by itself */
+        if (rows.some(r => verdict([r, all]).is === 'wrong')) return { is: 'w', say: 'These values do not fit the question.' }; if (verdict([...rows, all]).is === 'ok') return fine(last);
+      }
+      return NOTSURE('It needs a value for every letter in the question.');
+    }
+    let v = null; for (let k = 1; k <= ends.length; k++) { const t = verdict([rows[0], join(ends.slice(-k))]); if (t.is === 'ok') return fine(last); if (!v || v.is === 'lost') v = t; }
+    if (v.is === 'lost') return { is: 'w', say: 'One of the answers is missing.' }; if (v.is === 'extra') return { is: 'w', say: 'There is one answer too many.' }; if (v.is === 'wrong') return { is: 'w', say: 'This answer does not fit the question.' }; return NOTSURE();
+  }
+  const end = hasEq(last) ? rhs(last) : last; if (!end.length) return NOTSURE(); const v = verdict([rows[0], [ch('='), ...end]]);
+  if (v.is === 'wrong') return { is: 'w', say: 'This is not equal to the question.' }; if (v.is !== 'ok') return NOTSURE(); if (asked === null) return fine(end);
+  /* it is equal: but is it what was asked for? */
+  const same = toText(end).replace(/\s/g, '') === toText(rows[0]).replace(/\s/g, ''); if (same) return NOTSURE('That is the question itself. Take it a step further.');
+  const brackets = end.some(n => n.type === 'paren'), outside = end.some((n, i) => i && n.type === 'char' && '+−-'.includes(n.v)), letters = r => /\p{L}/u.test(toText(r).replace(/sqrt|π/g, ''));
+  if (kind === 'factorise') return outside || !brackets && letters(end) ? NOTSURE('It is equal, but it is not in factors yet.') : { is: 'r' }; if (kind === 'expand') return brackets ? NOTSURE('It is equal, but it still has brackets.') : { is: 'r' };
+  if (letters(rows[0])) return NOTSURE('It is equal to the question. See whether it can go any simpler, then mark it.');
+  if (/[+×÷]|\d\s*−/.test(toText(end).replace(/^−/, '')) && kind === 'value' && !/√|sqrt|π/.test(toText(end))) return NOTSURE('It is equal, but it is not worked out yet.'); return fine(end);
+}

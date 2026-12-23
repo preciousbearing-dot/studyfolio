@@ -11,7 +11,7 @@ const ink = r => r.filter(n => n.type !== 'space'), starts = r => { const n = in
 export function pieces(doc) {
   const out = [];
   for (const l of pageLines(doc)) {
-    if (!ink(l.row).length) continue; if (l.row.some(n => n.type === 'figure' || n.type === 'table')) continue;
+    if (!ink(l.row).length || l.ids.some(id => doc.blocks[id].ask)) continue; if (l.row.some(n => n.type === 'figure' || n.type === 'table')) continue;
     const b = doc.blocks[l.ids[0]], cont = starts(l.row); let best = null, far = Infinity;
     for (const p of out) { const a = p.lines[p.lines.length - 1]; if (a.y >= l.y) continue; const d = Math.abs(l.x - a.x), side = l.x - a.x; if (d > 130 && !(cont && side > 0 && side <= 330)) continue; const w = d + (l.y - a.y) / 8; if (w < far) { far = w; best = p; } }
     if (!best) { out.push({ lines: [l], soft: new Set() }); continue; }

@@ -73,7 +73,7 @@ const ICON = {
 };
 const titleOf = (b, i) => { const t = sheetOf(b, i).title; return t ? ': ' + esc(t) : ''; };
 function drawStrip(el, b) {
-  const ids = pids(b), n = b.pages.length, at = S.pg, binN = PL.binOf(b).length, ro = H.ro();
+  const ids = pids(b), n = b.pages.length, at = S.pg, binN = PL.binOf(b).length, ro = H.ro(), list = !!((b.looks || {})[ids[at]] || {}).ex && !b.looks[ids[at]].ex.q;   /* a list of questions goes from its own menu (exercise.js) */
   const head = `<div class="pnhead"><b>Pages</b><span class="pncount">Page ${at + 1} of ${n}${titleOf(b, at)}</span>${btn('undo', ICON.undo + '<span>Undo</span>', `class="pnundo" aria-label="Undo the last page change"${PN.undo.length ? '' : ' disabled'}`)}</div>`;
   const strip = `<div class="pnstrip" role="list" aria-label="Pages of this notebook">${ids.map((pid, i) =>
     `<button type="button" class="pnt${i === at ? ' cur' : ''}" role="listitem" data-pid="${esc(pid)}" data-i="${i}" aria-label="Page ${i + 1}${titleOf(b, i)}${PL.roughUsed(b, pid) ? ', with rough paper' : ''}${i === at ? ', open' : ''}"${i === at ? ' aria-current="page"' : ''}>${PL.roughUsed(b, pid) ? '<i class="pnrg" aria-hidden="true"></i>' : ''}<span class="pnn">${i + 1}</span></button>`).join('')}</div>`;
@@ -86,8 +86,8 @@ function drawStrip(el, b) {
       + btn('dup', ICON.dup + '<span>Duplicate</span>', `aria-label="Duplicate page ${at + 1}"${off(false)}`)
       + btn('left', ICON.left, `class="pnmv" aria-label="Move page ${at + 1} earlier"${off(at === 0)}`)
       + btn('right', ICON.right, `class="pnmv" aria-label="Move page ${at + 1} later"${off(at >= n - 1)}`)
-      + btn('del', ICON.del + '<span>Delete</span>', `class="danger" aria-label="Delete page ${at + 1}"${off(n < 2)}`) + '</div>'
-      + (n < 2 ? '<p class="pnhint">A notebook keeps at least one page.</p>' : '<p class="pnhint">Hold a page and drag it to move it.</p>');
+      + btn('del', ICON.del + '<span>Delete</span>', `class="danger" aria-label="Delete page ${at + 1}"${off(n < 2 || list)}`) + '</div>'
+      + (n < 2 ? '<p class="pnhint">A notebook keeps at least one page.</p>' : list ? '<p class="pnhint">To take the questions away, close Pages and touch the three dots.</p>' : '<p class="pnhint">Hold a page and drag it to move it.</p>');
   }
   const bin = binN ? btn('bin', `Recently deleted (${binN})`, 'class="pnbinbtn"') : '';
   el.innerHTML = `<button type="button" class="grab" data-pn="close" aria-label="Close Pages"></button>${head}${strip}${row}${bin}`;
