@@ -63,7 +63,7 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
 
 - [x] **DESK-09** A tool held: its settings · MVP · every stage · Built · both · TD-13 · Phone ✓ 22 Dec
   - Rule: held for half a second, a tool's button opens a card with that tool's settings; a shorter press opens the tool. Every new tool with something to choose has one. Calculator: design, angles, decimal places, its place. Rough paper: paper for new sheets, width. Tables: their own sheet.
-- [ ] **DESK-10** The tools scroll · MVP · T4 · Built 0.12.0 · both · TD-16
+- [x] **DESK-10** The tools scroll · MVP · T4 · Built · both · TD-16
   - Rule: the toolbar shows four tools and a half at most, fewer where the page is short. The rest are scrolled to with a finger; an arrow at the end it is cut says there are more, and a tap on it scrolls. It opens where he left it.
   - Done when: with any number of tools it fits above open keys at 360 by 640, and a finger that starts on the arrow scrolls too.
 
@@ -207,13 +207,13 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
   - Rule: a tap on a part gives: a value, a letter, equal marks (1 to 3), parallel marks, right angle, rename, midpoint, delete. A mark that fits the shape's recipe is a fact Check my working can use later; in a free sketch it is only a mark.
 
 ### 3.9 SET: ruler, protractor, compass, constructions
-- [ ] **SET-01** Ruler, protractor, compass · Next · T4 · Built 0.12.0 · both
+- [x] **SET-01** Ruler, protractor, compass · Next · T4 · Built · both
   - Rule: each lies over the page and leaves nothing behind unless used. The part that moves it and the edge that draws are apart. They snap to points, lines and centres and show the value before the finger lifts. Small nudge buttons for exact placing.
-- [ ] **SET-02** Lengths are the figure's · Next · T4 · Built 0.12.0 · auto
+- [x] **SET-02** Lengths are the figure's · Next · T4 · Built · auto
   - Rule: the ruler reads the figure's scale, never the phone's glass. A rough drawing is read as "about".
-- [ ] **SET-03** Constructions, step by step · Next · T4 · Built 0.12.0 · both
+- [x] **SET-03** Constructions, step by step · Next · T4 · Built · both
   - Rule: bisect a line, bisect an angle, 60°, 30°, 90°, 45°, a perpendicular and a parallel through a point, loci. One plain sentence a step; he does each step; Back one step works.
-- [ ] **SET-04** Arcs stay · Next · T4 · Built 0.12.0 · auto
+- [x] **SET-04** Arcs stay · Next · T4 · Built · auto
   - Rule: construction arcs stay on the page, thinner than the lines. He can fade them; nothing hides them by itself. The steps are kept for Check my working.
 - [ ] **SET-05** Set squares and divider · Later · T4 · Not built · both
 
@@ -231,7 +231,7 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
 - [ ] **DIA-06** Solids · Later · T4 · Not built · auto
 - [ ] **DIA-07** Starter diagrams · Next · T4 · Not built · auto
   - Rule: a searchable set by topic, always with the values blank.
-- [ ] **DIA-08** The four poles · MVP · T4 · Built 0.12.0 · both · TD-17
+- [x] **DIA-08** The four poles · MVP · T4 · Built · both · TD-17
   - Rule: a new bearings drawing has north, east, south and west at every point, north longest with its arrow. N E S W under ••• leaves only north, and the choice is remembered. A letter that has no room is left out, never put astray.
 
 ### 3.11 REF: reference and exam tools
