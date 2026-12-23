@@ -2,6 +2,17 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.12.0 (23 December 2026): ruler, protractor, compass, and constructions step by step, T4 release 2
+- `docs/spec/tools.md` SET-01 to SET-04. Test app only.
+- **Instruments (SET-01)**, `engine/setkit.js` (the sums), `src/js/setkit.js` (`window.SETKIT`, `S.kit`), `src/css/setkit.css`, loaded when first opened: Ruler in the toolbar. One lies over the page at a time; its body moves it, a round knob turns it (or opens the compass), its edge draws. It catches on corners, crossings and lines, says its value above the finger, and has small buttons for one step or one degree. It sits on the shape under it and goes with it when the page moves or the shape changes size.
+- **What it draws**: on a shape, a line from corner to corner is a line of the shape; anything else is a mark kept against the shape's first side (`fig.set`, up to 60), so it grows and turns with it. On clear paper it is a line with its length, an angle with its size, a circle with its radius, or an arc as drawn.
+- **Lengths (SET-02)**: the shape's own scale when it is drawn to scale; "about" when it is a sketch, not to scale or has no lengths; on clear paper one line space is 1 cm. Never the phone's glass.
+- **Constructions (SET-03, SET-04)**, `engine/construct.js`, `fig.cons`: tap a side, an angle or a corner, ••• and Construct: bisect a line or an angle, 90°, 60°, 45°, 30°, perpendicular and parallel through a point, and the four loci. One plain sentence a step; Next step, Back, the other side, Fade, delete; Steps opens it again. Worked out from the shape's points each time, so it follows when a side changes. The shape keeps its size from the first step to the last. Arcs are thinner than the lines.
+- Settled while building: no approved drawing for T4, so shapes' look is kept; a protractor taken up on a corner lies along one of its lines by itself, and reads from its left when the line lies that way; an angle that is not a whole number of degrees is read as "about"; constructions are not offered on a free sketch, a path of bearings or an eye-height drawing; six constructions a shape at most; `DATA.v` is 14.
+- Checked a second way: 1,500 random cases of each of the 12 constructions, measured with other formulas; 400 triangles, the ruler's reading of the third side against the cosine rule; 3,000 protractor readings against the dot product; 2,000 pages of crossings; 700 shapes with constructions, none outside its frame; 2,000 damaged ones made whole.
+- Tests: `tests/engine/{construct,setkit}.mjs`, `tests/test_cons.py`, `tests/test_setkit.py`, a line along the ruler on Android in `emulator_check.py`.
+- Not verified on his phone: anything of this release; how the instruments feel under a real finger.
+
 ## 0.11.0 (23 December 2026): bearings and distances, an eye above the ground, T4 release 1
 - `docs/spec/tools.md` DIA-01 and DIA-02, the first of the school diagrams. Test app only. 0.10.2 below goes out in the same build.
 - **Bearings (DIA-01)**, `engine/bearing.js` and the figure kind `bear`: hold ∠, or the Shapes tool. A path of one to five legs, each a bearing and a distance, with a north line at every point and the bearing's angle drawn clockwise from it. The side back to the start is worked out with its bearing and the angles inside; any two distances or bearings may be left out and the rest finds them, two answers when two fit (Other one). Add a leg, Remove leg, and a bearing from a side's other end (A from B).

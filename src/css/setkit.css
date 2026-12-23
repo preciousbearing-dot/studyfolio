@@ -1,0 +1,27 @@
+/* Ruler, protractor and compass over the page (src/js/setkit.js). The layer takes no touch itself: only the instrument does */
+.work.kitting :is(.dkh,.pgpill,.dkbar){display:none}
+#kit{position:fixed;overflow:hidden;pointer-events:none;z-index:7;touch-action:none;color:#2b2a24;--ins:#f3e4b8;--ins2:#8a6a1f}
+:root[data-pdark] #kit{color:#f3e9d0;--ins:#4b4227;--ins2:#e2c579}
+#kit svg{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;font-family:var(--ui);user-select:none;-webkit-user-select:none}
+#kit *{touch-action:none}#kit [data-g]{pointer-events:all}
+#kit .kb{fill:var(--ins);fill-opacity:.72;stroke:var(--ins2);stroke-width:1.2}
+#kit .kt{stroke:currentColor;stroke-width:1;stroke-opacity:.8}#kit .kt.s{stroke-opacity:.5}
+#kit text{fill:currentColor;font-size:10px;font-weight:600;text-anchor:middle}#kit text.in{font-weight:500;font-size:8.500px;fill-opacity:.65}
+#kit .kz{fill:none;stroke:none}#kit .ke{fill:var(--brass);fill-opacity:.13}
+#kit .kn circle{fill:var(--forest);stroke:var(--card);stroke-width:1.500}#kit .kn path{fill:none;stroke:var(--onp);stroke-width:1.800;stroke-linecap:round;stroke-linejoin:round}
+#kit .kr{fill:none;stroke:var(--ins2);stroke-width:1.500;stroke-dasharray:3 5}
+#kit .kl{fill:none;stroke:var(--ins2);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+#kit .kh{fill:none;stroke:var(--brass);stroke-width:2}
+#kit .kp{fill:none;stroke-linecap:round;stroke-width:1.600}
+#kit .kv rect{fill:#1d2520}#kit .kv text{fill:#fff;font-size:15px}
+:root[data-pdark] #kit .kv rect{fill:#f3e9d0}:root[data-pdark] #kit .kv text{fill:#1d2520}
+#kitfoot{flex:none;position:relative;z-index:8;background:var(--card);color:var(--fg);font-family:var(--ui);user-select:none;-webkit-user-select:none;border-top:1px solid color-mix(in srgb,var(--fg) 12%,transparent);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
+#kitfoot button{color:inherit;font:600 13px var(--ui);height:44px;border-radius:12px;white-space:nowrap;flex:none;display:grid;place-items:center;background:transparent}
+#kitfoot button.main{background:var(--forest);color:var(--onp);padding:0 14px}#kitfoot button[disabled]{opacity:.35}#kitfoot button:focus-visible{outline:2px solid var(--brass);outline-offset:-2px}
+.ktt{display:flex;gap:2px;align-items:center}.ktt button{padding:0 9px}#kitfoot .ktt button[aria-pressed=true]{background:var(--chipbg)}.ktt em{flex:1}#kitfoot .ktt button.ic{width:40px;padding:0}
+.kts{padding:6px 8px 4px;height:42px}.kts b{display:block;font-size:14px;line-height:19px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kts span{display:block;font-size:12px;line-height:16px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ktn{display:flex;gap:5px}#kitfoot .ktn button{flex:1;background:var(--chipbg)}
+:root[data-wide] .work.kitting{display:grid;grid-template-columns:minmax(0,1fr) 250px}
+:root[data-wide] .work.kitting>.pgst{grid-area:1/1}
+:root[data-wide] .work.kitting>#kitfoot{grid-area:1/2;border-top:0;border-left:1px solid color-mix(in srgb,var(--fg) 12%,transparent)}
+:root[data-wide] .ktt,:root[data-wide] .ktn{flex-wrap:wrap}:root[data-wide] .kts{height:auto}:root[data-wide] .kts :is(b,span){white-space:normal}:root[data-wide] #kitfoot .ktn button{flex:1 0 30%}

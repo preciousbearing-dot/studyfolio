@@ -52,7 +52,7 @@ const RAW = new Map();
 function pieces(not) {
   const k = NB2.fig.scale(), pr = NB2.state.R.page.getBoundingClientRect(), o = [];
   for (const { g, el, fig, block, node } of NB2.fig.all()) {
-    if (node === not || !g || !fig.w || !['line', 'angle'].includes(fig.kind) || fig.free || fig.ink || fig.more.length || Object.keys(fig.val).length || Object.keys(fig.mark).length) continue;
+    if (node === not || !g || !fig.w || !['line', 'angle'].includes(fig.kind) || fig.free || fig.ink || fig.cons || fig.set || fig.more.length || Object.keys(fig.val).length || Object.keys(fig.mark).length) continue;
     const r = el.getBoundingClientRect(), now = F.base(fig).pts.map(i => [(r.left - pr.left) / k + g.pts[i][0], (r.top - pr.top) / k + g.pts[i][1]]), was = RAW.get(node);
     o.push({ block, node, raw: was ? was.raw : [now.flatMap((p, i) => (i ? Array.from({ length: 12 }, (_, j) => [now[i - 1][0] + (p[0] - now[i - 1][0]) * (j + 1) / 12, now[i - 1][1] + (p[1] - now[i - 1][1]) * (j + 1) / 12]) : [p]))], ways: [was ? was.p : now, now] });
   }

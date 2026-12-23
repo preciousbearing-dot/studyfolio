@@ -202,13 +202,13 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
   - Rule: a tap on a part gives: a value, a letter, equal marks (1 to 3), parallel marks, right angle, rename, midpoint, delete. A mark that fits the shape's recipe is a fact Check my working can use later; in a free sketch it is only a mark.
 
 ### 3.9 SET: ruler, protractor, compass, constructions
-- [ ] **SET-01** Ruler, protractor, compass · Next · T4 · Not built · both
+- [ ] **SET-01** Ruler, protractor, compass · Next · T4 · Built 0.12.0 · both
   - Rule: each lies over the page and leaves nothing behind unless used. The part that moves it and the edge that draws are apart. They snap to points, lines and centres and show the value before the finger lifts. Small nudge buttons for exact placing.
-- [ ] **SET-02** Lengths are the figure's · Next · T4 · Not built · auto
+- [ ] **SET-02** Lengths are the figure's · Next · T4 · Built 0.12.0 · auto
   - Rule: the ruler reads the figure's scale, never the phone's glass. A rough drawing is read as "about".
-- [ ] **SET-03** Constructions, step by step · Next · T4 · Not built · both
+- [ ] **SET-03** Constructions, step by step · Next · T4 · Built 0.12.0 · both
   - Rule: bisect a line, bisect an angle, 60°, 30°, 90°, 45°, a perpendicular and a parallel through a point, loci. One plain sentence a step; he does each step; Back one step works.
-- [ ] **SET-04** Arcs stay · Next · T4 · Not built · auto
+- [ ] **SET-04** Arcs stay · Next · T4 · Built 0.12.0 · auto
   - Rule: construction arcs stay on the page, thinner than the lines. He can fade them; nothing hides them by itself. The steps are kept for Check my working.
 - [ ] **SET-05** Set squares and divider · Later · T4 · Not built · both
 

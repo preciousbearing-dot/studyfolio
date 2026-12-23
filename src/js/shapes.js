@@ -12,7 +12,7 @@ import { read, write } from '../engine/describe.js';
 const g$ = s => document.querySelector(s), CSS = new Promise((ok, no) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../css/shapes.css', import.meta.url).href; l.onload = ok; l.onerror = no; document.head.appendChild(l); });
 const svg = (d, s = 20) => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const IC = {
-  cons: '<circle cx="12" cy="4.500" r="1.700"/><path d="M11 6 6 20M13 6l5 14M8.200 14.500c2.400 1.400 5.200 1.400 7.600 0"/>', side: '<path d="M4 12h16M12 8V3M12 21v-5M9.500 5.500 12 3l2.500 2.500M9.500 18.500 12 21l2.500-2.500"/>', fade: '<path d="M4 18a11 11 0 0 1 16 0" stroke-dasharray="2.500 3.500"/><path d="M5 9l14 0"/>',
+  rub: '<path d="M8.500 19 3.500 14 13 4.500l7 7L12.500 19zM8.500 9l7 7M8.500 19h12"/>', cons: '<circle cx="12" cy="4.500" r="1.700"/><path d="M11 6 6 20M13 6l5 14M8.200 14.500c2.400 1.400 5.200 1.400 7.600 0"/>', side: '<path d="M4 12h16M12 8V3M12 21v-5M9.500 5.500 12 3l2.500 2.500M9.500 18.500 12 21l2.500-2.500"/>', fade: '<path d="M4 18a11 11 0 0 1 16 0" stroke-dasharray="2.500 3.500"/><path d="M5 9l14 0"/>',
   prev: '<path d="m14.500 6-6 6 6 6"/>', next: '<path d="m9.500 6 6 6-6 6"/>', more: '<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/>', shut: '<path d="M7 7l10 10M17 7 7 17"/>',
   value: '<path d="M5 8h14M5 14h9"/>', letter: '<path d="m7 7 10 10M17 7 7 17"/>', eq: '<path d="M4 17 20 7M10.500 9.500l3 5"/>', par: '<path d="M4 9h16M4 16h16M11 6.500 13.500 9 11 11.500M11 13.500 13.500 16 11 18.500"/>', mid: '<path d="M4 16 20 8"/><circle cx="12" cy="12" r="2.200"/>',
   del: '<path d="M5 7h14M7 7l1 13h8l1-13M10 7V4h4v3"/>', square: '<path d="M5 4v15h15M5 13h6v6"/>', name: '<path d="M6 19 12 5l6 14M8.200 14h7.600"/>', join: '<circle cx="5.500" cy="17.500" r="1.800"/><circle cx="18.500" cy="6.500" r="1.800"/><path d="m7 16.200 10-8.400"/>',
@@ -84,7 +84,7 @@ function rub(all) {
   Q.draft = now; put(F.setVal(f, Q.part, ''), Q.part); NB2.fig.draw();
 }
 /* nothing given yet: rubbing out takes it away. What he drew is not nothing, but his own strokes go like one letter */
-const blank = f => f.kind === 'ink' || !f.w && !f.ink && (!f.n || f.kind === 'bear' && f.n === 2) && !Object.keys(f.val).length && !Object.keys(f.mark).length && !f.more.length;
+const blank = f => f.kind === 'ink' || !f.w && !f.ink && (!f.n || f.kind === 'bear' && f.n === 2) && !Object.keys(f.val).length && !Object.keys(f.mark).length && !f.more.length && !f.cons && !f.set;
 function drop() { const b = Q.block; stop(); NB2.fig.drop(b); }
 function rename(ch) {
   const f = fig(), c = ch.toUpperCase(); if (!/^[A-Z]$/.test(c) && !(/^[0-9′]$/.test(ch) && !Q.fresh)) return no('A corner’s name is one capital letter.');
@@ -124,7 +124,7 @@ function follow() {
   const w = Q.words, r = read(w.t), f = fig(); w.bad = r.bad; w.shown = false;
   if (r.f) {
     /* what the words do not say is kept: its size, and on the same kind of shape the marks and the parts he added */
-    const same = r.f.kind === f.kind && r.f.n === f.n, g = F.clean({ ...r.f, lines: f.lines, ...(f.rest ? { rest: true } : {}), ...(f.free ? { free: true } : {}), ...(f.w ? { w: f.w } : {}), ...(same && (f.free || f.turn) ? { g: f.g, turn: f.turn } : {}), ...(same && f.ink ? { ink: f.ink } : {}), ...(same && f.cons ? { cons: f.cons } : {}), ...(same ? { more: f.more, mark: f.mark, k: f.k, names: { ...f.names, ...r.f.names }, ...(f.lab ? { lab: f.lab } : {}), val: { ...Object.fromEntries(Object.entries(f.val).filter(([k]) => k[0] === 'x')), ...r.f.val } } : { more: r.f.more, mark: r.f.mark }) });
+    const same = r.f.kind === f.kind && r.f.n === f.n, g = F.clean({ ...r.f, lines: f.lines, ...(f.rest ? { rest: true } : {}), ...(f.free ? { free: true } : {}), ...(f.w ? { w: f.w } : {}), ...(same && (f.free || f.turn) ? { g: f.g, turn: f.turn } : {}), ...(same && f.ink ? { ink: f.ink } : {}), ...(same && f.cons ? { cons: f.cons } : {}), ...(same && f.set ? { set: f.set, dim: f.dim } : {}), ...(same ? { more: f.more, mark: f.mark, k: f.k, names: { ...f.names, ...r.f.names }, ...(f.lab ? { lab: f.lab } : {}), val: { ...Object.fromEntries(Object.entries(f.val).filter(([k]) => k[0] === 'x')), ...r.f.val } } : { more: r.f.more, mark: r.f.mark }) });
     if (g && put(g, 'words')) return;
   }
   NB2.fig.draw();
@@ -184,7 +184,7 @@ function conHtml(f, c) {
 function tools(f) {
   if (Q.list) return (LISTS[typeOf(f, Q.part)] || []).map(c => ['make ' + c, SHORT[c], PIC[c]]);
   const l = partTools(f); if (canMake(f)) l.splice(l.length && l[l.length - 1][4] ? -1 : l.length, 0, ['cons', 'Construct', IC.cons]);
-  if (Q.part === null && f.cons) l.splice(-1, 0, ...f.cons.slice(-1).map(() => ['conlast', 'Steps', IC.cons])); return l;
+  if (Q.part === null && f.cons) l.splice(-1, 0, ...f.cons.slice(-1).map(() => ['conlast', 'Steps', IC.cons])); if (Q.part === null && f.set) l.splice(-1, 0, ['dim', 'Fade arcs', IC.fade, f.dim ? 1 : 0], ['rubset', 'Rub out arc', IC.rub]); return l;
 }
 const arcs2 = '<path d="M9 4.500q3 1 5 4M15 4.500q-3 1-5 4" stroke-width="1.300"/>', PIC = {
   bisect: arcs2 + '<path d="M3 16h18M12 7v14"/>', same: arcs2 + '<path d="M12 7v14"/><path d="M5 16h.01M19 16h.01" stroke-width="3"/>', drop: '<path d="M3 17h18M12 5v12M12 13.500h3.500V17"/><path d="M12 5h.01" stroke-width="3.500"/>', para: '<path d="M4 17h16M4 8h16"/><path d="M8 8h.01" stroke-width="3.500"/>',
@@ -210,6 +210,7 @@ const cyc = (f, k) => F.setMark(f, Q.part, k, (((f.mark[Q.part] || {})[k] || 0) 
 function made(r, id) { if (!r) return no('This shape is full, or has that already.'); put(r.f); light(id === undefined ? r.ids[0] : id); NB2.fig.draw(); }
 const DO = {
   cons: () => { Q.list = true; NB2.fig.draw(); }, conlast: f => { const l = f.cons.map(c => c.id), i = l.indexOf(Q.last); Q.last = l[(i + 1) % l.length]; const id = Q.last; light(null); Q.con = id; NB2.fig.draw(); },
+  dim: f => put(F.patch(f, { dim: !f.dim })), rubset: f => { put(F.dropSet(f)); NB2.fig.draw(); },
   cnext: () => conStep(1), cback: () => conStep(-1), cdel: () => conDrop(), cfade: f => put(F.setCons(f, Q.con, { fade: !conNow(f).fade })), cside: f => put(F.setCons(f, Q.con, { up: conNow(f).up === -1 ? 1 : -1 })),
   cunit: f => { const c = conNow(f), u = unitCon(c.v), n = F.UNITS[(F.UNITS.indexOf(u) + 1) % F.UNITS.length]; if (!c.v) return no('Type the distance first.'); put(F.setCons(f, Q.con, { v: n ? { t: c.v.t, u: n } : { t: c.v.t } })); },
   prev: () => { go(-1); NB2.fig.draw(); }, next: () => { next(); }, more: () => { Q.bar = !Q.bar; Q.list = false; Q.join = null; NB2.fig.draw(); },

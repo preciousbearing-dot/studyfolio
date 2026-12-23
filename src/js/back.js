@@ -22,6 +22,7 @@ async function goBack(){
     if(document.getElementById('fpop')){stopHolds();return}
     if(S.desk&&window.DESK){DESK.close();return}   /* the toolbar (DESK-05) */
     if(S.sheet){S.sheet=null;return render()}
+    if(S.kit&&window.SETKIT){SETKIT.close();return}   /* the ruler, the protractor, the compass (SET-01) */
     if(S.draw&&window.DRAWER){DRAWER.close();return}   /* drawing with a finger (DRAW-02) */
     if(S.pnav&&window.NB2&&NB2.pages.back())return;   /* Pages: its question, Recently deleted, then Pages itself */
     if(window.NB2&&NB2.back())return;

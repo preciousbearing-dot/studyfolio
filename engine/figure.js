@@ -621,6 +621,23 @@ function cleanCons(l, f, have) {
   return o;
 }
 
+/* ---------- marks made with the ruler, the protractor and the compass (SET-01): lines { l: [x1, y1, x2, y2] } and arcs
+   { o: [cx, cy, r, from, turn] }, kept against the figure's first side, so they grow, turn and move with it. dim: drawn faint ---------- */
+export const SET_MAX = 60; const SET_FAR = 400, r6 = v => Math.round(v * 1e6) / 1e6 || 0;
+const frame2 = P => { const a = P.p0, d = [P.p1[0] - a[0], P.p1[1] - a[1]], z = d[0] * d[0] + d[1] * d[1]; return z > 0 ? { a, d, z, l: Math.sqrt(z), t: Math.atan2(d[1], d[0]) * 180 / Math.PI, in: p => { const x = p[0] - a[0], y = p[1] - a[1]; return [(x * d[0] + y * d[1]) / z, (y * d[0] - x * d[1]) / z]; }, out: p => [a[0] + p[0] * d[0] - p[1] * d[1], a[1] + p[0] * d[1] + p[1] * d[0]] } : null; };
+/* m: { a, b } or { c, r, from, turn } on points P, y up */
+export function addSet(f, P, m) {
+  const q = f.kind !== 'ink' && P.p0 && P.p1 && frame2(P); if (!q || (f.set || []).length >= SET_MAX) return null;
+  const e = m.a ? { l: [...q.in(m.a), ...q.in(m.b)].map(r6) } : { o: [...q.in(m.c), m.r / q.l, (m.from - q.t) % 360, m.turn].map(r6) }, g = clean({ ...f, set: [...(f.set || []), e] }); return g && (g.set || []).length === (f.set || []).length + 1 ? g : null;
+}
+export const dropSet = f => clean({ ...f, set: (f.set || []).slice(0, -1) });
+export function setOn(f, P) { const q = f.set && P.p0 && P.p1 && frame2(P); return q ? f.set.map(e => (e.l ? { a: q.out(e.l.slice(0, 2)), b: q.out(e.l.slice(2)) } : { c: q.out(e.o.slice(0, 2)), r: e.o[2] * q.l, from: e.o[3] + q.t, turn: e.o[4] })) : []; }
+function cleanSet(l) {
+  const o = [], fine = (a, n) => Array.isArray(a) && a.length === n && a.every(v => Number.isFinite(v) && Math.abs(v) <= SET_FAR);
+  for (const e of Array.isArray(l) ? l.slice(0, SET_MAX) : []) { if (!obj(e)) continue; if (fine(e.l, 4)) { if (Math.hypot(e.l[0] - e.l[2], e.l[1] - e.l[3]) > 1e-6) o.push({ l: e.l.map(r6) }); } else if (fine(e.o, 5) && e.o[2] > 1e-5 && e.o[4] > 0 && e.o[4] <= 360) o.push({ o: e.o.map(r6) }); }
+  return o;
+}
+
 /* a part he added goes, with everything made from it; a part of the shape itself only loses its value and marks */
 export function remove(f, id) {
   if (!f.more.some(m => m.id === id)) return clean({ ...f, val: without(f.val, id), mark: without(f.mark, id), lab: f.lab ? without(f.lab, id) : undefined });
@@ -703,6 +720,7 @@ export function clean(x) {
   if (x.free === true && f.kind !== 'ink') f.free = true;
   if (Number.isFinite(x.w)) f.w = Math.round(Math.max(W_MIN, Math.min(W_MAX, x.w)));
   if (x.cons !== undefined && canCons(f)) { const l = cleanCons(x.cons, f, have); if (l.length) { f.cons = l; f.k = Math.max(f.k, ...l.map(c => +c.id.slice(1) + 1)); } }
+  if (x.set !== undefined && f.kind !== 'ink') { const l = cleanSet(x.set); if (l.length) { f.set = l; if (x.dim === true) f.dim = true; } }
   const ink = cleanInk(x.ink, f.kind === 'ink'); if (f.kind === 'ink') { if (!ink) return null; f.size = Array.isArray(x.size) && x.size.length === 2 && x.size.every(v => Number.isFinite(v) && v >= 1 && v <= 4000) ? x.size.map(r2) : [f.w || W_MIN, f.lines * 32]; delete f.rest; } if (ink) f.ink = ink;
   return f;
 }

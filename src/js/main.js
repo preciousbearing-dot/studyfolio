@@ -34,6 +34,7 @@ function render(){
   if(window.CALC)CALC.mount();
   if(window.SHAPER)SHAPER.mount();
   if(window.DRAWER)DRAWER.mount();
+  if(window.SETKIT)SETKIT.mount();
   if(window.SHELL)SHELL.refresh();
   phoneSync();   /* keyboard.js: the phone keyboard is open only on the Phone tab with the keys open (PHONE-03) */
   noteKb();
@@ -121,11 +122,11 @@ function openBook(id,pg){
   const b=DATA.books.find(x=>x.id===id);if(!b||!window.NB2)return false;
   exitDisarm();S.bookId=id;S.pg=Math.max(0,Math.min(pg==null?b.last:pg,b.pages.length-1));b.used=Date.now();S.z=1;S.hinted=false;/* zoom is never remembered (spec D-17) */
   if(TABS.includes(DATA.tab)&&DATA.tab!=='Phone')S.tab=DATA.tab;else if(S.tab==='Phone'||S.tab==='Num')S.tab='Basic';   /* the last tab, app-wide (KEY-14) */
-  turnable(true);S.screen='book2';S.rg=null;S.desk=false;S.draw=false;S.calc=null;S.pnav=false;S.sel=null;S.kb=false;S.cur=false;S.sheet=null;S.bars=false;S.panel=false;pillReset();render();pillShow();save();return true;   /* the pill shows for a moment (D-29) */
+  turnable(true);S.screen='book2';S.rg=null;S.desk=false;S.draw=false;S.kit=null;S.calc=null;S.pnav=false;S.sel=null;S.kb=false;S.cur=false;S.sheet=null;S.bars=false;S.panel=false;pillReset();render();pillShow();save();return true;   /* the pill shows for a moment (D-29) */
 }
 /* back to the shelf: the shell plays the closing motion into the book's place */
 function closeBook(){
-  if(S.screen!=='book2')return;if(S.draw&&window.DRAWER)DRAWER.close();S.draw=false;turnable(false);FITW=null;S.pnav=false;const b=book(),id=S.bookId;if(b){b.last=S.pg;b.used=Date.now()}if(window.NB2)NB2.leave();S.z=1;S.zoom=false;
+  if(S.screen!=='book2')return;if(S.draw&&window.DRAWER)DRAWER.close();S.draw=false;if(S.kit&&window.SETKIT)SETKIT.close();S.kit=null;turnable(false);FITW=null;S.pnav=false;const b=book(),id=S.bookId;if(b){b.last=S.pg;b.used=Date.now()}if(window.NB2)NB2.leave();S.z=1;S.zoom=false;
   if(window.CALC)CALC.close(true);stopHolds();pillReset();S.screen='home';S.kb=false;S.cur=false;S.sheet=null;S.bars=false;S.panel=false;render();save();if(window.SHELL)SHELL.closed(id);
 }
 /* the phone may be turned while a notebook is open (Android's own auto-rotate decides); the shelves are upright only */

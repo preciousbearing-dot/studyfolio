@@ -313,6 +313,11 @@ if True:
     r = ev("(e=>e&&(r=>[r.left+r.width/2,r.top+r.height/2])(e.getBoundingClientRect()))(document.querySelector('[data-fg=rest]'))")
     if r: tap(*r); time.sleep(0.6)
     shot('17i_bearings'); got = ev("[...document.querySelectorAll('#page .fg')].map(g=>g._g.labels.filter(l=>l.id==='a2').map(l=>l.text||'')).flat().join(' ')"); check(f'0.11.0: 12 km on 060°, 5 km on 150°, and back on 262.62° [{got}]', '262.62°' in got)
+    # the ruler over the page (SET-01): a line drawn along its edge by Android's own touch, with its length
+    ev("S.kb=false;render();NB2.kit('ruler')"); time.sleep(1.5)
+    r = ev("(()=>{const v=SETKIT.view(),p=v.out(SETKIT.at.p),u=32*v.k;return [p[0]+v.st.left,p[1]+v.st.top-16,p[0]+v.st.left+5*u,p[1]+v.st.top-16]})()")
+    if r: x = [str(int(v * 2)) for v in r]; adb('shell', 'input', 'swipe', *x, '900'); time.sleep(0.8)
+    shot('17j_ruler'); got = ev("(document.querySelector('.kts b')||{}).textContent||''"); check(f'0.12.0: a line drawn along the ruler [{got}]', got.startswith('Line drawn')); ev("SETKIT.close()"); time.sleep(0.5)
     # the phone turned on its side with a notebook open (EDGE-30), as Android's own rotation does it
     if os.environ.get('SF_TURN', '1') == '1':
         ev("S.bars=false;S.tab='Basic';S.kb=true;render();keys()"); time.sleep(0.5)

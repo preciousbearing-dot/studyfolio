@@ -31,13 +31,14 @@ function consOn(f, s, P, all) {
 }
 const tip = l => (l.on ? [l.a[0] + (l.b[0] - l.a[0]) * l.on, l.a[1] + (l.b[1] - l.a[1]) * l.on] : l.b);
 const along = (a, n = 12) => { const w = sweep(a); return Array.from({ length: n + 1 }, (_, i) => { const t = (w.from + w.turn * i / n) * RAD; return [a.c[0] + a.r * Math.cos(t), a.c[1] + a.r * Math.sin(t)]; }); };
-const reachOf = (f, s, P) => (f.cons ? consOn(f, s, P, true).flatMap(q => [...q.arcs.flatMap(a => along(a)), ...q.lines.flatMap(l => [l.a, tip(l)])]) : []);
+const setReach = (f, P) => F.setOn(f, P).flatMap(m => (m.a ? [m.a, m.b] : along({ ...m, full: false }, 16)));
+const reachOf = (f, s, P) => setReach(f, P).concat(f.cons ? consOn(f, s, P, true).flatMap(q => [...q.arcs.flatMap(a => along(a)), ...q.lines.flatMap(l => [l.a, tip(l)])]) : []);
 
 /* a path of bearings: room above for the north lines (NORTH long, their N on top); a leg too short to touch is drawn longer */
 const NORTH = 40;
 function fittedPath(f, s, fr, fs, shrink) {
   const ids = F.base(f).pts, mx = Math.min(fr.w * 0.2, fs * 2.5) + shrink * 14, W = Math.max(40, fr.w - 2 * mx), H = Math.max(30, fr.base - NORTH - fs * 1.1 - shrink * 6); let P = { ...s.pts }, k, nts = false;
-  const box = () => { const L = Object.values(P), X = L.map(p => p[0]), Y = L.map(p => p[1]); return [Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y)]; }, scale = () => { const [a, b, c, d] = box(), z = Math.min(W / Math.max(1e-9, b - a), H / Math.max(1e-9, d - c)); return z < 1e8 ? z : 1; };
+  const box = () => { const L = Object.values(P).concat(f.set ? setReach(f, P) : []), X = L.map(p => p[0]), Y = L.map(p => p[1]); return [Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y)]; }, scale = () => { const [a, b, c, d] = box(), z = Math.min(W / Math.max(1e-9, b - a), H / Math.max(1e-9, d - c)); return z < 1e8 ? z : 1; };
   k = scale(); for (let i = 0; i < 8; i++) {
     let small = false; const q = { p0: [0, 0] }; for (let j = 0; j + 1 < ids.length; j++) { const a = s.pts[ids[j]], c = s.pts[ids[j + 1]], l = dist(a, c); let w = dist(P[ids[j]], P[ids[j + 1]]); if (w * k < MIN - 0.5) { small = nts = true; w = (MIN + 1) / k; } const u = l > 0 ? step(bearing(a, c)) : [1, 0]; q[ids[j + 1]] = [q[ids[j]][0] + u[0] * w, q[ids[j]][1] + u[1] * w]; }
     if (!small) break; P = q; F.derive(f, P); k = scale();
@@ -47,7 +48,7 @@ function fittedPath(f, s, fr, fs, shrink) {
 /* the shape scaled to its frame; a part that would be too small is drawn bigger and the figure says so (FIG-05) */
 function fitted(f, s, fr, fs, shrink) {
   if (f.kind === 'bear') return fittedPath(f, s, fr, fs, shrink);
-  const b = F.base(f), box = P => { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; const take = (x, y) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }; for (const p of Object.values(P)) take(...p); if (f.cons) for (const p of reachOf(f, s, P)) take(...p); for (const [o, e] of circles(f)) if (P[o] && P[e]) { const r = dist(P[o], P[e]); take(P[o][0] - r, P[o][1] - r); take(P[o][0] + r, P[o][1] + r); } return [x0, x1, y0, y1]; };
+  const b = F.base(f), box = P => { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; const take = (x, y) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }; for (const p of Object.values(P)) take(...p); if (f.cons || f.set) for (const p of reachOf(f, s, P)) take(...p); for (const [o, e] of circles(f)) if (P[o] && P[e]) { const r = dist(P[o], P[e]); take(P[o][0] - r, P[o][1] - r); take(P[o][0] + r, P[o][1] + r); } return [x0, x1, y0, y1]; };
   const eye = f.eye && F.KINDS[f.kind].eye, mx = Math.min(fr.w * 0.2, fs * 2.5) + shrink * 14, W = Math.max(40, fr.w - 2 * mx - (eye ? SIDE : 0)), H = Math.max(30, fr.base - fs * 1.75 - shrink * 6);
   let P = { ...s.pts }, k, nts = false; const both = () => (s.other && !f.one ? { ...P, ...Object.fromEntries(Object.entries(s.other).map(([i, p]) => ['o' + i, p])) } : P);
   const scale = () => { const [x0, x1, y0, y1] = box(both()); return Math.min(W / Math.max(1e-9, x1 - x0), H / Math.max(1e-9, y1 - y0)); };
@@ -116,6 +117,10 @@ function once(f, s, o, shrink) {
   }
   mids.forEach(m => { const [, x, y] = m.by; if (dist(V[x], V[y]) < 40) return; const n = (next % 3) + 1; next++; tick(V[x], V[m.id], 0.5, n); tick(V[m.id], V[y], 0.5, n); });
   /* construction arcs and lines, thinner than the shape's own (SET-04) */
+  for (const m of F.setOn(f, z.P)) {
+    if (m.a) { const a = at(m.a), b = at(m.b); g.cons.push({ set: true, fade: !!f.dim, a, b, end: true }); wall.push([...a, ...b]); continue; }
+    g.cons.push({ set: true, fade: !!f.dim, c: at(m.c), r: m.r * z.k, from: -m.from, turn: -m.turn }); along(m, Math.max(6, Math.ceil(m.turn / 10))).map(at).forEach((p, i, l) => { if (i) wall.push([...l[i - 1], ...p]); });
+  }
   if (f.cons) for (const q of consOn(f, s, z.P)) {
     const fade = !!q.c.fade; for (const a of q.arcs) { const w = sweep(a), l = along(a, Math.max(6, Math.ceil(w.turn / 10))).map(at); g.cons.push({ id: q.c.id, fade, c: at(a.c), r: a.r * z.k, from: -w.from, turn: -w.turn }); l.forEach((p, i) => { if (i) wall.push([...l[i - 1], ...p]); }); }
     for (const l of q.lines) { const a = at(l.a), c = at(tip(l)); g.cons.push({ id: q.c.id, fade: fade && !l.end, a, b: c, end: l.end }); wall.push([...a, ...c]); }
@@ -162,7 +167,7 @@ function once(f, s, o, shrink) {
 /* a drawing left as he made it: his strokes where he made them; made larger or smaller, all in step (DRAW-06) */
 function drawing(f, o) {
   const fr = frameOf(f, o.room), z = Math.min(fr.h / f.size[1], fr.w / f.size[0], 1e3), k = Math.abs(z - 1) < 1e-3 ? 1 : z;
-  return { ...fr, k, ox: 0, oy: 0, pts: {}, lines: [], circles: [], arcs: [], squares: [], dots: [], ticks: [], arrows: [], labels: [], hits: [], out: 0, strokes: f.ink.map(s => { const q = []; for (let i = 0; i < s.length; i += 2) q.push([s[i] * k, s[i + 1] * k]); return q; }) };
+  return { ...fr, k, ox: 0, oy: 0, pts: {}, lines: [], circles: [], arcs: [], squares: [], dots: [], ticks: [], arrows: [], labels: [], hits: [], cons: [], out: 0, strokes: f.ink.map(s => { const q = []; for (let i = 0; i < s.length; i += 2) q.push([s[i] * k, s[i + 1] * k]); return q; }) };
 }
 /* the distance from a line at which a box beside it just clears it: the box's half size across the line */
 const reach2 = (sz, n) => Math.abs(n[0]) * sz[0] / 2 + Math.abs(n[1]) * sz[1] / 2;

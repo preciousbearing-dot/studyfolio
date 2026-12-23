@@ -32,3 +32,14 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Is the north line and its small N clear enough at normal zoom? Do the labels of a three-leg path stay readable?
 - [ ] Hold ∠, Angle of elevation. Give the ground and the angle, then ••• and Eye height 1.7: the whole height is the height above the eye plus 1.7.
 - [ ] ••• then Describe it: "PQ = 12 km on a bearing of 060°, QR = 5 km on 150".
+
+## 0.12.0 ruler, protractor, compass, and constructions
+- [ ] Tools, Ruler. Pull it by its body until its 0 catches on a corner of a triangle. Turn it by the round button until it catches the next corner: it says the length before you lift your finger.
+- [ ] Draw along its upper edge: the line follows your finger and says how long it is. Does your finger hide anything you need to see?
+- [ ] Protractor: centre on a corner. It reads the angle. Draw round its rim at 35°.
+- [ ] Compass: needle on a corner, open it with the round button, draw round the dotted circle. Move it to the next corner: it keeps its width. Then lay the ruler through the two crossings.
+- [ ] On clear paper: a 6 cm line with the ruler comes with its length; once round with the compass is a circle.
+- [ ] Two fingers still zoom, and one finger beside the instrument still moves the page.
+- [ ] Tap a side of a triangle, ••• then Construct, Bisect it. Next step, Back, Next step to the end. Is each sentence clear to a student?
+- [ ] Tap a corner, ••• then Construct, 60° angle here, and tap a side.
+- [ ] Change a side afterwards: the arcs follow. Fade them, then show them again.

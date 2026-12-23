@@ -282,6 +282,7 @@ function draw() {
   if (S.calc) window.CALC?.drawn();
   window.SHAPER?.drawn();
   if (S.draw) window.DRAWER?.drawn();
+  if (S.kit) window.SETKIT?.drawn();
   if (S.kb) keepCaretInView();
   window.TIMING?.drawn();
 }
@@ -1096,6 +1097,7 @@ function bindTouches(page) {
     if (S.pinch > Date.now()) return;
     /* drawing is open: the finger draws, on whichever paper it lands (DRAW-02) */
     if (S.draw && window.DRAWER) { if (page !== NB.R.page) wake(page); return DRAWER.down(ev, page); }
+    if (S.kit) { NB.gesture = null; return; }                 /* the instruments lie on the page: a tap writes nothing (SET-01) */
     if (ev.target.closest('#nbbar,#nbask')) return;
     const mk = ev.target.closest('.ansmk'); if (mk && page === NB.R.page) { NB.gesture = null; return; }
     if (NB.ask) { NB.ask = null; placeAsk(null); }
@@ -1718,7 +1720,7 @@ function offers() {
   return out;
 }
 function placeMarks() {
-  if (!NB.R || !NB.ed) return; const page = NB.R.page, old = [...page.querySelectorAll('.ansmk')], l = RO || S.draw ? [] : offers(), k = NB.R.scale(); if (!l.length && !old.length && !NB.ask) return;
+  if (!NB.R || !NB.ed) return; const page = NB.R.page, old = [...page.querySelectorAll('.ansmk')], l = RO || S.draw || S.kit ? [] : offers(), k = NB.R.scale(); if (!l.length && !old.length && !NB.ask) return;
   const pr = page.getBoundingClientRect(); let open = null;
   l.forEach((q, i) => {
     const e = page.querySelector(`.blk[data-b="${q.o.at.block}"] [data-id="${q.rec.ids[q.rec.ids.length - 1]}"]`), first = page.querySelector(`.blk[data-b="${q.o.at.block}"] [data-id="${q.rec.ids[0]}"]`); if (!e || !first) return;
@@ -1847,10 +1849,13 @@ export function addFigure(kind, words) {
 function newFigure(kind) { const d = shapeSet(); return FG.make(kind, { u: d.unit, lines: kind === 'bear' ? Math.max(10, FG.SIZES[d.size]) : FG.SIZES[d.size], first: d.names[0], free: d.free, ...(kind === 'bear' ? { u: ['m', 'km'].includes(d.unit) ? d.unit : 'km', brg: d.brg } : {}) }); }
 export function shapeSet() { const d = DATA.shapes && typeof DATA.shapes === 'object' ? DATA.shapes : {}; return { unit: FG.UNITS.includes(d.unit) ? d.unit : 'cm', size: Object.hasOwn(FG.SIZES, d.size) ? d.size : 'm', names: FG.NAMINGS.includes(d.names) ? d.names : 'ABC', free: d.free === true, brg: d.brg === 'c' ? 'c' : '', finger: d.finger === 'keep' ? 'keep' : 'tidy' }; }
 /* drawing with a finger (drawing.js), on the paper he is on. The keys, menus and tools go; Done or Back brings the page back */
-export function drawOpen() {
-  if (!NB.ed || S.draw) return false; if (RO) { notice(RO_HINT); return false; }
+export const drawOpen = () => overPage('draw', () => import('./drawing.js'), () => window.DRAWER);
+/* the ruler, the protractor and the compass (setkit.js) */
+export const kitOpen = t => overPage('kit', () => import('./setkit.js'), () => window.SETKIT, t);
+function overPage(key, load, it, arg) {
+  if (!NB.ed || S.draw || S.kit) return false; if (RO) { notice(RO_HINT); return false; }
   quiet(); leaveTable(); stopHolds(); S.sheet = null; S.desk = false; S.bars = false; menusOff();
-  import('./drawing.js').then(() => window.DRAWER.ready).then(() => { if (S.screen !== 'book2' || !NB.ed || S.draw) return; if (S.calc) window.CALC?.close(true); if (NB.mg) leaveMargin(); if (E().sel) NB.ed.setCursor(E().cursor); cursorHandle(false); S.kb = false; S.cur = false; S.panel = false; S.pnav = false; syncPen(); DRAWER.open(); }, () => notice('Drawing could not be opened. Close the app and open it again.'));
+  load().then(() => it().ready).then(() => { if (S.screen !== 'book2' || !NB.ed || S.draw || S.kit) return; if (S.calc) window.CALC?.close(true); if (NB.mg) leaveMargin(); if (E().sel) NB.ed.setCursor(E().cursor); cursorHandle(false); S.kb = false; S.cur = false; S.panel = false; S.pnav = false; syncPen(); it().open(arg); }, () => notice((key === 'draw' ? 'Drawing' : 'The ruler') + ' could not be opened. Close the app and open it again.'));
   return true;
 }
 const FIG = {
@@ -1911,4 +1916,4 @@ export function mode() {
 /* the classic scripts reach this module through window.NB2 */
 /* the app's render(): is the page that is drawn still the one to show? Then only the frame around it is drawn again */
 const keeps = () => { const bk = book(); return !!(bk && NB.R && NB.ed && NB.bookId === bk.id && NB.pg === S.pg && NB.R.page.isConnected && g$('#page') === NB.R.page); };
-window.NB2 = { calc: { place: calcPlace, put: calcPut, read: calcRead, use: m => { PSUM = m; }, again: calcAgain, at: calcAt, doc: () => (NB.ed ? E().doc : null), page: () => NB.R && NB.R.page, key: () => NB.key }, keeps, wake, otherFit, roughOpen, roughClose, addTable, addFigure, draw: drawOpen, fig: FIG, rough: RG, headWriting, pasteText, makeMaths, texts: () => (NB.ed ? E().doc.order.map(id => toText(E().doc.blocks[id].row)) : []), clip: { copy: () => copySel(false), cut: () => copySel(true), paste: () => doPaste(), get last() { return CLIP; }, set last(v) { CLIP = v; } }, stressLibrary: () => import('../engine/stress.js').then(m => m.stressLibrary()), pages: { toggle: PN.toggle, back: PN.back, open: PN.open, close: PN.close, get isOpen() { return PN.isOpen(); } }, backMargin, margin, menusOff, mode, get inMargin() { return !!NB.mg; }, pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };
+window.NB2 = { calc: { place: calcPlace, put: calcPut, read: calcRead, use: m => { PSUM = m; }, again: calcAgain, at: calcAt, doc: () => (NB.ed ? E().doc : null), page: () => NB.R && NB.R.page, key: () => NB.key }, keeps, wake, otherFit, roughOpen, roughClose, addTable, addFigure, draw: drawOpen, kit: kitOpen, fig: FIG, rough: RG, headWriting, pasteText, makeMaths, texts: () => (NB.ed ? E().doc.order.map(id => toText(E().doc.blocks[id].row)) : []), clip: { copy: () => copySel(false), cut: () => copySel(true), paste: () => doPaste(), get last() { return CLIP; }, set last(v) { CLIP = v; } }, stressLibrary: () => import('../engine/stress.js').then(m => m.stressLibrary()), pages: { toggle: PN.toggle, back: PN.back, open: PN.open, close: PN.close, get isOpen() { return PN.isOpen(); } }, backMargin, margin, menusOff, mode, get inMargin() { return !!NB.mg; }, pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };

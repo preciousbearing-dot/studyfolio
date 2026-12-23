@@ -53,25 +53,26 @@ function round(chain) {
 }
 function cross(a, b, c, d) { const x = [b[0] - a[0], b[1] - a[1]], y = [d[0] - c[0], d[1] - c[1]], z = x[0] * y[1] - x[1] * y[0]; if (Math.abs(z) < 0.12 * Math.hypot(...x) * Math.hypot(...y)) return null; const t = ((c[0] - a[0]) * y[1] - (c[1] - a[1]) * y[0]) / z; return [a[0] + t * x[0], a[1] + t * x[1]]; }
 /* the figure for a drawn shape: { kind, g, turn } in figure.js's terms */
-function core(s) {
+function core(s, exact) {
+  const lean = exact ? turnOf : level;
   if (s.kind === 'circle') return {};
   let p = up(s.p); const len = i => dist(p[i], p[(i + 1) % p.length]);
-  if (s.kind === 'line') { if (p[0][0] > p[1][0] + 1e-9 || Math.abs(p[0][0] - p[1][0]) <= 1e-9 && p[0][1] < p[1][1]) p.reverse(); const t = dir(p[0], p[1]), v = Math.abs(Math.abs(t) - 90) <= 4 ? Math.sign(t) * 90 : t; return { turn: level(v) }; }
-  if (s.kind === 'angle') { const g = turnOf(dir(p[1], p[0]) - dir(p[1], p[2])); if (g < 0) p.reverse(); return { g: [dist(p[0], p[1]), dist(p[1], p[2]), Math.abs(g)], turn: level(dir(p[1], p[2])) }; }
-  if (s.kind === 'tri') { p = least(ccw(p), q => dir(q[1], q[2])); return { g: [len(0), len(1), at(p[0], p[1], p[2])], turn: level(dir(p[1], p[2])) }; }
-  if (s.kind === 'right') { const c = p[s.at]; p = ccw(p); p = roll(p, (p.indexOf(c) + 2) % 3); return { g: [len(0), len(1), 90], turn: level(dir(p[1], p[2])) }; }
-  if (s.kind === 'iso') { const c = p[s.at]; p = ccw(p); p = roll(p, p.indexOf(c)); const l = (len(0) + len(2)) / 2, b = Math.min(len(1), l * 1.98); return { g: [l, b, Math.acos(b / 2 / l) / RAD], turn: level(dir(p[1], p[2])) }; }
-  if (s.kind === 'equi') { p = least(ccw(p), q => dir(q[1], q[2])); return { turn: level(dir(p[1], p[2])) }; }
-  p = least(ccw(p), q => dir(q[0], q[1])); return { g: [len(0), len(1), s.kind === 'rect' ? 90 : at(p[0], p[1], p[2])], turn: level(dir(p[0], p[1])) };
+  if (s.kind === 'line') { if (p[0][0] > p[1][0] + 1e-9 || Math.abs(p[0][0] - p[1][0]) <= 1e-9 && p[0][1] < p[1][1]) p.reverse(); const t = dir(p[0], p[1]), v = Math.abs(Math.abs(t) - 90) <= 4 ? Math.sign(t) * 90 : t; return { turn: lean(v) }; }
+  if (s.kind === 'angle') { const g = turnOf(dir(p[1], p[0]) - dir(p[1], p[2])); if (g < 0) p.reverse(); return { g: [dist(p[0], p[1]), dist(p[1], p[2]), Math.abs(g)], turn: lean(dir(p[1], p[2])) }; }
+  if (s.kind === 'tri') { p = least(ccw(p), q => dir(q[1], q[2])); return { g: [len(0), len(1), at(p[0], p[1], p[2])], turn: lean(dir(p[1], p[2])) }; }
+  if (s.kind === 'right') { const c = p[s.at]; p = ccw(p); p = roll(p, (p.indexOf(c) + 2) % 3); return { g: [len(0), len(1), 90], turn: lean(dir(p[1], p[2])) }; }
+  if (s.kind === 'iso') { const c = p[s.at]; p = ccw(p); p = roll(p, p.indexOf(c)); const l = (len(0) + len(2)) / 2, b = Math.min(len(1), l * 1.98); return { g: [l, b, Math.acos(b / 2 / l) / RAD], turn: lean(dir(p[1], p[2])) }; }
+  if (s.kind === 'equi') { p = least(ccw(p), q => dir(q[1], q[2])); return { turn: lean(dir(p[1], p[2])) }; }
+  p = least(ccw(p), q => dir(q[0], q[1])); return { g: [len(0), len(1), s.kind === 'rect' ? 90 : at(p[0], p[1], p[2])], turn: lean(dir(p[0], p[1])) };
 }
 
-/* o: { first, u, free, fs: the size of his writing, left, right: how far the paper may be used, top: its first line, pad: a note's own edge }
+/* o.exact: drawn with the ruler, so nothing is levelled. o: { first, u, free, fs: the size of his writing, left, right: how far the paper may be used, top: its first line, pad: a note's own edge }
    -> { fig, x, y }: the figure and the place of its note, or null */
 export function toFigure(s, o) {
   const b = s.kind === 'circle' ? { l: s.c[0] - s.R, r: s.c[0] + s.R, t: s.c[1] - s.R, b: s.c[1] + s.R, w: 2 * s.R, h: 2 * s.R } : boxOf(s.p), side = o.fs * 2.5;
   /* the frame that makes the layout (figlay.js fitted) draw it exactly as large as he did */
   const w = Math.max(F.W_MIN, Math.min(F.W_MAX, o.right - o.left, Math.ceil(b.w * 0.2 / 0.6 < side ? b.w / 0.6 : b.w + 2 * side))), n = Math.max(F.LINES_MIN, Math.min(F.LINES_MAX, Math.ceil((Math.max(30, b.h) + o.fs * 1.75 - RULE) / PITCH - 0.02) + 2));
-  const f0 = F.make(s.kind, { first: o.first, u: o.u, lines: n, free: o.free }), c = core(s), fig = f0 && F.patch(f0, { w, ...(c.g ? { g: c.g } : {}), ...(c.turn ? { turn: c.turn } : {}) }); if (!fig) return null;
+  const f0 = F.make(s.kind, { first: o.first, u: o.u, lines: n, free: o.free }), c = core(s, o.exact), fig = f0 && F.patch(f0, { w, ...(c.g ? { g: c.g } : {}), ...(c.turn ? { turn: c.turn } : {}) }); if (!fig) return null;
   const base = RULE + PITCH * (n - 2);
   return { fig, ...stand((b.l + b.r) / 2 - w / 2, b.b - base, w, n, o) };
 }

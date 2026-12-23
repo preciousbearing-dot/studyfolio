@@ -1,4 +1,4 @@
 {
-  "version": "0.11.0",
-  "notes": "Bearings: hold the ∠ key and choose Bearings and distances. Type a bearing and a distance, add the next leg, and the path is drawn to scale with north at every point; the last side, its bearing and the angles are worked out for you. Write bearings as 060° or N 60° E. Angles of elevation and depression can have an eye height, so the height above the eye and the whole height are kept apart. Also in this version: sums as values (√27, 180 − 65), a triangle from three separate lines, and answers that tell you when their side has changed."
+  "version": "0.12.0",
+  "notes": "Ruler, protractor and compass: open the tools at the side of the page and choose Ruler. Lay one on a shape, move it by its body, turn it by its round button, and draw along its edge. They catch on corners and crossings, and read the shape’s own lengths, not the phone’s. And constructions, one step at a time: tap a side, an angle or a corner of a shape, then ••• and Construct. Bisect, 90°, 60°, 45°, 30°, perpendicular, parallel and loci, each step in one plain sentence, with Back if you want to see it again."
 }

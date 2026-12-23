@@ -8,9 +8,10 @@ const IC = {
   rough: svg('<path d="M7 3h12v18H7l-1.5-1.5L7 18l-1.5-1.5L7 15l-1.5-1.5L7 12l-1.5-1.5L7 9 5.5 7.5 7 6z"/><path d="M11 8h5M11 12h5M11 16h3"/>'),
   calc: svg('<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.500h7M8.500 12h.01M12 12h.01M15.500 12h.01M8.500 16.500h.01M12 16.500h.01M15.500 16.500h.01"/>'),
   shapes: svg('<path d="M3.500 19.500 10 7l6.500 12.500z"/><circle cx="16.500" cy="8" r="4.500"/>'),
+  kit: svg('<path d="M3 16 16 3l5 5L8 21zM7 12l2 2M10 9l3 3M13 6l2 2"/>'),
   tables: svg('<path d="M9 3v18M3 9h18M3 15h18"/><path d="M13 6h4"/>'),
 };
-const TOOLS = [['rough', 'Rough'], ['tables', 'Tables'], ['calc', 'Calculate'], ['shapes', 'Shapes']];
+const TOOLS = [['rough', 'Rough'], ['tables', 'Tables'], ['calc', 'Calculate'], ['shapes', 'Shapes'], ['kit', 'Ruler']];
 /* the shapes, in the order of his book: kind, name, [the kinds beside it] (spec FIG-01) */
 const SHAPES = [['Triangles', ['tri', 'right', 'iso', 'equi']], ['Four sides and more', ['rect', 'para', 'poly']], ['Lines and angles', ['line', 'angle', 'elev', 'dep', 'bear']], ['Circles', ['circle', 'diam', 'chord', 'tang']]];
 const place0 = () => { const d = DATA.desk; return { side: d && d.side === 'l' ? 'l' : 'r', y: d && Number.isFinite(d.y) ? Math.max(0, Math.min(1, d.y)) : 0.5 }; };
@@ -70,6 +71,7 @@ const DESK = {
     }
     if (a.startsWith('set ')) return DESK.set(...a.split(' ').slice(1));
     if (a === 'shapes') { stopHolds(); S.desk = false; S.sheet = 'shapes'; return render(); }
+    if (a === 'kit') { S.desk = false; render(); return NB2.kit(); }
     if (a === 'draw') { S.sheet = null; render(); return NB2.draw(); }
     if (a.startsWith('shape ')) { S.sheet = null; render(); const k = a.slice(6); return NB2.addFigure(k === 'words' ? 'tri' : k, k === 'words'); }
     if (a === 'tables') { stopHolds(); S.desk = false; S.sheet = 'tables'; return render(); }
@@ -84,6 +86,7 @@ const DESK = {
   /* a tool held: its settings (DESK-09). The tables' own sheet already has everything there is to choose */
   settings(k) {
     if (k === 'tables') { opened = 0; return DESK.act('tables'); }
+    if (k === 'kit') { opened = 0; return DESK.act('kit'); }      /* everything there is to choose is on its own card */
     stopHolds(); KIND = k; opened = 0; S.desk = false; S.sheet = 'toolset'; render();
   },
   toolset() {
