@@ -161,6 +161,9 @@ def run(p, skin):
         mode('basic'); keys('C 1 frac 3'); mode('sci'); a1 = ev(SEEN); mode('basic'); check('... the sum in sight as soon as the mode changes', a1 and ev(SEEN))
         keys('C 5 + 5 ='); check(f'... works there, its sum in sight', ans().startswith('10') and ev(SEEN))
     pg.set_viewport_size({'width': 360, 'height': 740}); w(300)
+    # a slow phone (0.15.0, seen on Android): the click that ends a touch may come a second after it. Never a second press
+    mode('sci'); keys('C'); ev("document.querySelector('#calc').addEventListener('pointerdown',()=>{const t=performance.now();while(performance.now()-t<1100);},{once:true})"); pg.tap('#calc [data-k="7"]'); w(300); one = ev("CALC.state.ed.ed.doc.blocks&&JSON.stringify(CALC.state.ed.ed.doc.blocks).split('\"v\":\"7\"').length-1")
+    check('a key on a slow phone counts once', one == 1, one); ev("document.querySelector('#calc [data-k=\"7\"]').click()"); w(100); two = ev("JSON.stringify(CALC.state.ed.ed.doc.blocks).split('\"v\":\"7\"').length-1"); check('... and a click with no finger, from a screen reader, still presses', two == 2, two); keys('C')
     # the text on the card can be read, light and dark, in every theme
     CON = """()=>{const L=c=>{const a=c.map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*a[0]+.7152*a[1]+.0722*a[2]},P=s=>{const m=s.match(/[\\d.]+/g).map(Number);if(s.startsWith('color('))return[...m.slice(0,3).map(v=>v*255),m[3]??1];return[m[0],m[1],m[2],m[3]??1]};
       const bg=e=>{let st=[];for(let x=e;x;x=x.parentElement){const c=P(getComputedStyle(x).backgroundColor);if(c[3]>0)st.push(c);if(c[3]>=1)break}let o=[255,255,255];for(const c of st.reverse())o=o.map((v,i)=>c[i]*c[3]+v*(1-c[3]));return o};

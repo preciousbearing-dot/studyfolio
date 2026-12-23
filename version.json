@@ -1,4 +1,4 @@
 {
-  "version": "0.14.0",
-  "notes": "Graphs. Open Shapes at the side of the page, or hold △, and choose Graph. Type your table of values, choose your axes and scale or let them fit the table, then plot each point with your finger on graph paper. The arrows move a point one small square. Join the points with a curve, a straight line or dot to dot. Touch the graph to read it, and find where it crosses, turns or meets another. Plot equation draws one for you when you want it."
+  "version": "0.15.0",
+  "notes": "Venn diagrams, with two or three sets. Open Shapes at the side of the page and choose Venn. Touch a part, a name or ξ and type its number, x, or a sum like 30−x. Show the rest works out only what must be true, and finds x. If numbers clash, the app says which ones. Shade parts with a touch, or build a set such as A∩B′ and the app shades it. Name the sets Maths and Physics if you like. Other totals, such as at least two, are under the three dots. Also fixed: a calculator key could count twice on a slow phone or when held."
 }

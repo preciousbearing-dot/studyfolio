@@ -350,7 +350,9 @@ const ACT = {
 };
 
 /* ---------- touches ---------- */
-let T = 0;
+/* the touch a key has already answered: the click that ends it, however late, presses nothing. (By the clock, a slow phone or a key
+   held for a second pressed twice: fixed in 0.15.0) */
+let TOOK = null;
 function bind(el) {
   const run = e => { const t = e.target.closest('[data-cx]'); if (!t || t.disabled) return; const [a, v] = t.dataset.cx.split(' '); ACT[a](v); };
   /* the keys answer as the finger lands, so two thumbs can type fast; ⌫ held goes on */
@@ -358,13 +360,13 @@ function bind(el) {
   el.addEventListener('pointerdown', e => {
     MOVED = false; if (e.pointerType === 'mouse' && e.button !== 0) return; e.stopPropagation();
     const k = e.target.closest('[data-k]'), d = e.target.closest('.cx-del'); if (!k && !d) return;
-    e.preventDefault(); stop(); (k || d).classList.add('down'); T = Date.now(); last = k ? k.dataset.k : 'del'; press(last);
+    e.preventDefault(); stop(); (k || d).classList.add('down'); TOOK = e.pointerId; last = k ? k.dataset.k : 'del'; press(last);
     if (d) { const more = () => { press('del'); hold = setTimeout(more, 90); }; hold = setTimeout(more, 420); }
   });
-  for (const n of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(n, stop);
+  for (const n of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(n, stop); el.addEventListener('pointercancel', () => { TOOK = null; });
   el.addEventListener('click', e => {
     e.stopPropagation(); if (MOVED) return; const k = e.target.closest('[data-k]'), d = e.target.closest('.cx-del');
-    if (k || d) { if (Date.now() - T > 900) press(k ? k.dataset.k : 'del'); return; }      /* a screen reader or a hardware key: a click with no finger */
+    if (k || d) { const mine = TOOK !== null && (!(e.pointerId > 0) && e.detail > 0 || e.pointerId === TOOK); TOOK = null; if (!mine) press(k ? k.dataset.k : 'del'); return; }      /* a screen reader or a hardware key: a click with no finger before it */
     if (K.view && !e.target.closest('.cx-pop,.cx-clock,.cx-modes')) { K.view = null; if (!e.target.closest('[data-cx]')) return draw(); }
     run(e);
   });

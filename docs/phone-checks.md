@@ -65,3 +65,13 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Axes: set your own from, to and 2 cm. Is it easy to understand?
 - [ ] Is the graph paper clear at normal zoom, on a light page and on a dark page?
 - [ ] ••• then Add a row, for x² or −2x. Is the table as you write it at school?
+
+## 0.15.0 Venn diagrams
+- [ ] Calculator: hold √ for a second, then let go. Only one √ should appear.
+- [ ] Tools, Shapes, Venn. Type 50, Next, 30, Next, 25, then touch outside the circles and type 10. Show the rest gives 15, 15 and 10.
+- [ ] Put x in the middle, 30−x and 25−x beside it. Show the rest: x = 15.
+- [ ] Type a number that cannot be. Is it clear which numbers clash?
+- [ ] ••• then Shade: touch the parts. Then Shade a set: A ∩ B ′. Is the shading like yours in your book?
+- [ ] Touch A, then the letter button, and call it Maths. Does the name have room?
+- [ ] Venn, 3 sets: ••• then Other totals, At least two. Is that how your questions give it?
+- [ ] Is each part big enough to touch at normal zoom?

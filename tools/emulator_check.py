@@ -324,6 +324,12 @@ if True:
     ev("window._gp=null;import('/engine/graphfig.js').then(F=>{const e=[...document.querySelectorAll('#page .fg')].find(x=>x._g&&x._g.graph),k=NB2.fig.scale(),q=F.dims(e._f).to([2,4]),st=document.querySelector('#stage'),s=st.getBoundingClientRect(),at=()=>{const r=e.getBoundingClientRect();return [r.left+q[0]*k,r.top+q[1]*k]};st.scrollTop+=at()[1]-(s.top+s.bottom)/2;setTimeout(()=>{window._gp=at()},300)})"); time.sleep(1.2); r = ev("window._gp")
     if r: tap(*r); time.sleep(0.6)
     got = ev("JSON.stringify((SHAPER.state&&NB2.fig.here()||{fig:{rows:[{}]}}).fig.rows[0].p)"); shot('17l_graph'); check(f'0.14.0: a touch on the graph paper plots (2, 4) [{got}]', got == '[[2,4]]')
+    # a Venn diagram: its numbers, a part shaded by Android's own touch, the rest worked out (DIA-05)
+    ev("SHAPER.key('up');NB2.addFigure('venn')"); time.sleep(1); ev("['50','30','25'].forEach(n=>{[...n].forEach(c=>NB2.act('ch',c));SHAPER.key('next')});SHAPER.state.part='0';SHAPER.state.fresh=true;['1','0'].forEach(c=>NB2.act('ch',c))"); time.sleep(0.4)
+    ev("(e=>e&&e.click())(document.querySelector('#figline [data-fg=vmore]'))"); time.sleep(0.3); ev("(()=>{SHAPER.state.part=null;SHAPER.state.bar=true;NB2.fig.draw();document.querySelector('#figline [data-fg=vshade]').click()})()"); time.sleep(0.4)
+    ev("window._vp=null;import('/engine/vennfig.js').then(F=>{const e=[...document.querySelectorAll('#page .fg')].find(x=>x._f&&x._f.kind==='venn'),k=NB2.fig.scale(),q=F.dims(e._f).at[1],st=document.querySelector('#stage'),s=st.getBoundingClientRect(),at=()=>{const r=e.getBoundingClientRect();return [r.left+q[0]*k,r.top+q[1]*k]};st.scrollTop+=at()[1]-(s.top+s.bottom)/2;setTimeout(()=>{window._vp=at()},300)})"); time.sleep(1.2); r = ev("window._vp")
+    if r: tap(*r); time.sleep(0.6)
+    got = ev("JSON.stringify((f=>[f.sh,f.v])((SHAPER.state&&NB2.fig.here()||{fig:{}}).fig))"); ev("document.querySelector('#figline [data-fg=vdone]').click();document.querySelector('#figline [data-fg=vrest]').click()"); time.sleep(0.5); shot('17m_venn'); check(f'0.15.0: a touch shades A only, the numbers are kept [{got}]', '"0":"10"' in str(got) and str(got).startswith('[2,'))
     # the ruler over the page (SET-01): a line drawn along its edge by Android's own touch, with its length
     ev("S.kb=false;render();NB2.kit('ruler')"); time.sleep(1.5)
     r = ev("(()=>{const v=SETKIT.view(),p=v.out(SETKIT.at.p),u=32*v.k;return [p[0]+v.st.left,p[1]+v.st.top-16,p[0]+v.st.left+5*u,p[1]+v.st.top-16]})()")

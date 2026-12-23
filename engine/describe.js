@@ -3,7 +3,6 @@
      { f, bad: [[from, to], ...] }   f: the figure (engine/figure.js) or null; bad: the pieces it could not use, where they stand
    write(f) says a figure in the same words, so a copied figure is text any other app can take, and read back it is the same. */
 import * as F from './figure.js';
-import { write as graphText } from './graphfig.js';
 
 const W = String.raw, L2 = '([a-z]′?)\\s*([a-z]′?)', NUMV = '(\\?|[\\d.√(π][\\d.√()π²+×÷*/−-]{0,15}|\\d*\\.?\\d+|\\d{0,3}[a-zα-ω][+−-]?\\d{0,3})', UNIT = '(mm|cm|km|m|°|deg|degrees?)?';
 const GON = { triangle: 3, square: 4, pentagon: 5, hexagon: 6, heptagon: 7, septagon: 7, octagon: 8, nonagon: 9, decagon: 10, dodecagon: 12 };
@@ -120,7 +119,7 @@ function turn(f, p, c) { const q = Object.keys(f.names).find(k => f.names[k] ===
 const DUE = { N: 'due north', E: 'due east', S: 'due south', W: 'due west' };
 /* a figure in words */
 export function write(f) {
-  if (f.kind === 'graph') return graphText(f);
+  if (F.apart(f)) return F.writeApart(f);
   if (!f || !F.KINDS[f.kind]) return 'A shape'; if (f.kind === 'ink') return 'A drawing'; const b = F.base(f), N = i => F.nameOf(f, i), all = b.pts.filter(p => f.names[p]).map(N).join(''), o = [], done = new Set(), v = id => { const x = f.val[id]; return x ? F.shown(x.t, x.u ? ' ' + x.u : F.partOf(f, id).t === 'ang' ? '°' : '') : ''; }, w = id => F.wordOf(f, id);
   const said = { tri: 'Triangle ' + all, right: `Right-angled triangle ${all}, right angle at ${N('p1')}`, iso: `Isosceles triangle ${all}, ${w('s0')} = ${w('s2').split('').reverse().join('')}`, equi: 'Equilateral triangle ' + all, line: 'Line ' + all, rect: 'Rectangle ' + all, para: 'Parallelogram ' + all, circle: 'Circle, centre ' + N('p0'), diam: 'Circle, centre ' + N('p0'), chord: 'Circle, centre ' + N('p0'), tang: 'Circle, centre ' + N('p0'), elev: 'Angle of elevation', dep: 'Angle of depression', bear: 'Bearings ' + all }, ring = F.KINDS[f.kind].arc; if (ring) said[f.kind] = { cen: 'Angle at the centre ', same: 'Same segment ', semi: 'Semicircle ', cyc: 'Cyclic quadrilateral ', alt: 'Alternate segment ', tans: 'Two tangents ', sect: 'Sector ' }[f.kind] + b.pts.slice(1).map(N).join('') + ', centre ' + N('p0');
   if (f.kind === 'poly') o.push(Number.isInteger(f.n) ? `Polygon ${all}, ${f.n} sides` : 'Polygon'); else if (f.kind === 'angle') { o.push(`angle ${w('a0')}${f.val.a0 ? ' = ' + v('a0') : ''}`); done.add('a0'); } else if (['elev', 'dep'].includes(f.kind)) { o.push(said[f.kind] + (f.val.a0 ? ' ' + v('a0') : '')); if (all !== 'ABC') o.push('triangle ' + all); done.add('a0'); } else o.push(said[f.kind]);

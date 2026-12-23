@@ -20,7 +20,6 @@ import * as NUM from '../engine/numbering.js';
 import * as PN from './pagenav.js';
 import { pasteNodes, selNodes, selEnds, wordAt, toText, fromText, cleanNodes } from '../engine/clip.js';
 import * as FG from '../engine/figure.js';
-import * as GF from '../engine/graphfig.js';
 import { tableOf, hasTable } from '../engine/table.js';
 import { tableCell } from '../engine/registry.js';
 import { mathify, looksLikeMaths } from '../engine/mathify.js';
@@ -1848,7 +1847,7 @@ export function addFigure(kind, words) {
   return true;
 }
 /* his settings for shapes (Shapes held in the toolbar, DESK-09) */
-function newFigure(kind) { const d = shapeSet(); if (kind === 'graph') return GF.make({ size: d.size }); return FG.make(kind, { u: d.unit, lines: kind === 'bear' ? Math.max(10, FG.SIZES[d.size]) : FG.SIZES[d.size], first: d.names[0], free: d.free, ...(kind === 'bear' ? { u: ['m', 'km'].includes(d.unit) ? d.unit : 'km', brg: d.brg, pole: d.pole, lines: Math.max(d.pole ? 12 : 10, FG.SIZES[d.size]) } : {}) }); }
+function newFigure(kind) { const d = shapeSet(); if (kind === 'venn3') return FG.newApart('venn', { size: d.size, n: 3 }); if (FG.apart({ kind })) return FG.newApart(kind, { size: d.size }); return FG.make(kind, { u: d.unit, lines: kind === 'bear' ? Math.max(10, FG.SIZES[d.size]) : FG.SIZES[d.size], first: d.names[0], free: d.free, ...(kind === 'bear' ? { u: ['m', 'km'].includes(d.unit) ? d.unit : 'km', brg: d.brg, pole: d.pole, lines: Math.max(d.pole ? 12 : 10, FG.SIZES[d.size]) } : {}) }); }
 export function shapeSet() { const d = DATA.shapes && typeof DATA.shapes === 'object' ? DATA.shapes : {}; return { unit: FG.UNITS.includes(d.unit) ? d.unit : 'cm', size: Object.hasOwn(FG.SIZES, d.size) ? d.size : 'm', names: FG.NAMINGS.includes(d.names) ? d.names : 'ABC', free: d.free === true, brg: d.brg === 'c' ? 'c' : '', pole: d.pole !== false, finger: d.finger === 'keep' ? 'keep' : 'tidy' }; }
 /* drawing with a finger (drawing.js), on the paper he is on. The keys, menus and tools go; Done or Back brings the page back */
 export const drawOpen = () => overPage('draw', () => import('./drawing.js'), () => window.DRAWER);
@@ -1864,7 +1863,7 @@ document.addEventListener('graphready', () => { if (NB.R && NB.ed) { NB.R.late()
 const FIG = {
   add: addFigure, set: shapeSet, at: figAt, text: a => charsFor(a), node: figNode,
   /* the figure the cursor is with, when it is to be worked on */
-  here() { if (!NB.ed || !NB.R || !S.kb || S.panel || S.pnav || NB.mg || E().sel || RO) return null; const c = E().cursor, n = !isFree(c) && figNode(c.block); return n && (FG.known(n.fig) || n.fig.kind === 'graph') ? { block: c.block, node: n.id, fig: n.fig } : null; },
+  here() { if (!NB.ed || !NB.R || !S.kb || S.panel || S.pnav || NB.mg || E().sel || RO) return null; const c = E().cursor, n = !isFree(c) && figNode(c.block); return n && (FG.known(n.fig) || FG.apart(n.fig)) ? { block: c.block, node: n.id, fig: n.fig } : null; },
   get: (b, id) => { const q = NB.ed && E().doc.blocks[b], n = q && q.row.find(m => m.id === id); return n ? n.fig : null; },
   put(b, id, fig, key) { const prev = E().doc; if (!NB.ed.figure(b, id, fig, key)) { draw(); return false; } commit(); draw(); if (fig.lines !== (prev.blocks[b].row.find(m => m.id === id) || { fig: {} }).fig.lines) settle(prev, undefined, true); return true; },
   drop(b) { NB.ed.deleteBlock(b); commit(); draw(); },

@@ -2,6 +2,20 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.15.0 (23 December 2026): Venn diagrams, T4 release 5
+- `docs/spec/tools.md` DIA-05, its first part; number lines and charts come next. Test app only.
+- **A Venn diagram is a figure of kind `venn`** with its own data, `engine/vennfig.js` (places, shading, words), `engine/venndraw.js`, `engine/venn.js` (sums) and `src/js/venns.js` (keys, card, touches). `figure.js` `apart` names the figures that are not shapes (graph, venn); in `shapes.js` each has its handler in `OWN`. In Shapes: Venn, and Venn with 3 sets.
+- **Its numbers**: a part, n(ξ), n(A), or one of the other totals (n(A∩B), exactly one, at least two ...) takes a number, a letter, or a sum such as 30−x. Next goes from the totals to the middle and then outwards, as it is worked by hand.
+- **Show the rest** tells only what is the same in every diagram that fits (no part under 0), finds x, and for a part that is not fixed says at least and at most. Numbers that clash turn red and are named; half a person is noticed.
+- **Shading**: by touch, or a set in signs (A∩B′) built from buttons, shaded as it is typed. What is shaded is named in the shortest signs. A∩B∪C asks for brackets. The strokes go round the writing.
+- **Names**: a letter or a word of up to 10 letters. Two sets become three and back; numbers that would mean something else are taken off, and it says so.
+- **Fixed: a calculator key could count twice**, there since 0.9.6. When a phone was slow to answer, or a key was held for about a second, the end of the same touch pressed it again (√ gave √√). Found by the Android check of 0.14.0, made to happen in `test_calc.py`, then fixed: a key now goes by which touch it was, not by the clock.
+- Groundwork for 0.16.0, used by nothing yet: the number line (`engine/{numline,nlinefig,nlinedraw}.js`, `src/js/nlines.js`).
+- Settled while building: nothing is worked out until he asks; one letter for a diagram; worked-out numbers are in the app's colour; the total of a set stands in brackets by its name; sets always overlap (a part that is empty is given 0).
+- Checked a second way: 4,000 made-up questions against counting every diagram there is; 3,000 sets in signs part by part; all 272 shadings named and read back; 400 shadings stroke by stroke; 20,000 damaged diagrams.
+- Tests: `tests/engine/{venn,vennfig}.mjs`, `tests/test_venn.py`, a part shaded by touch on Android in `emulator_check.py`.
+- Not verified on his phone: anything of this release.
+
 ## 0.14.0 (23 December 2026): graphs, T4 release 4
 - `docs/spec/tools.md` DIA-04. Test app only.
 - **A graph is a figure of kind `graph`** with its own data, `engine/graphfig.js` (table, axes, points, sizes, words), `engine/graphdraw.js` (drawing), `engine/graph.js` (sums) and `src/js/graphs.js` (keys, card, fingers; `shapes.js` hands a graph over to it). `F.known` is false for it, so everything about shapes leaves it alone. In Shapes in the toolbar, and under △ held.
