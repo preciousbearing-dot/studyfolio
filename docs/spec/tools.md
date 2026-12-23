@@ -222,7 +222,7 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
   - Rule: north lines at every point, legs added one by one, angles clockwise from north. Written 060° or N 60° E, his choice for each figure; both can be typed.
 - [x] **DIA-02** Elevation and depression · Next · T4 · Built · auto
   - Rule: measured from the horizontal at eye level, with height, ground and line of sight kept apart.
-- [ ] **DIA-03** Circle theorems · Next · T4 · Built 0.13.0 · auto
+- [x] **DIA-03** Circle theorems · Next · T4 · Built · auto
   - Rule: centre, chord, tangent, arc, sector and points on the circle. The app claims no theorem from how a drawing looks.
 - [ ] **DIA-04** Graphs · Next · T4 · Not built · both
   - Rule: axes and scale of his choice on graph paper, a table of values he fills, points he plots, then a straight line or smooth curve. Plotting an equation for him is a separate button.

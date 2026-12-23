@@ -15,7 +15,7 @@ def work(p):
     check('the circle key held: every kind of circle, all on the screen', len(o) >= 11 and all(q[0] >= 0 and q[1] <= 360 and q[2] >= 0 and q[3] <= 740 for q in o), o)
     A.clear(); A.add('cen'); check('Angle at the centre: the angle at the circle is lit first', A.part() == 'a0' and A.line()['t'] == 'Angle C', (A.part(), A.line()))
     A.keys('5 0'); rest(A); A.bar('rest'); check('50° at the circle is 100° at the centre', (label(A, 'a0'), shown(A, 'a1')) == ('50°', '100°'), (label(A, 'a0'), shown(A, 'a1')))
-    A.tap(A.at('a1')); check('... touched, it says why', 'twice the angle at the circle' in A.line()['m'], A.line())
+    A.tap(A.at('a1')); check('... touched, it says why', A.line()['m'].startswith('100°. ') and 'twice the angle at the circle' in A.line()['m'], A.line())
     A.keys('9 0'); check('... and 90° cannot be: it says so in words', A.line()['bad'] and 'twice' in A.line()['m'], A.line()); A.undo(); A.undo(); check('... Undo', set(A.fig()['val']) == {'a0'}, A.fig()['val'])
     A.clear(); A.add('cyc'); A.keys('8 2'); rest(A); check('Cyclic quadrilateral: one angle gives the opposite one before the rest is known', '1 more angle' in A.line()['m'], A.line()); A.bar('rest'); check('... 98°, and nothing about the other two', shown(A, 'a2') == '98°' and shown(A, 'a1') is None and shown(A, 'a3') is None, [shown(A, q) for q in ('a1', 'a2', 'a3')])
     A.clear(); A.add('semi'); a, o = A.at('p1'), A.at('p0'); A.tap(((a[0] + o[0]) / 2, a[1])); A.keys('1 0'); A.tap(A.at('s1')); A.keys('6'); rest(A); A.bar('rest'); check('Semicircle: 10 and 6 make 8', shown(A, 's2') == '8 cm', shown(A, 's2')); A.tap(A.at('s2')); check('... by Pythagoras', 'Pythagoras' in A.line()['m'], A.line())

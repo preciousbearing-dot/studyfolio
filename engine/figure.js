@@ -557,6 +557,8 @@ export function whyOf(f, s, id) {
 }
 /* a sector's own two sums: the arc and the area */
 export function sector(f, s) { if (f.kind !== 'sect' || !s.done || s.err || s.free) return null; const t = s.angs.a0, r = s.ring.R; return { arc: t / 360 * 2 * Math.PI * r, area: t / 360 * Math.PI * r * r }; }
+/* the answer itself, for the line: its label is a box to type in while it is lit */
+function told(f, s, id) { const v = workedOut(f, s)[id], n = Math.round(v.n * 100) / 100, p = partOf(f, id); return `${Math.abs(n - v.n) < 1e-9 ? '' : '≈ '}${p.t === 'ang' ? say2(v.n) + '°' : withUnit(v.n, s.unit)}.`; }
 export function say(f, s, id) {
   if (f.kind === 'ink') return { text: 'Kept as you drew it.' };
   if (s.free) return { text: 'Free sketch. Label it as you like, nothing is checked.' };
@@ -565,7 +567,7 @@ export function say(f, s, id) {
   if (f.kind === 'poly' && !Number.isInteger(f.n)) return { text: `Type the number of sides, ${SIDES_MIN} to ${SIDES_MAX}.` };
   if (s.done && f.kind === 'bear' && s.path.d.some(d => d === 0)) return { text: 'It comes back to where it began.' };
   if (KINDS[f.kind].arc) {
-    if (f.rest && id) { const t = whyOf(f, s, id); if (t) return { text: t }; } const q = f.rest && sector(f, s); if (q) return { text: `Arc ≈ ${withUnit(q.arc, s.unit)}, area ≈ ${withUnit(q.area, s.unit)}${s.unit ? '²' : ''}.` };
+    if (f.rest && id) { const t = whyOf(f, s, id); if (t) return { text: `${told(f, s, id)} ${t}` }; } const q = f.rest && sector(f, s); if (q) return { text: `Arc ≈ ${withUnit(q.arc, s.unit)}, area ≈ ${withUnit(q.area, s.unit)}${s.unit ? '²' : ''}.` };
     if (s.many) return { text: 'More than one circle has these values. Give one more.' }; if (s.done) return { text: s.ring.sized || f.kind === 'semi' && !Object.keys(f.val).length ? 'Complete, drawn to scale.' : 'Every angle here is settled.' }; if (s.sizeOnly) return { text: 'Type the radius.' };
     return { text: s.need === 1 ? `Give 1 more ${['semi', 'tans', 'sect'].includes(f.kind) ? 'value' : 'angle'}.` : `Give ${s.need} more angles.` };
   }
