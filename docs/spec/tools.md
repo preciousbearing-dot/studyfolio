@@ -145,7 +145,7 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
   - Rule: given values in his ink; worked-out ones in brown with ≈ unless exact, and only if he asks for them; unknowns as x, y, θ or ?. A letter is never swapped for its number.
 - [x] **FIG-05** True scale · MVP · T3 · Built · auto
   - Rule: drawn in true proportion and sized to fit. Resizing the figure changes no value. A part that would be under 24 units is drawn bigger and the figure says Not to scale.
-- [ ] **FIG-06** Free sketch · MVP · T3 · Built · auto
+- [x] **FIG-06** Free sketch · MVP · T3 · Built · auto
   - Rule: he labels what he likes and the app does not judge or resize it. It says Not to scale when a value is written on it. A switch turns a sketch into true scale if its values allow.
 - [x] **FIG-07** Too little, too much, impossible · MVP · T3 · Built · auto
   - Rule: too little: a dashed shape and what is still needed. Too much: which values disagree. Impossible: why, in one sentence, with what he typed kept. Angles only: the shape is known, the size is not.
@@ -174,18 +174,18 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
   - Rule: √27, 3/2 or 180 − 65 is accepted. The label shows what he typed.
 
 ### 3.7 DRAW: shapes by finger
-- [ ] **DRAW-01** Finger ink · MVP · T3 · Built · both
+- [x] **DRAW-01** Finger ink · MVP · T3 · Built · both
   - Rule: new to the app: a stroke follows the finger with no lag he can see (under 50 ms), in the chosen ink. Kept as points, not a picture.
-- [ ] **DRAW-02** Who gets the touch · MVP · T3 · Built · both
+- [x] **DRAW-02** Who gets the touch · MVP · T3 · Built · both
   - Rule: only while drawing is open, one finger draws and two fingers move and zoom the page. A second finger landing mid-stroke ends that stroke and nothing jumps. The page cannot turn. Done or Back leaves drawing.
-- [ ] **DRAW-03** Tidied at once · MVP · T3 · Built · both
+- [x] **DRAW-03** Tidied at once · MVP · T3 · Built · both
   - Rule: when the finger lifts, a clear shape becomes a real figure: line, triangle, rectangle, circle, angle. A small card offers Keep mine, Other shape and Add values. Drawing on also accepts it.
-- [ ] **DRAW-04** Not sure · MVP · T3 · Built · auto
+- [x] **DRAW-04** Not sure · MVP · T3 · Built · auto
   - Rule: if two shapes are close it asks, naming both. If none is, the drawing is left alone.
   - Done when: on 200 recorded rough drawings, at least 95% of clear ones are read right and no wavy line becomes a shape.
-- [ ] **DRAW-05** Nothing invented · MVP · T3 · Built · auto
+- [x] **DRAW-05** Nothing invented · MVP · T3 · Built · auto
   - Rule: a tidied shape has no values. Nearly right angles and nearly equal sides are offered, never assumed.
-- [ ] **DRAW-06** Keep mine · MVP · T3 · Built · auto
+- [x] **DRAW-06** Keep mine · MVP · T3 · Built · auto
   - Rule: brings back his exact strokes. Undo does the same.
 - [ ] **DRAW-07** Several strokes · Next · T3 · Built · both
   - Rule: three separate lines whose ends meet become one triangle.
@@ -213,9 +213,9 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
 - [ ] **SET-05** Set squares and divider · Later · T4 · Not built · both
 
 ### 3.10 DIA: school diagrams
-- [ ] **DIA-01** Bearings and distances · Next · T4 · Not built · both
+- [ ] **DIA-01** Bearings and distances · Next · T4 · Built · both
   - Rule: north lines at every point, legs added one by one, angles clockwise from north. Written 060° or N 60° E, his choice for each figure; both can be typed.
-- [ ] **DIA-02** Elevation and depression · Next · T4 · Not built · auto
+- [ ] **DIA-02** Elevation and depression · Next · T4 · Built · auto
   - Rule: measured from the horizontal at eye level, with height, ground and line of sight kept apart.
 - [ ] **DIA-03** Circle theorems · Next · T4 · Not built · auto
   - Rule: centre, chord, tangent, arc, sector and points on the circle. The app claims no theorem from how a drawing looks.

@@ -25,3 +25,10 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Shapes, Draw it: draw three separate lines whose ends meet. They become one triangle. Undo gives the three lines back.
 - [ ] Draw two lines that cross: both stay where you drew them.
 - [ ] With the calculator, add two sides of a triangle and put the answer on the page. Change one side: the answer stays, and a small brown mark appears on it. Tap it, then Update. Try Keep mine too.
+
+## 0.11.0 bearings, and an eye above the ground
+- [ ] Hold ∠, Bearings and distances. Type 060, next part, 12, next part. Tap Add a leg: 150, next part, 5. Show the rest gives 13 km and a bearing back of about 262.62°.
+- [ ] ••• then N 60° E: the same path written the other way. Tap a bearing and use the N E button beside it.
+- [ ] Is the north line and its small N clear enough at normal zoom? Do the labels of a three-leg path stay readable?
+- [ ] Hold ∠, Angle of elevation. Give the ground and the angle, then ••• and Eye height 1.7: the whole height is the height above the eye plus 1.7.
+- [ ] ••• then Describe it: "PQ = 12 km on a bearing of 060°, QR = 5 km on 150".

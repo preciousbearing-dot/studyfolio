@@ -47,6 +47,7 @@ jobs:
           node tests/engine/strokes.mjs
           node tests/engine/value.mjs
           node tests/engine/follow.mjs
+          node tests/engine/bearing.mjs
           node tests/engine/stress.mjs
           node tests/engine/fuzz.mjs 10 1000
           node --experimental-strip-types tests/shell/greet.mjs
@@ -56,7 +57,7 @@ jobs:
           python3 -m playwright install --with-deps chromium
           # every suite runs, so one CI run shows every failure; the step fails if any did
           fail=0
-          for t in tests/test_shell.py tests/test_app.py tests/test_nb2.py tests/test_safe.py tests/test_lab.py tests/test_write.py tests/test_pages.py tests/test_spec.py tests/test_at.py tests/test_notes.py tests/test_lines.py tests/test_colours.py tests/test_wrap.py tests/test_num.py tests/test_keys.py tests/test_phone.py tests/test_save.py tests/test_pagenav.py tests/test_stress.py tests/test_pill.py tests/test_look.py tests/test_select.py tests/test_maths.py tests/test_paper.py tests/test_land.py tests/test_names.py tests/test_ink.py tests/test_rough.py tests/test_tables.py tests/test_calc.py tests/test_toolset.py tests/test_shapes.py tests/test_draw.py; do
+          for t in tests/test_shell.py tests/test_app.py tests/test_nb2.py tests/test_safe.py tests/test_lab.py tests/test_write.py tests/test_pages.py tests/test_spec.py tests/test_at.py tests/test_notes.py tests/test_lines.py tests/test_colours.py tests/test_wrap.py tests/test_num.py tests/test_keys.py tests/test_phone.py tests/test_save.py tests/test_pagenav.py tests/test_stress.py tests/test_pill.py tests/test_look.py tests/test_select.py tests/test_maths.py tests/test_paper.py tests/test_land.py tests/test_names.py tests/test_ink.py tests/test_rough.py tests/test_tables.py tests/test_calc.py tests/test_toolset.py tests/test_shapes.py tests/test_draw.py tests/test_bear.py; do
             echo "::group::$t"; python3 "$t" || { echo "::error::$t failed"; fail=1; }; echo "::endgroup::"
           done
           exit $fail
@@ -185,7 +186,12 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs StudyFolio.apk
           python3 tools/release_info.py "$GITHUB_RUN_NUMBER" StudyFolio.apk release/version.json
           V=$(python3 -c "import json;print(json.load(open('version.json'))['version'])")
+          # GitHub refuses (403) a tag on a commit whose workflow file is not the one at the tip of some branch, which happens when a
+          # later push changed this file while this run was going (run 112). Then the tag goes on the branch; the notes name the commit.
+          publish() {
+            gh release create apk-test StudyFolio.apk release/version.json --prerelease --latest=false \
+              --title "StudyFolio Test $V (build $GITHUB_RUN_NUMBER)" \
+              --notes "Test app from ${GITHUB_REF_NAME}, built from ${GITHUB_SHA}. Installs beside the stable StudyFolio as a separate app." --target "$1"
+          }
           gh release delete apk-test --cleanup-tag --yes || true
-          gh release create apk-test StudyFolio.apk release/version.json --prerelease --latest=false \
-            --title "StudyFolio Test $V (build $GITHUB_RUN_NUMBER)" \
-            --notes "Test app from ${GITHUB_REF_NAME}. Installs beside the stable StudyFolio as a separate app." --target "$GITHUB_SHA"
+          publish "$GITHUB_SHA" || publish "$GITHUB_REF_NAME"

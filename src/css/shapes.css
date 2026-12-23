@@ -10,6 +10,7 @@
 #figline .fgu{height:44px;min-width:46px;padding:0 8px;border-radius:12px;font-size:13px;font-weight:600;background:var(--chipbg);flex:none}#figline .fgu.none{color:var(--mute);font-weight:500}
 #figline button:focus-visible{outline:2px solid var(--brass);outline-offset:-2px}
 .fgbar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 8px);display:flex;padding:4px;border-radius:15px;background:var(--card);border:1px solid color-mix(in srgb,var(--fg) 14%,transparent);box-shadow:0 14px 34px -10px #0007;max-width:calc(100% - 12px)}
+#figline .fgbar.two{flex-wrap:wrap;width:min(296px,calc(100% - 12px));row-gap:2px}#figline .fgbar.two button{flex:0 0 25%;width:25%;height:50px}
 #figline .fgbar button{width:55px;min-width:0;flex:0 1 55px;height:54px;border-radius:11px;font-size:10.500px;line-height:1.1;font-weight:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;white-space:nowrap}
 #figline .fgbar button[aria-pressed=true]{background:var(--forest);color:var(--onp)}#figline .fgbar button.danger{border:0;margin:0;color:#b3282d}:root[data-dark] #figline .fgbar button.danger{color:#ff9a9a}
 #figline .fgs{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

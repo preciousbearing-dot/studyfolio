@@ -12,7 +12,7 @@ const IC = {
 };
 const TOOLS = [['rough', 'Rough'], ['tables', 'Tables'], ['calc', 'Calculate'], ['shapes', 'Shapes']];
 /* the shapes, in the order of his book: kind, name, [the kinds beside it] (spec FIG-01) */
-const SHAPES = [['Triangles', ['tri', 'right', 'iso', 'equi']], ['Four sides and more', ['rect', 'para', 'poly']], ['Lines and angles', ['line', 'angle', 'elev', 'dep']], ['Circles', ['circle', 'diam', 'chord', 'tang']]];
+const SHAPES = [['Triangles', ['tri', 'right', 'iso', 'equi']], ['Four sides and more', ['rect', 'para', 'poly']], ['Lines and angles', ['line', 'angle', 'elev', 'dep', 'bear']], ['Circles', ['circle', 'diam', 'chord', 'tang']]];
 const place0 = () => { const d = DATA.desk; return { side: d && d.side === 'l' ? 'l' : 'r', y: d && Number.isFinite(d.y) ? Math.max(0, Math.min(1, d.y)) : 0.5 }; };
 const WIDE = [[0.34, 'A third'], [0.5, 'Half'], [0.75, 'Three quarters'], [1, 'Widest']];
 const T = { n: 2, r: 3, c: 3 };            /* the tables sheet's choices, as he left them */

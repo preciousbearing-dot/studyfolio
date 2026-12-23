@@ -2,6 +2,19 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.11.0 (23 December 2026): bearings and distances, an eye above the ground, T4 release 1
+- `docs/spec/tools.md` DIA-01 and DIA-02, the first of the school diagrams. Test app only. 0.10.2 below goes out in the same build.
+- **Bearings (DIA-01)**, `engine/bearing.js` and the figure kind `bear`: hold ∠, or the Shapes tool. A path of one to five legs, each a bearing and a distance, with a north line at every point and the bearing's angle drawn clockwise from it. The side back to the start is worked out with its bearing and the angles inside; any two distances or bearings may be left out and the rest finds them, two answers when two fit (Other one). Add a leg, Remove leg, and a bearing from a side's other end (A from B).
+- **Two ways to write it**: 060° or N 60° E, chosen for each figure from •••; the last choice is kept for the next. 6 then 0 reads 060°; in the second way the quarter stands on a button beside the part (it turns N E, S E, S W, N W), or N, S, E, W are typed. Due east is written E.
+- **Eye height (DIA-02)**: in ••• of an elevation or depression. The feet, the eye, the height above the eye and the whole height are kept apart, each can be given or worked out. A small eye height is drawn large enough to read, with Not to scale.
+- Describe it reads and writes both ("PQ = 12 km, Q from P = 060°", "8 km N 30° E", "due north", "eye height 1.7 m"). The calculator and answers that know their sides take bearings, exactly.
+- Settled while building: no approved drawing for stage T4, so shapes' look is kept; lengths of a path start in km; the side back to the start is faint until it is known; the unknown closing angle of an unfinished path is not guessed; the marks in ••• stand in two rows when there are more than six; a tool of the calculator names a bearing ∠NAB; `DATA.v` is 13.
+- Laying out labels is 2 to 4 times faster on crowded figures (the same places, compared on two million cases).
+- Checked a second way: 12,000 random paths with two values left out against the map they came from; 700 paths on 15° bearings measured from the drawing; 400 random towers and cliffs; school answers known beforehand (5, 12, 13; √39; 8√2; 50√3).
+- 0.10.1 was never published: GitHub refuses a tag on a commit whose workflow file is at no branch's tip, and 0.10.2 had been pushed with a changed one while 0.10.1 was still in CI. The Publish step now falls back to the branch. 0.10.1 goes out inside this build.
+- Tests: `tests/engine/bearing.mjs`, `tests/test_bear.py` (parts bear, more, eye), a path on Android in `emulator_check.py`.
+- Not verified on his phone: anything of this release.
+
 ## 0.10.2 (23 December 2026): sums as values, several strokes, answers that know their sides, T3 release 3
 - `docs/spec/tools.md` KEYF-06, DRAW-07, CALC-07: the last items of T3. Test app only.
 - **Sums in a value (KEYF-06)**, `engine/value.js`: √27, 3/2, 180−65, 2√3, (5+4)/2, √(3²+4²), 3π, worked out exactly and used exactly; the label keeps what he typed, a root with its line over it, brackets only where a unit or ° follows a + or −. The √, fraction, x² and bracket keys write into a value. Up to 14 signs. Describe it and the calculator read them too.

@@ -151,7 +151,7 @@ const givenHold = (f, s, tol = 2e-6) => { for (const p of F.parts(f)) { const v 
   eq('F12 km and m', out(fill('right', {}) && F.setUnit(F.setVal(F.setUnit(F.setVal(F.make('right'), 's0', '3'), 's0', 'km'), 's1', '4000'), 's1', 'm'), 's2'), '5');
 }
 { /* names (LAB-01, FIG-02) */
-  eq('F13 names in order, for each kind', Object.keys(F.KINDS).map(k => k + ':' + Object.values(F.make(k).names).join('')).join(' '), 'tri:ABC right:ABC iso:ABC equi:ABC rect:ABCD para:ABCD poly:ABCDE circle:OA diam:OAB chord:OAB tang:OAB line:AB angle:ABC elev:ABC dep:ABC');
+  eq('F13 names in order, for each kind', Object.keys(F.KINDS).map(k => k + ':' + Object.values(F.make(k).names).join('')).join(' '), 'tri:ABC right:ABC iso:ABC equi:ABC rect:ABCD para:ABCD poly:ABCDE circle:OA diam:OAB chord:OAB tang:OAB line:AB angle:ABC elev:ABC dep:ABC bear:AB');
   eq('F13 P, Q, R and X, Y, Z', Object.values(F.make('rect', { first: 'P' }).names).join('') + Object.values(F.make('rect', { first: 'X' }).names).join(''), 'PQRSXYZA');
   let f = fill('tri', { s0: 5, s1: 7, a1: 60 }); const g = F.rename(f, 'p0', 'k'); check('F13 renaming A to K changes only the name', g.names.p0 === 'K' && JSON.stringify(g.val) === JSON.stringify(f.val) && F.titleOf(g, 's0') === 'Side KB' && F.wordOf(g, 'a1') === 'KBC'); eq('F13 a name is never used twice', F.rename(f, 'p0', 'B'), null);
   const h = F.addHeight(f, 'p0'); eq('F13 an added point takes the next letter', h.f.names[h.ids[0]], 'D'); eq('F13 with two angles at a corner, the angle is named by three letters', F.titleOf(F.addBisector(f, 'p0').f, 'a0'), 'Angle BAC');

@@ -39,18 +39,18 @@ export function drawFigure(fg, node, o) {
   const cs = getComputedStyle(fg), fs = Math.max(parseFloat(cs.fontSize) || 18, o.low || 18.4), fr = frameOf(f, o.room);
   fg.style.cssText = `width:${fr.w}px;height:${fr.h}px;vertical-align:${n2(RULE - fr.h)}px`; fg.setAttribute('role', 'img'); fg.setAttribute('aria-label', write(f));
   const s = solve(f, { last: st ? st.part : undefined }), rest = f.rest ? workedOut(f, s) : null, M = measurer(fg, o.tools, o.k, cs.fontFamily + '|' + n2(fs), fs);
-  const g = layout(f, s, { fs, room: o.room, size: l => { const m = M.sizes(l), pad = st && l.id === st.part && (l.kind === 'val' || l.kind === 'ask' || l.kind === 'name') ? 10 : 0; return [Math.max(m.w, l.kind === 'ask' ? 14 : 0) + pad, m.h + pad * 0.6]; }, sel: st ? st.part || null : null, draft: st ? st.draft : null, rest, view: st ? st.view : null });
+  const g = layout(f, s, { fs, room: o.room, size: l => { const m = M.sizes(l), pad = st && l.id === st.part && (l.kind === 'val' || l.kind === 'ask' || l.kind === 'name') ? 10 : 0; return [Math.max(m.w, l.kind === 'ask' ? 14 : 0) + pad, m.h + pad * 0.6]; }, sel: st ? st.part || null : null, quad: st ? st.quad : '', draft: st ? st.draft : null, rest, view: st ? st.view : null });
   const x = [], line = (d, cls) => x.push(`<path class="${cls}" d="${d}"/>`), sel = st && st.part;
   if (sel) { const h = g.hits.find(q => q.id === sel); if (h && h.a) line(`M${P(h.a)}L${P(h.b)}`, 'f-sel'); else if (h) x.push(`<circle class="f-seld" cx="${n2(h.v[0])}" cy="${n2(h.v[1])}" r="${n2(Math.min(30, h.r + 12))}"/>`); else if (g.pts[sel]) x.push(`<circle class="f-seld" cx="${n2(g.pts[sel][0])}" cy="${n2(g.pts[sel][1])}" r="14"/>`); }
   for (const q of g.strokes || []) line(strokePath(q), 'f-ink');
-  for (const l of g.lines) line(`M${P(l.a)}L${P(l.b)}`, l.gap ? 'f-gap' : l.ghost ? 'f-ghost' : l.faint ? 'f-faint' : l.dash ? 'f-ln f-dash' : 'f-ln');
+  for (const l of g.lines) line(`M${P(l.a)}L${P(l.b)}`, l.gap ? 'f-gap' : l.ghost ? 'f-ghost' : l.faint ? 'f-faint' : l.north ? 'f-north' : l.thin ? 'f-mk' : l.dash ? 'f-ln f-dash' : 'f-ln');
   for (const c of g.circles) x.push(`<circle class="f-ln${c.dash ? ' f-dash' : ''}" cx="${n2(c.c[0])}" cy="${n2(c.c[1])}" r="${n2(c.r)}"/>`);
   for (const a of g.arcs) { const at = t => [a.v[0] + a.r * Math.cos(t), a.v[1] + a.r * Math.sin(t)], to = a.from + a.turn * RAD; line(`M${P(at(a.from))}A${n2(a.r)} ${n2(a.r)} 0 ${Math.abs(a.turn) > 180 ? 1 : 0} ${a.turn > 0 ? 1 : 0} ${P(at(to))}`, 'f-mk'); }
   for (const q of g.squares.concat(g.arrows)) line('M' + q.map(P).join('L'), 'f-mk');
   for (const t of g.ticks) line(`M${n2(t[0])} ${n2(t[1])}L${n2(t[2])} ${n2(t[3])}`, 'f-mk');
   for (const d of g.dots) x.push(`<circle class="f-dot" cx="${n2(d.p[0])}" cy="${n2(d.p[1])}" r="2.4"/>`);
   for (const l of g.labels) if (l.leader) line(`M${n2(l.leader[0])} ${n2(l.leader[1])}L${n2(l.leader[2])} ${n2(l.leader[3])}`, 'f-lead');
-  if (st && !g.apart && f.kind !== 'poly' && f.kind !== 'ink') for (const id of base(f).pts) if (g.pts[id]) x.push(`<circle class="f-hand" cx="${n2(g.pts[id][0])}" cy="${n2(g.pts[id][1])}" r="5.8"/>`);
+  if (st && !g.apart && f.kind !== 'poly' && f.kind !== 'ink') for (const id of base(f).pts) if (g.pts[id] && !(f.eye && /^p[34]$/.test(id))) x.push(`<circle class="f-hand" cx="${n2(g.pts[id][0])}" cy="${n2(g.pts[id][1])}" r="5.8"/>`);
   fg.insertAdjacentHTML('afterbegin', `<svg class="fs" width="${n2(fr.w)}" height="${n2(fr.h)}" viewBox="0 0 ${n2(fr.w)} ${n2(fr.h)}" aria-hidden="true">${x.join('')}</svg>`);
   const bad = new Set(s.err ? s.err.ids : []);
   for (const l of g.labels) {

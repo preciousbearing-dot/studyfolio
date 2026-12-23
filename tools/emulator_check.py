@@ -306,6 +306,13 @@ if True:
     if b:
         tap(*b); time.sleep(1.2); ev("NB2.act('s',['sqrt',1]);NB2.act('ch','2');NB2.act('ch','7')"); time.sleep(0.5); shot('17h_root_value'); val = ev("(h=>h&&(h.fig.val.s0||{}).t)(NB2.fig.here())"); check(f'0.10.2: √27 as a value [{val}]', val == '√27')
     ev("S.draw&&DRAWER.close();S.kb=true;render();kbOpened()"); time.sleep(0.4)
+    # a path of bearings and a tower seen from an eye above the ground (DIA-01, DIA-02)
+    ev("NB2.addFigure('bear')"); time.sleep(0.8); ev("['0','6','0'].forEach(c=>NB2.act('ch',c));SHAPER.key('next');['1','2'].forEach(c=>NB2.act('ch',c));SHAPER.key('next')"); time.sleep(0.4)
+    b = ev("(e=>e&&(r=>[r.left+r.width/2,r.top+r.height/2])(e.getBoundingClientRect()))(document.querySelector('[data-fg=leg]'))")
+    if b: tap(*b); time.sleep(0.6); ev("['1','5','0'].forEach(c=>NB2.act('ch',c));SHAPER.key('next');NB2.act('ch','5');SHAPER.key('next')"); time.sleep(0.4)
+    r = ev("(e=>e&&(r=>[r.left+r.width/2,r.top+r.height/2])(e.getBoundingClientRect()))(document.querySelector('[data-fg=rest]'))")
+    if r: tap(*r); time.sleep(0.6)
+    shot('17i_bearings'); got = ev("[...document.querySelectorAll('#page .fg')].map(g=>g._g.labels.filter(l=>l.id==='a2').map(l=>l.text||'')).flat().join(' ')"); check(f'0.11.0: 12 km on 060°, 5 km on 150°, and back on 262.62° [{got}]', '262.62°' in got)
     # the phone turned on its side with a notebook open (EDGE-30), as Android's own rotation does it
     if os.environ.get('SF_TURN', '1') == '1':
         ev("S.bars=false;S.tab='Basic';S.kb=true;render();keys()"); time.sleep(0.5)

@@ -3,30 +3,47 @@
    Labels: each tries a list of places, nearest and most usual first, and takes the first where it touches no line, mark or other
    label; when there is none it stands in the nearest clear place, joined to its part by a thin line. */
 import * as F from './figure.js';
+import { bearing, step, write } from './bearing.js';
 
+/* how far from the wall the whole height stands, with an eye above the ground */
+const DIM = 30, SIDE = 72;
 export const PITCH = 32, RULE = 30.8, MIN = 24;
 const RAD = Math.PI / 180, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), mid = (a, b, t = 0.5) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 const unit = (a, b) => { const l = dist(a, b) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
 export const frameOf = (f, room = 518) => { const n = F.linesOf(f); return { w: f.w ? Math.min(f.w, Math.max(100, room)) : Math.min(518, Math.max(140, room), Math.max(200, 44 * n)), h: PITCH * n, base: RULE + PITCH * (n - 2) }; };
 
 /* a line piece and a box (centre, half sizes) touch */
-function cuts([x1, y1, x2, y2], cx, cy, hw, hh) {
-  let t0 = 0, t1 = 1; const dx = x2 - x1, dy = y2 - y1;
-  for (const [p, q] of [[-dx, x1 - (cx - hw)], [dx, cx + hw - x1], [-dy, y1 - (cy - hh)], [dy, cy + hh - y1]]) { if (Math.abs(p) < 1e-12) { if (q < 0) return false; continue; } const r = q / p; if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; } }
-  return true;
+function cuts(l, cx, cy, hw, hh) {
+  const x1 = l[0] - cx, y1 = l[1] - cy, x2 = l[2] - cx, y2 = l[3] - cy;
+  if (x1 > hw && x2 > hw || x1 < -hw && x2 < -hw || y1 > hh && y2 > hh || y1 < -hh && y2 < -hh) return false;
+  if (Math.abs(x1) <= hw && Math.abs(y1) <= hh || Math.abs(x2) <= hw && Math.abs(y2) <= hh) return true;
+  /* neither end is in the box: it passes through when the box's corners are not all on one side of it */
+  const dx = x2 - x1, dy = y2 - y1; return Math.abs(dx * y1 - dy * x1) <= Math.abs(dx) * hh + Math.abs(dy) * hw;
 }
 const over = (a, b, pad) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + pad && Math.abs(a.y - b.y) < (a.h + b.h) / 2 + pad;
 /* how far a box's edge is from its middle in a direction */
 const reach = (w, h, [x, y]) => Math.min(Math.abs(x) > 1e-9 ? w / 2 / Math.abs(x) : Infinity, Math.abs(y) > 1e-9 ? h / 2 / Math.abs(y) : Infinity);
 
+/* a path of bearings: room above for the north lines (NORTH long, their N on top); a leg too short to touch is drawn longer */
+const NORTH = 40;
+function fittedPath(f, s, fr, fs, shrink) {
+  const ids = F.base(f).pts, mx = Math.min(fr.w * 0.2, fs * 2.5) + shrink * 14, W = Math.max(40, fr.w - 2 * mx), H = Math.max(30, fr.base - NORTH - fs * 1.1 - shrink * 6); let P = { ...s.pts }, k, nts = false;
+  const box = () => { const L = Object.values(P), X = L.map(p => p[0]), Y = L.map(p => p[1]); return [Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y)]; }, scale = () => { const [a, b, c, d] = box(), z = Math.min(W / Math.max(1e-9, b - a), H / Math.max(1e-9, d - c)); return z < 1e8 ? z : 1; };
+  k = scale(); for (let i = 0; i < 8; i++) {
+    let small = false; const q = { p0: [0, 0] }; for (let j = 0; j + 1 < ids.length; j++) { const a = s.pts[ids[j]], c = s.pts[ids[j + 1]], l = dist(a, c); let w = dist(P[ids[j]], P[ids[j + 1]]); if (w * k < MIN - 0.5) { small = nts = true; w = (MIN + 1) / k; } const u = l > 0 ? step(bearing(a, c)) : [1, 0]; q[ids[j + 1]] = [q[ids[j]][0] + u[0] * w, q[ids[j]][1] + u[1] * w]; }
+    if (!small) break; P = q; F.derive(f, P); k = scale();
+  }
+  const [x0, x1, y0] = box(); return { P, k, ox: fr.w / 2 - (x0 + x1) / 2 * k, oy: fr.base + y0 * k, nts };
+}
 /* the shape scaled to its frame; a part that would be too small is drawn bigger and the figure says so (FIG-05) */
 function fitted(f, s, fr, fs, shrink) {
+  if (f.kind === 'bear') return fittedPath(f, s, fr, fs, shrink);
   const b = F.base(f), box = P => { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; const take = (x, y) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }; for (const p of Object.values(P)) take(...p); for (const [o, e] of circles(f)) if (P[o] && P[e]) { const r = dist(P[o], P[e]); take(P[o][0] - r, P[o][1] - r); take(P[o][0] + r, P[o][1] + r); } return [x0, x1, y0, y1]; };
-  const mx = Math.min(fr.w * 0.2, fs * 2.5) + shrink * 14, W = Math.max(40, fr.w - 2 * mx), H = Math.max(30, fr.base - fs * 1.75 - shrink * 6);
+  const eye = f.eye && F.KINDS[f.kind].eye, mx = Math.min(fr.w * 0.2, fs * 2.5) + shrink * 14, W = Math.max(40, fr.w - 2 * mx - (eye ? SIDE : 0)), H = Math.max(30, fr.base - fs * 1.75 - shrink * 6);
   let P = { ...s.pts }, k, nts = false; const both = () => (s.other && !f.one ? { ...P, ...Object.fromEntries(Object.entries(s.other).map(([i, p]) => ['o' + i, p])) } : P);
   const scale = () => { const [x0, x1, y0, y1] = box(both()); return Math.min(W / Math.max(1e-9, x1 - x0), H / Math.max(1e-9, y1 - y0)); };
   k = scale(); const redo = () => { const q = {}; for (const id of b.pts) q[id] = P[id]; P = q; F.derive(f, P); if (f.turn) P = F.leaning(f, P); };
-  const short = () => Object.values(b.segs).find(([a, c]) => P[a] && P[c] && dist(P[a], P[c]) * k < MIN - 0.5);
+  const short = () => Object.entries(b.segs).filter(([id]) => !eye || !/^s[34]$/.test(id)).map(q => q[1]).find(([a, c]) => P[a] && P[c] && dist(P[a], P[c]) * k < MIN - 0.5);
   if (f.kind !== 'poly' && f.kind !== 'angle' && !circular(f)) {
     for (let i = 0; i < 6; i++) {
       if (f.turn) P = F.upright(f, P);                       /* a shape that leans is measured, and drawn bigger, standing up */
@@ -37,7 +54,9 @@ function fitted(f, s, fr, fs, shrink) {
       redo(); k = scale();
     }
   }
-  const [x0, x1, y0, y1] = box(both()), ox = fr.w / 2 - (x0 + x1) / 2 * k, oy = fr.base + y0 * k; void y1;
+  /* someone's height beside a tower is far too small to see: it is drawn as tall as can be touched */
+  if (eye) for (let i = 0; i < 6; i++) { const up = f.kind === 'elev', q = up ? 'p3' : 'p4'; if ((P.p0[1] - P[q][1]) * k >= MIN - 0.5) break; nts = true; const h = (MIN + 1) / k; P[q] = [P[q][0], P.p0[1] - h]; if (up) P.p4 = [P.p4[0], P.p1[1] - h]; k = scale(); }
+  const [x0, x1, y0, y1] = box(both()), ox = fr.w / 2 - (eye ? (f.kind === 'elev' ? 1 : -1) * SIDE / 2 : 0) - (x0 + x1) / 2 * k, oy = fr.base + y0 * k; void y1;
   return { P, k, ox, oy, nts };
 }
 const circular = f => f.kind === 'circle' || f.kind === 'diam' || f.kind === 'line';
@@ -59,14 +78,20 @@ function once(f, s, o, shrink) {
   const line = (a, c, m = {}) => { g.lines.push({ a, b: c, ...m }); wall.push([...a, ...c]); };
   const say = (id, kind, x, places, anchor) => { want.push({ id, kind, ...x, places, anchor }); }, want = [], sel = o.sel, val = id => f.val[id] && f.val[id].t, draft = id => (sel === id && o.draft !== undefined && o.draft !== null ? o.draft : null);
   /* what a part's value reads as, or null */
-  const words = p => { const t = draft(p.id) ?? (val(p.id) || ''), u = f.val[p.id] && f.val[p.id].u, end = F.isNum(t) ? (p.t === 'ang' ? '°' : u ? ' ' + u : '') : '', text = F.shown(t, end); if (t) return t.includes('√') && !f.free ? { kind: 'val', text, nodes: F.nodesOf(end && F.loose(t) ? `(${t})` : t), exact: true, unit: end } : { kind: 'val', text }; if (sel === p.id) return { kind: 'ask', text: '?' }; const w = o.rest && o.rest[p.id]; return w ? { kind: 'rest', nodes: w.nodes, exact: w.exact, unit: p.t === 'ang' ? '°' : s.unit ? ' ' + s.unit : '' } : null; };
+  const words = p => { if (F.isBrg(p)) { const live = draft(p.id), t = live ?? (val(p.id) || ''), w = o.rest && o.rest[p.id]; return t ? { kind: 'val', text: live !== null ? F.valText(f, p.id, live, o.quad || '') : F.valText(f, p.id) } : sel === p.id ? { kind: 'ask', text: '?' } : w ? { kind: 'rest', text: (w.exact ? '' : '≈ ') + write(w.n, f.brg), exact: w.exact } : null; } const t = draft(p.id) ?? (val(p.id) || ''), u = f.val[p.id] && f.val[p.id].u, end = F.isNum(t) ? (p.t === 'ang' ? '°' : u ? ' ' + u : '') : '', text = F.shown(t, end); if (t) return t.includes('√') && !f.free ? { kind: 'val', text, nodes: F.nodesOf(end && F.loose(t) ? `(${t})` : t), exact: true, unit: end } : { kind: 'val', text }; if (sel === p.id) return { kind: 'ask', text: '?' }; const w = o.rest && o.rest[p.id]; return w ? { kind: 'rest', nodes: w.nodes, exact: w.exact, unit: p.t === 'ang' ? '°' : s.unit ? ' ' + s.unit : '' } : null; };
 
   if (s.apart) return apart(f, s, o, fr, g, words, wall, want);
   const mean = (() => { const l = b.pts.map(p => V[p]); return [l.reduce((t, p) => t + p[0], 0) / l.length, l.reduce((t, p) => t + p[1], 0) / l.length]; })();
   if (s.two && s.other && !f.one) for (const id in b.segs) { const [p, q] = b.segs[id].map(i => at(s.other[i])); if (dist(p, V[b.segs[id][0]]) > 1 || dist(q, V[b.segs[id][1]]) > 1) line(p, q, { ghost: true }); }
   /* circles, as many short lines for the labels to keep clear of */
   for (const p of ps) if (p.t === 'circ' && V[p.of[0]] && V[p.of[1]]) { const c = V[p.of[0]], r = dist(c, V[p.of[1]]); g.circles.push({ id: p.id, c, r, dash: dash && b.circ[p.id] }); for (let i = 0; i < 40; i++) wall.push([c[0] + r * Math.cos(i * Math.PI / 20), c[1] + r * Math.sin(i * Math.PI / 20), c[0] + r * Math.cos((i + 1) * Math.PI / 20), c[1] + r * Math.sin((i + 1) * Math.PI / 20)]); g.dots.push({ id: p.of[0], p: c }); }
-  for (const p of ps) if (p.t === 'seg' && V[p.of[0]] && V[p.of[1]]) { const [a, c] = p.of.map(i => V[i]); line(a, c, { id: p.id, dash }); g.hits.push({ id: p.id, a, b: c }); }
+  /* north at every point (DIA-01) */
+  const N = {}; if (f.kind === 'bear') for (const id of b.pts) { const v = V[id], t = [v[0], v[1] - NORTH], n = 'n' + id.slice(1); N[n] = t; g.lines.push({ a: v, b: t, north: true }); g.arrows.push([[t[0] - 3.6, t[1] + 8], t, [t[0] + 3.6, t[1] + 8]]); wall.push([...v, ...t], [t[0] - 3.6, t[1] + 8, t[0] + 3.6, t[1] + 8]); want.push({ id: n, kind: 'word', text: 'N', pad: 7, anchor: null, places: ([w, h]) => [[t[0], t[1] - h / 2 - 2.5], [t[0] + w / 2 + 6, t[1] + h / 2], [t[0] - w / 2 - 6, t[1] + h / 2]] }); }
+  const X = { ...V, ...N }, close = F.closing(f), eye = f.eye && K.eye;
+  /* with an eye above the ground the whole height stands beside the wall, between two short marks (DIA-02) */
+  const ends = p => { const l = p.of.map(i => V[i]); if (!eye || p.id !== eye.dim) return l; const x = V.p1[0] + (f.kind === 'elev' ? DIM : -DIM); return l.map(q => [x, q[1]]); };
+  for (const p of ps) if (p.t === 'seg' && V[p.of[0]] && V[p.of[1]]) { const [a, c] = ends(p); if (eye && p.id === eye.dim) { line(a, c, { thin: true }); for (const q of [a, c]) line([q[0] - 5, q[1]], [q[0] + 5, q[1]], { thin: true }); } else line(a, c, { id: p.id, dash, ...(p.id === close && !words(p) || eye && f.kind === 'elev' && p.id === 's0' ? { faint: true } : {}) }); g.hits.push({ id: p.id, a, b: c }); }
+  if (eye) { g.dots.push({ id: 'p0', p: V.p0 }); if (f.kind === 'elev') { line(V.p3, V.p4, { dash }); line(V.p4, V.p1, { dash }); } }
   if (K.level) { const [a, c] = K.level.map(i => V['p' + i]); line(a, c, { faint: true }); }
   for (const m of f.more) if (m.t === 'pt' && V[m.id]) {
     const p = V[m.id]; if (['mid', 'on', 'tan', 'cross'].includes(m.by[0])) g.dots.push({ id: m.id, p });
@@ -87,17 +112,17 @@ function once(f, s, o, shrink) {
   const halves = new Set(); f.more.forEach((m, i) => { if (m.t === 'pt' && m.by[0] === 'bis') for (const q of f.more.slice(i + 1, i + 4)) if (q.t === 'ang' && q.of[1] === m.by[2] && q.of.includes(m.id)) halves.add(q.id); });
   const atV = {};
   /* an angle's value belongs to its own corner: no line between them, and no other corner nearer; else it gets a thin line to its arc */
-  const corners = [...new Set(ps.filter(p => p.t === 'ang' && p.of.every(i => V[i]) && words(p)).map(p => p.of[1]))];
+  const corners = [...new Set(ps.filter(p => p.t === 'ang' && p.of.every(i => X[i]) && words(p)).map(p => p.of[1]))];
   const its = (x, v) => { const d = dist(x, v); if (corners.some(c => V[c] !== v && dist(x, V[c]) < d + 8)) return false; const a = [v[0] + (x[0] - v[0]) * 0.1, v[1] + (x[1] - v[1]) * 0.1]; return !g.lines.some(l => meet(a, x, l.a, l.b)) && !g.circles.some(c => (dist(a, c.c) < c.r) !== (dist(x, c.c) < c.r)); };
   for (const p of ps) {
-    if (p.t !== 'ang' || !p.of.every(i => V[i])) continue; const [a, v, c] = p.of.map(i => V[i]), t1 = Math.atan2(a[1] - v[1], a[0] - v[0]), t2 = Math.atan2(c[1] - v[1], c[0] - v[0]);
-    let from = t1, turn = ((t2 - t1) / RAD + 540) % 360 - 180; if (f.kind === 'angle' && p.id === 'a0') { from = t2; turn = -s.angle; }
-    const w = words(p), size = Math.abs(turn), arm = Math.min(dist(a, v), dist(c, v)), i = +p.id.slice(1), key = K.ak && b.angs[p.id] ? K.ak[i].replace('-', '') : '', fact = (K.fixed && K.fixed[key] === 90) || F.numOf(f, p.id) === 90 || f.more.some(m => m.t === 'pt' && m.by[0] === 'foot' && m.id === p.of[1] && p.of.includes(m.by[1])) || (w && w.kind === 'rest' && w.exact && o.rest[p.id].n === 90), M = (from + turn / 2 * RAD), dir = [Math.cos(M), Math.sin(M)];
+    if (p.t !== 'ang' || !p.of.every(i => X[i])) continue; const [a, v, c] = p.of.map(i => X[i]), brg = F.isBrg(p), t1 = Math.atan2(a[1] - v[1], a[0] - v[0]), t2 = Math.atan2(c[1] - v[1], c[0] - v[0]);
+    let from = t1, turn = ((t2 - t1) / RAD + 540) % 360 - 180; if (f.kind === 'angle' && p.id === 'a0') { from = t2; turn = -s.angle; } if (brg) turn = (turn + 360) % 360;
+    const w = words(p), size = Math.abs(turn), arm = brg ? dist(c, v) : Math.min(dist(a, v), dist(c, v)), i = +p.id.slice(1), key = K.ak && b.angs[p.id] && K.ak[i] ? K.ak[i].replace('-', '') : '', fact = !brg && ((K.fixed && K.fixed[key] === 90) || F.numOf(f, p.id) === 90 || f.more.some(m => m.t === 'pt' && m.by[0] === 'foot' && m.id === p.of[1] && p.of.includes(m.by[1])) || (w && w.kind === 'rest' && w.exact && o.rest[p.id].n === 90)), M = (from + turn / 2 * RAD), dir = [Math.cos(M), Math.sin(M)];
     g.hits.push({ id: p.id, v, r: Math.min(34, arm * 0.45), from, turn });
     if (fact && Math.abs(size - 90) < 25 && !(p.id === sel && draft(p.id) !== null)) { const q = Math.min(13, arm * 0.35), u1 = unit(v, a), u2 = unit(v, c), A = [v[0] + u1[0] * q, v[1] + u1[1] * q], C = [v[0] + u2[0] * q, v[1] + u2[1] * q], B = [A[0] + u2[0] * q, A[1] + u2[1] * q]; g.squares.push([A, B, C]); wall.push([...A, ...B], [...B, ...C]); if (!(p.id === sel && w && w.kind === 'ask')) continue; }
     const eq = (f.mark[p.id] || {}).eq || (halves.has(p.id) ? 1 : 0); if (!w && !eq && f.kind !== 'angle') continue;
     const n0 = atV[p.of[1]] || 0, r = Math.min(20 + n0 * 6, arm * 0.5); atV[p.of[1]] = n0 + 1;
-    if (size < 359.5) for (let j = 0; j < Math.max(1, eq); j++) { const q = r + j * 4; g.arcs.push({ id: p.id, v, r: q, from, turn }); let was = null; const n = Math.max(4, Math.ceil(size / 12)); for (let e = 0; e <= n; e++) { const t = from + turn * e / n * RAD, x = [v[0] + q * Math.cos(t), v[1] + q * Math.sin(t)]; if (was) wall.push([...was, ...x]); was = x; } }
+    if (size < 359.5 && size > 0.5) for (let j = 0; j < Math.max(1, eq); j++) { const q = r + j * 4; g.arcs.push({ id: p.id, v, r: q, from, turn }); let was = null; const n = Math.max(4, Math.ceil(size / 12)); for (let e = 0; e <= n; e++) { const t = from + turn * e / n * RAD, x = [v[0] + q * Math.cos(t), v[1] + q * Math.sin(t)]; if (was) wall.push([...was, ...x]); was = x; } }
     if (w) say(p.id, w.kind, { ...w, ang: true }, sz => { const l = []; for (const q of [0, 8, 16, 26, 38, 52, 68, 86]) for (const e of [0, 0.12, -0.12, 0.25, -0.25]) { const d = [Math.cos(M + turn * e * RAD), Math.sin(M + turn * e * RAD)], R = r + (Math.max(1, eq) - 1) * 4 + 5 + reach(...sz, d) + q; const at = [v[0] + d[0] * R, v[1] + d[1] * R]; if (its(at, v)) l.push(at); } return l; }, [v[0] + dir[0] * (r + 1), v[1] + dir[1] * (r + 1)]);
   }
   /* names, outside the shape: away from everything that meets at the point */
@@ -106,13 +131,14 @@ function once(f, s, o, shrink) {
     for (const q of ps) if (q.t === 'seg' && V[q.of[0]] && V[q.of[1]]) { if (q.of[0] === p.id) dirs.push(unit(v, V[q.of[1]])); else if (q.of[1] === p.id) dirs.push(unit(v, V[q.of[0]])); }
     const m = f.more.find(x => x.id === p.id); if (m && ['mid', 'foot', 'bis'].includes(m.by[0])) { const [x, y] = m.by[0] === 'mid' ? [1, 2] : m.by[0] === 'foot' ? [2, 3] : [1, 3], d = unit(V[m.by[x]], V[m.by[y]]); dirs.push(d, [-d[0], -d[1]]); }
     const c = ps.find(q => q.t === 'circ' && q.of[1] === p.id || (f.kind === 'chord' || f.kind === 'diam') && q.id === 'c0' && ['p1', 'p2'].includes(p.id)); if (c) { const d = unit(v, V[c.of[0]]); dirs.push(d, d); }
+    if (N['n' + p.id.slice(1)] && p.id[0] === 'p') dirs.push([0, -1]);
     /* the middle of the widest opening */
     let M; if (!dirs.length) M = Math.PI / 2; else { const t = dirs.map(d => Math.atan2(d[1], d[0])).sort((x, y) => x - y); let w = -1; t.forEach((x, i) => { const y = i + 1 < t.length ? t[i + 1] : t[0] + 2 * Math.PI; if (y - x > w + 1e-6) { w = y - x; M = (x + y) / 2; } }); if (t.length > 1 && Math.abs(w - Math.PI) < 1e-3) { const d = [Math.cos(M), Math.sin(M)], out = [v[0] - mean[0], v[1] - mean[1]]; if (d[0] * out[0] + d[1] * out[1] < 0) M += Math.PI; } }
     list.push([p.id, sz => { const l = []; for (const q of [0, 5, 11, 18, 27, 38]) for (const e of [0, 18, -18, 36, -36, 54, -54, 75, -75, 100, -100, 130, -130, 165, -165]) { const d = [Math.cos(M + e * RAD), Math.sin(M + e * RAD)], R = 7 + reach(...sz, d) + q; l.push([v[0] + d[0] * R, v[1] + d[1] * R, q + Math.abs(e) / 9]); } return l.sort((x, y) => x[2] - y[2]); }, v]);
   }
   /* values beside their sides, outside first */
   const sides = []; for (const p of ps) {
-    if (p.t !== 'seg' || !V[p.of[0]] || !V[p.of[1]]) continue; const w = words(p); if (!w) continue; const [a, c] = p.of.map(i => V[i]), d = unit(a, c), m = mid(a, c); let n = [-d[1], d[0]]; if (n[0] * (m[0] - mean[0]) + n[1] * (m[1] - mean[1]) < -1e-6 || Math.abs(n[0] * (m[0] - mean[0]) + n[1] * (m[1] - mean[1])) <= 1e-6 && n[1] > 0) n = [-n[0], -n[1]];
+    if (p.t !== 'seg' || !V[p.of[0]] || !V[p.of[1]]) continue; const w = words(p); if (!w) continue; const [a, c] = ends(p), d = unit(a, c), m = mid(a, c); let n = [-d[1], d[0]]; if (n[0] * (m[0] - mean[0]) + n[1] * (m[1] - mean[1]) < -1e-6 || Math.abs(n[0] * (m[0] - mean[0]) + n[1] * (m[1] - mean[1])) <= 1e-6 && n[1] > 0) n = [-n[0], -n[1]];
     sides.push([p.id, w, sz => { const l = []; for (const q of [0, 6, 13, 21, 31]) for (const e of [1, -1]) for (const t of [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74]) { const R = 5 + reach2(sz, n) + q, x = mid(a, c, t); l.push([x[0] + n[0] * e * R, x[1] + n[1] * e * R, q + (e < 0 ? 16 : 0) + Math.abs(t - 0.5) * 30]); } return l.sort((x, y) => x[2] - y[2]); }, m]);
   }
   want.unshift(...list.map(([id, places, anchor]) => ({ id, kind: 'name', text: f.names[id], places, anchor })), ...sides.map(([id, w, places, anchor]) => ({ id, ...w, places, anchor })));
@@ -149,12 +175,12 @@ function place(f, o, g, wall, want) {
 }
 function placeOnce(f, o, g, wall, want) {
   const PAD = 1.5, put = []; g.out = 0;
-  const clear = (x, y, w, h, own) => { if (wall.some(l => cuts(l, x, y, w / 2 + PAD, h / 2 + PAD))) return false; const me = { x, y, w, h }; return !put.some(q => q !== own && over(q, me, 2)); };
+  const clear = (x, y, w, h, own) => { if (wall.some(l => cuts(l, x, y, w / 2 + PAD, h / 2 + PAD))) return false; const me = { x, y, w, h }; return !put.some(q => q !== own && over(q, me, Math.max(2, q.pad || 0))); };
   const inside = (x, y, w, h) => x - w / 2 >= 1 && x + w / 2 <= g.w - 1 && y - h / 2 >= 1 && y + h / 2 <= g.h - 1;
   /* what he moved himself comes first and stays where he put it, tied to its part (LAB-03) */
   const moved = l => f.lab && f.lab[l.id] && l.anchor; want.sort((a, b) => (moved(b) ? 1 : 0) - (moved(a) ? 1 : 0));
   for (const l of want) {
-    const [w, h] = o.size(l), e = { id: l.id, kind: l.kind, text: l.text, nodes: l.nodes, exact: l.exact, unit: l.unit, w, h, anchor: l.anchor }; let at = null;
+    const [w, h] = o.size(l), e = { id: l.id, kind: l.kind, text: l.text, nodes: l.nodes, exact: l.exact, unit: l.unit, w, h, anchor: l.anchor, ...(l.pad ? { pad: l.pad } : {}) }; let at = null;
     if (moved(l)) { const m = f.lab[l.id]; at = [Math.max(w / 2, Math.min(g.w - w / 2, l.anchor[0] + m[0])), Math.max(h / 2, Math.min(g.h - h / 2, l.anchor[1] + m[1]))]; if (Math.hypot(at[0] - l.anchor[0], at[1] - l.anchor[1]) > Math.max(w, h) / 2 + 34) e.leader = tie(l.anchor, at, w, h); }
     else {
       const ps = l.places([w, h]), ok = ps.filter(p => clear(p[0], p[1], w, h)); at = ok.find(p => inside(p[0], p[1], w, h));
@@ -163,7 +189,7 @@ function placeOnce(f, o, g, wall, want) {
         /* a thin line to the nearest clear place */
         const from = l.anchor || [g.w / 2, 20]; let best = null, bd = Infinity;
         const near = (a, b, st, to) => { const l = []; for (let q = a; q <= b; q += st) l.push(q); return l.sort((x, y) => Math.abs(x - to) - Math.abs(y - to)); }, xs = near(w / 2 + 2, g.w - w / 2 - 1, 9, from[0]);
-        for (const y of near(h / 2 + 2, g.h - h / 2 - 1, 7, from[1])) for (const x of xs) { const d = Math.hypot(x - from[0], y - from[1]); if (Math.abs(x - from[0]) >= bd) break; if (d >= bd || !clear(x, y, w, h)) continue; const t = tie(from, [x, y], w, h), c = d + (put.some(q => cuts(t, q.x, q.y, q.w / 2 + 1, q.h / 2 + 1)) ? 400 : 0) + g.lines.reduce((n, q) => n + (meet([t[0], t[1]], [t[2], t[3]], q.a, q.b) ? 45 : 0), 0); if (c < bd) { bd = c; best = [x, y]; } }
+        for (const y of near(h / 2 + 2, g.h - h / 2 - 1, 7, from[1])) { const dy = y - from[1]; if (Math.abs(dy) >= bd) break; for (const x of xs) { const dx = x - from[0], d = Math.sqrt(dx * dx + dy * dy); if (Math.abs(dx) >= bd) break; if (d >= bd || !clear(x, y, w, h)) continue; const t = tie(from, [x, y], w, h), c0 = d + (put.some(q => cuts(t, q.x, q.y, q.w / 2 + 1, q.h / 2 + 1)) ? 400 : 0); if (c0 >= bd) continue; const a1 = [t[0], t[1]], a2 = [t[2], t[3]]; let c = c0; for (const q of g.lines) if (meet(a1, a2, q.a, q.b)) c += 45; if (c < bd) { bd = c; best = [x, y]; } } }
         if (best) { at = best; if (l.anchor && l.kind !== 'gap') e.leader = tie(from, at, w, h); g.out += 0.5; if (bd > 400) { e.poor = true; g.out += 4; } } else { at = at || ps[0] || from; at = [Math.max(w / 2, Math.min(g.w - w / 2, at[0])), Math.max(h / 2, Math.min(g.h - h / 2, at[1]))]; g.out += 5; e.poor = true; }
       }
     }
@@ -183,7 +209,7 @@ export function partAt(g, x, y, tol = 14) {
   for (const id in g.pts) { const d = Math.hypot(x - g.pts[id][0], y - g.pts[id][1]); if (d <= Math.min(tol, 13)) take(id, d * 0.8); }
   for (const h of g.hits) if (h.a) { const l2 = (h.b[0] - h.a[0]) ** 2 + (h.b[1] - h.a[1]) ** 2 || 1, t = Math.max(0, Math.min(1, ((x - h.a[0]) * (h.b[0] - h.a[0]) + (y - h.a[1]) * (h.b[1] - h.a[1])) / l2)), d = Math.hypot(x - h.a[0] - t * (h.b[0] - h.a[0]), y - h.a[1] - t * (h.b[1] - h.a[1])); if (d <= tol) take(h.id, d + 1); }
   if (best && bd < 6) return best;
-  for (const h of g.hits) if (h.v) { const d = Math.hypot(x - h.v[0], y - h.v[1]); if (d > h.r + 14) continue; let t = (Math.atan2(y - h.v[1], x - h.v[0]) - h.from) / RAD; t = h.turn > 0 ? ((t % 360) + 360) % 360 : -((((-t) % 360) + 360) % 360); if (Math.abs(t) <= Math.abs(h.turn)) take(h.id, 4 + d * 0.05); }
+  for (const h of g.hits) if (h.v) { const d = Math.hypot(x - h.v[0], y - h.v[1]); if (d > h.r + 14) continue; let t = (Math.atan2(y - h.v[1], x - h.v[0]) - h.from) / RAD; t = h.turn > 0 ? ((t % 360) + 360) % 360 : -((((-t) % 360) + 360) % 360); if (Math.abs(t) <= Math.abs(h.turn)) take(h.id, 4 + d * 0.05 + Math.abs(h.turn) * 1e-4); }
   if (best) return best;
   for (const c of g.circles) { const d = Math.abs(Math.hypot(x - c.c[0], y - c.c[1]) - c.r); if (d <= tol) take(c.id, d + 2); }
   return best;

@@ -401,11 +401,11 @@ function slide(el) {
 function partOf(p) {
   const el = NB2.fig.el(p.node), g = el && el._g, f = el && el._f, s = el && el._s; if (!g || !f || !s) return null;
   const id = partAt(g, p.x, p.y, 18), q = id && FIG.partOf(f, id); if (!q || (q.t !== 'seg' && q.t !== 'ang')) return null;
-  const one = q.t === 'ang' && FIG.parts(f).filter(x => x.t === 'ang' && x.of[1] === q.of[1]).length === 1, name = q.t === 'ang' ? '∠' + (one ? FIG.nameOf(f, q.of[1]) : FIG.wordOf(f, id)) : FIG.wordOf(f, id);
+  const one = q.t === 'ang' && !FIG.isBrg(q) && FIG.parts(f).filter(x => x.t === 'ang' && x.of[1] === q.of[1]).length === 1, name = q.t === 'ang' ? '∠' + (one ? FIG.nameOf(f, q.of[1]) : FIG.wordOf(f, id)) : FIG.wordOf(f, id);
   const val = f.val[id], t = val && val.t; if (!NAME.test(name)) return null; if (s.err) return { why: 'These values do not make a shape.' };
-  if (t && !FIG.isNum(t)) return { why: `${name} is ${t}. It has no number yet.` };
+  if (t && !FIG.exactAt(f, id)) return { why: `${name} is ${t}. It has no number yet.` };
   const v = valueOf(f, s, id, calcRow); if (!v) return { why: `${name} is not known yet.` }; const w = v.w, u = v.unit;
-  return { name, id, node: p.node, value: asValue(v, unitOf), says: `${w && !w.exact ? '≈ ' : ''}${t ? FIG.shown(t, q.t === 'ang' ? '°' : u ? ' ' + u : '') : toText(w.nodes) + (q.t === 'ang' ? '°' : u ? ' ' + u : '')}` };
+  return { name, id, node: p.node, value: asValue(v, unitOf), says: `${w && !w.exact ? '≈ ' : ''}${FIG.isBrg(q) ? (t ? FIG.valText(f, id) : FIG.brgText(f, w.n)) : t ? FIG.shown(t, q.t === 'ang' ? '°' : u ? ' ' + u : '') : toText(w.nodes) + (q.t === 'ang' ? '°' : u ? ' ' + u : '')}` };
 }
 /* does a × belong between what stands before the cursor and the part? */
 function follows() { const e = K.ed.ed, l = !isFree(e.cursor) && locate(e.doc, e.cursor), n = l && l.row[l.idx - 1]; if (!n) return false; return n.type !== 'char' ? n.type !== 'space' && n.type !== 'gap' : /^[0-9.!%°π]$/.test(n.v) || [...n.v].length > 1; }

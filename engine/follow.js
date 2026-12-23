@@ -26,10 +26,10 @@ export function cleanFrom(l) {
 /* a side or an angle of a figure as a value: { n, x, w: worked out by the app, unit }, or null. calcRow reads what the app wrote */
 export function valueOf(f, s, id, calcRow) {
   const p = F.partOf(f, id); if (!p || (p.t !== 'seg' && p.t !== 'ang') || s.err) return null;
-  const val = f.val[id], t = val && val.t; if (t && !F.isNum(t)) return null;
+  const val = f.val[id], t = val && val.t; if (t && !F.exactAt(f, id)) return null;
   const w = t ? null : F.workedOut(f, s)[id]; if (!t && !w) return null;
   /* what the app worked out is used in full, exact where it is, never the rounded figure on the label */
-  const v = t ? F.sum(t).v : w.exact ? calcRow(w.nodes).value : { n: w.n, x: null }; if (!v) return null;
+  const v = t ? F.exactAt(f, id) : w.exact ? calcRow(w.nodes).value : { n: w.n, x: null }; if (!v) return null;
   return { n: v.n, x: v.x, w, t, unit: p.t === 'seg' ? (t ? val.u : s.unit) || '' : '', ang: p.t === 'ang' };
 }
 export const asValue = (v, unitOf) => ({ n: v.n, x: v.x, ...(v.unit ? { u: unitOf(v.unit) } : {}), ...(v.ang ? { a: 1 } : {}) });
