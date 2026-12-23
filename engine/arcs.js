@@ -39,21 +39,33 @@ export function arcs(kind, val, g0, o = {}) {
   const fit = []; let first = null, runs = 0, capped = two.length > 5;
   for (let m = 0; m < 1 << Math.min(5, two.length); m++) {
     const x = m ? { ...o, extra: E.map((q, i) => { const k = two.indexOf(i); return k >= 0 && m >> k & 1 ? { ...q, n: alt[i], side: true } : q; }) } : o;
-    const go = (mask, from) => { if (runs++ > 600) { capped = true; return; } const r = run(kind, val, g0, x, mask); first = first || r; if (!r.err) fit.push(r); for (let i = from; i < r.chords.length; i++) go(mask | 1 << i, i + 1); }; go(0, 0);
+    const go = (mask, from) => { if (runs++ > 600) { capped = true; return; } const r = run(kind, val, g0, x, mask); first = first || r; if (!r.err) fit.push(r); for (let k = 1; k < (r.roots || 0); k++) { const q = run(kind, val, g0, x, mask, k); if (!q.err) fit.push(q); } for (let i = from; i < r.chords.length; i++) go(mask | 1 << i, i + 1); }; go(0, 0);
   }
   const r = fit[0] || first, all = (get, l) => { const v = get(r, l); if (!v || r.err) return null; return !capped && fit.every(q => { const w = get(q, l); return w && Math.abs(w.n - v.n) < 1e-6 * Math.max(1, Math.abs(v.n)); }) ? v : null; };
   return { ...r, circles: fit.length, settle: f => all((q, l) => q.settle(l), f), long: l => all((q, x) => q.long(x), l), fixed: r.fixed && fit.length === 1 && !capped };
 }
-function run(kind, val, g0, o, mask) {
-  const K = ON[kind], n = K.on, B = basis(n), src = [], out = { err: null, chords: [] }, sum = l => l.reduce((s, x, i) => s + (x || 0) * src[i].n, 0), row = (v, num, id, len, tol = TOL) => { const i = src.length; src.push({ n: num, id, len }); const l = []; l[i] = 1; const back = B.add(v, l); return back && Math.abs(sum(back.l)) > tol ? back : null; };
+/* where the points are with these arcs, on a circle of radius r about 0 */
+export function stand(kind, u, r) {
+  const K = ON[kind], P = { p0: [0, 0] }; let t = K.at(u); for (let i = 1; i <= K.on; i++) { P['p' + i] = [r * Math.cos(t * RAD), r * Math.sin(t * RAD)]; t += u[i - 1]; }
+  if (K.ends) { P['p' + K.ends[0]] = [-r * 1.25, -r]; P['p' + K.ends[1]] = [r * 1.25, -r]; } if (K.meet) P['p' + K.meet] = [-r / Math.cos(u[0] / 2 * RAD), 0]; return P;
+}
+/* the arcs with side i made longer (way 1) by a few degrees, or a radius that is too small beside its tangents: for a drawing where every part
+   can be touched. null when it cannot be */
+export function roomier(kind, u, i) {
+  const K = ON[kind], l = K.len[i], v = u.slice(), step = 2; if (l === 'r') { if (!K.meet || v[0] < 60) return null; v[0] -= step; v[1] += step; return v; } if (l === 'd') return null;
+  const mine = l[0] === 't' ? [l[1] - 1] : span(K.on, l[1], l[2]).flatMap((x, k) => (x ? [k] : [])), held = k => (K.rows || []).some(r => r[k + 1]), long = mine.reduce((s, k) => s + u[k], 0) > 180, from = u.map((x, k) => k).filter(k => mine.includes(k) === long && !held(k)), to = u.map((x, k) => k).filter(k => mine.includes(k) !== long && !held(k)); if (!from.length || !to.length) return null;
+  const a = from.reduce((p, k) => (v[k] > v[p] ? k : p)), b = to.reduce((p, k) => (v[k] < v[p] ? k : p)); if (v[a] < 8) return null; v[a] -= step; v[b] += step; return v;
+}
+function run(kind, val, g0, o, mask, root = 0) {
+  const K = ON[kind], n = K.on, B = basis(n), src = [], out = { err: null, chords: [] }, sum = l => l.reduce((s, x, i) => s + (x || 0) * src[i].n, 0), row = (v, num, id, len, tol = TOL, c = 0) => { const i = src.length; src.push({ n: num, id, len, c }); const l = []; l[i] = 1; const back = B.add(v, l); return back && Math.abs(sum(back.l)) > tol ? back : null; };
   const names = l => [...new Set(l.flatMap((x, i) => (Math.abs(x || 0) > E9 && src[i].id ? [src[i].id] : [])))], g = g0 && g0.length === n ? g0 : K.g;
   row(Array(n).fill(1), 360, null); for (const f of K.rows || []) row(f.slice(1), f[0], null);
-  const settle = f => { const q = B.sift(f.slice(1), []); return q.v.every(x => Math.abs(x) < 1e-7) ? { n: f[0] - sum(q.l), of: q.l.flatMap((x, i) => (Math.abs(x || 0) > E9 ? [{ share: -x, ...src[i] }] : [])) } : null; };
+  const settle = f => { const q = B.sift(f.slice(1), []); return q.v.every(x => Math.abs(x) < 1e-7) ? { n: f[0] - sum(q.l), c: f[0], of: q.l.flatMap((x, i) => (Math.abs(x || 0) > E9 ? [{ share: -x, ...src[i] }] : [])) } : null; };
   const base = K.form.map((f, i) => ({ id: 'a' + i, form: f, n: val['a' + i], own: true })).filter(q => q.n !== undefined), given = base.concat(o.extra || []).sort((a, b) => (a.id === o.last) - (b.id === o.last));
   for (const q of given) {
     const f = q.form, v = q.n; if (f.slice(1).every(x => x === 0)) { if (Math.abs(v - f[0]) > TOL) { out.err = { why: 'fixed', id: q.id, n: f[0] }; break; } continue; }
     const most = !q.own || f[0] === 180 || !f.includes(1) ? 180 : 360; if (!q.side && (v >= most || v <= 0)) { out.err = { why: 'big', id: q.id, most }; break; }
-    const back = row(f.slice(1), v - f[0], q.id); if (back) { const w = settle(f); out.err = { why: 'clash', id: q.id, n: w ? w.n : NaN, ids: names(back.l).filter(x => x !== q.id) }; break; }
+    const back = row(f.slice(1), v - f[0], q.id, null, TOL, f[0]); if (back) { const w = settle(f); out.err = { why: 'clash', id: q.id, n: w ? w.n : NaN, ids: names(back.l).filter(x => x !== q.id) }; break; }
   }
   /* the lengths: with the radius known a chord or tangent gives its arc, with the arc known it gives the radius */
   const left = K.segs.map((s, i) => ({ id: 's' + i, l: K.len[i], n: val['s' + i] })).filter(q => q.l && q.n !== undefined).concat(o.lens || []).sort((a, b) => (a.id === o.last) - (b.id === o.last)); let R = null, by = null;
@@ -67,12 +79,30 @@ function run(kind, val, g0, o, mask) {
     if (l[0] === 'c' && th < 180 - 1e-9) { over = g.reduce((s, x, k) => s + x * vec(l)[k], 0) > 180; if (mask >> out.chords.length & 1) over = !over; out.chords.push(id); if (over) th = 360 - th; }
     if (row(vec(l), th, id, { l, over }, 1.3)) out.err = { why: 'room', ids: [id, by.id] };
   }
+  /* lengths but no radius: when together they close the circle, only one radius (or a few) lets their arcs do so. Else the drawing still keeps
+     to them, at a radius of its own, and nothing is told */
+  let D = B, total = sum, own = null;
+  if (R === null && left.length && !out.err) {
+    const C = basis(n), at = src.length, over = left.map(q => q.l[0] === 'c' && g.reduce((s, x, k) => s + x * vec(q.l)[k], 0) > 180), flip = []; let dep = null; B.R.forEach(q => C.R.push({ v: q.v.slice(), l: q.l.slice(), p: q.p }));
+    left.forEach((q, j) => { if (q.l[0] === 'c') { flip[j] = mask >> out.chords.length & 1; out.chords.push(q.id); } const l = []; l[at + j] = 1; const back = C.add(vec(q.l), l); if (back && !dep) dep = back.l; });
+    const least = Math.max(...left.map(q => (q.l[0] === 'c' ? q.n / 2 : q.n / 50))), th = (q, j, z) => { if (q.l[0] === 't') return 2 * Math.atan(q.n / z) / RAD; const a = 2 * Math.asin(Math.min(1, q.n / 2 / z)) / RAD; return over[j] !== !!flip[j] ? 360 - a : a; }, sumAt = (l, z) => l.reduce((s, x, i) => s + (x || 0) * (i < at ? src[i].n : th(left[i - at], i - at, z)), 0);
+    if (dep) {
+      const roots = [], z = i => least * (1 + 1e-12) * Math.exp((i / 300) ** 2 * 7); let was = sumAt(dep, z(0)), flat = Math.abs(was) < 1e-7; if (flat) roots.push(z(0));
+      for (let i = 1; i <= 300; i++) { const h = sumAt(dep, z(i)); if (Math.abs(h) > 1e-7) flat = false; if (was * h < 0) { let a = z(i - 1), b = z(i); for (let k = 0; k < 70; k++) { const m = (a + b) / 2; if (sumAt(dep, m) * was > 0) a = m; else b = m; } roots.push((a + b) / 2); } was = h; }
+      if (!flat && !roots.length) out.err = { why: 'room', ids: left.map(q => q.id) };
+      else if (!flat) { out.roots = roots.length; R = roots[Math.min(root, roots.length - 1)]; by = { id: null, l: null }; left.forEach((q, j) => { if (row(vec(q.l), th(q, j, R), q.id, { l: q.l, over: over[j] !== !!flip[j] }, 1.3)) out.err = { why: 'room', ids: left.map(x => x.id) }; }); }
+    }
+    if (R === null && !out.err) {
+      const q = left[0], a = vec(q.l).reduce((s, x, k) => s + x * g[k], 0); let z = Math.max(least * 1.0001, q.n / Math.max(0.05, Math.abs(long(q.l, Math.min(a, q.l[0] === 't' ? 175 : 359))))); 
+      for (let k = 0; k < 24; k++, z *= 1.15) if (place(C, n, l => sumAt(l, z), g, K.most)) { D = C; own = z; total = l => sumAt(l, own); break; }
+      if (own === null) { let ok = false; for (let k = 0, y = least * 1.0001; k < 60 && !ok; k++, y *= 1.06) if (place(C, n, l => sumAt(l, y), g, K.most)) { ok = true; D = C; own = y; total = l => sumAt(l, own); } if (!ok) out.err = { why: 'room', ids: left.map(x => x.id) }; }
+    }
+  }
   /* where the points stand: as near as can be to where they were, true to everything given, each with room to be seen */
-  let u = place(B, n, sum, g, K.most); if (!u) { out.err = out.err || { why: 'room', ids: names(src.map(() => 1)) }; const C = basis(n), k = []; let j = 0; const put = f => { const l = []; l[j++] = 1; k.push(f[0]); C.add(f.slice(1), l); }; put([360, ...Array(n).fill(1)]); (K.rows || []).forEach(put); u = place(C, n, l => l.reduce((s, x, i) => s + (x || 0) * k[i], 0), g, K.most) || K.g; }
-  const r = R || 5, st = K.at(u), P = { p0: [0, 0] }; let t = st; for (let i = 1; i <= n; i++) { P['p' + i] = [r * Math.cos(t * RAD), r * Math.sin(t * RAD)]; t += u[i - 1]; }
-  if (K.ends) { P['p' + K.ends[0]] = [-r * 1.25, -r]; P['p' + K.ends[1]] = [r * 1.25, -r]; } if (K.meet) P['p' + K.meet] = [-r / Math.cos(u[0] / 2 * RAD), 0];
+  let u = place(D, n, total, g, K.most); if (!u) { out.err = out.err || { why: 'room', ids: names(src.map(() => 1)) }; const C = basis(n), k = []; let j = 0; const put = f => { const l = []; l[j++] = 1; k.push(f[0]); C.add(f.slice(1), l); }; put([360, ...Array(n).fill(1)]); (K.rows || []).forEach(put); u = place(C, n, l => l.reduce((s, x, i) => s + (x || 0) * k[i], 0), g, K.most) || K.g; }
+  const r = R || own || 5, P = stand(kind, u, r);
   const all = basis(n); B.R.forEach(q => all.add(q.v, [])); const rank = all.R.length; K.form.forEach(f => all.add(f.slice(1), []));
-  return Object.assign(out, { u, P, R: r, sized: R !== null, by, settle, fixed: rank === n, need: all.R.length - rank, arcOf, long: l => { if (R === null) return null; if (typeof l === 'string') return { n: l === 'r' ? R : 2 * R, of: [] }; const w = arcOf(l); return w && { n: R * long(l, w.n), of: w.of, arc: w }; } });
+  return Object.assign(out, { u, P, R: r, sized: R !== null, by, settle, fixed: rank === n, need: all.R.length - rank, arcOf, long: l => { if (R === null) return null; if (typeof l === 'string') return { n: l === 'r' ? R : 2 * R, of: [] }; const w = arcOf(l); return w && { n: R * long(l, w.n), of: w.of }; } });
 }
 /* the line through two points of the figure as a sum of arcs, up to half a turn: [a number, a share of every arc], or null. via: { id: how a
    point he added was made } (figure.js: ['cross', a, b, c, d], ['mid', a, b]) */
@@ -100,5 +130,5 @@ function place(B, n, sum, g, most = []) {
   return null;
 }
 /* why a part is what it is: the theorem that gives it from parts he gave (given), or from parts settled before it (known). null: from the rest */
-export function reason(kind, id, given, known = () => false) { const K = ON[kind], own = x => (K.own || []).includes(x); for (const ok of [given, x => given(x) || known(x)]) for (const [ids, t] of K.why) if (ids.includes(id) && ids.every(x => x === id || ok(x) || own(x))) return T[t]; return null; }
+export function reason(kind, id, given, known = () => false) { const K = ON[kind], own = x => (K.own || []).includes(x); for (const ok of [given, x => given(x) || known(x)]) for (const [ids, t] of K.why) if (ids.includes(id) && (t !== 'pyth' || ok === given) && ids.every(x => x === id || ok(x) || own(x))) return T[t]; return null; }
 export const ruleOf = (kind, ids) => { const w = ON[kind].why.find(([l]) => ids.every(x => l.includes(x))); return w ? T[w[1]] : null; };

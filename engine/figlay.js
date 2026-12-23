@@ -48,7 +48,7 @@ function fittedPath(f, s, fr, fs, shrink) {
 /* the shape scaled to its frame; a part that would be too small is drawn bigger and the figure says so (FIG-05) */
 function fitted(f, s, fr, fs, shrink) {
   if (f.kind === 'bear') return fittedPath(f, s, fr, fs, shrink);
-  const b = F.base(f), box = P => { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; const take = (x, y) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }; for (const p of Object.values(P)) take(...p); if (f.cons || f.set) for (const p of reachOf(f, s, P)) take(...p); for (const [o, e] of circles(f)) if (P[o] && P[e]) { const r = dist(P[o], P[e]); take(P[o][0] - r, P[o][1] - r); take(P[o][0] + r, P[o][1] + r); } return [x0, x1, y0, y1]; };
+  const b = F.base(f), box = P => { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; const take = (x, y) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }; for (const p of Object.values(P)) take(...p); if (f.cons || f.set) for (const p of reachOf(f, s, P)) take(...p); for (const [o, e] of circles(f)) if (P[o] && P[e]) { const r = dist(P[o], P[e]); take(P[o][0] - r, P[o][1] - r); take(P[o][0] + r, P[o][1] + r); } if (f.kind === 'sect') for (const p of rim(s)) take(...p); return [x0, x1, y0, y1]; };
   const eye = f.eye && F.KINDS[f.kind].eye, mx = Math.min(fr.w * 0.2, fs * 2.5) + shrink * 14, W = Math.max(40, fr.w - 2 * mx - (eye ? SIDE : 0)), H = Math.max(30, fr.base - fs * 1.75 - shrink * 6);
   let P = { ...s.pts }, k, nts = false; const both = () => (s.other && !f.one ? { ...P, ...Object.fromEntries(Object.entries(s.other).map(([i, p]) => ['o' + i, p])) } : P);
   const scale = () => { const [x0, x1, y0, y1] = box(both()); return Math.min(W / Math.max(1e-9, x1 - x0), H / Math.max(1e-9, y1 - y0)); };
@@ -64,12 +64,16 @@ function fitted(f, s, fr, fs, shrink) {
       redo(); k = scale();
     }
   }
+  /* on a circle the arcs themselves are made roomier (DIA-03) */
+  let turns = s.u; if (F.KINDS[f.kind].arc && s.u) for (let i = 0; i < 80; i++) { const at = Object.values(b.segs).findIndex(([a, c]) => dist(P[a], P[c]) * k < MIN - 0.5), v = at < 0 ? null : F.roomier(f.kind, turns, at); if (!v) break; turns = v; nts = true; P = F.stand(f.kind, turns, s.ring.R); F.derive(f, P); k = scale(); }
   /* someone's height beside a tower is far too small to see: it is drawn as tall as can be touched */
   if (eye) for (let i = 0; i < 6; i++) { const up = f.kind === 'elev', q = up ? 'p3' : 'p4'; if ((P.p0[1] - P[q][1]) * k >= MIN - 0.5) break; nts = true; const h = (MIN + 1) / k; P[q] = [P[q][0], P.p0[1] - h]; if (up) P.p4 = [P.p4[0], P.p1[1] - h]; k = scale(); }
   const [x0, x1, y0, y1] = box(both()), ox = fr.w / 2 - (eye ? (f.kind === 'elev' ? 1 : -1) * SIDE / 2 : 0) - (x0 + x1) / 2 * k, oy = fr.base + y0 * k; void y1;
   return { P, k, ox, oy, nts };
 }
-const circular = f => f.kind === 'circle' || f.kind === 'diam' || f.kind === 'line';
+const circular = f => F.KINDS[f.kind].arc || f.kind === 'circle' || f.kind === 'diam' || f.kind === 'line';
+/* the rim of a sector, as points (y up) */
+const rim = (s, n = 24) => { const [x, y] = s.pts.p1, r = Math.hypot(x, y), t = Math.atan2(y, x); return Array.from({ length: n + 1 }, (_, i) => [r * Math.cos(t + s.u[0] * RAD * i / n), r * Math.sin(t + s.u[0] * RAD * i / n)]); };
 export const circles = f => F.parts(f).filter(p => p.t === 'circ').map(p => p.of);
 
 /* o: { fs: the writing's size in page units, size(label): its [width, height], sel: the lit part, view: a scale to keep (while a finger drags),
@@ -95,6 +99,9 @@ function once(f, s, o, shrink) {
   if (s.two && s.other && !f.one) for (const id in b.segs) { const [p, q] = b.segs[id].map(i => at(s.other[i])); if (dist(p, V[b.segs[id][0]]) > 1 || dist(q, V[b.segs[id][1]]) > 1) line(p, q, { ghost: true }); }
   /* circles, as many short lines for the labels to keep clear of */
   for (const p of ps) if (p.t === 'circ' && V[p.of[0]] && V[p.of[1]]) { const c = V[p.of[0]], r = dist(c, V[p.of[1]]); g.circles.push({ id: p.id, c, r, dash: dash && b.circ[p.id] }); for (let i = 0; i < 40; i++) wall.push([c[0] + r * Math.cos(i * Math.PI / 20), c[1] + r * Math.sin(i * Math.PI / 20), c[0] + r * Math.cos((i + 1) * Math.PI / 20), c[1] + r * Math.sin((i + 1) * Math.PI / 20)]); g.dots.push({ id: p.of[0], p: c }); }
+  if (f.kind === 'sect' && V.p0 && V.p1) { const l = rim(s, 40).map(at); g.bow = { c: V.p0, r: dist(V.p0, V.p1), a: V.p1, b: V.p2, turn: s.u[0], dash }; l.forEach((p, i) => { if (i) wall.push([...l[i - 1], ...p]); }); g.dots.push({ id: 'p0', p: V.p0 }); }
+  /* the tangent line itself: his values are never on it */
+  if (K.ends) line(V['p' + K.ends[0]], V['p' + K.ends[1]], { dash });
   /* north at every point (DIA-01) */
   const N = {}; if (f.kind === 'bear') for (const id of b.pts) { const v = V[id], t = [v[0], v[1] - NORTH], n = 'n' + id.slice(1); N[n] = t; g.lines.push({ a: v, b: t, north: true }); g.arrows.push([[t[0] - 3.6, t[1] + 8], t, [t[0] + 3.6, t[1] + 8]]); wall.push([...v, ...t], [t[0] - 3.6, t[1] + 8, t[0] + 3.6, t[1] + 8]); want.push({ id: n, kind: 'word', text: 'N', pad: 7, opt: true, anchor: null, places: ([w, h]) => [[t[0], t[1] - h / 2 - 2.5], [t[0] + w / 2 + 6, t[1] + h / 2], [t[0] - w / 2 - 6, t[1] + h / 2]] }); }
   /* the whole cross of N, E, S and W (DIA-08): thinner than north itself, shorter where two points stand close; a letter that has no room is left out */
@@ -141,8 +148,8 @@ function once(f, s, o, shrink) {
   const its = (x, v) => { const d = dist(x, v); if (corners.some(c => V[c] !== v && dist(x, V[c]) < d + 8)) return false; const a = [v[0] + (x[0] - v[0]) * 0.1, v[1] + (x[1] - v[1]) * 0.1]; return !g.lines.some(l => meet(a, x, l.a, l.b)) && !g.circles.some(c => (dist(a, c.c) < c.r) !== (dist(x, c.c) < c.r)); };
   for (const p of ps) {
     if (p.t !== 'ang' || !p.of.every(i => X[i])) continue; const [a, v, c] = p.of.map(i => X[i]), brg = F.isBrg(p), t1 = Math.atan2(a[1] - v[1], a[0] - v[0]), t2 = Math.atan2(c[1] - v[1], c[0] - v[0]);
-    let from = t1, turn = ((t2 - t1) / RAD + 540) % 360 - 180; if (f.kind === 'angle' && p.id === 'a0') { from = t2; turn = -s.angle; } if (brg) turn = (turn + 360) % 360;
-    const w = words(p), size = Math.abs(turn), arm = brg ? dist(c, v) : Math.min(dist(a, v), dist(c, v)), i = +p.id.slice(1), key = K.ak && b.angs[p.id] && K.ak[i] ? K.ak[i].replace('-', '') : '', fact = !brg && ((K.fixed && K.fixed[key] === 90) || F.numOf(f, p.id) === 90 || f.more.some(m => m.t === 'pt' && m.by[0] === 'foot' && m.id === p.of[1] && p.of.includes(m.by[1])) || (w && w.kind === 'rest' && w.exact && o.rest[p.id].n === 90)), M = (from + turn / 2 * RAD), dir = [Math.cos(M), Math.sin(M)];
+    let from = t1, turn = ((t2 - t1) / RAD + 540) % 360 - 180; if (f.kind === 'angle' && p.id === 'a0') { from = t2; turn = -s.angle; } if (s.angs && s.angs[p.id] > 180) turn -= Math.sign(turn) * 360; if (brg) turn = (turn + 360) % 360;
+    const w = words(p), size = Math.abs(turn), arm = brg ? dist(c, v) : Math.min(dist(a, v), dist(c, v)), i = +p.id.slice(1), key = K.ak && b.angs[p.id] && K.ak[i] ? K.ak[i].replace('-', '') : '', fact = !brg && ((K.own && K.own.includes(p.id)) || (K.fixed && K.fixed[key] === 90) || F.numOf(f, p.id) === 90 || f.more.some(m => m.t === 'pt' && m.by[0] === 'foot' && m.id === p.of[1] && p.of.includes(m.by[1])) || (w && w.kind === 'rest' && w.exact && o.rest[p.id].n === 90)), M = (from + turn / 2 * RAD), dir = [Math.cos(M), Math.sin(M)];
     g.hits.push({ id: p.id, v, r: Math.min(34, arm * 0.45), from, turn });
     if (fact && Math.abs(size - 90) < 25 && !(p.id === sel && draft(p.id) !== null)) { const q = Math.min(13, arm * 0.35), u1 = unit(v, a), u2 = unit(v, c), A = [v[0] + u1[0] * q, v[1] + u1[1] * q], C = [v[0] + u2[0] * q, v[1] + u2[1] * q], B = [A[0] + u2[0] * q, A[1] + u2[1] * q]; g.squares.push([A, B, C]); wall.push([...A, ...B], [...B, ...C]); if (!(p.id === sel && w && w.kind === 'ask')) continue; }
     const eq = (f.mark[p.id] || {}).eq || (halves.has(p.id) ? 1 : 0); if (!w && !eq && f.kind !== 'angle') continue;
@@ -155,7 +162,7 @@ function once(f, s, o, shrink) {
     if (p.t !== 'pt' || !V[p.id] || !f.names[p.id]) continue; const v = V[p.id], dirs = [];
     for (const q of ps) if (q.t === 'seg' && V[q.of[0]] && V[q.of[1]]) { if (q.of[0] === p.id) dirs.push(unit(v, V[q.of[1]])); else if (q.of[1] === p.id) dirs.push(unit(v, V[q.of[0]])); }
     const m = f.more.find(x => x.id === p.id); if (m && ['mid', 'foot', 'bis'].includes(m.by[0])) { const [x, y] = m.by[0] === 'mid' ? [1, 2] : m.by[0] === 'foot' ? [2, 3] : [1, 3], d = unit(V[m.by[x]], V[m.by[y]]); dirs.push(d, [-d[0], -d[1]]); }
-    const c = ps.find(q => q.t === 'circ' && q.of[1] === p.id || (f.kind === 'chord' || f.kind === 'diam') && q.id === 'c0' && ['p1', 'p2'].includes(p.id)); if (c) { const d = unit(v, V[c.of[0]]); dirs.push(d, d); }
+    const c = ps.find(q => q.t === 'circ' && q.of[1] === p.id || (f.kind === 'chord' || f.kind === 'diam') && q.id === 'c0' && ['p1', 'p2'].includes(p.id) || K.arc && q.id === 'c0' && /^p[1-9]$/.test(p.id) && +p.id[1] <= K.on); if (K.ends) { const e = K.ends.map(i => 'p' + i); if (p.id === 'p1') dirs.push(...e.map(q => unit(v, V[q]))); else if (e.includes(p.id)) dirs.push(unit(v, V.p1)); } if (c) { const d = unit(v, V[c.of[0]]); dirs.push(d, d); }
     if (N['n' + p.id.slice(1)] && p.id[0] === 'p') dirs.push([0, -1], ...(f.pole ? [[1, 0], [0, 1], [-1, 0]] : []));
     /* the middle of the widest opening */
     let M; if (!dirs.length) M = Math.PI / 2; else { const t = dirs.map(d => Math.atan2(d[1], d[0])).sort((x, y) => x - y); let w = -1; t.forEach((x, i) => { const y = i + 1 < t.length ? t[i + 1] : t[0] + 2 * Math.PI; if (y - x > w + 1e-6) { w = y - x; M = (x + y) / 2; } }); if (t.length > 1 && Math.abs(w - Math.PI) < 1e-3) { const d = [Math.cos(M), Math.sin(M)], out = [v[0] - mean[0], v[1] - mean[1]]; if (d[0] * out[0] + d[1] * out[1] < 0) M += Math.PI; } }

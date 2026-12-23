@@ -2,6 +2,18 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.13.0 (23 December 2026): circle theorems, T4 release 3
+- `docs/spec/tools.md` DIA-03. Test app only.
+- **Seven new kinds of figure**: angle at the centre (`cen`), same segment (`same`), semicircle (`semi`), cyclic quadrilateral (`cyc`), tangent and chord with the alternate segment (`alt`), two tangents (`tans`), sector (`sect`, shaded, with its arc length and area). Under ○ held, in Shapes on the toolbar, and in words ("cyclic quadrilateral ABCD, ∠A = 82, join AC").
+- **How it is worked out**, `engine/arcs.js`: every angle on a circle is half or whole arcs, so the arcs are the unknowns and each value typed is one equation. A chord may cut off the small or the big arc: every circle that fits the values is found, and a part is told only when it is the same on all of them. So 82° in a cyclic quadrilateral gives 98° at once and nothing about the other two. Lengths without a radius are used too: a cyclic quadrilateral is settled by its four sides.
+- **Why**: with the rest shown, an answer that is touched says its theorem, taken from how the figure is made, never from its look. A value that cannot be says which theorem it breaks and what it must be.
+- **Exact** where a book is exact: 5√3, 12.5, and the two right angles of 7, 15, 20, 24.
+- Points are pulled round the circle; what is given stays. Two points joined bring the angles beside the new line, and those go when the line goes. Very thin circles are drawn roomier and marked Not to scale.
+- Settled while building: points go round against the clock from bottom left; the pair of the named chord moves in step so the drawing stays level; the centre always has its dot; the first value lit is an angle.
+- Checked a second way: 1,000 cyclic quadrilaterals from their sides against Parameshvara's formula for the radius; 2,600 circles with lines joined, each answer measured on a true drawing the solver never saw; figures in words and back; 27 full pages with no label on another.
+- Tests: `tests/engine/arcs.mjs`, `tests/test_circ.py`, a circle on Android in `emulator_check.py`.
+- Not verified on his phone: anything of this release.
+
 ## 0.12.0 (23 December 2026): ruler, protractor, compass, and constructions step by step, T4 release 2
 - `docs/spec/tools.md` SET-01 to SET-04. Test app only.
 - **Instruments (SET-01)**, `engine/setkit.js` (the sums), `src/js/setkit.js` (`window.SETKIT`, `S.kit`), `src/css/setkit.css`, loaded when first opened: Ruler in the toolbar. One lies over the page at a time; its body moves it, a round knob turns it (or opens the compass), its edge draws. It catches on corners, crossings and lines, says its value above the finger, and has small buttons for one step or one degree. It sits on the shape under it and goes with it when the page moves or the shape changes size.

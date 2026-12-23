@@ -15,6 +15,8 @@ const KIND = [
   [re(THE + W`equilateral(?:\s+(?:triangle|△))?(?:\s+([a-z]{3}))?`), 'equi'], [re(THE + W`(?:triangle|△)(?:\s*([a-z]{3}))?`), 'tri'], [re(THE + W`(?:straight\s+)?line(?:\s+([a-z]{2}))?`), 'line'],
   [re(THE + W`(rectangle|square)(?:\s+([a-z]{4}))?`), 'rect'], [re(THE + W`(parallelogram|rhombus)(?:\s+([a-z]{4}))?`), 'para'],
   [re(THE + W`(?:bearings?|path)(?:\s+([a-z]{2,6}))?`), 'bear'],
+  [re(THE + W`(?:angle\s+at\s+the\s+cent(?:re|er))(?:\s+([a-z]{3,4}))?`), 'cen'], [re(THE + W`(?:angles?\s+in\s+the\s+)?same\s+segment(?:\s+([a-z]{4,5}))?`), 'same'], [re(THE + W`(?:angle\s+in\s+(?:a\s+)?)?semi-?circle(?:\s+([a-z]{3,4}))?`), 'semi'],
+  [re(THE + W`cyclic\s+(?:quadrilateral|quad)(?:\s+([a-z]{4,5}))?`), 'cyc'], [re(THE + W`(?:alternate\s+segment|tangent\s+with\s+(?:a\s+)?chord)(?:\s+([a-z]{3,6}))?`), 'alt'], [re(THE + W`two\s+tangents(?:\s+([a-z]{3,4}))?`), 'tans'], [re(THE + W`sector(?:\s+([a-z]{2,3}))?`), 'sect'],
   [re(THE + W`circle(?:,?\s+(?:with\s+)?cent(?:re|er))?(?:\s+([a-z]))?`), 'circle'], [re(THE + W`(?:regular\s+)?(pentagon|hexagon|heptagon|septagon|octagon|nonagon|decagon|dodecagon|polygon)(?:\s+([a-z]{3,12}))?`), 'poly'],
 ];
 const up = s => (s || '').toUpperCase(), len = t => { t = t.replace(/-/g, '−').replace(/\*/g, '×'); const b = t[0] === '(' && t.slice(-1) === ')' ? t.slice(1, -1) : ''; return b && F.loose(b) && F.isNum(b) ? b : t; };
@@ -26,7 +28,7 @@ export function read(text) {
   for (const p of P) {
     let m = null, s = p.s.replace(/^with\s+/i, ''), ok = true; const add = (...x) => facts.push({ p, x });
     /* "isosceles triangle ABC with AB = AC" is two pieces in one */
-    const two = /^(.*?(?:triangle|△|circle|rectangle|square|rhombus|gon|parallelogram)(?:\s*[a-z]{3,12})?)\s+(?:with|where|has|having)\s+(.+)$/iu.exec(s); if (two && KIND.some(([r]) => r.test(two[1]))) { P.push({ s: two[2], at: [p.at[1] - two[2].length, p.at[1]] }); s = two[1]; }
+    const two = /^(.*?(?:triangle|△|circle|rectangle|square|rhombus|gon|parallelogram|quadrilateral|segment|tangents|sector)(?:\s*[a-z]{2,12})?)\s+(?:with|where|has|having)\s+(.+)$/iu.exec(s); if (two && KIND.some(([r]) => r.test(two[1]))) { P.push({ s: two[2], at: [p.at[1] - two[2].length, p.at[1]] }); s = two[1]; }
     const k = !kind && KIND.find(([r]) => (m = r.exec(s)));
     if (k) { kind = k[1]; letters = up(m[m.length - 1]); if (/^(square|rhombus)$/i.test(m[1])) both = true; if (kind === 'poly') n = GON[m[1].toLowerCase()] || 0; if (kind === 'circle') { if (letters) facts.push({ p, x: ['centre', letters] }); letters = ''; } if (new Set(letters).size < letters.length) letters = ''; }
     else if (!kind && (m = re(THE + W`(?:angle\s+of\s+)?(elevation|depression)(?:${EQ}${NUMV}\s*${UNIT})?`).exec(s))) { kind = m[1].toLowerCase() === 'elevation' ? 'elev' : 'dep'; if (m[2]) add('look', len(m[2])); }
@@ -49,7 +51,7 @@ export function read(text) {
     else if ((m = re(W`([a-z])([a-z])\s*(?:⊥|(?:is\s+)?perpendicular\s+to)\s*([a-z])([a-z])`).exec(s))) add('perp', up(m[1]), up(m[2]), up(m[3]), up(m[4]));
     else if ((m = re(W`(?:height|altitude)\s+([a-z])([a-z])`).exec(s))) add('perp', up(m[1]), up(m[2]), '', '');
     else if ((m = re(W`([a-z])([a-z])\s+bisects\s+(?:angle|∠)?\s*(?:[a-z]?[a-z][a-z]?)`).exec(s) || re(W`bisector\s+([a-z])([a-z])`).exec(s))) add('bis', up(m[1]), up(m[2]));
-    else if ((m = re(W`diagonal\s+([a-z])([a-z])(?:${EQ}${NUMV}\s*${UNIT})?`).exec(s)) && !/°|deg/.test(m[4] || '')) add('diag', up(m[1]), up(m[2]), len(m[3] || ''), m[4] || '');
+    else if ((m = re(W`(?:diagonal|join|line)\s+([a-z])([a-z])(?:${EQ}${NUMV}\s*${UNIT})?`).exec(s)) && !/°|deg/.test(m[4] || '')) add('diag', up(m[1]), up(m[2]), len(m[3] || ''), m[4] || '');
     else if ((m = re(W`(?:cent(?:re|er)\s+([a-z])|([a-z])\s+is\s+the\s+cent(?:re|er))`).exec(s))) { add('centre', up(m[1] || m[2])); if (!kind) kind = 'circle'; }
     else ok = false;
     if (!ok) bad.push(p.at);
@@ -68,16 +70,20 @@ export function read(text) {
   const known = f.kind, own = F.base(f).pts.filter(p => f.names[p]), use = [];
   for (const { x } of facts) for (const s of x[0] === 'side' || x[0] === 'same' ? [...x[1] + (x[0] === 'side' ? x[2] : x[2])] : x[0] === 'ang3' ? [x[1], x[2], x[3]] : x[0] === 'ang' || x[0] === 'right' ? [x[1]] : []) if (/[A-Z]/.test(s) && !use.includes(s)) use.push(s);
   const centre = facts.find(x => x.x[0] === 'centre'), name = (ids, ls) => { const names = {}; ids.forEach((id, i) => { if (ls[i]) names[id] = ls[i]; }); return names; };
-  if (kind === 'bear') { /* named above */ } else if (letters && letters.length === own.length) f = F.patch(f, { names: name(own, letters) });
+  const ring = F.KINDS[kind].arc;
+  /* points on a circle: A, B, C round it, with or without the centre's letter in front */
+  if (ring) { const l = letters.length === own.length && !centre ? letters.slice(1) : letters, c = letters.length === own.length && !centre ? letters[0] : centre ? centre.x[1] : l.includes('O') ? '' : 'O', names = { ...(own.length - 1 > l.length ? Object.fromEntries(Object.entries(f.names).filter(([, c]) => !l.includes(c))) : {}), ...name(own.slice(1), l) }; if (c) names.p0 = c; f = F.patch(f, { names }); }
+  else if (kind === 'bear') { /* named above */ } else if (letters && letters.length === own.length) f = F.patch(f, { names: name(own, letters) });
   else if (!f.names.p0 || f.names.p0 !== 'O') { const has = Object.values(f.names); if (use.length <= own.length && use.some(c => !has.includes(c))) { const l = use.slice().sort(); let c = l[l.length - 1]; while (l.length < own.length) { c = c === 'Z' ? 'A' : String.fromCharCode(c.charCodeAt(0) + 1); if (!l.includes(c)) l.push(c); } f = F.patch(f, { names: name(own, l) }); } }
   if (known === 'right' && at) f = turn(f, 'p1', at.x[1]); if (known === 'iso' && same) { const c = kin(same.x); if (c) f = turn(f, 'p0', c); }
-  if (centre && f.names.p0 !== centre.x[1]) f = F.rename(f, 'p0', centre.x[1]) || f;
+  if (centre && !ring && f.names.p0 !== centre.x[1]) f = F.rename(f, 'p0', centre.x[1]) || f;
   /* a circle's own letters: "chord PQ", "radius OA" */
-  for (const { x } of facts) if (x[0] === 'word' && x[2].length === 2 && ['chord', 'tangent', 'diameter'].includes(x[1])) { const [a, b] = x[2]; const names = { ...f.names, p1: a, p2: b }; if (new Set(Object.values(names)).size === Object.values(names).length) f = F.patch(f, { names }); }
+  if (!ring) for (const { x } of facts) if (x[0] === 'word' && x[2].length === 2 && ['chord', 'tangent', 'diameter'].includes(x[1])) { const [a, b] = x[2]; const names = { ...f.names, p1: a, p2: b }; if (new Set(Object.values(names)).size === Object.values(names).length) f = F.patch(f, { names }); }
   for (const { x } of facts) if (f.kind === 'circle' && x[0] === 'word' && x[1] === 'radius' && x[2].length === 2 && x[2][0] === f.names.p0) f = F.rename(f, 'p1', x[2][1]) || f;
   const id = c => Object.keys(f.names).find(k => f.names[k] === c), seg = (a, b) => { const p = id(a), q = id(b); return p && q ? F.parts(f).find(s => s.t === 'seg' && s.of.includes(p) && s.of.includes(q)) : null; }, put = (part, t, u) => { if (!part || !F.goodText(t) || f.val[part.id] && f.val[part.id].t !== t) return false; f = F.setVal(f, part.id, t, u || ''); if (u && !f.u) f = F.patch(f, { u }); return true; };
   const roles = { radius: ['s0'], r: ['s0'], diameter: ['s0'], d: ['s0'], chord: ['s1'], tangent: ['s1'], hypotenuse: ['s2'], side: ['s0'], sides: ['s0'], length: ['s0'], width: ['s1'], breadth: ['s1'], base: ['s1'], ground: [f.kind === 'dep' ? 's1' : 's0'], height: [f.kind === 'dep' ? 's0' : 's1'] };
   const fits = { radius: ['circle', 'chord', 'tang'], r: ['circle', 'chord', 'tang'], diameter: ['diam'], d: ['diam'], chord: ['chord'], tangent: ['tang'], hypotenuse: ['right'], side: ['equi', 'poly', 'rect', 'para', 'iso'], sides: ['equi', 'poly', 'iso'], length: ['rect'], width: ['rect'], breadth: ['rect'], base: ['iso', 'right'], ground: ['elev', 'dep'], height: ['elev', 'dep', 'right'] };
+  if (ring) { const w = { cen: ['s0'], semi: ['', 's0'], tans: ['s2', '', 's0'], sect: ['s0'] }[kind] || []; [['radius', 'r'], ['diameter', 'd'], ['tangent']].forEach((l, i) => { for (const q of l) { roles[q] = [w[i]]; fits[q] = w[i] ? [kind] : []; } }); }
   const later = [];
   for (const it of facts) {
     const { x, p } = it; let ok = true; const [k, a, b, c, d] = x;
@@ -86,12 +92,12 @@ export function read(text) {
     else if (k === 'from') { const p2 = id(b), q2 = id(a), at = () => F.parts(f).find(q => F.isBrg(q) && q.of[1] === p2 && q.of[2] === q2); ok = f.kind === 'bear' && !!p2 && !!q2 && p2 !== q2; if (ok && !at()) { let s = seg(b, a); if (!s) { const r = F.addLine(f, p2, q2); if (r) { f = r.f; s = F.partOf(f, r.ids[0]); } } for (let i = 0; i < 2 && s && !at(); i++) { const r = F.addBearing(f, s.id); if (!r) break; if (F.partOf(r.f, r.ids[0]).of[1] === p2) f = r.f; else { f = F.addBack(f, s.id) || f; } } } const q = ok && at(); ok = !!q && !f.val[q.id] && F.goodAt(f, q.id, c.t, c.q); if (ok) { f = F.setVal(f, q.id, c.t, undefined, c.q); if (c.q) f = F.setStyle(f, true); } }
     else if (k === 'eye') ok = !!f.eye && put({ id: a }, b, c);
     else if (k === 'look') ok = put({ id: 'a0' }, a);
-    else if (k === 'word') { if (a === 'height' && f.kind === 'right') ok = put({ id: 's0' }, c, d); else ok = fits[a].includes(f.kind) && (!c || put({ id: f.eye && a === 'height' ? 's4' : roles[a][0] }, c, d)); }
+    else if (k === 'word') { if (a === 'height' && f.kind === 'right') ok = put({ id: 's0' }, c, d); else if (ring && b.length === 2) ok = put(seg(b[0], b[1]), c, d); else ok = fits[a].includes(f.kind) && (!c || put({ id: f.eye && a === 'height' ? 's4' : roles[a][0] }, c, d)); }
     else if (k === 'right') { const q = F.parts(f).find(s => s.t === 'ang' && s.of[1] === id(a)); ok = !!q && (f.kind === 'right' && q.id === 'a1' || put(q, '90')); }
     else if (k === 'same') { const s = seg(a[0], a[1]), u = seg(b[0], b[1]); ok = !!s && !!u && s.id !== u.id; if (ok && !(F.KINDS[f.kind].eq || []).includes(s.id)) f = F.setMark(F.setMark(f, s.id, 'eq', 1), u.id, 'eq', 1); }
     else if (k === 'mid') { const s = seg(b, c), o = s && !id(a) && F.addMid(f, s.id, a); ok = !!o; if (o) f = o.f; }
     else if (k === 'perp' || k === 'bis') { const from = id(a), q = from && F.across(f, from), o = q && !id(b) && (k === 'bis' || !c || (q.includes(id(c)) && q.includes(id(d)))) && (k === 'perp' ? F.addHeight : F.addBisector)(f, from, b); ok = !!o; if (o) f = o.f; }
-    else if (k === 'diag') { const o = id(a) && id(b) && f.names.p3 && F.addLine(f, id(a), id(b)); ok = !!o; if (o) { f = o.f; if (c) ok = put({ id: o.ids[0] }, c, d); } }
+    else if (k === 'diag') { const o = id(a) && id(b) && (ring || f.names.p3) && F.addLine(f, id(a), id(b)); ok = !!o; if (o) { f = o.f; if (c) ok = put({ id: o.ids[0] }, c, d); } }
     if (!ok) bad.push(p.at);
   }
   /* values on parts that a later piece made ("AD = 4, AD ⊥ BC") */
@@ -114,14 +120,14 @@ const DUE = { N: 'due north', E: 'due east', S: 'due south', W: 'due west' };
 /* a figure in words */
 export function write(f) {
   if (!f || !F.KINDS[f.kind]) return 'A shape'; if (f.kind === 'ink') return 'A drawing'; const b = F.base(f), N = i => F.nameOf(f, i), all = b.pts.filter(p => f.names[p]).map(N).join(''), o = [], done = new Set(), v = id => { const x = f.val[id]; return x ? F.shown(x.t, x.u ? ' ' + x.u : F.partOf(f, id).t === 'ang' ? '°' : '') : ''; }, w = id => F.wordOf(f, id);
-  const said = { tri: 'Triangle ' + all, right: `Right-angled triangle ${all}, right angle at ${N('p1')}`, iso: `Isosceles triangle ${all}, ${w('s0')} = ${w('s2').split('').reverse().join('')}`, equi: 'Equilateral triangle ' + all, line: 'Line ' + all, rect: 'Rectangle ' + all, para: 'Parallelogram ' + all, circle: 'Circle, centre ' + N('p0'), diam: 'Circle, centre ' + N('p0'), chord: 'Circle, centre ' + N('p0'), tang: 'Circle, centre ' + N('p0'), elev: 'Angle of elevation', dep: 'Angle of depression', bear: 'Bearings ' + all };
+  const said = { tri: 'Triangle ' + all, right: `Right-angled triangle ${all}, right angle at ${N('p1')}`, iso: `Isosceles triangle ${all}, ${w('s0')} = ${w('s2').split('').reverse().join('')}`, equi: 'Equilateral triangle ' + all, line: 'Line ' + all, rect: 'Rectangle ' + all, para: 'Parallelogram ' + all, circle: 'Circle, centre ' + N('p0'), diam: 'Circle, centre ' + N('p0'), chord: 'Circle, centre ' + N('p0'), tang: 'Circle, centre ' + N('p0'), elev: 'Angle of elevation', dep: 'Angle of depression', bear: 'Bearings ' + all }, ring = F.KINDS[f.kind].arc; if (ring) said[f.kind] = { cen: 'Angle at the centre ', same: 'Same segment ', semi: 'Semicircle ', cyc: 'Cyclic quadrilateral ', alt: 'Alternate segment ', tans: 'Two tangents ', sect: 'Sector ' }[f.kind] + b.pts.slice(1).map(N).join('') + ', centre ' + N('p0');
   if (f.kind === 'poly') o.push(Number.isInteger(f.n) ? `Polygon ${all}, ${f.n} sides` : 'Polygon'); else if (f.kind === 'angle') { o.push(`angle ${w('a0')}${f.val.a0 ? ' = ' + v('a0') : ''}`); done.add('a0'); } else if (['elev', 'dep'].includes(f.kind)) { o.push(said[f.kind] + (f.val.a0 ? ' ' + v('a0') : '')); if (all !== 'ABC') o.push('triangle ' + all); done.add('a0'); } else o.push(said[f.kind]);
   const role = { circle: { s0: N('p1') === 'A' ? 'radius' : 'radius ' + w('s0') }, diam: { s0: 'diameter ' + (w('s0')) }, chord: { s0: 'radius', s1: 'chord ' + w('s1') }, tang: { s0: 'radius', s1: 'tangent ' + w('s1') } }[f.kind] || {};
   for (const k in role) if (f.val[k]) { o.push(role[k] + ' = ' + v(k)); done.add(k); } else if (!/^radius/.test(role[k])) o.push(role[k]);
   const value = p => { if (F.isBrg(p)) { if (f.val[p.id]) o.push(`${N(p.of[2])} from ${N(p.of[1])} = ${DUE[F.valText(f, p.id)] || F.valText(f, p.id)}`); return; } if (f.eye && /^s[34]$/.test(p.id)) { if (f.val[p.id]) o.push(`${p.id === 's3' ? 'eye height' : 'whole height'} = ${v(p.id)}`); else if (p.id === 's3') o.push('eye height ?'); return; } if (f.val[p.id] && !done.has(p.id)) { const x = f.val[p.id].t; o.push((p.t === 'ang' ? '∠' : '') + w(p.id) + ' = ' + (F.isNum(x) ? v(p.id) : x)); } };
   for (const p of F.parts(f)) if (!f.more.includes(p)) value(p);
   for (const m of f.more) {
-    if (m.t === 'pt') { const [k, a, c, d] = m.by, n = N(m.id); if (k === 'mid') o.push(`${n} midpoint of ${N(a)}${N(c)}`); if (k === 'foot') o.push(`${N(a)}${n} ⊥ ${N(c)}${N(d)}`); if (k === 'bis') o.push(`${N(c)}${n} bisects ∠${N(a)}${N(c)}${N(d)}`); }
+    if (ring && m.t === 'seg') o.push(`join ${w(m.id)}` + (f.val[m.id] ? ' = ' + v(m.id) : '')); else if (m.t === 'pt') { const [k, a, c, d] = m.by, n = N(m.id); if (k === 'mid') o.push(`${n} midpoint of ${N(a)}${N(c)}`); if (k === 'foot') o.push(`${N(a)}${n} ⊥ ${N(c)}${N(d)}`); if (k === 'bis') o.push(`${N(c)}${n} bisects ∠${N(a)}${N(c)}${N(d)}`); }
     else if (m.t === 'seg' && b.pts.length === 4 && m.of.every(p => b.pts.includes(p)) && !f.val[m.id]) o.push('diagonal ' + w(m.id)); else if (m.t === 'seg' && b.pts.length === 4 && m.of.every(p => b.pts.includes(p))) o.push(`diagonal ${w(m.id)} = ${v(m.id)}`); else value(m);
   }
   return o.join(', ');

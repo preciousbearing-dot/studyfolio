@@ -1,4 +1,4 @@
 {
-  "version": "0.12.0",
-  "notes": "The tools at the side now scroll, with an arrow when more are hidden. Bearings are drawn with all four poles, N E S W (••• changes it back to north only). Ruler, protractor and compass: open the tools at the side of the page and choose Ruler. Lay one on a shape, move it by its body, turn it by its round button, and draw along its edge. They catch on corners and crossings, and read the shape’s own lengths, not the phone’s. And constructions, one step at a time: tap a side, an angle or a corner of a shape, then ••• and Construct. Bisect, 90°, 60°, 45°, 30°, perpendicular, parallel and loci, each step in one plain sentence, with Back if you want to see it again."
+  "version": "0.13.0",
+  "notes": "Circle theorems. Hold ○, or open Shapes at the side of the page: angle at the centre, angles in the same segment, semicircle, cyclic quadrilateral, tangent and chord, two tangents, and sectors with their arc and area. Type what the question gives and the app works out only what must be true, whichever way the circle is drawn. Touch an answer and it says which theorem it comes from. Pull a point round the circle to see an angle stay the same. Join any two points for more angles."
 }

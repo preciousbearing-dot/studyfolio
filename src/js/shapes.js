@@ -247,12 +247,12 @@ function lineHtml(f) {
     return `<div class="fgw"><div class="fgt" role="textbox" aria-label="Describe the shape: ${esc(w.t) || 'empty'}">${h}</div><div class="fgm${bad.length ? ' bad' : ''}" role="status">${say}</div></div>${b('done', 'Finish describing', 'Done', 'fgp main')}`;
   }
   if (conNow(f)) return conHtml(f, conNow(f));
-  const s = solved(f), m = Q.note ? { text: Q.note, bad: Q.bad } : Q.part && typeOf(f, Q.part) === 'pt' ? { text: 'Type a letter to rename it.' } : F.say(f, s), title = Q.part ? F.titleOf(f, Q.part) : F.figTitle(f), t = typeOf(f, Q.part), v = f.val[Q.part], rest = !Q.part;
+  const s = solved(f), m = Q.note ? { text: Q.note, bad: Q.bad } : Q.part && typeOf(f, Q.part) === 'pt' ? { text: 'Type a letter to rename it.' } : F.say(f, s, Q.part), title = Q.part ? F.titleOf(f, Q.part) : F.figTitle(f), t = typeOf(f, Q.part), v = f.val[Q.part], rest = !Q.part;
   let r = '';
   if (rest) {
     if (f.kind === 'bear' && f.n <= F.LEGS_MAX && (f.n > 2 || s.done)) r += f.n === 2 ? b('leg', 'Add a leg', 'Add a leg', 'fgp main') : b('leg', 'Add a leg', svg(IC.leg, 22), 'fgi');
     if (s.two && !f.one) r += b('other', f.kind === 'bear' ? 'Show the other path' : 'Show the other triangle', 'Show the other', 'fgp main');
-    else if (s.done && !s.err && Object.keys(F.workedOut(f, s)).length) r += b('rest', f.rest ? 'Hide what the app worked out' : 'Show what the app can work out', f.rest ? 'Hide the rest' : 'Show the rest', 'fgp');
+    else if ((s.done || s.ring) && !s.err && (Object.keys(F.workedOut(f, s)).length || f.rest)) r += b('rest', f.rest ? 'Hide what the app worked out' : 'Show what the app can work out', f.rest ? 'Hide the rest' : 'Show the rest', 'fgp');
     r += b('more', 'Size, describe, delete', svg(Q.bar ? IC.shut : IC.more, 22), 'fgi', ` aria-expanded="${Q.bar}"`);
   } else {
     if (t === 'seg') { const u = (v && F.isNum(v.t) ? v.u : f.u) || ''; r += b('unit', `Unit: ${u || 'none'}. Change it`, u || 'unit', 'fgu' + (u ? '' : ' none')); }
@@ -269,7 +269,7 @@ function line() {
   const l = EL.querySelector('.fgl'), h = lineHtml(f), bar = barHtml(f); EL.classList.toggle('words', !!Q.words || !!conNow(f));
   if (l._h !== h) { l._h = h; l.innerHTML = h; const c = l.querySelector('.fgc'), t = l.querySelector('.fgt'); if (c && t) { const y = c.offsetTop; if (y + 24 > t.scrollTop + t.clientHeight) t.scrollTop = y + 24 - t.clientHeight; else if (y < t.scrollTop) t.scrollTop = y; } }
   if (EL._b !== bar) { EL._b = bar; EL.querySelector('.fgbar')?.remove(); if (bar) EL.insertAdjacentHTML('beforeend', bar); }
-  const says = Q.words || Q.con ? '' : (Q.part ? F.titleOf(f, Q.part) + '. ' : '') + (Q.note || F.say(f, solved(f)).text), live = EL.querySelector('.fgs'); if (live.textContent !== says) live.textContent = says;
+  const says = Q.words || Q.con ? '' : (Q.part ? F.titleOf(f, Q.part) + '. ' : '') + (Q.note || F.say(f, solved(f), Q.part).text), live = EL.querySelector('.fgs'); if (live.textContent !== says) live.textContent = says;
   keyWord(); const was = EL.offsetHeight; if (EL.parentElement !== kb.parentElement || EL.nextElementSibling !== kb) { kb.before(EL); g$('.work').classList.add('figon'); fit(); EL._t = EL.offsetHeight; } else if (was !== EL._t) { EL._t = was; fit(); }
 }
 /* the wide key says what it does now */

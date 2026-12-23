@@ -45,3 +45,12 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Tap a side of a triangle, ••• then Construct, Bisect it. Next step, Back, Next step to the end. Is each sentence clear to a student?
 - [ ] Tap a corner, ••• then Construct, 60° angle here, and tap a side.
 - [ ] Change a side afterwards: the arcs follow. Fade them, then show them again.
+
+## 0.13.0 circle theorems
+- [ ] Hold ○, At the centre. Type 50: Show the rest gives 100° at the centre. Touch 100°: it says the theorem in words. Is it how your teacher says it?
+- [ ] Pull C round the circle with your finger. The angle at C stays 50°.
+- [ ] Hold ○, Cyclic quad. Type 82 only, then Show the rest: 98° opposite, and nothing about the other two.
+- [ ] Semicircle: diameter 10 and one side 6 give 8, by Pythagoras.
+- [ ] Two tangents with 60° outside and radius 5. Tangent and chord with 65°.
+- [ ] Sector: 90° and radius 7 give the arc and the area. Is the grey shading right on your page?
+- [ ] In a cyclic quadrilateral tap a corner, ••• and join it to the opposite one: the new angles can be worked out too.

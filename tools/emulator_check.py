@@ -314,6 +314,11 @@ if True:
     r = ev("(e=>e&&(r=>[r.left+r.width/2,r.top+r.height/2])(e.getBoundingClientRect()))(document.querySelector('[data-fg=rest]'))")
     if r: tap(*r); time.sleep(0.6)
     shot('17i_bearings'); got = ev("[...document.querySelectorAll('#page .fg')].map(g=>g._g.labels.filter(l=>l.id==='a2').map(l=>l.text||'')).flat().join(' ')"); check(f'0.11.0: 12 km on 060°, 5 km on 150°, and back on 262.62° [{got}]', '262.62°' in got)
+    # a cyclic quadrilateral with two angles, and the theorem behind the third (DIA-03)
+    ev("SHAPER.key('done')"); ev("NB2.addFigure('cyc')"); time.sleep(0.8); ev("['8','2'].forEach(c=>NB2.act('ch',c));SHAPER.key('next');['1','0','5'].forEach(c=>NB2.act('ch',c));SHAPER.state.part=null;NB2.fig.draw()"); time.sleep(0.4)
+    r = ev("(e=>e&&(r=>[r.left+r.width/2,r.top+r.height/2])(e.getBoundingClientRect()))(document.querySelector('[data-fg=rest]'))")
+    if r: tap(*r); time.sleep(0.6)
+    ev("SHAPER.state.part='a2';NB2.fig.draw()"); time.sleep(0.4); shot('17k_circle'); got = ev("(document.querySelector('#figline .fgm')||{}).textContent||''"); check(f'0.13.0: a cyclic quadrilateral says why [{got}]', 'Opposite angles' in got)
     # the ruler over the page (SET-01): a line drawn along its edge by Android's own touch, with its length
     ev("S.kb=false;render();NB2.kit('ruler')"); time.sleep(1.5)
     r = ev("(()=>{const v=SETKIT.view(),p=v.out(SETKIT.at.p),u=32*v.k;return [p[0]+v.st.left,p[1]+v.st.top-16,p[0]+v.st.left+5*u,p[1]+v.st.top-16]})()")

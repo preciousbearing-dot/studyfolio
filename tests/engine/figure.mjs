@@ -102,7 +102,7 @@ const givenHold = (f, s, tol = 2e-6) => { for (const p of F.parts(f)) { const v 
     if (kind === 'poly') f = F.setVal(f, 'n', String(3 + Math.floor(r() * 10)));
     for (const id of K.order) if (id !== 'n' && r() < 0.6 && !F.solve(f).done) f = F.setVal(f, id, id[0] === 's' ? side() : an());
     const s = F.solve(f); if (!s.done) continue; const w = F.workedOut(f, s);
-    for (const [id, v] of Object.entries(w)) { all++; const p = F.partOf(f, id), m = p.t === 'seg' ? D(s.pts[p.of[0]], s.pts[p.of[1]]) : cosA(...p.of.map(q => s.pts[q])), c = calcRow(v.nodes, { dp: 6 }).value.n; if (v.exact) ex++; if (v.exact ? !close(c, m, 1e-6) : Math.abs(c - m) > 0.00501) bad = [kind, f.val, id, text(v.nodes), m]; if (!v.exact && Number.isInteger(+m.toFixed(9)) && ['rect', 'equi', 'poly'].includes(kind)) bad = ['should be exact', kind, f.val, id, m]; }
+    for (const [id, v] of Object.entries(w)) { all++; const p = F.partOf(f, id), m0 = p.t === 'seg' ? D(s.pts[p.of[0]], s.pts[p.of[1]]) : cosA(...p.of.map(q => s.pts[q])), m = p.t === 'ang' && p.of[1] === 'p0' && s.u && s.u[0] > 180 ? 360 - m0 : m0, c = calcRow(v.nodes, { dp: 6 }).value.n; if (v.exact) ex++; if (v.exact ? !close(c, m, 1e-6) : Math.abs(c - m) > 0.00501) bad = [kind, f.val, id, text(v.nodes), m]; if (!v.exact && Number.isInteger(+m.toFixed(9)) && ['rect', 'equi', 'poly'].includes(kind)) bad = ['should be exact', kind, f.val, id, m]; }
     const h = givenHold(f, s); if (h) bad = [kind, f.val, h];
   }
   check(`F6 ${all} worked-out values: ${ex} called exact, each one proved; the rest right to 2 places`, !bad && ex > 1500 && all > 5000, JSON.stringify(bad) + ex + ' ' + all);
@@ -151,7 +151,7 @@ const givenHold = (f, s, tol = 2e-6) => { for (const p of F.parts(f)) { const v 
   eq('F12 km and m', out(fill('right', {}) && F.setUnit(F.setVal(F.setUnit(F.setVal(F.make('right'), 's0', '3'), 's0', 'km'), 's1', '4000'), 's1', 'm'), 's2'), '5');
 }
 { /* names (LAB-01, FIG-02) */
-  eq('F13 names in order, for each kind', Object.keys(F.KINDS).map(k => k + ':' + Object.values(F.make(k).names).join('')).join(' '), 'tri:ABC right:ABC iso:ABC equi:ABC rect:ABCD para:ABCD poly:ABCDE circle:OA diam:OAB chord:OAB tang:OAB line:AB angle:ABC elev:ABC dep:ABC bear:AB');
+  eq('F13 names in order, for each kind', Object.keys(F.KINDS).map(k => k + ':' + Object.values(F.make(k).names).join('')).join(' '), 'tri:ABC right:ABC iso:ABC equi:ABC rect:ABCD para:ABCD poly:ABCDE circle:OA diam:OAB chord:OAB tang:OAB line:AB angle:ABC elev:ABC dep:ABC cen:OABC same:OABCD semi:OABC cyc:OABCD alt:OABCTS tans:OABT sect:OAB bear:AB');
   eq('F13 P, Q, R and X, Y, Z', Object.values(F.make('rect', { first: 'P' }).names).join('') + Object.values(F.make('rect', { first: 'X' }).names).join(''), 'PQRSXYZA');
   let f = fill('tri', { s0: 5, s1: 7, a1: 60 }); const g = F.rename(f, 'p0', 'k'); check('F13 renaming A to K changes only the name', g.names.p0 === 'K' && JSON.stringify(g.val) === JSON.stringify(f.val) && F.titleOf(g, 's0') === 'Side KB' && F.wordOf(g, 'a1') === 'KBC'); eq('F13 a name is never used twice', F.rename(f, 'p0', 'B'), null);
   const h = F.addHeight(f, 'p0'); eq('F13 an added point takes the next letter', h.f.names[h.ids[0]], 'D'); eq('F13 with two angles at a corner, the angle is named by three letters', F.titleOf(F.addBisector(f, 'p0').f, 'a0'), 'Angle BAC');
@@ -163,7 +163,7 @@ const givenHold = (f, s, tol = 2e-6) => { for (const p of F.parts(f)) { const v 
   let bad = null, near = 0, n = 0;
   for (let i = 0; i < 5000 && !bad; i++) {
     const kind = r() < 0.25 ? 'tri' : pick(Object.keys(F.KINDS)), K = F.KINDS[kind]; let f = F.make(kind); for (const id of K.order) if (id !== 'n' && r() < 0.35) f = F.setVal(f, id, id[0] === 's' ? t4(rnd(3, 9)) : t4(rnd(25, 80)));
-    const s = F.solve(f); if (s.err) continue; const id = pick(F.base(f).pts), can = F.canDrag(f, s, id); if (!can) { if (!s.done && kind !== 'poly' && kind !== 'circle' && kind !== 'diam' && kind !== 'angle') bad = ['cannot drag', kind, f.val]; continue; }
+    const s = F.solve(f); if (s.err) continue; const id = pick(F.base(f).pts), can = F.canDrag(f, s, id); if (!can) { if (K.arc ? !s.done && !s.sizeOnly && !F.base(f).pts.some(q => F.canDrag(f, s, q)) : !s.done && kind !== 'poly' && kind !== 'circle' && kind !== 'diam' && kind !== 'angle') bad = ['cannot drag', kind, f.val]; continue; }
     const to = [s.pts[id][0] + rnd(-3, 3), s.pts[id][1] + rnd(-3, 3)], g = F.drag(f, s, id, to), z = F.solve(g); n++;
     if (JSON.stringify(g.val) !== JSON.stringify(f.val) || !F.figOk(g)) bad = ['values', kind, f, g]; const h = Object.keys(f.val).length ? givenHold(g, z, Object.keys(f.val).length > 1 ? 0.02 : 2e-6) : null; if (h && !z.err) bad = [kind, f.val, h]; if (z.done !== s.done || z.err) bad = ['state', kind, f.val, z.err];
     if (kind === 'tri' && !Object.keys(f.val).length && id === 'p0' && to[1] > 1) { if (D(z.pts.p0, to) > 1e-3) bad = ['does not follow', z.pts.p0, to]; near++; }
