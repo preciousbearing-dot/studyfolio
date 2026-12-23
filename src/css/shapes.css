@@ -37,3 +37,4 @@
 /* a set in signs (Venn diagrams), and its other totals */
 .vnk{display:flex;gap:5px;padding-top:6px}#figline .vnk .ggb{flex:1 1 34px;padding:0 4px;text-overflow:ellipsis}.vns .fgt{flex:1;min-width:0}
 #figline .fgbar.vnl{flex-wrap:wrap;gap:4px;justify-content:center;width:min(350px,calc(100% - 12px))}#figline .fgbar.vnl button{flex:0 0 auto;width:auto;height:44px;padding:0 12px;font-size:14px;border-radius:11px;background:color-mix(in srgb,var(--fg) 7%,transparent)}
+.ggr.ggn{grid-template-columns:auto 1fr auto 1fr auto 1fr}

@@ -4,7 +4,7 @@
 import { PITCH, RULE, W, show, num, cell, axisWhy, whole } from './graphfig.js';
 import * as N from './numline.js';
 
-export { PITCH, RULE, W, show, num };
+export { PITCH, RULE, W, show, num, cell };
 export const ROWS = 4, PIECES = 6, TICKS = 40, WIDE = { s: 380, m: 450, l: 514 }, UP = 28;
 const obj = x => !!x && typeof x === 'object' && !Array.isArray(x), fin = Number.isFinite, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k), wide = t => 9.6 * [...t].length, near = v => +v.toPrecision(12) || 0;
 const inn = p => ({ a: p.a === null ? -Infinity : p.a, ac: p.ac, b: p.b === null ? Infinity : p.b, bc: p.bc }), out = p => ({ a: fin(p.a) ? near(p.a) : null, ac: p.ac, b: fin(p.b) ? near(p.b) : null, bc: p.bc });

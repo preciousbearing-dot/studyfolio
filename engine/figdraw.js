@@ -6,6 +6,10 @@ import { layout, frameOf, RULE } from './figlay.js';
 import { write } from './describe.js';
 import { drawGraph } from './graphdraw.js';
 import { drawVenn } from './venndraw.js';
+import { drawNline } from './nlinedraw.js';
+
+/* the figures that are not shapes, each with its own drawing */
+const OWN = { graph: drawGraph, venn: drawVenn, nline: drawNline };
 
 const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
 const n2 = x => (Math.round(x * 100) / 100).toString(), P = p => n2(p[0]) + ' ' + n2(p[1]), RAD = Math.PI / 180;
@@ -36,7 +40,7 @@ function measurer(fg, tools, k, style, fs) {
 
 /* fg: the figure's element; o: { k: screen px a page unit, room: the width it may have, low: the least size of a label, st, tools } */
 export function drawFigure(fg, node, o) {
-  if (node.fig && node.fig.kind === 'graph') return drawGraph(fg, node, o, row); if (node.fig && node.fig.kind === 'venn') return drawVenn(fg, node, o, row);
+  if (node.fig && Object.hasOwn(OWN, node.fig.kind)) return OWN[node.fig.kind](fg, node, o, row);
   const st = o.st || null, f = (st && st.fig) || node.fig; fg.textContent = ''; fg.classList.toggle('open', !!st);
   if (!known(f)) { fg.style.cssText = `width:${Math.min(280, o.room)}px;height:58px;vertical-align:${n2(RULE - 58)}px`; fg.classList.add('fg-new'); const t = el('span', 'fnew'); t.textContent = 'Update StudyFolio to see this figure.'; fg.appendChild(t); fg.setAttribute('role', 'img'); fg.setAttribute('aria-label', t.textContent); fg._g = null; return; }
   const cs = getComputedStyle(fg), fs = Math.max(parseFloat(cs.fontSize) || 18, o.low || 18.4), fr = frameOf(f, o.room);

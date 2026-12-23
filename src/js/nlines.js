@@ -50,7 +50,7 @@ const DO = {
   nmore: () => { Q.bar = !Q.bar; Q.note = null; draw(); }, ntype: () => openText(), ndraw: () => endText(), nput: (f, t) => textKey('tx', t.dataset.ns), naxis: f => openAx(f), naxdone: () => endAx(), ndone: () => { light(null); draw(); },
   nflip: f => { if (Q.start) { Q.start.c = !Q.start.c; return draw(); } const { r, i, e } = Q.part, v = here(f)[e]; put(F.flip(f, r, i, e)); again(r, e, v); draw(); }, ndel: () => key('del'),
   nleft: () => run({ a: null, ac: false, b: Q.start.v, bc: Q.start.c }), nright: () => run({ a: Q.start.v, ac: Q.start.c, b: null, bc: false }), nonly: () => run({ a: Q.start.v, ac: true, b: Q.start.v, bc: true }),
-  nread: f => say(F.inSigns(f, row(f))), nints: f => { const w = F.wholes(f, row(f)); say(!w ? 'They go on without end.' : w === 'none' ? 'There is no whole number in it.' : `Whole numbers: ${w}`); }, nboth: f => say(`On every line: ${F.together(f, 'and')}`), neither: f => say(`On any line: ${F.together(f, 'or')}`),
+  nread: f => say(F.inSigns(f, row(f))), nints: f => { const w = F.wholes(f, row(f)); say(!w ? 'They go on without end.' : w === 'none' ? 'There is no integer in it.' : `Integers: ${w}`); }, nboth: f => say(`On every line: ${F.together(f, 'and')}`), neither: f => say(`On any line: ${F.together(f, 'or')}`),
   nadd: f => { const g = F.addRow(f); if (!g) return no(`Up to ${F.ROWS} lines.`); put(g); light(null); Q.row = g.rows.length - 1; tell('Touch the space above to start it, or type it.'); draw(); }, nwipe: f => { put(F.dropRow(f, row(f))); light(null); draw(); }, nsmall: f => size(f, -1), nlarge: f => size(f, 1), ngone: () => drop(),
 };
 function lineHtml(f) {
@@ -64,7 +64,7 @@ function lineHtml(f) {
 }
 function barHtml(f) {
   if (!Q.bar || Q.text || Q.ax || Q.start) return ''; const { b, svg } = X, has = f.rows[row(f)].length, two = f.rows.filter(r => r.length).length > 1;
-  const l = [['naxis', 'The line', IC.axis], ...(has ? [['nread', 'Read it', IC.read], ['nints', 'Whole numbers', IC.ints]] : []), ...(two ? [['nboth', 'On every line', IC.and], ['neither', 'On any line', IC.or]] : []), ['nadd', 'Add a line', IC.add], ...(has || f.rows.length > 1 ? [['nwipe', f.rows.length > 1 ? 'Remove line' : 'Clear', IC.wipe]] : []), ['nsmall', 'Shorter', X.IC.small], ['nlarge', 'Longer', X.IC.large], ['ngone', 'Delete', X.IC.del, 'danger']];
+  const l = [['naxis', 'The line', IC.axis], ...(has ? [['nread', 'Read it', IC.read], ['nints', 'Integers', IC.ints]] : []), ...(two ? [['nboth', 'On every line', IC.and], ['neither', 'On any line', IC.or]] : []), ['nadd', 'Add a line', IC.add], ...(has || f.rows.length > 1 ? [['nwipe', f.rows.length > 1 ? 'Remove line' : 'Clear', IC.wipe]] : []), ['nsmall', 'Shorter', X.IC.small], ['nlarge', 'Longer', X.IC.large], ['ngone', 'Delete', X.IC.del, 'danger']];
   return `<div class="fgbar two${l.length > 8 ? ' five' : ''}" role="toolbar" aria-label="Number line">${l.map(([a, n, d, c]) => b(a, n, svg(d) + `<span>${n}</span>`, c || '')).join('')}</div>`;
 }
 

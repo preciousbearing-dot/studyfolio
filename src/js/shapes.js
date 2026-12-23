@@ -10,9 +10,10 @@ import { partAt } from '../engine/figlay.js';
 import { read, write } from '../engine/describe.js';
 import { GRAPH } from './graphs.js';
 import { VENN } from './venns.js';
+import { NLINE } from './nlines.js';
 
 /* figures that are not shapes, each with its own keys and card (OWN by kind); IT is the one being worked on */
-const OWN = { graph: GRAPH, venn: VENN }, IT = () => Object.values(OWN).find(o => o.on) || GRAPH, ownStop = () => { for (const k in OWN) OWN[k].stop(); };
+const OWN = { graph: GRAPH, venn: VENN, nline: NLINE }, IT = () => Object.values(OWN).find(o => o.on) || GRAPH, ownStop = () => { for (const k in OWN) OWN[k].stop(); };
 
 const g$ = s => document.querySelector(s), CSS = new Promise((ok, no) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../css/shapes.css', import.meta.url).href; l.onload = ok; l.onerror = no; document.head.appendChild(l); });
 const svg = (d, s = 20) => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
