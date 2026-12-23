@@ -390,12 +390,18 @@ if True:
     ev("S.screen==='book2'&&closeBook()"); time.sleep(3); q = "[...document.querySelectorAll('#shell %s')].find(e=>e.textContent.includes('%s')).click()"
     ev(q % ('.sh-tab', 'School')); time.sleep(1); ev(q % ('.sh-topicgo', 'Quadratic equations')); time.sleep(1); ev(q % ('.sh-kind', 'Notes')); time.sleep(1); ev(q % ('.sh-cta', 'Make it')); time.sleep(2)
     got = ev("(document.querySelector('#page .ptitle')||{}).innerText||''"); check(f'0.22.0: Notes opens a page with the topic on top [{got}]', got == 'Quadratic equations'); ev("(async()=>{const {mathify}=await import('./engine/mathify.js');NB2.putLines(['x^2-5x+6=0','(x-2)(x-3)=0'].map(t=>mathify(t)||[...t].map(v=>({type:'char',v,mode:'math'}))))})()"); time.sleep(1); shot('17x_topic')
-    adb('shell', 'input', 'keyevent', '4'); time.sleep(1.5); got = ev("String(!!document.querySelector('#shell .sh-topicpage')&&S.screen)"); check(f'0.22.0: Back returns to the topic [{got}]', got == 'home'); shot('17y_topic_school')
+    # Back closes the keys, then the cursor, then the notebook (GEST-02): no more than three presses
+    def leave(what):
+        for n in range(1, 4):
+            adb('shell', 'input', 'keyevent', '4'); time.sleep(1.8)
+            if ev(f"!!document.querySelector('#shell {what}')&&S.screen==='home'"): break
+        return n
+    leave('.sh-topicpage'); got = ev("String(!!document.querySelector('#shell .sh-topicpage')&&S.screen)"); check(f'0.22.0: Back returns to the topic [{got}]', got == 'home'); shot('17y_topic_school')
     # its lesson (0.24.0): a part read, its practice put into the notebook, and Back to the part
     ev("document.querySelector('#shell .sh-lescard').click()"); time.sleep(1); shot('18a_lesson'); ev(q % ('.sh-part', 'Solving by factors')); time.sleep(1.5); ev("document.querySelectorAll('.sh-exbtns .sh-chip:last-child')[0].click()"); time.sleep(1); shot('18b_part')
     got = ev("[...document.querySelectorAll('.sh-line>span:first-child')].filter(e=>e.offsetHeight>12&&e.querySelector('.c')).length"); check(f'0.24.0: the maths of the lesson is drawn [{got}]', got >= 5)
     ev("document.querySelector('.sh-lesend .sh-cta').click()"); time.sleep(2.5); got = ev("String(Object.values(book().sets||{}).map(s=>s.key+s.qs.length))"); check(f'0.24.0: six questions of practice are in the notebook [{got}]', got == 'quad-factor6'); shot('18c_practice')
-    adb('shell', 'input', 'keyevent', '4'); time.sleep(1.5); got = ev("(document.querySelector('#sh-part-title')||{}).innerText||''"); check(f'0.24.0: Back returns to the part [{got}]', got == 'Solving by factors'); 
+    leave('#sh-part-title'); got = ev("(document.querySelector('#sh-part-title')||{}).innerText||''"); check(f'0.24.0: Back returns to the part [{got}]', got == 'Solving by factors'); 
     # the Classroom (0.25.0): the board writes, and Android's own voice (if this phone has one) says each step
     ev("document.querySelector('#shell .sh-watch').click()"); until(pg, "!!window.BOARD&&BOARD.state().playing", 20000); time.sleep(6); shot('18d_board'); got = ev("JSON.stringify([BOARD.state().board,BOARD.state().step,document.querySelectorAll('.bd-line canvas').length])"); check(f'0.25.0: the board plays [{got}]', ev("BOARD.state().playing") is True)
     got = ev("(async()=>{BOARD.pause();const {VOICE}=await import('./js/voice.js');const t=performance.now(),h=await Promise.race([VOICE.speak('One, two, three.'),new Promise(r=>setTimeout(()=>r('no answer'),25000))]);return h+' in '+Math.round(performance.now()-t)+' ms'})()"); check(f'0.25.0: the voice answers [{got}]', not got.startswith('no answer')); ev("goBack()"); time.sleep(.6); ev("goBack()"); time.sleep(.6); ev("goBack()"); time.sleep(.6)

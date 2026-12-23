@@ -50,3 +50,12 @@ Goal: he never loses the history of what he studied, and nothing is confused or 
 - **Closing** the notebook goes back to the topic he was reading.
 - **History.** Everything lies in the order he did it, and he swipes through it. Ours: Contents, a list in each notebook of topics with their notes, practice and exercises (with scores); a touch goes to the page. The topic in School shows the same.
 - The same topic in two classes (Quadratic equations in SS1 and SS2) is one topic, so its notes stay together.
+
+## What he said on 23 December, evening (talked over, nothing of it built yet)
+- **A wrong line in interactive mode, decided:** first a small hint and another try. Wrong again: Amani shows exactly where it went wrong and why, carries on teaching, and later gives another one like it, to be sure he has understood.
+- **How the rest of interactive mode works** he leaves to our proposal.
+- **Characters for Amani**, to choose from: a smart girl, an encouraging teacher, a strict tutor, a mentor who encourages and pushes, a friend (male), a bestie (female). Each with a choice of accent: Nigerian, or neutral, UK or US. He wants to hear samples explaining something, and our idea of where the setting goes and how it fits free keys.
+- **Lessons should be a journey:** comprehensive, very well explained, lively without being forced, with stories and real instances, so that he wants to go on reading. Structured, but not the same fixed structure for every topic or subject.
+- **The reading place** should be serious, premium and beautiful, with as much to see as possible.
+- He likes the proposed rules of how Check my working speaks. The topic after Quadratic equations waits until he has seen how this one holds up.
+- **Slow down:** one step at a time, nothing lost, and no new feature is begun before it is talked over.
