@@ -1,0 +1,12 @@
+/* Snapping questions (snap.js): the photo with the frame, and the strip above the box */
+#snap{position:fixed;inset:0;z-index:400;background:#14110d;color:#f6f1e6;display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none;touch-action:none}
+#snap p{margin:0;text-align:center;font:600 16px/1.4 var(--ui)}#snap .snsay{min-height:44px;display:grid;place-items:center;font:14.5px/1.4 var(--ui)}
+.snview{flex:1;min-height:0;margin-top:12px;display:grid;place-items:center;overflow:hidden}.snpic{position:relative}.snpic canvas{display:block;width:100%;height:100%;border-radius:4px}
+.snf{position:absolute;outline:2px solid #e7c987;box-shadow:0 0 0 4000px rgba(12,10,8,.58)}.snpic{overflow:hidden}
+.snf i{position:absolute}.snf i[data-g=all]{inset:0}.snf .g{width:44px;height:44px;margin:-22px}.snf .g:before{content:"";position:absolute;background:#e7c987;border-radius:3px}
+.snf .tl{left:0;top:0}.snf .tr{right:0;top:0}.snf .bl{left:0;bottom:0}.snf .br{right:0;bottom:0}.snf :is(.tl,.tr,.bl,.br):before{inset:13px;border-radius:50%}
+.snf .l{left:0;top:50%}.snf .r{right:0;top:50%}.snf .t{top:0;left:50%}.snf .b{bottom:0;left:50%}.snf :is(.l,.r){margin-top:-22px}.snf :is(.l,.r):before{inset:9px 19px}.snf :is(.t,.b):before{inset:19px 9px}
+#snap.busy .snf .g{display:none}#snap.busy .snf{animation:snread 1.4s ease-in-out infinite alternate}@keyframes snread{to{outline-color:#fff}}@media(prefers-reduced-motion:reduce){#snap.busy .snf{animation:none}}
+.snacts{display:flex;gap:10px}.snacts button{flex:1;min-height:50px;border-radius:25px;border:1px solid rgba(246,241,230,.4);background:none;color:inherit;font:600 16px var(--ui)}.snacts .go{background:#e7c987;border-color:#e7c987;color:#1c1710}.snacts button:disabled{opacity:.4}
+@media(orientation:landscape){#snap{padding-left:calc(14px + env(safe-area-inset-left));padding-right:calc(14px + env(safe-area-inset-right))}#snap .sntop{display:none}#snap .snsay{min-height:28px}}
+.snnote{font:14px/1.45 var(--ui);margin:0 0 8px}.snstrip{display:block;width:100%;height:112px;overflow:auto;border:1px solid var(--rule,#d9d0bd);border-radius:12px;padding:0;background:#fff;margin-bottom:10px}.snstrip img{display:block;width:100%}.snstrip.big{height:38vh}

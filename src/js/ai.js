@@ -72,6 +72,8 @@ export const AI = {
   can: () => !!native,
   has: id => keys.some(k => k.id === id),
   lost: () => lost,
+  /* his services that can read a picture */
+  sees: () => SERVICES.filter(s => keys.some(k => k.id === s.id) && s.models.some(m => m.sees)).map(s => s.id),
   on: f => { heard.add(f); return () => heard.delete(f); },
   /* for the keys screen */
   list: () => {

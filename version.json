@@ -1,4 +1,4 @@
 {
-  "version": "0.22.0",
-  "notes": "One notebook for each subject. In School, touch a topic: Notes, Practice and Exercise open your subject's own notebook at the right page, with the topic written on top, and Back returns you to the topic. Notebooks now have sizes (40, 60, 80 or 100 leaves), and a full one takes 20 more with one touch. Contents (in Pages, or hold a notebook) lists everything you did, topic by topic. Also new: Exercises. Paste questions, solve each on its own page, and Submit marks them without internet. Touch a solved question to unfold your working under it."
+  "version": "0.23.0",
+  "notes": "Snap questions from a book. In Exercise, touch Snap a page (or From a picture), frame the questions, and your AI service reads them into the box; compare them with the photo, correct them, and put them in. It needs internet and a free Gemini or OpenRouter key (Home, Settings, AI keys)."
 }

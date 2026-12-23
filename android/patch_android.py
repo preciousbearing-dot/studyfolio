@@ -56,6 +56,14 @@ edit(manifest, r'</application>', '''    <provider android:name=".StudyFolioUpda
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/update_paths" />
         </provider>
     </application>''')
+# Snapping a question (EX-04): Android 11 and later hide the camera app from an app that does not say it looks for one. The camera app takes the
+# photo, so no camera permission is asked for.
+edit(manifest, r'</manifest>', '''    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
+</manifest>''')
 # Upright (spec EDGE-31): Home, Library and the other screens are laid out for a phone held upright. An open notebook lets the
 # phone turn (EDGE-30, StudyFolioScreenPlugin).
 edit(manifest, r'(<activity\b[^>]*?android:name="\.MainActivity")', r'\1 android:screenOrientation="portrait"')

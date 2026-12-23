@@ -10,7 +10,7 @@ import { PAGE_MAX } from '../engine/blocks.js';
 
 const g$ = s => document.querySelector(s), bk = () => DATA.books.find(b => b.id === S.bookId);
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-const IC = { eye: svg('<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>'), fold: svg('<path d="M6 15l6-6 6 6"/>'), back: svg('<path d="M15 5l-7 7 7 7"/>'), next: svg('<path d="M9 5l7 7-7 7"/>'), page: svg('<path d="M6 3h9l4 4v14H6z"/><path d="M12.500 10v6M9.500 13h6"/>'), more: svg('<path d="M5 12h.01M12 12h.01M19 12h.01"/>'), tick: svg('<path d="M5 13l4.500 4.500L19 7"/>'), cross: svg('<path d="M7 7l10 10M17 7 7 17"/>'), part: svg('<path d="M12 7v5l3.500 2"/>'), ask: svg('<path d="M9 9c.2-4 6.200-3.800 6.200-.2 0 2.400-3.200 2.800-3.200 5M12 18.500v.1"/>'), pen: svg('<path d="M4 20l1-4L16 5l3 3L8 19z"/>') };
+const IC = { cam: svg('<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.200"/>'), pic: svg('<path d="M4 5h16v14H4z"/><path d="M4 16l4.500-4.500 4 4 2.500-2.500 5 5"/><circle cx="15.500" cy="9" r="1.200"/>'), eye: svg('<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>'), fold: svg('<path d="M6 15l6-6 6 6"/>'), back: svg('<path d="M15 5l-7 7 7 7"/>'), next: svg('<path d="M9 5l7 7-7 7"/>'), page: svg('<path d="M6 3h9l4 4v14H6z"/><path d="M12.500 10v6M9.500 13h6"/>'), more: svg('<path d="M5 12h.01M12 12h.01M19 12h.01"/>'), tick: svg('<path d="M5 13l4.500 4.500L19 7"/>'), cross: svg('<path d="M7 7l10 10M17 7 7 17"/>'), part: svg('<path d="M12 7v5l3.500 2"/>'), ask: svg('<path d="M9 9c.2-4 6.200-3.800 6.200-.2 0 2.400-3.200 2.800-3.200 5M12 18.500v.1"/>'), pen: svg('<path d="M4 20l1-4L16 5l3 3L8 19z"/>') };
 const SAYS = { new: 'Not started', part: 'Unfinished', done: 'Done', right: 'Right', wrong: 'Wrong', unsure: 'For you to mark' }, MARK = { part: 'part', done: 'tick', right: 'tick', wrong: 'cross', unsure: 'ask' };
 const E = { draft: '', topic: '', own: false, q: null, edit: false, laid: new Map(), at: new Map(), why: new Map(), wait: false, busy: false, open: new Map() };   /* open: the questions whose working is shown in the list, by set, the oldest first; never kept */
 const now = () => (S.screen === 'book2' && !S.rg && window.NB2 && bk() && bk().sets ? X.here(bk(), S.pg) : null);
@@ -152,6 +152,15 @@ function bar() {
 /* done since the last marking, and not marked */
 const waiting = h => h.set.qs.some(q => q.st === 2 && !q.mk);
 
+/* ---------- snapping (snap.js) ---------- */
+/* what was read goes into the box after what is there already, and he corrects it */
+const readIn = d => { if (S.sheet !== 'exadd') S.sheet = 'exadd'; E.draft = (E.draft.trim() ? E.draft.trim() + '\n' : '') + d.text; E.snap = ''; render(); const i = g$('#exin'); if (i) i.scrollTop = i.scrollHeight; };
+const snapNote = () => (E.snap ? `<p class="exwhy">${{ key: 'Snapping needs a free key for Gemini or OpenRouter. Home, Settings, AI keys: it takes two minutes, once.', none: 'Snapping works in the app on your phone.' }[E.snap]}</p>` : '');
+async function snap(camera) {
+  if (ro()) return; try { await import('./snap.js'); E.snap = await SNAP.start(camera, { done: readIn, after: () => { const r = X.split(E.draft); return r.qs.length ? [r.at + r.qs.length, r.qs[0].lead] : [1, '']; } }); } catch (e) { return NB2.hint('Snapping could not be opened. Close the app and open it again.'); }
+  if (E.snap && S.sheet === 'exadd') render();
+}
+
 /* ---------- the sheets ---------- */
 const typed = t => (t ? QCARD.words(t) : ''), full = q => (q.lead ? q.lead + ' ' : '') + q.t;
 const acts = (l, r) => `<div class="shacts">${l}<span></span>${r}</div>`, chip = (a, t, on) => `<button class="chip${on ? ' on' : ''}" data-do="ex" data-arg="${a}">${t}</button>`;
@@ -159,7 +168,7 @@ function found() { const r = X.split(E.draft), n = r.qs.length; if (!E.own) { E.
 const picked = () => { const h = now(); return h && E.q ? { ...h, q: h.set.qs.find(q => q.id === E.q), i: h.set.qs.findIndex(q => q.id === E.q) } : null; };
 Object.assign(SHEET_NAMES, { exadd: 'Questions to solve', exq: 'Question', exsub: 'Submit', exres: 'Results', exmore: 'Questions', exedit: 'Change the question', extop: 'Topic', exgone: 'Take the questions away' });
 Object.assign(SHEETS, {
-  exadd: () => { const h = now(), more = h && h.kind === 'list'; return `<h3>${more ? 'Add questions' : 'Questions to solve'}</h3><textarea id="exin" rows="6" maxlength="40000" placeholder="1. Solve x^2 - 5x + 6 = 0&#10;2. Simplify √50" aria-label="The questions" autocomplete="off" autocapitalize="sentences">${esc(E.draft)}</textarea><div class="exline"><p id="exfound" class="hint" role="status">${esc(found())}</p>${chip('paste', 'Paste')}</div>${more ? '' : `<label class="exlab">Topic<input id="extopic" type="text" maxlength="60" value="${esc(E.topic)}" placeholder="Found from the questions" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"></label>`}${acts('', '<button class="chip" data-do="close">Cancel</button>' + chip('put', more ? 'Add them' : 'Put them in', true))}`; },
+  exadd: () => { const h = now(), more = h && h.kind === 'list'; return `<h3>${more ? 'Add questions' : 'Questions to solve'}</h3>${window.SNAP ? SNAP.strip() : ''}<textarea id="exin" rows="6" maxlength="40000" placeholder="1. Solve x^2 - 5x + 6 = 0&#10;2. Simplify √50" aria-label="The questions" autocomplete="off" autocapitalize="sentences">${esc(E.draft)}</textarea><div class="exline"><p id="exfound" class="hint" role="status">${esc(found())}</p>${chip('paste', 'Paste')}</div>${snapNote()}<div class="exsnap">${chip('snap', IC.cam + 'Snap a page')}${chip('pic', IC.pic + 'From a picture')}</div>${more ? '' : `<label class="exlab">Topic<input id="extopic" type="text" maxlength="60" value="${esc(E.topic)}" placeholder="Found from the questions" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"></label>`}${acts('', '<button class="chip" data-do="close">Cancel</button>' + chip('put', more ? 'Add them' : 'Put them in', true))}`; },
   exq: () => {
     const h = picked(); if (!h || !h.q) return ''; const st = X.stateOf(bk(), h.sid, h.q), why = E.why.get(h.sid + h.q.id), mine = st === 'unsure' || h.q.self;
     return `<h3>Question ${h.set.at + h.i}<small class="exst ${st}">${SAYS[st]}</small></h3><div class="exqt">${typed(full(h.q))}</div>${why && ['wrong', 'unsure'].includes(st) ? `<p class="exwhy">${esc(why)}</p>` : ''}${mine ? `<div class="exself" role="group" aria-label="Mark it yourself"><b>${h.q.self ? 'You marked it' : 'Was it right?'}</b>${chip('self r', 'Right', h.q.self && h.q.mk === 'r')}${chip('self w', 'Wrong', h.q.self && h.q.mk === 'w')}</div>` : ''}
@@ -194,10 +203,11 @@ function rewrite(b, sid, q) {
 }
 async function act(a) {
   const h = now(), b = bk(); if (!b) return; const [k, v] = a.split(' ');
-  if (k === 'new' || k === 'add') { if (ro()) return; stopHolds(); Object.assign(E, { draft: '', topic: '', own: false }); S.panel = false; S.kb = false; S.sheet = 'exadd'; render(); g$('#exin')?.focus(); return; }
+  if (k === 'new' || k === 'add') { if (ro()) return; stopHolds(); Object.assign(E, { draft: '', topic: '', own: false, snap: '' }); if (window.SNAP) SNAP.forget(); S.panel = false; S.kb = false; S.sheet = 'exadd'; render(); g$('#exin')?.focus(); return; }
   if (k === 'paste') { let t = ''; try { t = (typeof NativeClip === 'undefined' || !NativeClip ? await navigator.clipboard.readText() : (await NativeClip.read()).text) || ''; } catch (e) { t = ''; } if (S.sheet !== 'exadd') return; const i = g$('#exin'); if (!t.trim()) return NB2.hint('There is nothing to paste. Copy the questions first.'); i.value = (i.value.trim() ? i.value.trimEnd() + '\n\n' : '') + t; E.draft = i.value; g$('#exfound').textContent = found(); return; }
+  if (k === 'snap' || k === 'pic') return snap(k === 'snap'); if (k === 'photo') return SNAP.bigger();
   if (k === 'put') {
-    const r = X.split(E.draft); if (!r.qs.length) return NB2.hint('Type or paste a question first.'); if (ro()) return;
+    const r = X.split(E.draft); if (!r.qs.length) return NB2.hint('Type or paste a question first.'); if (ro()) return; if (window.SNAP) SNAP.forget();
     if (h && h.kind === 'list') { const n = X.addQs(h.set, r.qs); S.sheet = null; layList(b, h.sid); go(X.listPages(b, h.sid).pop()); return NB2.hint(n ? `${many(n, 'question')} added.` : 'This set is full: 100 questions.'); }
     settle(); const at = put(b, { topic: E.topic, qs: r.qs, at: r.at }); E.draft = ''; return go(at);
   }
@@ -235,7 +245,7 @@ window.EXER = {
   /* before the screen is drawn: a list has its pages laid out, and no keys */
   before() { const b = bk(); if (S.screen !== 'book2' || !b || !b.sets) return; syncPids(b); if (!b._sets && b.sets) { b.sets = X.cleanSets(b.sets); Object.defineProperty(b, '_sets', { value: 1, enumerable: false, configurable: true }); } const h = now(); if (!h || h.kind !== 'list') return; layList(b, h.sid); S.kb = false; S.cur = false; S.desk = false; S.panel = false; S.mark = false; },
   /* Home's "Questions to solve": the next notebook opened asks for them */
-  want(topic) { E.want = true; E.wt = topic || ''; }, wanted() { const w = E.want && !RO; E.want = false; if (w) Object.assign(E, { draft: '', topic: E.wt || '', own: !!E.wt }); E.wt = ''; return !!w; },
+  want(topic) { E.want = true; E.wt = topic || ''; }, wanted() { const w = E.want && !RO; E.want = false; if (w) { Object.assign(E, { draft: '', topic: E.wt || '', own: !!E.wt, snap: '' }); if (window.SNAP) SNAP.forget(); } E.wt = ''; return !!w; },
   isList: () => { const h = now(); return !!h && h.kind === 'list'; },
   text: () => { const h = now(); return h && h.kind === 'work' ? full(h.q) : ''; },
   /* Back, with nothing else open: from a question to the list */

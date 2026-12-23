@@ -20,9 +20,9 @@ NEXT = '↵ next line'
 
 class App:
     """one phone with a new notebook open"""
-    def __init__(self, p, w=360, h=740, dsf=2, name='Shapes'):
+    def __init__(self, p, w=360, h=740, dsf=2, name='Shapes', init=None):
         self.b = p.chromium.launch(); self.c = self.b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, device_scale_factor=dsf)
-        self.pg = pg = self.c.new_page(); pg.set_default_timeout(6000); self.errs = []; pg.on('pageerror', lambda e: self.errs.append(str(e)))
+        self.pg = pg = self.c.new_page(); init and pg.add_init_script(init); pg.set_default_timeout(6000); self.errs = []; pg.on('pageerror', lambda e: self.errs.append(str(e)))
         self.w = pg.wait_for_timeout; self.ev = pg.evaluate; self.cdp = self.c.new_cdp_session(pg)
         pg.goto(f'http://127.0.0.1:{srv.server_port}/index.html'); self.w(500); enter(pg)
         pg.click('#shell .sh-plus'); self.w(400); pg.click('#shell >> text=New notebook'); self.w(500)

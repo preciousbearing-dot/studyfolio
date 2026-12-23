@@ -19,6 +19,7 @@ async function goBack(){
   if(S.screen==='book2'){
     const gs=window.NB2&&NB2.state.gesture;
     if(gs&&(gs.held||gs.drag||gs.curl)&&!S.draw){NB2.cancelGesture();return}
+    if(window.SNAP&&SNAP.back())return;   /* the photo being framed or read (EX-04) */
     if(document.getElementById('fpop')){stopHolds();return}
     if(S.desk&&window.DESK){DESK.close();return}   /* the toolbar (DESK-05) */
     if(S.sheet){S.sheet=null;return render()}

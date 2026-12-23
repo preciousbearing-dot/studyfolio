@@ -2,6 +2,15 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.23.0 (23 December 2026): snapping questions from a book
+- EX-04, step 2 of the School plan is complete with it. Test app only.
+- In "Questions to solve": **Snap a page** (the phone's camera app) and **From a picture**. He frames the part with the questions, turns the photo if need be, and touches Read it. Only the framed part is sent, at 1600 at the most, to one of his own services that can see (Gemini, OpenRouter).
+- What it reads goes into the box, never straight into the notebook. The photo stands above the box to compare; the app says which numbers were hard to read and which need a drawing from the book. A second photo goes on under the first.
+- An answer that has the wrong shape, or LaTeX in it, is sent back to be put right, by another service if there is one. No internet, no key, a refused key, nothing found: each is said in plain words, and the photo stays to be tried again. Stop and Back stop the reading.
+- The photo is kept nowhere: the file the camera app leaves in the app's folder is deleted once it is on the screen. No camera permission is asked for (the manifest only says the app looks for a camera app).
+- `engine/snap.js` (what is asked, what is let in), `src/js/snap.js` (`window.SNAP`), `src/css/snap.css`; `AI.sees()`. Tests: `tests/engine/snap.mjs`, `tests/test_snap.py` (read wrong key look), with a made-up service.
+- Not tested: a real photo read by a real service, and the camera app opening on a real phone.
+
 ## 0.22.0 (23 December 2026): one notebook for each subject
 - His idea of 23 December, with what we added (the last part of `docs/plan-school-classroom.md`). Test app only.
 - **A topic in School** (`shell/src/Topic.tsx`) has Notes, Practice and Exercise. Each opens the subject's own notebook at once, without the flight; ‹ or Back closes it and returns to the topic, where what he has done on it is listed. The first time, it asks which notebook, or makes one of the size he picks.

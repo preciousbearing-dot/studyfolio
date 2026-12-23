@@ -134,3 +134,9 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] New notebook: are 40, 60, 80 and 100 leaves the right sizes?
 - [ ] Change the topic on a page of notes. Does Notes still find it?
 - [ ] Solve a question, Done, then touch it in the list: See my working. Does it unfold under the question, the others moving down? Does Hide fold it back?
+
+## 0.23.0 snapping questions (needs internet and a Gemini or OpenRouter key)
+- [ ] Exercise, Snap a page: does the camera open? Snap a page of your textbook, frame a few questions, Read it. How much of it is right?
+- [ ] Is the text in the box easy to compare with the photo and to correct?
+- [ ] Try a poor photo (dark, slanted) and one with a diagram. Does it say what to look at?
+- [ ] Turn data off and try: does it say so plainly?

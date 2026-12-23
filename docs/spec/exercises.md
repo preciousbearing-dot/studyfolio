@@ -7,7 +7,7 @@ His word of 23 December 2026, on the plan in `docs/plan-school-classroom.md` (st
 | EX-01 | A set of questions goes into a notebook as real pages: numbered in the margin, on the lines, their maths drawn. A question is never cut by the foot of a page. | Built 0.21.0 |
 | EX-02 | The topic stands where a page's title goes. The app finds it from the questions; he may change it. From School it comes with the questions. | Built 0.21.0 (School: with the first topic) |
 | EX-03 | Questions are pasted or typed. Numbered ones are taken apart; an instruction above several ("Solve the following") goes with each *(ours)*. The number found is shown before they go in. | Built 0.21.0 |
-| EX-04 | Snapping a question from a book, always shown for correction first. | After the notebooks (0.23.0) |
+| EX-04 | Snapping a question from a book, always shown for correction first. | Built 0.23.0 |
 | EX-05 | A touch on a question: Solve it myself, or Let Amani explain it. | Built 0.21.0; Amani later |
 | EX-06 | Solving, the question stands alone with its number on the first line under the topic. Up to 3 pages. It cannot be changed or moved by accident; the cursor starts under it. | Built 0.21.0 |
 | EX-07 | Done ticks it and goes back to the list. Unfinished keeps it for later. Leaving any other way keeps the working and counts as unfinished *(ours)*. Done with nothing written is refused *(ours)*. | Built 0.21.0 |
