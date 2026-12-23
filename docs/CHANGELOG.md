@@ -2,8 +2,8 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
-## 0.10.1 (built 23 December 2026, not released yet): drawing with a finger, and the free sketch, T3 release 2
-- `docs/spec/tools.md` DRAW-01 to DRAW-06 and FIG-06. Not released until he has finished checking 0.10.0.
+## 0.10.1 (23 December 2026): drawing with a finger, and the free sketch, T3 release 2
+- `docs/spec/tools.md` DRAW-01 to DRAW-06 and FIG-06. Test app only.
 - `engine/strokes.js` reads one stroke: the best line, two arms, three-, four- and six-cornered outline and circle are each fitted to it by least squares, and the best is taken only when it is clearly good; two close ones are asked about; else it is left alone.
 - `engine/drawn.js` makes the figure with the size, place and slant he drew, on the paper's lines, with no value. Nearly right, nearly equal and parallelogram are offered, never assumed.
 - `src/js/drawing.js` (`window.DRAWER`, `S.draw`), `src/css/drawing.css`: the drawing screen, loaded when first used. The ink goes straight onto a canvas; on lifting, his strokes go into the page first and the tidied shape is a second step, so Undo and Keep mine bring back exactly what he drew. A stroke on a shape belongs to it; corner to corner is a real line of the shape.

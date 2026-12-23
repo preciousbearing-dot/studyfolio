@@ -1,0 +1,21 @@
+# Phone checks waiting for Precious
+
+Everything built since his last check (22 December, 0.9.8), in the test app. Tick here when he says it is fine.
+
+## 0.10.0 shapes
+- [ ] Geometry & trig, tap △: a triangle appears with its first side lit. Type 5, next part, 60, next part, 7: it is drawn to scale. Show the rest gives CA = √39 and the two angles.
+- [ ] ∠ and ○ do the same for an angle and a circle. Hold each key for the other kinds.
+- [ ] Type sides 2, 3 and 8: it says why that cannot be, and keeps what you typed.
+- [ ] Pull a corner with your finger: smooth, and the part under your finger is easy to see.
+- [ ] ••• then Describe it: "triangle ABC, AB = 5, angle B = 60, BC = 7".
+- [ ] With the calculator open, tap a side: its value goes in with its unit.
+- [ ] Close and reopen the app: the shapes are as you left them.
+
+## 0.10.1 drawing with a finger, and the free sketch
+- [ ] Shapes, Draw it (or hold △): draw a rough triangle, rectangle, circle, line and angle. The ink keeps up with your finger, and each is tidied where you drew it.
+- [ ] Keep mine, and Undo, bring back your own strokes.
+- [ ] Two fingers move and zoom the page while drawing, and leave no mark. Back and Done leave drawing.
+- [ ] Add values after a drawing: the keys come and the shape takes them.
+- [ ] A squiggle is left alone. Something between two shapes is asked about.
+- [ ] Draw on rough paper, and with the phone on its side.
+- [ ] ••• then Sketch: label it with any numbers; nothing is judged, and it says Not to scale.

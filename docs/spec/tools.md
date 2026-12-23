@@ -1,7 +1,7 @@
 # StudyFolio: The Tools on the Desk, Specification
 
 **22 December 2026. Stages T1 (0.9.5), T2 (0.9.6) and the first release of T3 (0.10.0, shapes, in the test app) are built; Precious has not yet read this file in full, so what comes after can still change.**
-The design of T3 (shapes) is approved (TD-15). Built in 0.10.0: all of 3.5 to 3.8 except free sketch (FIG-06), finger drawing (DRAW) and the Next items: `docs/design/shapes/README.md`. Free sketch and finger drawing are built in 0.10.1 (not yet released to the test app).
+The design of T3 (shapes) is approved (TD-15). Built in 0.10.0: all of 3.5 to 3.8 except free sketch (FIG-06), finger drawing (DRAW) and the Next items: `docs/design/shapes/README.md`. Free sketch and finger drawing are built in 0.10.1.
 Design (21 screens, two of them working): https://claude.ai/artifact/KJELpWEnD24TzBoJ7s68f2
 Made from Precious's vision (22 Dec), `docs/plan-tools.md` and ChatGPT's *Tools: Product and Behaviour Ideas* (213 ideas, read whole; what was taken and what was not is in section 9).
 It follows `notebook.md`: same item format, same rules, and the product contract there (section 1) stands above everything here. Once approved, the code changes to match this file, and this file changes only with his word.
