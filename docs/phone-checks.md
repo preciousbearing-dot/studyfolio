@@ -85,3 +85,15 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] ••• then Pie, and Angles. Are the angles easy to read?
 - [ ] Leave one class out. Does the app say so?
 - [ ] Turn the phone on its side and touch •••, on a triangle and on a chart. Is the whole menu on the screen?
+
+## 0.17.0 starter diagrams, formulas, log tables, question card
+- [ ] Tools, Shapes, Starter diagrams. Touch a topic, then type ladder. Touch it: does it come blank, ready for your values?
+- [ ] Type a word spelt wrongly, such as tangnt. Is it still found? Is any drawing you use at school missing?
+- [ ] Tools, Formulas. Do they look like your textbook? Touch one: does it go under your work?
+- [ ] Look through the topics. Is any formula your teacher uses missing, or written another way?
+- [ ] Tools, Log tables. Type 23.47. Is it read the way you were taught? Compare a few numbers with your own table.
+- [ ] Antilogarithms: type 2.3705 and touch the bar key. Then Put it on the page.
+- [ ] Is the table easy to scroll with a finger, both ways?
+- [ ] Tools, Question. Type or paste a real question and Save. Scroll: does it stay at the top?
+- [ ] Tap it to fold it, tap again to open it. Does your writing stay where it was? Is there room enough to work with the keys open?
+- [ ] Go to the next page and back. Is the question on its own page only?

@@ -9,9 +9,12 @@ const IC = {
   calc: svg('<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.500h7M8.500 12h.01M12 12h.01M15.500 12h.01M8.500 16.500h.01M12 16.500h.01M15.500 16.500h.01"/>'),
   shapes: svg('<path d="M3.500 19.500 10 7l6.500 12.500z"/><circle cx="16.500" cy="8" r="4.500"/>'),
   kit: svg('<path d="M3 16 16 3l5 5L8 21zM7 12l2 2M10 9l3 3M13 6l2 2"/>'),
+  question: svg('<path d="M4 5h16v11H11l-4 4v-4H4z"/><path d="M10 9.200c.3-2.200 4-2 4 .2 0 1.300-2 1.500-2 2.700M12 13.900v.1"/>'),
+  tables4: svg('<path d="M4 4h16v16H4zM4 9h16M9.500 4v16M14.700 9v11"/><path d="M4 14.500h16"/>'),
+  formulas: svg('<path d="M17 4.500H7l6 7.500-6 7.500h10.500"/>'),
   tables: svg('<path d="M9 3v18M3 9h18M3 15h18"/><path d="M13 6h4"/>'),
 };
-const TOOLS = [['rough', 'Rough'], ['tables', 'Tables'], ['calc', 'Calculate'], ['shapes', 'Shapes'], ['kit', 'Ruler']];
+const TOOLS = [['rough', 'Rough'], ['tables', 'Tables'], ['calc', 'Calculate'], ['shapes', 'Shapes'], ['kit', 'Ruler'], ['formulas', 'Formulas'], ['tables4', 'Log tables'], ['question', 'Question']];
 /* the bar grows no longer than four tools and a half: the rest are scrolled to, and an arrow says that they are there (TD-16) */
 const MORE = [['up', 'More tools above', '<path d="M6 14.500 12 9l6 5.500"/>'], ['down', 'More tools below', '<path d="M6 9.500 12 15l6-5.500"/>']];
 const arrow = i => `<button class="dkm ${MORE[i][0]}" data-do="desk" data-arg="${MORE[i][0]}" aria-label="${MORE[i][1]}" hidden>${svg(MORE[i][2])}</button>`;   /* inside the list, so a finger that starts on it scrolls too */
@@ -22,6 +25,7 @@ const SHAPES = [['Graphs and sets', ['graph', 'nline', 'venn', 'venn3']], ['Char
 const place0 = () => { const d = DATA.desk; return { side: d && d.side === 'l' ? 'l' : 'r', y: d && Number.isFinite(d.y) ? Math.max(0, Math.min(1, d.y)) : 0.5 }; };
 const WIDE = [[0.34, 'A third'], [0.5, 'Half'], [0.75, 'Three quarters'], [1, 'Widest']];
 const T = { n: 2, r: 3, c: 3 };            /* the tables sheet's choices, as he left them */
+const ST = { q: '', topic: '' }; let STARTS = null;      /* the starter diagrams: what he looks for, and engine/starters.js once it is here (DIA-07) */
 let HELD = null, opened = 0, KIND = null;  /* KIND: the tool whose settings are open */
 
 const DESK = {
@@ -86,6 +90,19 @@ const DESK = {
     }
     if (a.startsWith('set ')) return DESK.set(...a.split(' ').slice(1));
     if (a === 'shapes') { stopHolds(); S.desk = false; S.sheet = 'shapes'; return render(); }
+    if (a === 'starters') { try { STARTS = STARTS || await import('../engine/starters.js'); } catch (e) { return NB2.hint('The starters could not be opened. Close the app and open it again.'); } if (S.screen !== 'book2' || S.sheet !== 'shapes') return; ST.q = ''; ST.topic = ''; S.sheet = 'starters'; return render(); }
+    if (a.startsWith('topic ')) { ST.topic = ST.topic === a.slice(6) ? '' : a.slice(6); ST.q = ''; const s = g$('#app > .sheet'); if (s) s.innerHTML = DESK.starters(); return; }
+    if (a.startsWith('start ')) { const g = STARTS && STARTS.build(a.slice(6), NB2.starterSet()); if (!g) return; S.sheet = null; render(); return NB2.addFigure(g); }
+    if (a === 'question') { S.desk = false; return QCARD.act('edit'); }
+    if (a === 'formulas' || a === 'tables4') {
+      stopHolds(); S.desk = false; render(); try { await import('./refs.js'); if (!document.querySelector('link[href*="calc.css"]')) await new Promise((ok, no) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/calc.css'; l.onload = ok; l.onerror = no; document.head.appendChild(l); }); } catch (e) { return NB2.hint('The formulas could not be opened. Close the app and open it again.'); }
+      if (S.screen !== 'book2' || S.sheet) return; if (a === 'tables4') return REFS.table('log'); REFS.open(); S.sheet = 'formulas'; render(); return REFS.drawn();
+    }
+    if (a.startsWith('ftable ')) return REFS.table(a.slice(7));
+    if (a === 'ffbar') return REFS.bar();
+    if (a === 'ffput') { S.sheet = null; render(); return REFS.putTable(); }
+    if (a.startsWith('ftopic ')) return REFS.topic(a.slice(7));
+    if (a.startsWith('formula ')) { S.sheet = null; render(); return REFS.put(a.slice(8)); }
     if (a === 'kit') { S.desk = false; render(); return NB2.kit(); }
     if (a === 'draw') { S.sheet = null; render(); return NB2.draw(); }
     if (a.startsWith('shape ')) { S.sheet = null; render(); const k = a.slice(6); return NB2.addFigure(k === 'words' ? 'tri' : k, k === 'words'); }
@@ -101,7 +118,7 @@ const DESK = {
   /* a tool held: its settings (DESK-09). The tables' own sheet already has everything there is to choose */
   settings(k) {
     if (k === 'tables') { opened = 0; return DESK.act('tables'); }
-    if (k === 'kit') { opened = 0; return DESK.act('kit'); }      /* everything there is to choose is on its own card */
+    if (k === 'kit' || k === 'formulas' || k === 'tables4' || k === 'question') { opened = 0; return DESK.act(k); }      /* everything there is to choose is on its own card */
     stopHolds(); KIND = k; opened = 0; S.desk = false; S.sheet = 'toolset'; render();
   },
   toolset() {
@@ -128,7 +145,16 @@ const DESK = {
   again() { const s = g$('#app > .sheet'); if (s) s.innerHTML = S.sheet === 'toolset' ? DESK.toolset() : DESK.tables(); },
   shapes() {
     const b = k => `<button data-do="desk" data-arg="shape ${k}" aria-label="Add: ${shapeName(k)}">${shapeIcon(k)}<span>${shapeName(k, true)}</span></button>`;
-    return `<h3>Shapes</h3>${SHAPES.map(([t, l]) => `<div class="dksh"><b>${t}</b><div>${l.map(b).join('')}</div></div>`).join('')}<button class="dkwords" data-do="desk" data-arg="draw">${shapeIcon('draw')}<span><b>Draw it</b><i>with your finger, on the page</i></span></button><button class="dkwords" data-do="desk" data-arg="shape words">${shapeIcon('words')}<span><b>Describe it</b><i>triangle ABC, AB = 5, angle B = 60</i></span></button>`;
+    return `<h3>Shapes</h3>${SHAPES.map(([t, l]) => `<div class="dksh"><b>${t}</b><div>${l.map(b).join('')}</div></div>`).join('')}<button class="dkwords" data-do="desk" data-arg="starters">${shapeIcon('starters')}<span><b>Starter diagrams</b><i>ladder, bearings, two tangents, histogram</i></span></button><button class="dkwords" data-do="desk" data-arg="draw">${shapeIcon('draw')}<span><b>Draw it</b><i>with your finger, on the page</i></span></button><button class="dkwords" data-do="desk" data-arg="shape words">${shapeIcon('words')}<span><b>Describe it</b><i>triangle ABC, AB = 5, angle B = 60</i></span></button>`;
+  },
+  /* starter diagrams, by topic, with a search over them and over the plain shapes (DIA-07) */
+  starters() {
+    return `<h3>Starter diagrams</h3><input id="stq" class="shq" type="search" maxlength="40" value="${esc(ST.q)}" placeholder="Search: ladder, tangent, histogram" aria-label="Search the starter diagrams" autocomplete="off" autocapitalize="off" enterkeyhint="search"><div class="sttop" role="group" aria-label="Topics">${STARTS.TOPICS.map(t => `<button class="chip${t === ST.topic ? ' on' : ''}" data-do="desk" data-arg="topic ${t}" aria-pressed="${t === ST.topic}">${t}</button>`).join('')}</div><div id="stl" aria-live="polite">${DESK.found()}</div>`;
+  },
+  found() {
+    const row = (arg, icon, name) => `<button data-do="desk" data-arg="${arg}" aria-label="Add: ${name}">${shapeIcon(icon)}<span>${name}</span></button>`, one = s => row('start ' + s.id, STARTS.iconOf(s.id), s.name), box = (t, l) => (l.length ? `<div class="strow"><b>${t}</b>${l.join('')}</div>` : '');
+    if (!ST.q.trim()) return STARTS.TOPICS.filter(t => !ST.topic || t === ST.topic).map(t => box(t, STARTS.STARTERS.filter(s => s.topic === t).map(one))).join('') + '<p class="hint">Each comes with no values. You type your own.</p>';
+    const l = STARTS.find(ST.q), have = new Set(STARTS.STARTERS.map(s => s.name)), kinds = STARTS.find(ST.q, SHAPES.flatMap(([topic, ks]) => ks.map(k => ({ id: k, topic, name: shapeName(k), words: '' }))).filter(s => !have.has(s.name))); return box('Starters', l.map(one)) + box('Shapes', kinds.map(s => row('shape ' + s.id, s.id, s.name))) || '<p class="hint">Nothing by that name. Try one word, such as circle or marks. Under Shapes you can also describe it or draw it.</p>';
   },
   tables() {
     const b = (a, t, l, off) => `<button data-do="desk" data-arg="${a}" aria-label="${l}"${off ? ' disabled' : ''}>${t}</button>`;
@@ -153,4 +179,6 @@ document.addEventListener('pointerdown', ev => {
 for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, letGo, true);
 document.addEventListener('click', ev => { if (eat) { eat = false; ev.preventDefault(); ev.stopImmediatePropagation(); } }, true);
 document.addEventListener('contextmenu', ev => { if (ev.target.closest?.('.dkbar')) ev.preventDefault(); }, true);
+document.addEventListener('input', e => { if (e.target.id !== 'stq') return; ST.q = e.target.value; const l = g$('#stl'); if (l) { if (ST.topic) { ST.topic = ''; document.querySelectorAll('.sttop .chip').forEach(c => { c.classList.remove('on'); c.setAttribute('aria-pressed', 'false'); }); } l.innerHTML = DESK.found(); } });
+document.addEventListener('keydown', e => { if (e.target.id === 'stq' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.target.blur(); } });      /* the keyboard goes, and what was found is there to touch */
 window.DESK = DESK;

@@ -1492,6 +1492,14 @@ function pasteLines(lines, cut) {
   if (S.kb && S.tab === 'Phone') window.phoneReset?.();
   return left;
 }
+/* the note he is writing, as text (for the question card) */
+export function noteText() { if (!NB.ed || isFree(E().cursor)) return ''; const b = E().doc.blocks[E().cursor.block]; return b && !hasFig(b.row) && !hasTable(b.row) ? toText(b.row).trim() : ''; }
+/* lines put on the page by a tool (a formula), under what he is writing, on lines of their own, as one undo step */
+export function putLines(lines) {
+  if (!NB.ed) return false; if (RO) { notice(RO_HINT); return false; } quiet(); leaveTable(); if (E().sel) NB.ed.setCursor(E().cursor);
+  const c = E().cursor, y = clearOf(MARGIN_X, clearLine(isFree(c) ? Math.max(TOP, c.y) : underNote(c.block)), null); if (y > MAX_ROW - (lines.length - 1) * PITCH) { notice('There is no room at the foot of this page.'); return false; }
+  NB.ed.setCursor(freeCursor(MARGIN_X, y)); if (!S.kb) { S.kb = true; window.kbOpened?.(); render(); } const left = pasteLines(lines); if (left) notice('Only what fits on this page was put on it.'); if (S.kb) keepCaretInView(); return true;
+}
 function selAct(a, v) {
   if (!NB.ed) return;
   if (a === 'copy') return copySel(false);
@@ -1831,11 +1839,11 @@ function tapFig(p, cy, py) {
    figure.js; words: made to be described */
 export function addFigure(kind, words) {
   if (!NB.ed) return false;
-  if (window.SHAPER && SHAPER.typed(kind)) return true;       /* ∠ and △ are words while he describes one */
+  if (window.SHAPER && typeof kind === 'string' && SHAPER.typed(kind)) return true;       /* ∠ and △ are words while he describes one */
   if (WAIT) { WAIT.push(() => addFigure(kind, words)); return true; }
   if (RO) { notice(RO_HINT); return false; }
   quiet(); leaveTable(); NB.pick = null; NB.mark = null; cursorHandle(false); syncPen();
-  const fig = newFigure(kind), prev = E().doc, c = E().cursor, x = MARGIN_X;
+  const fig = typeof kind === 'object' ? FG.clean(kind) : newFigure(kind), prev = E().doc, c = E().cursor, x = MARGIN_X;
   let y = isFree(c) ? Math.max(TOP, c.y) : underNote(c.block);
   const h = fig.lines; y = clearOf(x, clearLine(y), null);
   if (y > MAX_ROW - (h - 1) * PITCH) { notice('There is no room for a shape at the foot of this page.'); return false; }
@@ -1846,6 +1854,8 @@ export function addFigure(kind, words) {
   withShapes(() => SHAPER.begin(id, node, words));
   return true;
 }
+/* the same, for a starter diagram (engine/starters.js), which is a whole figure already */
+const starterSet = () => { const d = shapeSet(); return { u: d.unit, lines: FG.SIZES[d.size], size: d.size, first: d.names[0], brg: d.brg, pole: d.pole }; };
 /* his settings for shapes (Shapes held in the toolbar, DESK-09) */
 function newFigure(kind) { const d = shapeSet(); if (kind === 'venn3') return FG.newApart('venn', { size: d.size, n: 3 }); if (['bar', 'pie', 'hist', 'cum'].includes(kind)) return FG.newApart('chart', { size: d.size, type: kind }); if (FG.apart({ kind })) return FG.newApart(kind, { size: d.size }); return FG.make(kind, { u: d.unit, lines: kind === 'bear' ? Math.max(10, FG.SIZES[d.size]) : FG.SIZES[d.size], first: d.names[0], free: d.free, ...(kind === 'bear' ? { u: ['m', 'km'].includes(d.unit) ? d.unit : 'km', brg: d.brg, pole: d.pole, lines: Math.max(d.pole ? 12 : 10, FG.SIZES[d.size]) } : {}) }); }
 export function shapeSet() { const d = DATA.shapes && typeof DATA.shapes === 'object' ? DATA.shapes : {}; return { unit: FG.UNITS.includes(d.unit) ? d.unit : 'cm', size: Object.hasOwn(FG.SIZES, d.size) ? d.size : 'm', names: FG.NAMINGS.includes(d.names) ? d.names : 'ABC', free: d.free === true, brg: d.brg === 'c' ? 'c' : '', pole: d.pole !== false, finger: d.finger === 'keep' ? 'keep' : 'tidy' }; }
@@ -1918,4 +1928,4 @@ export function mode() {
 /* the classic scripts reach this module through window.NB2 */
 /* the app's render(): is the page that is drawn still the one to show? Then only the frame around it is drawn again */
 const keeps = () => { const bk = book(); return !!(bk && NB.R && NB.ed && NB.bookId === bk.id && NB.pg === S.pg && NB.R.page.isConnected && g$('#page') === NB.R.page); };
-window.NB2 = { calc: { place: calcPlace, put: calcPut, read: calcRead, use: m => { PSUM = m; }, again: calcAgain, at: calcAt, doc: () => (NB.ed ? E().doc : null), page: () => NB.R && NB.R.page, key: () => NB.key }, keeps, wake, otherFit, roughOpen, roughClose, addTable, addFigure, draw: drawOpen, kit: kitOpen, fig: FIG, rough: RG, headWriting, pasteText, makeMaths, texts: () => (NB.ed ? E().doc.order.map(id => toText(E().doc.blocks[id].row)) : []), clip: { copy: () => copySel(false), cut: () => copySel(true), paste: () => doPaste(), get last() { return CLIP; }, set last(v) { CLIP = v; } }, stressLibrary: () => import('../engine/stress.js').then(m => m.stressLibrary()), pages: { toggle: PN.toggle, back: PN.back, open: PN.open, close: PN.close, get isOpen() { return PN.isOpen(); } }, backMargin, margin, menusOff, mode, get inMargin() { return !!NB.mg; }, pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };
+window.NB2 = { calc: { place: calcPlace, put: calcPut, read: calcRead, use: m => { PSUM = m; }, again: calcAgain, at: calcAt, doc: () => (NB.ed ? E().doc : null), page: () => NB.R && NB.R.page, key: () => NB.key }, keeps, wake, otherFit, roughOpen, roughClose, addTable, addFigure, starterSet, putLines, noteText, draw: drawOpen, kit: kitOpen, fig: FIG, rough: RG, headWriting, pasteText, makeMaths, texts: () => (NB.ed ? E().doc.order.map(id => toText(E().doc.blocks[id].row)) : []), clip: { copy: () => copySel(false), cut: () => copySel(true), paste: () => doPaste(), get last() { return CLIP; }, set last(v) { CLIP = v; } }, stressLibrary: () => import('../engine/stress.js').then(m => m.stressLibrary()), pages: { toggle: PN.toggle, back: PN.back, open: PN.open, close: PN.close, get isOpen() { return PN.isOpen(); } }, backMargin, margin, menusOff, mode, get inMargin() { return !!NB.mg; }, pageH: () => (S.screen === 'book2' && NB.h) || PAGE_H, fromOld, widen, mount, follow, hint, style, ink, borrow, inkhand: INKH, cancelGesture, chars: a => (charsFor(a) || '').trim() || null, act, can, undo, redo, nextLine, turn, back, leave, relayout, cleanDoc, hasWriting, emptyDoc: createDoc, get state() { return NB; } };

@@ -25,11 +25,11 @@ function render(){
     kw.className=nw.className;
     const su=$('#selui');   /* the selection's bar and handles (nb2.js) stay too */
     for(const c of [...kw.children])if(c!==st&&c!==bar&&c!==su&&c.id!=='rough'&&c.id!=='calc'&&c.id!=='figline'&&c.id!=='drawbar'&&c.id!=='drawfoot'&&!c.classList.contains('pgst')&&!c.classList.contains('rgout'))c.remove();
-    ns.remove();kw.append(...nw.childNodes);if(bar)kw.appendChild(bar);if(su)kw.appendChild(su);
+    ns.remove();kw.append(...nw.childNodes);if($('#qcard'))kw.prepend($('#qcard'));if(bar)kw.appendChild(bar);if(su)kw.appendChild(su);
     app.querySelectorAll(':scope > .sheet,:scope > .shscrim').forEach(e=>e.remove());if(sheet)app.insertAdjacentHTML('beforeend',sheet);
   }else{if(open&&window.NB2)NB2.roughClose(true);app.innerHTML=open?V.book2()+sheet:''}
   const np=$('.pgtools');if(np&&wasPanel){np.style.animation='none';np.scrollTop=pscroll;[...np.querySelectorAll('.chips')].forEach((e,i)=>{if(prow[i])e.scrollLeft=prow[i]})}   /* a change made in Aa keeps its place in the panel */
-  if(open){const n=FITN;if($('#stage')!==old)$('#stage')._top=top;if(window.NB2)NB2.mount();fit();$('#stage')._top=undefined;if(FITN===n){$('#stage').scrollTop=top;$('#stage').scrollLeft=left}pinch($('#stage'));if(window.NB2)NB2.follow();pillAfter()}
+  if(open){const n=FITN;if($('#stage')!==old)$('#stage')._top=top;if(window.QCARD)QCARD.size();if(window.NB2)NB2.mount();fit();$('#stage')._top=undefined;if(FITN===n){$('#stage').scrollTop=top;$('#stage').scrollLeft=left}pinch($('#stage'));if(window.NB2)NB2.follow();pillAfter()}
   if(window.DESK)DESK.place();
   if(window.CALC)CALC.mount();
   if(window.SHAPER)SHAPER.mount();
@@ -136,7 +136,7 @@ const DO={
   undo:()=>NB2.undo(),redo:()=>NB2.redo(),pages:()=>NB2.pages.toggle(),prev:()=>NB2.turn(-1),next:()=>NB2.turn(1),closeBook,
   bars:()=>{S.bars=!S.bars;if(S.bars&&window.NB2)NB2.menusOff();render()},tools:()=>{noteKb();S.pnav=false;S.panel=!S.panel;if(S.panel&&window.NB2)NB2.menusOff();if(S.panel&&window.NB2&&NB2.inkhand)NB2.inkhand.stop();render()},smaller:()=>setSize(DATA.fs-2),larger:()=>setSize(DATA.fs+2),sizeReset:()=>setSize(18),close:()=>{S.sheet=null;render()},
   /* this page's title (PAGE-13) and its paper for the whole notebook (PAGE-14) */
-  title:()=>openTitle(),titleOk:()=>saveTitle($('#ptin').value),titleOff:()=>saveTitle(''),
+  question:a=>window.QCARD&&QCARD.act(a),title:()=>openTitle(),titleOk:()=>saveTitle($('#ptin').value),titleOff:()=>saveTitle(''),
   paperAll:()=>{if(ro())return;const p=S.paper;paperAll(book(),p);render();save();NB2.hint(`${PAPER_NAMES[p]} paper on every page of this notebook, and on new ones.`)},
   /* ▾ closes whichever keyboard is open (spec KEY-04, D-06): the cursor stays, shown and still; the page does not move.
      With the keys closed the same place shows ▴, which opens them again (so does a tap on the page) */

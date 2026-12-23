@@ -15,11 +15,14 @@ const PAPERS=['ruled','grid','graph','dotted','blank'];
    follows the page wherever it moves; a page with nothing of its own has no entry */
 const TITLE_MAX=60;
 const cleanTitle=t=>typeof t==='string'?[...t.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]+/g,' ').replace(/\s+/g,' ').trim()].slice(0,TITLE_MAX).join('').trim():'';
-function cleanLook1(l){if(!l||typeof l!=='object')return null;const o={},t=cleanTitle(l.title);if(PAPERS.includes(l.paper))o.paper=l.paper;if(t)o.title=t;return Object.keys(o).length?o:null}
+/* a page's question (0.17.0, REF-03): text with its lines, kept above the page; qf: folded to one line */
+const Q_MAX=1200;
+const cleanQuestion=t=>typeof t==='string'?[...t.replace(/\r\n?/g,'\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]+/g,' ').replace(/ +/g,' ').replace(/ ?\n ?/g,'\n').replace(/\n{3,}/g,'\n\n').trim()].slice(0,Q_MAX).join('').trim():'';
+function cleanLook1(l){if(!l||typeof l!=='object')return null;const o={},t=cleanTitle(l.title);if(PAPERS.includes(l.paper))o.paper=l.paper;if(t)o.title=t;const q=cleanQuestion(l.q);if(q){o.q=q;if(l.qf===true)o.qf=true}return Object.keys(o).length?o:null}
 /* what the pages in `pids` have of their own, made safe; anything else is dropped */
 function cleanLooks(looks,pids){const out={};if(looks&&typeof looks==='object'&&!Array.isArray(looks))for(const k of pids){const l=Object.prototype.hasOwnProperty.call(looks,k)&&cleanLook1(looks[k]);if(l)out[k]=l}return out}
 /* page i of notebook b: { paper, title }, always whole */
-function sheetOf(b,i){const l=(b.looks&&b.looks[syncPids(b)[i]])||{};return{paper:PAPERS.includes(l.paper)?l.paper:PAPERS.includes(b.paper)?b.paper:'ruled',title:l.title||''}}
+function sheetOf(b,i){const l=(b.looks&&b.looks[syncPids(b)[i]])||{};return{paper:PAPERS.includes(l.paper)?l.paper:PAPERS.includes(b.paper)?b.paper:'ruled',title:l.title||'',q:l.q||'',qf:!!l.qf}}
 function setSheet(b,i,ch){const pid=syncPids(b)[i],l=cleanLook1(Object.assign({},b.looks&&b.looks[pid],ch));if(l&&l.paper===b.paper)delete l.paper;
   b.looks=Object.assign({},b.looks);if(l&&Object.keys(l).length)b.looks[pid]=l;else delete b.looks[pid]}
 /* one paper for the whole notebook: its pages and the ones to come */

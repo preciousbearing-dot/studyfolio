@@ -1,0 +1,16 @@
+/* Starter diagrams (spec tools.md DIA-07): each is whole, blank and as the app would make it; the search finds what he means. */
+import * as T from '../../engine/starters.js';
+import * as F from '../../engine/figure.js';
+import * as D from '../../engine/describe.js';
+import { check, eq, finish } from './dsl.mjs';
+const J = JSON.stringify; check('fifty or so, in topics', T.STARTERS.length >= 45 && T.TOPICS.length >= 9, [T.STARTERS.length, T.TOPICS]); eq('no name twice', new Set(T.STARTERS.map(s => s.name)).size, T.STARTERS.length); eq('no id twice', new Set(T.STARTERS.map(s => s.id)).size, T.STARTERS.length); eq('one that is not there', T.build('nothing'), null);
+let bad = []; for (const s of T.STARTERS) for (const o of [{}, { u: 'm', lines: 6, size: 's', first: 'P', brg: 'c', pole: false, free: true }, { u: '', lines: 12, size: 'l', first: 'X' }]) {
+  let g; try { g = T.build(s.id, o); } catch (e) { bad.push([s.id, e.message]); continue; } if (!g) { bad.push([s.id, 'nothing']); continue; } if (J(F.clean(g)) !== J(g) || !F.figOk(g)) bad.push([s.id, 'not as the app keeps it']);
+  if (F.known(g)) { if (Object.keys(g.val).length) bad.push([s.id, 'has values']); const q = F.solve(g); if (q.err) bad.push([s.id, 'does not fit', q.err]); if (Object.values(q.pts).some(p => !p.every(Number.isFinite))) bad.push([s.id, 'points']); }
+  else if (g.kind === 'graph' ? g.xs.some(Boolean) || g.rows.some(r => r.v.some(Boolean) || r.p.length) || g.eq.length : g.kind === 'chart' ? g.xs.some(Boolean) || g.f.some(Boolean) : g.kind === 'venn' ? Object.keys(g.v).length : g.rows.flat().length) bad.push([s.id, 'has values']);
+  if (/undefined|NaN/.test(D.write ? D.write(g) : '')) bad.push([s.id, 'words']);
+} check('every one, in three settings: whole, blank, fits, as the app keeps it', !bad.length, bad.slice(0, 6));
+eq('the ages of a class: its names are kept', J(T.build('venn3').names), J(['Maths', 'Physics', 'Biology'])); eq('sin: 0 to 360 in sixties', J(T.build('sing').ax), J([[0, 360, 60], [-2, 2, 1]])); eq('two number lines', T.build('ineq2').rows.length, 2); eq('a hexagon has six sides', T.build('hex').n, 6); check('the mid-point theorem has its line', T.build('mids').more.length === 3); check('a construction is ready for its first step', T.build('cbis').cons.length === 1);
+const first = q => (T.find(q)[0] || {}).id; for (const [q, id] of [['ladder', 'ladder'], ['Ladder wall', 'ladder'], ['ogive', 'ogive'], ['cyclic', 'cyc'], ['ciclic', 'cyc'], ['hexagon', 'hex'], ['pentagons', 'pent'], ['tangents', 'tan2'], ['bisect angle', 'chalf'], ['60', 'c60'], ['pie', 'pie'], ['quadratic', 'quad'], ['qaudratic', 'quad'], ['simultaneous graph', 'sim'], ['three sets', 'venn3'], ['semicircle', 'semi'], ['rhombus', 'rhomb'], ['depression', 'cliff'], ['ship lighthouse', 'cliff'], ['histogram', 'freq'], ['a boat', 'cliff'], ['MEDIAN', 'median'], ['number line', 'ineq']]) eq(`“${q}”`, first(q), id);
+eq('nothing like it: nothing', T.find('zebra').length, 0); eq('nothing typed: all', T.find('  ').length, T.STARTERS.length); eq('only a small word: nothing yet', T.find('of').length, 0); eq('signs do no harm', T.find('.*(+\\').length, T.STARTERS.length); check('every name finds itself first', T.STARTERS.every(s => first(s.name) === s.id), T.STARTERS.filter(s => first(s.name) !== s.id).map(s => [s.name, first(s.name)]));
+finish();

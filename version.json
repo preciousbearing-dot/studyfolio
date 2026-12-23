@@ -1,4 +1,4 @@
 {
-  "version": "0.16.0",
-  "notes": "Number lines and charts. Open Shapes at the side of the page. Number line: touch where it starts and where it ends, touch an end again to fill it, or type x < 3 and Draw. Add a second line above and the app tells you what is on both. Charts: type a table once and see it as a bar chart, pie chart, histogram or cumulative frequency curve. Under the three dots the app works out the angles, the running totals, the averages, the mode and the quartiles, only when you ask. Also fixed: with the phone on its side, the menu under the three dots was cut off at the top."
+  "version": "0.17.0",
+  "notes": "Ready-made help, and the question in sight. Question, a new tool at the side of the page: type or paste the question and it stays above your page while you work; tap it to fold it to one line. Starter diagrams: Shapes, then Starter diagrams, about fifty drawings from ladder against a wall to two tangents, found by topic or by typing, always with the values left blank for you. Formulas, a new tool at the side of the page: 93 formulas from the WAEC syllabus, by topic or by search; touch one to put it on your page. Log tables: logarithms, antilogarithms, sines, cosines, tangents, squares, square roots and reciprocals. Type a number and see the row, the column and the difference to add, as you would read them in the exam."
 }

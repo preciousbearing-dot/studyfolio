@@ -573,3 +573,30 @@ body{--keyboard-zindex:15}
 .pnrg{position:absolute;right:0;top:0;width:18px;height:18px;border-radius:0 5px 0 5px;background:linear-gradient(225deg,transparent 49%,var(--brass) 50%);filter:none;pointer-events:none}
 .pnt{position:relative}
 @media (prefers-reduced-motion:reduce){.dkbar,#rough.in,.rgout{animation:none}}
+/* starter diagrams (spec tools.md DIA-07) */
+.shq{display:block;width:100%;min-height:48px;padding:10px 14px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--fg) 22%,transparent);background:var(--bg);color:var(--fg);font:17px var(--ui);appearance:none;-webkit-appearance:none}
+.sttop{display:flex;gap:8px;overflow-x:auto;margin:10px -18px 0;padding:0 18px 4px;scrollbar-width:none}.sttop::-webkit-scrollbar{display:none}.sttop .chip{flex:none;min-height:44px;color:var(--fg)}.sttop .chip.on{color:var(--onp)}
+.strow>b{display:block;font-size:12px;font-weight:600;color:var(--mute);margin:14px 0 2px}.strow button{width:100%;min-height:50px;display:flex;align-items:center;gap:14px;padding:6px 10px;text-align:left;font-size:15px;border-radius:12px;color:var(--fg)}.strow button:active{background:var(--chipbg)}.strow svg{width:26px;height:26px;flex:none}
+#stl{min-height:min(46vh,380px)}
+.dkwords+.dkwords{margin-top:8px}
+/* the formula sheet (REF-01) */
+.fxt h4{font:600 12px var(--ui);color:var(--mute);margin:16px 0 6px}.fxc{display:block;width:100%;text-align:left;padding:11px 14px;border-radius:14px;background:var(--chipbg);color:var(--fg);margin:0 0 8px;min-height:56px;overflow:hidden}.fxc b{display:block;font:600 13px var(--ui);margin-bottom:5px}.fxc small{display:block;font-size:12.5px;line-height:1.4;color:var(--mute);margin-top:5px}
+.fxl{display:block;position:relative;min-height:27px;margin:3px 0}
+/* the four-figure tables (REF-02) */
+.ffq{display:flex;gap:8px;align-items:center;margin:12px 0 8px}.ffq .shq{flex:1;min-width:0;margin:0}.ffq .chip{min-width:48px;min-height:48px;font-size:18px;color:var(--fg)}
+.ffa{font-size:19px!important;line-height:1.3;overflow-wrap:anywhere}#ffr{min-height:0}#ffr ol{margin:0 0 4px;padding-left:18px;font-size:14px;line-height:1.55}#ffr .hint{margin:0}#ffr .chip{margin-top:8px;min-height:44px}
+#ffw{overflow:auto;height:216px;margin-bottom:10px;border:1px solid var(--rule);border-radius:12px;position:relative;overscroll-behavior:contain}
+.ff{border-collapse:separate;border-spacing:0;font:14px/1 var(--ui);font-variant-numeric:tabular-nums;color:var(--fg)}.ff th,.ff td{padding:8px 7px;text-align:right;white-space:nowrap}.ff th{font-weight:600}.ff .ffg{border-left:1.5px solid var(--rule)}
+.ff thead{position:sticky;top:0;z-index:2}.ff thead th,.ff thead td{background:var(--card);padding:7px 7px 5px}.ff thead .ffg[colspan]{text-align:center}.ff thead .ffn{text-align:left;color:var(--mute);font-weight:500}.ff tbody th,.ff thead th:first-child{position:sticky;left:0;z-index:1;background:var(--card);border-right:1.5px solid var(--rule)}
+.ff tr.on td,.ff tr.on th{background:var(--chipbg)}.ff td.at{background:var(--forest)!important;color:var(--onp);font-weight:700;border-radius:6px}
+:root[data-wide] #ffw{height:150px}
+/* the question card (REF-03): above the page, taking its own room, so it covers none of his writing */
+#qcard{order:-1;flex:none;display:flex;align-items:flex-start;gap:2px;padding:calc(6px + env(safe-area-inset-top,0px)) 6px 6px 14px;background:var(--card);border-bottom:1px solid var(--rule);z-index:6;color:var(--fg)}
+#qcard button{background:none;border:0;color:inherit;font:inherit}#qcard svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.qt{flex:1;min-width:0;display:flex;align-items:flex-start;gap:8px;text-align:left;padding:10px 0!important;min-height:44px}.qt svg{margin-top:1px;transform:rotate(180deg);color:var(--mute)}.qshut .qt svg{transform:none}
+.qx{flex:1;min-width:0;font:15.5px/1.5 var(--ui);max-height:min(27vh,210px);overflow-y:auto;overflow-wrap:anywhere;overscroll-behavior:contain}.qshut .qx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:24px}
+#qcard .qe{width:44px;height:44px;display:grid;place-items:center;color:var(--mute)}.qm{white-space:nowrap}.qx sup,.qx sub{font-size:.7em;line-height:0}.qf{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.8em;line-height:1.15;margin:0 2px}.qf>span+span{border-top:1.2px solid currentColor}.qr{border-top:1.2px solid currentColor}
+.qshut .qf{flex-direction:row}.qshut .qf>span+span{border:0}.qshut .qf>span+span:before{content:'/'}
+.hasq .pgpill{top:calc(var(--qh,0px) + 12px)}
+#qtin{display:block;width:100%;padding:12px 14px;border-radius:12px;border:1.5px solid var(--rule);background:var(--bg);color:var(--fg);font:16px/1.5 var(--ui);resize:none}
+:root[data-wide] .work.side.hasq>#qcard{grid-area:1/1/3/2;align-self:start}:root[data-wide] .work.side.hasq>.pgst{margin-top:var(--qh,0px)}:root[data-wide] .qx{max-height:30vh}

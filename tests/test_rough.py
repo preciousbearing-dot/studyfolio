@@ -59,7 +59,7 @@ with sync_playwright() as p:
     before = doc(); tap(*handle()); w(100)
     check('DESK-01 one tap opens the toolbar, with the keys open', ev('S.desk') is True and pg.locator('.dkbar').count() == 1)
     bar = rect('.dkbar'); hs = ev("[...document.querySelectorAll('.dkl button:not(.dkm)')].map(b=>b.offsetHeight)")
-    check('DESK-02 only the tools that are built, each with its name and at least 44 high', ev("[...document.querySelectorAll('.dkl button:not(.dkm)')].map(b=>b.textContent.trim()).join()") == 'Rough,Tables,Calculate,Shapes,Ruler' and min(hs) >= 44, hs)
+    check('DESK-02 only the tools that are built, each with its name and at least 44 high', ev("[...document.querySelectorAll('.dkl button:not(.dkm)')].map(b=>b.textContent.trim()).join()") == 'Rough,Tables,Calculate,Shapes,Ruler,Formulas,Log tables,Question' and min(hs) >= 44, hs)
     check('DESK-02 ... and it stays above the keys', bar['b'] <= kb['t'] and bar['t'] >= 0 and bar['r'] <= 360, bar)
     tap(60, 200); check('DESK-02 a tap outside closes it, and does nothing else', not ev('S.desk') and doc() == before and ev('S.kb'))
     tap(*handle()); ev('goBack()'); w(100); check('DESK-05 Back closes the toolbar first', not ev('S.desk') and ev('S.kb'))
@@ -69,7 +69,10 @@ with sync_playwright() as p:
     look = lambda: ev("(()=>{const l=document.querySelector('.dkl'),q=s=>!document.querySelector('.dkm.'+s).hidden,r=l.getBoundingClientRect();return {up:q('up'),down:q('down'),top:l.scrollTop,seen:r.height/58,more:l.scrollHeight-l.clientHeight,cut:[...l.querySelectorAll('button:not(.dkm)')].some(b=>{const x=b.getBoundingClientRect();return x.top<r.bottom-10&&x.bottom>r.bottom+10})}})()")
     pg.screenshot(path='/tmp/claude-0/s/905283288481/scratchpad/bar.png') if 'pic' in sys.argv else None; a = look(); check('DESK-10 more tools than fit: an arrow down, none up, and a tool cut through its middle', a['down'] and not a['up'] and a['cut'] and a['more'] > 10, a)
     r = rect('.dkl'); drag((r['l'] + r['r']) / 2, r['b'] - 12, (r['l'] + r['r']) / 2, r['t'] + 6, 8, 0); w(500); a = look(); check('DESK-10 a finger scrolls them: the last tool is reached, the arrow is above now, nothing was opened', a['up'] and not a['down'] and ev('S.desk') is True and not ev('S.kit') and not ev('S.sheet'), (a, ev('[S.desk,S.kit,S.sheet]')))
-    pg.click('.dkm.up'); w(700); a = look(); check('DESK-10 a tap on the arrow scrolls back', a['down'] and not a['up'] and ev('S.desk') is True, a)
+    top0 = a['top']; pg.click('.dkm.up'); w(700); a = look(); check('DESK-10 a tap on the arrow scrolls back two tools', a['down'] and 100 <= top0 - a['top'] <= 130 and ev('S.desk') is True, (top0, a))
+    n = 1
+    while a['up'] and n < 6: pg.click('.dkm.up'); w(700); a = look(); n += 1
+    check('DESK-10 ... and tap by tap to the first tool, where the arrow goes', not a['up'] and a['top'] <= 4 and n == -(-(top0 - 4) // 116) and ev('S.desk') is True, (top0, n, a))
     ev('goBack()'); w(100); pg.set_viewport_size({'width': 360, 'height': 900}); w(400); tap(*handle()); a = look(); check('DESK-10 on a tall screen too it stops at four tools and a half', 4 <= a['seen'] <= 4.7 and a['down'], a)
     ev('goBack()'); pg.set_viewport_size({'width': 360, 'height': 740}); w(400)
     ev('S.kb=false;S.cur=false;render()'); w(200)
