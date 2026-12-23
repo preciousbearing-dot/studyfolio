@@ -1,0 +1,35 @@
+/* A chart's drawing on the page (spec tools.md DIA-05): the frequency table, and under it the bar chart, pie, histogram or cumulative
+   frequency curve. engine/chartfig.js says where everything stands. st: { part, draft, fig } or null */
+import * as F from './chartfig.js';
+
+const n2 = x => (Math.round(x * 100) / 100).toString(), P = p => n2(p[0]) + ' ' + n2(p[1]);
+export function drawChart(fg, node, o, row) {
+  const st = o.st || null, f = (st && st.fig) || node.fig, d = F.dims(f), q = F.data(f), sel = st && st.part; fg.classList.toggle('open', !!st); fg.classList.remove('fg-new');
+  fg.style.cssText = `width:${F.W}px;height:${d.h}px;vertical-align:${n2(F.RULE - d.h)}px`; fg.setAttribute('role', 'img'); fg.setAttribute('aria-label', F.write(f));
+  const x = [], labels = [], path = (p, c) => p && x.push(`<path class="${c}" d="${p}"/>`), put = (id, kind, t, px, y, a, fit) => (t !== '' || id && id === sel) && labels.push({ id, kind, text: t, nodes: t ? F.rowOf(t) : undefined, exact: true, x: px, y, a, fit });
+  /* the table */
+  for (let b = 0; b < d.bands; b++) { const y = F.RULE + b * (d.n + 1) * F.PITCH, c = Math.min(d.per, f.xs.length - b * d.per), end = y + d.n * F.PITCH, w = 1 + d.nameW + c * d.cw; let p = `M1 ${n2(y)}V${n2(end)}`; for (let r = 0; r <= d.n; r++) p += `M1 ${n2(y + r * F.PITCH)}H${n2(w)}`; for (let i = 0; i <= c; i++) p += `M${n2(1 + d.nameW + i * d.cw)} ${n2(y)}V${n2(end)}`; path(p, 'g-tab'); }
+  let box = null; for (const [id, cx, y, w] of d.cells) {
+    const lit = id === sel, mine = F.at(id), t = !mine ? (id === 'nw' ? d.w[0] : d.w[1][+id.slice(1)] || '') : lit && st.draft !== null && st.draft !== undefined ? st.draft : F.textAt(f, id); if (lit) { x.push(`<rect class="g-lit" x="${n2(cx)}" y="${n2(y - F.PITCH)}" width="${n2(w)}" height="${F.PITCH}"/>`); box = { x: cx + w / 2, y: y - F.PITCH / 2, w, h: F.PITCH }; }
+    put(id, mine ? 'cell' : 'work', t, cx + w / 2, y - 7, 'c', w - 5);
+  }
+  if (f.type === 'pie') {
+    const [cx, cy] = d.c, at = (a, r = d.r) => [cx + r * Math.sin(a * Math.PI / 180), cy - r * Math.cos(a * Math.PI / 180)]; x.push(`<circle class="f-ln" cx="${n2(cx)}" cy="${n2(cy)}" r="${n2(d.r)}"/>`); if (d.slices.length > 1) path(d.slices.map(s => `M${n2(cx)} ${n2(cy)}L${P(at(s.a))}`).join(''), 'f-ln');
+    for (const s of d.slices) { put('', 'tag', s.t, s.x, s.y, s.side > 0 ? 'l' : 'r', s.w); const e = at(s.m, d.r + 3), k = [s.x - s.side * 3, s.y - 6]; if (Math.hypot(e[0] - k[0], e[1] - k[1]) > 16) path(`M${P(at(s.m, d.r - 6))}L${P(k)}`, 'c-lead'); if (f.rest) { const t = d.w[1][q.r[s.i].i], R = d.r * .66, room = 2 * R * Math.sin(Math.min(90, (s.b - s.a) / 2) * Math.PI / 180); if (room > 9.4 * t.length + 2) { const c = d.slices.length > 1 ? at(s.m, R) : [cx, cy]; put('', 'work', t, c[0], c[1] + 6, 'c'); } } }
+  } else {
+    x.push(`<rect class="g-paper" x="0" y="${n2(d.top)}" width="${F.W}" height="${n2(d.h - d.top)}"/>`); const N = Math.round(d.s.top / d.s.step), side = { bar: f.fn || 'f', hist: d.good && !q.even ? 'Frequency density' : f.fn || 'f', cum: 'Cumulative frequency' }[f.type]; let g = ''; for (let i = 1; i <= N; i++) g += `M${n2(d.x0)} ${n2(d.toY(i * d.s.step))}H${n2(d.x1)}`; path(g, 'g-fat');
+    const low = d.good && f.type !== 'bar' && d.toX(0) < d.x0; for (let i = 0; i <= N; i++) put('', 'num', F.show(+(i * d.s.step).toPrecision(12)), d.x0 - 7, d.toY(i * d.s.step) + 6, 'r');
+    if (d.good && f.type === 'bar') { let p = ''; q.r.forEach((z, i) => { const [bx, w] = d.bars[i], y = d.toY(z.f); if (z.f > 0) p += `M${n2(bx)} ${n2(d.y0)}V${n2(y)}h${n2(w)}V${n2(d.y0)}`; put('', 'num', z.x, bx + w / 2, d.y0 + (d.two && i % 2 ? 42 : 21), 'c', d.fit); }); path(p, 'f-fill'); path(p, 'f-ln'); }
+    if (d.good && f.type === 'hist') { const p = q.b.map(([a, b], i) => (q.dens[i] > 0 ? `M${n2(d.toX(a))} ${n2(d.y0)}V${n2(d.toY(q.even ? q.n[i] : q.dens[i]))}H${n2(d.toX(b))}V${n2(d.y0)}` : '')).join(''); path(p, 'f-fill'); path(p, 'f-ln'); }
+    if (d.good && f.type === 'cum') { const c = F.ogive(q.b, q.n), [a, b] = [c.p[0][0], c.p[c.p.length - 1][0]], l = Array.from({ length: 121 }, (_, i) => a + (b - a) * i / 120).concat(c.p.map(z => z[0])).sort((m, n) => m - n); path('M' + l.map(v => P([d.toX(v), d.toY(c.y(v))])).join('L'), 'f-ln'); path(c.p.map(z => { const [m, n] = [d.toX(z[0]), d.toY(z[1])]; return `M${n2(m - 4)} ${n2(n - 4)}l8 8M${n2(m + 4)} ${n2(n - 4)}l-8 8`; }).join(''), 'g-pt'); }
+    path(`M${n2(d.x0)} ${n2(d.y1 - 8)}V${n2(d.y0)}H${n2(d.x1 + 10)}` + (d.edges || []).map(e => `M${n2(e.p)} ${n2(d.y0)}v5`).join('') + (low ? `M${n2(d.x0 + 3)} ${n2(d.y0 - 5)}l4 10M${n2(d.x0 + 8)} ${n2(d.y0 - 5)}l4 10` : ''), 'g-axis'); for (const e of d.edges || []) if (e.named) put('', 'num', F.show(e.x), e.p, d.y0 + 23, 'c');
+    if (d.good && f.mark) { let last = null; for (const m of F.marks(f)) { const p = d.toX(m.x), w = 9.4 * m.t.length + 8; if (f.type === 'cum') { const y = d.toY(m.y); path(`M${n2(d.x0)} ${n2(y)}H${n2(p)}V${n2(d.y0)}`, 'g-read'); if (p - d.x0 > F.wide(m.name) + 12) put('', 'tag', m.name, d.x0 + 5, y - 5, 'l'); } else { const i = m.i, H = k => d.toY(q.b[k] ? (q.even ? q.n[k] : q.dens[k]) : 0), [a, b] = q.b[i].map(d.toX); path(`M${n2(a)} ${n2(H(i))}L${n2(b)} ${n2(H(i + 1))}M${n2(b)} ${n2(H(i))}L${n2(a)} ${n2(H(i - 1))}M${n2(p)} ${n2(d.y0)}V${n2(H(i) + (p - a) / (b - a) * (H(i + 1) - H(i)))}`, 'g-read'); if (p + 5 + w > b && p - w > a) { put('', 'work', m.t, p - 5, d.y0 - 7, 'r'); break; } } const up = last && p + 5 < last[0] ? last[1] + 20 : 0; put('', 'work', m.t, p + 5, d.y0 - 7 - up, 'l'); last = [p + 5 + w, up]; } }
+    put('', 'tag', side, d.x0 - 4, d.y1 - 13, 'l', 330); put('', 'tag', f.xn || 'x', (d.x0 + d.x1) / 2, d.foot - 5, 'c', 330);
+  }
+  if (sel && !box) labels.push({ id: sel, kind: 'num', text: '', exact: true, x: 1, y: F.RULE });
+  fg.textContent = ''; fg.insertAdjacentHTML('afterbegin', `<svg class="fs" width="${F.W}" height="${d.h}" viewBox="0 0 ${F.W} ${d.h}" aria-hidden="true">${x.join('')}</svg>`);
+  const fs = Math.max(parseFloat(getComputedStyle(fg).fontSize) || 18, o.low || 18.4), es = labels.map(l => { const e = document.createElement('span'); e.className = 'fl g-' + l.kind + (l.id && l.id === sel ? ' fon' : ''); e.dataset.l = l.id; e.dataset.kind = l.kind; e.style.cssText = `left:0;top:0;font-size:${n2(l.kind === 'cell' ? Math.min(fs, 23) : Math.min(fs, 19))}px`; e.appendChild(row(l, node.id, o.tools.node)); fg.appendChild(e); if (l.nodes) o.tools.settle(e); return e; });
+  const at = fg.getBoundingClientRect(), got = es.map(e => [e.getBoundingClientRect(), e.querySelector('.pr').getBoundingClientRect().top]);
+  es.forEach((e, i) => { const l = labels[i], [r, y] = got[i], w = r.width / o.k, z = l.fit && w > l.fit ? l.fit / w : 1; if (z < 1) { e.style.transform = `scale(${n2(z)})`; e.style.transformOrigin = '0 100%'; } e.style.left = n2(l.x - (l.a === 'c' ? w * z / 2 : l.a === 'r' ? w * z : 0)) + 'px'; e.style.top = n2(l.y - (y - at.top) / o.k) + 'px'; });
+  fg._g = { graph: true, w: F.W, h: d.h, pts: {}, box, lines: [], circles: [], labels: [] }; fg._s = null; fg._f = f;
+}

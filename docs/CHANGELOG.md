@@ -2,6 +2,18 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.16.0 (23 December 2026): number lines and charts, T4 release 6
+- `docs/spec/tools.md` DIA-05, the rest of it. Test app only. In Shapes: Number line; and Charts from a table: Bar chart, Pie chart, Histogram, Cumulative.
+- **A number line is a figure of kind `nline`**: `engine/numline.js` (sets of numbers; inequalities read and written), `nlinefig.js`, `nlinedraw.js`, `src/js/nlines.js`. A touch places an end, a second touch the other, or an arrow runs it on for ever; an end touched again opens or fills; it drags along the marks. Or an inequality is typed (−2 < x ≤ 4, x < 1 or x ≥ 100) and drawn, and the line grows to hold it, which it says. Up to four lines above each other; Read it, Integers, On every line and On any line answer only when asked. His own numbers along it: from, to, in steps of.
+- **A chart is a figure of kind `chart`** made of one frequency table: `engine/stats.js` (sums), `chartfig.js`, `chartdraw.js`, `src/js/charts.js`. The same table can be shown as any of the four. The next class is offered on a button (10–14, 15–19, then 20–24).
+- **What the app works out, only when asked** (in the app's colour): the angles of a pie, running totals, frequency density, averages, the mode of a histogram by the crossed lines, the quartiles read off the curve.
+- **Classes**: 10–14 and 15–19 meet at 14.5; 10–20 and 20–30 meet at 20; 0≤x<5 as it is written. A class left out, or two lying over each other, is said in words with its name, never drawn as if it were right. Classes that are not equally wide make the height the frequency density.
+- **Fixed: with the phone on its side the menu under the three dots was cut off at the top**, for every shape and graph, there since 0.10.0. It opens downwards there now. And the graph's short menu had names running into each other.
+- Settled while building: the averages are by the formulas, the quartiles on the drawing are read off the smooth curve, so they can differ a little, and each says which it is; the curve never goes downhill between points; a pie starts at the top and goes clockwise in the order of the table; names have no mean; a frequency may be a decimal but never below 0; up to 12 columns.
+- Checked a second way: 4,000 tables written out in full and counted; 400 grouped tables against a pile of values; 1,500 curves; 6,000 tables of anything at all; the number line's sets against testing numbers one by one.
+- Tests: `tests/engine/{numline,nlinefig,stats,chartfig}.mjs`, `tests/test_nline.py`, `tests/test_chart.py` (its part `side` touches every button of the menus with the phone upright and on its side), both on Android in `emulator_check.py`.
+- Not verified on his phone: anything of this release.
+
 ## 0.15.0 (23 December 2026): Venn diagrams, T4 release 5
 - `docs/spec/tools.md` DIA-05, its first part; number lines and charts come next. Test app only.
 - **A Venn diagram is a figure of kind `venn`** with its own data, `engine/vennfig.js` (places, shading, words), `engine/venndraw.js`, `engine/venn.js` (sums) and `src/js/venns.js` (keys, card, touches). `figure.js` `apart` names the figures that are not shapes (graph, venn); in `shapes.js` each has its handler in `OWN`. In Shapes: Venn, and Venn with 3 sets.

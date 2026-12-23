@@ -330,6 +330,13 @@ if True:
     ev("window._vp=null;import('/engine/vennfig.js').then(F=>{const e=[...document.querySelectorAll('#page .fg')].find(x=>x._f&&x._f.kind==='venn'),k=NB2.fig.scale(),q=F.dims(e._f).at[1],st=document.querySelector('#stage'),s=st.getBoundingClientRect(),at=()=>{const r=e.getBoundingClientRect();return [r.left+q[0]*k,r.top+q[1]*k]};st.scrollTop+=at()[1]-(s.top+s.bottom)/2;setTimeout(()=>{window._vp=at()},300)})"); time.sleep(1.2); r = ev("window._vp")
     if r: tap(*r); time.sleep(0.6)
     got = ev("JSON.stringify((f=>[f.sh,f.v])((SHAPER.state&&NB2.fig.here()||{fig:{}}).fig))"); ev("document.querySelector('#figline [data-fg=vdone]').click();document.querySelector('#figline [data-fg=vrest]').click()"); time.sleep(0.5); shot('17m_venn'); check(f'0.15.0: a touch shades A only, the numbers are kept [{got}]', '"0":"10"' in str(got) and str(got).startswith('[2,'))
+    # a number line: an end placed by Android's own touch, then a histogram typed (DIA-05)
+    ev("SHAPER.key('up');NB2.addFigure('nline')"); time.sleep(1.2)
+    ev("window._np=null;import('/engine/nlinefig.js').then(F=>{const e=[...document.querySelectorAll('#page .fg')].find(x=>x._f&&x._f.kind==='nline'),k=NB2.fig.scale(),d=F.dims(e._f),st=document.querySelector('#stage'),s=st.getBoundingClientRect(),at=v=>{const r=e.getBoundingClientRect();return [r.left+d.to(v)*k,r.top+d.y*k]};st.scrollTop+=at(0)[1]-(s.top+s.bottom)/2;setTimeout(()=>{window._np=[at(-2),at(3)]},300)})"); time.sleep(0.8); r = ev("window._np")
+    if r: tap(*r[0]); time.sleep(0.5); tap(*r[1]); time.sleep(0.5)
+    got = ev("JSON.stringify((SHAPER.state&&NB2.fig.here()||{fig:{}}).fig.rows)"); shot('17n_nline'); check(f'0.16.0: two touches draw −2 to 3 [{got}]', got == '[[{"a":-2,"ac":false,"b":3,"bc":false}]]')
+    ev("SHAPER.key('next');SHAPER.key('up');NB2.addFigure('hist')"); time.sleep(1); ev("['1-10','11-20','21-30',''].forEach(n=>{[...n].forEach(c=>NB2.act('ch',c));SHAPER.key('next')});['4','9','5'].forEach(n=>{NB2.act('ch',n);SHAPER.key('next')})"); time.sleep(0.5)
+    ev("SHAPER.state.bar=true;NB2.fig.draw();document.querySelector('#figline [data-fg=cmark]').click()"); time.sleep(0.6); got = ev("JSON.stringify((f=>[f.xs,f.f,!!f.mark])((SHAPER.state&&NB2.fig.here()||{fig:{}}).fig))"); shot('17o_chart'); check(f'0.16.0: a histogram typed, its mode marked [{got}]', got == '[["1–10","11–20","21–30"],["4","9","5"],true]')
     # the ruler over the page (SET-01): a line drawn along its edge by Android's own touch, with its length
     ev("S.kb=false;render();NB2.kit('ruler')"); time.sleep(1.5)
     r = ev("(()=>{const v=SETKIT.view(),p=v.out(SETKIT.at.p),u=32*v.k;return [p[0]+v.st.left,p[1]+v.st.top-16,p[0]+v.st.left+5*u,p[1]+v.st.top-16]})()")

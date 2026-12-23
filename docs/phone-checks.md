@@ -75,3 +75,13 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Touch A, then the letter button, and call it Maths. Does the name have room?
 - [ ] Venn, 3 sets: ••• then Other totals, At least two. Is that how your questions give it?
 - [ ] Is each part big enough to touch at normal zoom?
+
+## 0.16.0 number lines and charts
+- [ ] Tools, Shapes, Number line. Touch −2, then 4. Touch 4 again: does it fill? Drag an end: does it follow your finger?
+- [ ] Touch x < 3 on the card and type x<1 or x≥100. Is the line clear?
+- [ ] ••• then Add a line, draw x ≥ 1 on it, then ••• and On every line.
+- [ ] Shapes, Histogram. Type 1−10, Next, 11−20, Next. Is the next class on a button? Fill the frequencies 4, 6, 15, 10, 5.
+- [ ] ••• then Cumulative, Totals and Quartiles. Is it drawn like yours in class?
+- [ ] ••• then Pie, and Angles. Are the angles easy to read?
+- [ ] Leave one class out. Does the app say so?
+- [ ] Turn the phone on its side and touch •••, on a triangle and on a chart. Is the whole menu on the screen?

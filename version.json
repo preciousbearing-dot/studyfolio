@@ -1,4 +1,4 @@
 {
-  "version": "0.15.0",
-  "notes": "Venn diagrams, with two or three sets. Open Shapes at the side of the page and choose Venn. Touch a part, a name or ξ and type its number, x, or a sum like 30−x. Show the rest works out only what must be true, and finds x. If numbers clash, the app says which ones. Shade parts with a touch, or build a set such as A∩B′ and the app shades it. Name the sets Maths and Physics if you like. Other totals, such as at least two, are under the three dots. Also fixed: a calculator key could count twice on a slow phone or when held."
+  "version": "0.16.0",
+  "notes": "Number lines and charts. Open Shapes at the side of the page. Number line: touch where it starts and where it ends, touch an end again to fill it, or type x < 3 and Draw. Add a second line above and the app tells you what is on both. Charts: type a table once and see it as a bar chart, pie chart, histogram or cumulative frequency curve. Under the three dots the app works out the angles, the running totals, the averages, the mode and the quartiles, only when you ask. Also fixed: with the phone on its side, the menu under the three dots was cut off at the top."
 }
