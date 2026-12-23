@@ -68,7 +68,9 @@ with sync_playwright() as p:
     # the bar grows no longer: the rest of the tools are scrolled to, and an arrow says so (DESK-10)
     look = lambda: ev("(()=>{const l=document.querySelector('.dkl'),q=s=>!document.querySelector('.dkm.'+s).hidden,r=l.getBoundingClientRect();return {up:q('up'),down:q('down'),top:l.scrollTop,seen:r.height/58,more:l.scrollHeight-l.clientHeight,cut:[...l.querySelectorAll('button:not(.dkm)')].some(b=>{const x=b.getBoundingClientRect();return x.top<r.bottom-10&&x.bottom>r.bottom+10})}})()")
     pg.screenshot(path='/tmp/claude-0/s/905283288481/scratchpad/bar.png') if 'pic' in sys.argv else None; a = look(); check('DESK-10 more tools than fit: an arrow down, none up, and a tool cut through its middle', a['down'] and not a['up'] and a['cut'] and a['more'] > 10, a)
-    r = rect('.dkl'); drag((r['l'] + r['r']) / 2, r['b'] - 12, (r['l'] + r['r']) / 2, r['t'] + 6, 8, 0); w(500); a = look(); check('DESK-10 a finger scrolls them: the last tool is reached, the arrow is above now, nothing was opened', a['up'] and not a['down'] and ev('S.desk') is True and not ev('S.kit') and not ev('S.sheet'), (a, ev('[S.desk,S.kit,S.sheet]')))
+    r = rect('.dkl'); drag((r['l'] + r['r']) / 2, r['b'] - 12, (r['l'] + r['r']) / 2, r['t'] + 6, 8, 0); w(500); a = look(); first = a['top']
+    if a['down']: drag((r['l'] + r['r']) / 2, r['b'] - 12, (r['l'] + r['r']) / 2, r['t'] + 6, 8, 0); w(500); a = look()   # nine tools: two swipes
+    check('DESK-10 a finger scrolls them: the last tool is reached, the arrow is above now, nothing was opened', first > 100 and a['up'] and not a['down'] and ev('S.desk') is True and not ev('S.kit') and not ev('S.sheet'), (a, ev('[S.desk,S.kit,S.sheet]')))
     top0 = a['top']; pg.click('.dkm.up'); w(700); a = look(); check('DESK-10 a tap on the arrow scrolls back two tools', a['down'] and 100 <= top0 - a['top'] <= 130 and ev('S.desk') is True, (top0, a))
     n = 1
     while a['up'] and n < 6: pg.click('.dkm.up'); w(700); a = look(); n += 1
