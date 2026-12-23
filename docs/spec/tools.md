@@ -224,7 +224,7 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
   - Rule: measured from the horizontal at eye level, with height, ground and line of sight kept apart.
 - [x] **DIA-03** Circle theorems · Next · T4 · Built · auto
   - Rule: centre, chord, tangent, arc, sector and points on the circle. The app claims no theorem from how a drawing looks.
-- [ ] **DIA-04** Graphs · Next · T4 · Built 0.14.0 · both
+- [x] **DIA-04** Graphs · Next · T4 · Built 0.14.0 · both
   - Rule: axes and scale of his choice on graph paper, a table of values he fills, points he plots, then a straight line or smooth curve. Plotting an equation for him is a separate button.
 - [ ] **DIA-05** Venn, number line, charts · Next · T4 · Built 0.15.0 (Venn), 0.16.0 (number line, charts); in CI · auto
   - Rule: Venn with 2 or 3 sets, counts and shading; number lines with open and closed ends; bar, pie, histogram and cumulative frequency from a frequency table.
