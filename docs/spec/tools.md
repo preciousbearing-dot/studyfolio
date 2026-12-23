@@ -133,7 +133,7 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
   - Rule: exact or decimal, his choice, at the cursor, as real maths. Nothing lands by itself.
 - [x] **CALC-06** Takes a side · MVP · T3 · Built · both
   - Rule: with the calculator open, a tap on a side or angle puts it in by name (AB = 5 cm). Units go through + and ×; 5 cm + 7 kg is refused with a reason.
-- [ ] **CALC-07** When the side changes · Next · T3 · Built · auto
+- [x] **CALC-07** When the side changes · Next · T3 · Built · auto
   - Rule: an answer already on the page is never changed. If its side changes later, a small mark on the answer offers to update it.
 - [x] **CALC-08** History · MVP · T2 · Built · auto
   - Rule: the last 50, kept after a restart; a tap brings one back.
@@ -175,7 +175,7 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
   - Rule: "triangle ABC, AB = 5, BC = 7, ∠B = 60°" makes the figure, from our keys or the phone's. It is a fixed small language, offline: the shape, its letters, then values. Small and capital letters, "angle B" and "∠ABC" all work.
 - [x] **KEYF-05** Not understood · MVP · T3 · Built · auto
   - Rule: the piece it could not read is underlined; the rest stays and is used.
-- [ ] **KEYF-06** Sums in a value · Next · T3 · Built · auto
+- [x] **KEYF-06** Sums in a value · Next · T3 · Built · auto
   - Rule: √27, 3/2 or 180 − 65 is accepted. The label shows what he typed.
 
 ### 3.7 DRAW: shapes by finger
@@ -192,7 +192,7 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
   - Rule: a tidied shape has no values. Nearly right angles and nearly equal sides are offered, never assumed.
 - [x] **DRAW-06** Keep mine · MVP · T3 · Built · auto
   - Rule: brings back his exact strokes. Undo does the same.
-- [ ] **DRAW-07** Several strokes · Next · T3 · Built · both
+- [x] **DRAW-07** Several strokes · Next · T3 · Built · both
   - Rule: three separate lines whose ends meet become one triangle.
 
 ### 3.8 LAB: names and marks
@@ -218,9 +218,9 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
 - [ ] **SET-05** Set squares and divider · Later · T4 · Not built · both
 
 ### 3.10 DIA: school diagrams
-- [ ] **DIA-01** Bearings and distances · Next · T4 · Built · both
+- [x] **DIA-01** Bearings and distances · Next · T4 · Built · both
   - Rule: north lines at every point, legs added one by one, angles clockwise from north. Written 060° or N 60° E, his choice for each figure; both can be typed.
-- [ ] **DIA-02** Elevation and depression · Next · T4 · Built · auto
+- [x] **DIA-02** Elevation and depression · Next · T4 · Built · auto
   - Rule: measured from the horizontal at eye level, with height, ground and line of sight kept apart.
 - [ ] **DIA-03** Circle theorems · Next · T4 · Not built · auto
   - Rule: centre, chord, tangent, arc, sector and points on the circle. The app claims no theorem from how a drawing looks.

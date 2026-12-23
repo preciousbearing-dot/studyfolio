@@ -149,6 +149,7 @@ if True:
     time.sleep(2.5)
     shot('06_phone_tab')
     check('B-21: the Phone tab is open', ev("S.tab==='Phone'"))
+    lines.append('     Phone tab has the focus: ' + str(ev("[document.activeElement&&document.activeElement.id,document.hasFocus()]")))
     st = ev("(()=>{const c=document.querySelector('#caret'),k=document.querySelector('#kb');return {dbg:window.SF_DBG||null,ih:innerHeight,ime:S.ime||0,caret:c?c.getBoundingClientRect().bottom:null,kbTop:k.getBoundingClientRect().top,kbBottom:k.getBoundingClientRect().bottom}})()")
     lines.append(f'     Phone tab: {st}')
     # where Android itself has the keyboard (not the app's own number): its window frame, in screen pixels

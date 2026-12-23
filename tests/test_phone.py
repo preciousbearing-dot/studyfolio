@@ -252,6 +252,13 @@ with sync_playwright() as p:
         check(f'A11Y-03 the shell\'s chosen {cls} is marked by more than colour', differs(f'#a11y3 .{cls}.on', f'#a11y3 .{cls}:not(.on)') is True)
     ev("document.getElementById('a11y3').remove()")
 
+    # 0.12.0 (found by the Android check of 0.11.0): a tap in the gap that is there while the phone keyboard slides up must not close it
+    book(); tap(*at(300, 300)); w(300); tab('Phone'); w(400)
+    was = ev("document.activeElement.id"); ev("document.querySelector('#kb').style.transform='translateY(-90px)'"); w(100)
+    under = ev("(()=>{const e=document.elementFromPoint(180,780);return !e.closest('#page,.tools,#kb,#nbbar')})()"); tap(180, 780)
+    check(f'PHONE-03 a tap beside the page and the keys leaves the phone keyboard open ({was}, in the gap {under})', was == 'phonein' and under and ev("document.activeElement.id") == 'phonein')
+    ev("document.querySelector('#kb').style.transform=''"); cdp.send('Input.insertText', {'text': 'ok'}); w(200); check('PHONE-03 and what is typed next is written', 'ok' in ' '.join(text()))
+
     check(f'no page errors ({errs[:3]})', not errs)
     br.close()
 
