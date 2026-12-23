@@ -867,7 +867,10 @@ function makeBar(page) {
     if (a === 'part') { NB.part = btn.dataset.v; return placeBar(); }
     if (a === 'ink') { NB.ed.recolour(id, NB.mark ? NB.mark.part : NB.part, btn.dataset.v); commit(); return draw(); }
     if (a === 'del') { NB.ed.deleteBlock(id); NB.pick = null; }
-    else if (a === 'dup') { NB.ed.duplicateBlock(id); NB.pick = E().cursor.block; }
+    else if (a === 'dup') {
+      /* a shape or a table takes many lines: its copy stands under it, and what was there makes room */
+      const prev = E().doc, b = prev.blocks[id], tall = hasFig(b.row) || hasTable(b.row); NB.ed.duplicateBlock(id, tall ? underNote(id) - b.y : undefined); NB.pick = E().cursor.block; if (tall) { commit(); draw(); return settle(prev); }
+    }
     else if (a === 'select') {
       NB.ed.selectNote(id); NB.pick = null; cursorHandle(false);
       if (!S.kb) { S.kb = true; window.kbOpened?.(); commit(); return render(); }

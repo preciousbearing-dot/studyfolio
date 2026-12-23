@@ -1,7 +1,7 @@
 # StudyFolio: The Tools on the Desk, Specification
 
-**22 December 2026. Stages T1 (0.9.5) and T2 (0.9.6) are built, in the test app; Precious has seen the design and has not yet read this file in full, so T3 onwards can still change.**
-The design of T3 (shapes) is approved (TD-15) and is being built: `docs/design/shapes/README.md`.
+**22 December 2026. Stages T1 (0.9.5), T2 (0.9.6) and the first release of T3 (0.10.0, shapes, in the test app) are built; Precious has not yet read this file in full, so what comes after can still change.**
+The design of T3 (shapes) is approved (TD-15). Built in 0.10.0: all of 3.5 to 3.8 except free sketch (FIG-06), finger drawing (DRAW) and the Next items: `docs/design/shapes/README.md`.
 Design (21 screens, two of them working): https://claude.ai/artifact/KJELpWEnD24TzBoJ7s68f2
 Made from Precious's vision (22 Dec), `docs/plan-tools.md` and ChatGPT's *Tools: Product and Behaviour Ideas* (213 ideas, read whole; what was taken and what was not is in section 9).
 It follows `notebook.md`: same item format, same rules, and the product contract there (section 1) stands above everything here. Once approved, the code changes to match this file, and this file changes only with his word.
@@ -126,7 +126,7 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
   - Rule: dividing by zero, a root of a negative number or an unfinished sum gives a plain sentence and keeps what he typed. Input goes through our own parser, never run as code.
 - [x] **CALC-05** Put on the page · MVP · T2 · Built · both · Phone ✓ 22 Dec
   - Rule: exact or decimal, his choice, at the cursor, as real maths. Nothing lands by itself.
-- [ ] **CALC-06** Takes a side · MVP · T3 · Not built · both
+- [x] **CALC-06** Takes a side · MVP · T3 · Built · both
   - Rule: with the calculator open, a tap on a side or angle puts it in by name (AB = 5 cm). Units go through + and ×; 5 cm + 7 kg is refused with a reason.
 - [ ] **CALC-07** When the side changes · Next · T3 · Not built · auto
   - Rule: an answer already on the page is never changed. If its side changes later, a small mark on the answer offers to update it.
@@ -135,40 +135,40 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
 - [ ] **CALC-09** Off in tests · Later · with School · Not built · auto
 
 ### 3.5 FIG: what a figure is
-- [ ] **FIG-01** A block on the page · MVP · T3 · Not built · both
+- [x] **FIG-01** A block on the page · MVP · T3 · Built · both
   - Rule: a figure takes whole lines (8 at first, 4 to 24), its base stands on a blue line, it pushes notes down, and it moves, copies, boxes and undoes like a note. Writing never runs through it.
-- [ ] **FIG-02** Points with their own identity · MVP · T3 · Not built · auto
+- [x] **FIG-02** Points with their own identity · MVP · T3 · Built · auto
   - Rule: every point, side, circle and angle has an id. Names are labels: renaming A to P breaks nothing.
-- [ ] **FIG-03** Made by a recipe · MVP · T3 · Not built · auto
+- [x] **FIG-03** Made by a recipe · MVP · T3 · Built · auto
   - Rule: each part is free, or made from others (midpoint, foot of a perpendicular, parallel through a point, bisector, point on a circle, tangent, crossing point). When a part moves, everything made from it is worked out again in order, all at once. There is no general solver that juggles any rules together.
-- [ ] **FIG-04** Given, worked out, unknown · MVP · T3 · Not built · both
+- [x] **FIG-04** Given, worked out, unknown · MVP · T3 · Built · both
   - Rule: given values in his ink; worked-out ones in brown with ≈ unless exact, and only if he asks for them; unknowns as x, y, θ or ?. A letter is never swapped for its number.
-- [ ] **FIG-05** True scale · MVP · T3 · Not built · auto
+- [x] **FIG-05** True scale · MVP · T3 · Built · auto
   - Rule: drawn in true proportion and sized to fit. Resizing the figure changes no value. A part that would be under 24 units is drawn bigger and the figure says Not to scale.
 - [ ] **FIG-06** Free sketch · MVP · T3 · Not built · auto
   - Rule: he labels what he likes and the app does not judge or resize it. It says Not to scale when a value is written on it. A switch turns a sketch into true scale if its values allow.
-- [ ] **FIG-07** Too little, too much, impossible · MVP · T3 · Not built · auto
+- [x] **FIG-07** Too little, too much, impossible · MVP · T3 · Built · auto
   - Rule: too little: a dashed shape and what is still needed. Too much: which values disagree. Impossible: why, in one sentence, with what he typed kept. Angles only: the shape is known, the size is not.
-- [ ] **FIG-08** Two shapes fit · MVP · T3 · Not built · auto
+- [x] **FIG-08** Two shapes fit · MVP · T3 · Built · auto
   - Rule: both are shown; he chooses one or keeps both.
-- [ ] **FIG-09** Dragging a corner · MVP · T3 · Not built · both
+- [x] **FIG-09** Dragging a corner · MVP · T3 · Built · both
   - Rule: a drag changes only what is not given. If the values fix the shape, a drag moves the whole figure and the card says why. Handles touch at 44 px; a magnified ring shows the point under his finger.
-- [ ] **FIG-10** Units · MVP · T3 · Not built · auto
+- [x] **FIG-10** Units · MVP · T3 · Built · auto
   - Rule: mm, cm, m, km. The first unit is offered for the next sides. None typed, none shown.
-- [ ] **FIG-11** Speed and size · MVP · T3 · Not built · both
+- [x] **FIG-11** Speed and size · MVP · T3 · Built · both
   - Rule: a figure follows a finger at 60 fps on the Redmi. At most 60 parts a figure. A page of 300 notes and 6 figures meets PERF-01.
 
 ### 3.6 KEYF: shapes from the keyboard
-- [ ] **KEYF-01** △ ∠ ○ on the Geometry tab · MVP · T3 · Not built · both
+- [x] **KEYF-01** △ ∠ ○ on the Geometry tab · MVP · T3 · Built · both
   - Rule: one tap puts the shape at the cursor, ready to type. Held, △ offers right-angled, isosceles, equilateral and any; ○ and ∠ have their own kinds. No Create or Place step.
-- [ ] **KEYF-02** Round the shape · MVP · T3 · Not built · both
+- [x] **KEYF-02** Round the shape · MVP · T3 · Built · both
   - Rule: the first side is lit. A number goes to it; next part goes round: AB, angle B, BC, angle C, CA, angle A. Part left empty is skipped. The shape redraws with each value.
   - Done when: AB = 5, B = 60°, BC = 7 takes 7 taps, counting the one on △.
-- [ ] **KEYF-03** The start of each shape · MVP · T3 · Not built · auto
+- [x] **KEYF-03** The start of each shape · MVP · T3 · Built · auto
   - Rule: right-angled starts at its two short sides; isosceles at the equal side, then the base; circle at the radius; rectangle at length, then width; parallelogram at two sides and an angle; polygon at the number of sides; elevation at the ground, then the angle.
-- [ ] **KEYF-04** Describe it · MVP · T3 · Not built · both
+- [x] **KEYF-04** Describe it · MVP · T3 · Built · both
   - Rule: "triangle ABC, AB = 5, BC = 7, ∠B = 60°" makes the figure, from our keys or the phone's. It is a fixed small language, offline: the shape, its letters, then values. Small and capital letters, "angle B" and "∠ABC" all work.
-- [ ] **KEYF-05** Not understood · MVP · T3 · Not built · auto
+- [x] **KEYF-05** Not understood · MVP · T3 · Built · auto
   - Rule: the piece it could not read is underlined; the rest stays and is used.
 - [ ] **KEYF-06** Sums in a value · Next · T3 · Not built · auto
   - Rule: √27, 3/2 or 180 − 65 is accepted. The label shows what he typed.
@@ -191,14 +191,14 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
   - Rule: three separate lines whose ends meet become one triangle.
 
 ### 3.8 LAB: names and marks
-- [ ] **LAB-01** Names · MVP · T3 · Not built · auto
+- [x] **LAB-01** Names · MVP · T3 · Built · auto
   - Rule: A, B, C and on, in order, no name twice in a figure. An angle is named with its corner in the middle.
-- [ ] **LAB-02** In his writing · MVP · T3 · Not built · both
+- [x] **LAB-02** In his writing · MVP · T3 · Built · both
   - Rule: labels use the notebook's writing style and ink, InkHand included, at the page's text size and never under 11 px on screen.
-- [ ] **LAB-03** Never on top of each other · MVP · T3 · Not built · auto
+- [x] **LAB-03** Never on top of each other · MVP · T3 · Built · auto
   - Rule: each label tries several places outside the shape and takes the first clear one; failing that, a thin leader line. He can drag it; it stays tied to its part.
   - Done when: 500 random triangles have no label touching a line or another label.
-- [ ] **LAB-04** Marks · MVP · T3 · Not built · both
+- [x] **LAB-04** Marks · MVP · T3 · Built · both
   - Rule: a tap on a part gives: a value, a letter, equal marks (1 to 3), parallel marks, right angle, rename, midpoint, delete. A mark that fits the shape's recipe is a fact Check my working can use later; in a free sketch it is only a mark.
 
 ### 3.9 SET: ruler, protractor, compass, constructions

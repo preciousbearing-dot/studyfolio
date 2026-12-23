@@ -61,7 +61,7 @@ function rub(all) {
   Q.draft = now; put(F.setVal(f, Q.part, ''), Q.part); NB2.fig.draw();
 }
 const blank = f => !f.n && !Object.keys(f.val).length && !Object.keys(f.mark).length && !f.more.length;
-function drop() { const b = Q.block; if (Q.words) Q.words = null; stop(); NB2.fig.drop(b); }
+function drop() { const b = Q.block; stop(); NB2.fig.drop(b); }
 function rename(ch) {
   const f = fig(), c = ch.toUpperCase(); if (!/^[A-Z]$/.test(c) && !(/^[0-9′]$/.test(ch) && !Q.fresh)) return no('A corner’s name is one capital letter.');
   const to = /^[A-Z]$/.test(c) ? c : F.nameOf(f, Q.part)[0] + ch, g = F.rename(f, Q.part, to);

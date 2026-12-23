@@ -1,4 +1,4 @@
 {
-  "version": "0.9.8",
-  "notes": "New tools: a small handle at the right of the page opens them. The calculator works out quick and scientific sums, reads the sum on your page and puts the answer in place, in two designs. Rough paper slides over the page and closes with two quick taps on its handle. Tables for LCM, long division and more. Hold a tool for its settings. Also new: select, copy, cut and paste, also from other apps; matrices, limits, vectors and arcs; maths typed with the phone keyboard; a paper style for each page and a page title; the page light or dark apart from the app; and the phone on its side. InkHand can be drawn in three ways, chosen in Aa."
+  "version": "0.10.0",
+  "notes": "Shapes: tap △ ∠ or ○ on the Geometry tab, or Shapes in the toolbar, and type the values round the shape. It is drawn true to scale, says what is still needed or what cannot be, and works out the rest if you ask. Pull a corner, mark equal or parallel sides, or describe the shape in words. With the calculator open, tap a side or an angle to use it, units and all."
 }

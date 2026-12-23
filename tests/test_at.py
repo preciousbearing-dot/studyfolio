@@ -368,6 +368,7 @@ with sync_playwright() as p:
             if not (fp and fp['x'] >= 7.5 and fp['x'] + fp['width'] <= 352.5 and fp['y'] >= 0 and not (fp['y'] < tb['y'] + tb['height'] and tb['y'] < fp['y'] + fp['height'])): offscreen.append((t, lab))
             pg.mouse.up(); w(60); ev('closePop()')
             for j in range(m):
+                if ev('S.tab') != t: tab(t)                                  # Describe it opens the letters
                 fresh(); hold_at(kb_, 420); o = pg.locator('#fpop .k').nth(j); ob = o.bounding_box(); ol = o.get_attribute('data-k')
                 pg.mouse.move(ob['x'] + ob['width'] / 2, ob['y'] + ob['height'] / 2, steps=2); pg.mouse.up(); w(60); count += 1
                 if not doc()['order']: silent.append((t, lab + ' > ' + ol))

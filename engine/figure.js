@@ -10,7 +10,7 @@
    Nearly every kind is one triangle in disguise, its core A, B, C: a rectangle is a right angle and two sides, a chord with two
    radii an isosceles triangle, a tangent a right-angled one. So one careful triangle solver (fit) serves them all, and each kind
    only says which of its parts is which measure of the core. */
-import { EX } from './calc.js';
+import { EX } from './exact.js';
 
 const RAD = Math.PI / 180;
 const cosd = d => (d === 90 ? 0 : d === 60 ? 0.5 : d === 120 ? -0.5 : Math.cos(d * RAD)), sind = d => (d === 180 ? 0 : d === 30 || d === 150 ? 0.5 : Math.sin(d * RAD));

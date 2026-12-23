@@ -134,7 +134,7 @@ export function createEditor(opts = {}) {
     /* whole-note commands (one undo step each) */
     moveBlock: (id, x, y) => run('block', (d, c) => B.moveBlock(d, c, id, x, y)),
     deleteBlock: id => run('block', (d, c) => B.deleteBlock(d, c, id)),
-    duplicateBlock: id => run('block', (d, c) => B.duplicateBlock(d, c, id)),
+    duplicateBlock: (id, down) => run('block', (d, c) => B.duplicateBlock(d, c, id, down)),
     styleBlock: (id, patch) => run('block', (d, c) => B.styleBlock(d, c, id, patch)),
     recolour: (id, part, colour) => run('block', (d, c) => B.recolourBlock(d, c, id, part, colour)),
     /* lines (spec LINE-03, LINE-04): one undo step each; false when nothing moves (or the line has writing) */

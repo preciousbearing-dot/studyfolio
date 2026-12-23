@@ -22,11 +22,11 @@ export function deleteBlock(doc, cursor, id) {
   const c = cursor && cursor.block === id ? freeCursor(b.x, b.y) : cursor;
   return { doc: withoutBlock(doc, id), cursor: c };
 }
-export function duplicateBlock(doc, cursor, id) {
+export function duplicateBlock(doc, cursor, id, down = 2 * ROW) {
   const b = doc.blocks[id]; if (!b) return null;
   const ids = idMaker(doc);
   const cl = n => { const o = { ...n, id: ids.n() }; for (const s of slotNames(n)) o[s] = n[s].map(cl); return o; };
-  const row = b.row.map(cl), nb = { ...b, id: ids.b(), row, y: clamp(b.y + 2 * ROW, 4, LAST_Y) };
+  const row = b.row.map(cl), nb = { ...b, id: ids.b(), row, y: clamp(b.y + down, 4, LAST_Y) };
   delete nb.legacy;
   const order = []; for (const x of doc.order) { order.push(x); if (x === id) order.push(nb.id); }
   const d = { nextId: ids.next(), blocks: { ...doc.blocks, [nb.id]: nb }, order };

@@ -59,7 +59,7 @@ with sync_playwright() as p:
     before = doc(); tap(*handle()); w(100)
     check('DESK-01 one tap opens the toolbar, with the keys open', ev('S.desk') is True and pg.locator('.dkbar').count() == 1)
     bar = rect('.dkbar'); hs = ev("[...document.querySelectorAll('.dkbar button')].map(b=>b.offsetHeight)")
-    check('DESK-02 only the tools that are built, each with its name and at least 44 high', ev("[...document.querySelectorAll('.dkbar button')].map(b=>b.textContent.trim()).join()") == 'Rough,Tables,Calculate' and min(hs) >= 44, hs)
+    check('DESK-02 only the tools that are built, each with its name and at least 44 high', ev("[...document.querySelectorAll('.dkbar button')].map(b=>b.textContent.trim()).join()") == 'Rough,Tables,Calculate,Shapes' and min(hs) >= 44, hs)
     check('DESK-02 ... and it stays above the keys', bar['b'] <= kb['t'] and bar['t'] >= 0 and bar['r'] <= 360, bar)
     tap(60, 200); check('DESK-02 a tap outside closes it, and does nothing else', not ev('S.desk') and doc() == before and ev('S.kb'))
     tap(*handle()); ev('goBack()'); w(100); check('DESK-05 Back closes the toolbar first', not ev('S.desk') and ev('S.kb'))

@@ -2,6 +2,19 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.10.0 (23 December 2026): shapes, stage T3 release 1 (test app only)
+- `docs/spec/tools.md` 3.5 to 3.8 and CALC-06, without free sketch (FIG-06), finger drawing (DRAW) and the Next items. Design approved in TD-15.
+- `engine/figure.js`: a figure is data (`{kind, names, val, mark, more, k, lines, u, ...}`), parts have ids (p0, s0, a0) and names are only labels. Triangle, right-angled, isosceles, equilateral, angle, parallel lines, circle, rectangle, square, parallelogram, trapezium, rhombus, polygon (3 to 12 sides), elevation and depression. It says what is missing, impossible, double (two triangles) or in conflict. A worked-out value is exact only when exact arithmetic proves it, else ≈.
+- Checked a second way: thousands of random figures by coordinates against the sine and cosine rules, and worked WAEC-style questions with known answers (`tests/engine/figure.mjs`).
+- `engine/exact.js`: the exact arithmetic (fractions, surds, π) taken out of `engine/calc.js`, so shapes use it without loading the calculator (DESK-08).
+- `engine/describe.js` (Describe it), `engine/figlay.js` (where every label stands), `engine/figdraw.js` (the drawing), `src/js/shapes.js` (`window.SHAPER`: line above the keys, marks bar, dragging, magnifier; loaded when first used), `src/css/shapes.css`.
+- The calculator takes a side, an angle or a value (CALC-06) with its name and unit: `engine/calc.js` now carries units (mm, cm, m, km, g, kg) and names (AB, ∠B). Adding cm to a plain number, or cm × kg, is refused with the reason.
+- `DATA.v` is 10 (`DATA.shapes`: unit, size, names). A figure from a later app is kept and shown as a box.
+- Settled while building: values on added parts (height, bisector) are checked, not used; the second of two triangles is faint, with "Show the other" and "Only this"; base corners move along the base only; 8 lines high (Small 6, Large 12); parts too small to see are enlarged and marked "Not to scale"; a figure copied to another app becomes words; an angle's value that does not fit gets a thin line; × is put in by itself between two parts in the calculator; the old geometry symbols (≅ ∼ ∠ ⊥ ∥ and others) are under held keys.
+- Found by the tests before release: a duplicated shape or table lay on the first one (it now stands under it, and what was there makes room); the letter keys stayed open after an empty description.
+- Tests: `tests/engine/{figure,describe,figlay}.mjs`, `tests/test_shapes.py` (parts: work, draw, calc, keep, note), real taps and a finger drag in `emulator_check.py`.
+- Not verified on his phone: anything of this release; smoothness of a drag on a real phone.
+
 ## 22 December 2026, evening: his decisions (no release)
 - He updated the test app to the latest version and every phone check passed (S6, T1 and T2 items marked `Phone ✓ 22 Dec`; INK-08 stays open).
 - The shapes design is approved, build it (TD-15). All three InkHand ways stay for now (D-34).

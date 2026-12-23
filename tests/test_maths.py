@@ -92,15 +92,15 @@ with sync_playwright() as p:
     check('a tall matrix pushes the writing under it down, nothing overlaps', over == 0, over)
 
     # ---- marks over letters: vector, segment, arc
-    tab('Geometry & trig'); at(100, 640); typed('AB'); press('Vector')
+    tab('Geometry & trig'); at(100, 640); typed('AB'); hold_pick('A', 'Vector')
     acc = ev("(()=>{const r=NB2.state.ed.ed.doc.blocks;const n=Object.values(r).map(b=>b.row).flat().find(n=>n.type==='accent');return n&&n.mark+':'+n.body.map(x=>x.v).join('')})()")
     check('AB then the Vector key puts the arrow over AB', acc == 'vec:AB', acc)
     am, ab = rect('#page .ac-vec > .am'), rect('#page .ac-vec > .ab')
     check('the arrow is drawn over the letters, as wide as them', am and ab and am['y'] <= ab['y'] + 2 and abs(am['w'] - ab['w']) < 4, (am, ab))
     ev("NB2.act('right')"); typed(' ')
-    hold_pick('Vector', 'Arc'); typed('PQ')
-    check('the Vector key\'s strip has the arc, which takes the letters typed after it', ev("!!document.querySelector('#page .ac-arc svg')") and texts()[-1].endswith('arc PQ'), texts()[-1])
-    press('Line segment')
+    hold_pick('A', 'Arc'); typed('PQ')
+    check('the held A key has the arc, which takes the letters typed after it', ev("!!document.querySelector('#page .ac-arc svg')") and texts()[-1].endswith('arc PQ'), texts()[-1])
+    hold_pick('A', 'Line segment')
     check('the segment key works', ev("!!document.querySelector('#page .ac-seg')"))
 
     # ---- lim with what x approaches under it; Σ with limits (MATH-17)
