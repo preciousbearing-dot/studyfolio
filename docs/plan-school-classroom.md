@@ -71,3 +71,13 @@ Goal: he never loses the history of what he studied, and nothing is confused or 
 - Cutting: the pieces are sent as separate turns ending in `<long pause>`. By silence and length alone 23 of 25 and 106 of 112 pieces were cut right. With a listener that gives each word its time, the cut goes in the longest silence between the last word of one piece and the first of the next (`exact.py`): used for the sample's 25 pieces. How the phone gets those times is still to be settled.
 - A free key lets Google learn from what is sent: only lesson words go, never his notes.
 - The sample is https://claude.ai/artifact/2tgV1Ywm7jgUzHKLPXhSde (private to him); its words and the scripts that made the voice are in `docs/design/bestie-sample/`. Seen while making it: a square on the board (`r` with equal sides named alike) must be drawn square (`rect` in `src/js/board.js`), not yet changed in the app.
+
+### His word on the sample (23 December, late): the bestie and the live hand
+Not built; he is still correcting the picture. Nothing is made before he says yes.
+- **Voice:** B is the nearest; A and C sound 28 to 30. She is 20 or 21, a Nigerian student, sweet-voiced, intelligent, sound English with the accent pushed a little on purpose, never foreign. They are friends who study together and she explains to him.
+- **Thoughtful means strategic, not pausing to think.** She knows the topic fully and works to put it into his head: she chooses the order, the example and the way in so that he is convinced. No hesitating in the script or the voice.
+- **It must feel live**, as if she were in the phone with a hand and a pen. Every step she writes is tied to its words, rough work and diagrams too. She mostly writes as she talks; she may stop talking for a moment to finish writing, then explain.
+- **Diagrams:** drawn quickly; the sides are labelled as she names them, or, when they are there already, the pen points at each one as she speaks of it (the width when she says width).
+- **The hand is almost always at the board** and hardly ever fades. It may leave only while she talks of something that is not on the board.
+- **The hand needs gestures**, so that it is not stiff.
+- Everything said that is working is also written; rough work is always shown.
