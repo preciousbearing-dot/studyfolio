@@ -81,3 +81,10 @@ Not built; he is still correcting the picture. Nothing is made before he says ye
 - **The hand is almost always at the board** and hardly ever fades. It may leave only while she talks of something that is not on the board.
 - **The hand needs gestures**, so that it is not stiff.
 - Everything said that is working is also written; rough work is always shown.
+
+### The live sample (23 December, late), made on his yes; waits for his judgement
+Voices D, E, F (Voice 1, 2, 3 in the sample), 20 or 21 years old, designed from B's direction; she smiles and laughs where a tricky part lands. Not in the app. Sources in `docs/design/live-sample/`.
+- **One clock: her voice.** The script marks the exact words of every act (`{w:b|plus one}`): write, draw, point, circle, underline, slide along a side, tick. `tie.py` finds those words in the recording, and puts a small wait in the sound only where the pen needs longer (at most 0.4 s). The page is a picture at time t, so pause and going back cost nothing. This replaces "each sentence starts the pen" of the 0.25.0 board if he likes it.
+- Checked by listening to the finished sound again: the pen starts within about 0.2 s of its word for 90% of acts. A listener counts the silence before a word as part of it: start where the sound does.
+- **The hand** is the picture we have, moved as a hand: the wrist trails the nib and turns, the pen lifts between strokes, taps twice to point, and sways with her voice when there is nothing to write. It is off the page about 2% of the time.
+- **If the hand itself does not convince:** he offered new pictures from prompts, and Blender. Blender would render many small poses beforehand, the app only showing them (never 3D on the phone); it needs a hand model we may use.
