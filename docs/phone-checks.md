@@ -147,9 +147,13 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Practise in my notebook: solve the six and submit. Is each one marked fairly?
 - [ ] Closing the notebook brings you back to the part, and your score stands there.
 
-## 0.25.0 the Classroom
-- [ ] Classroom, first lesson, with the sound up: is the voice clear? Does it say the maths rightly?
-- [ ] Do the writing and the voice go together? Is Normal too fast or too slow?
-- [ ] Pause, a step back, leave it and come back: does it carry on from the same place?
-- [ ] The dark board: easier on the eyes at night?
+## 0.26.0 the bestie at the board (instead of the checks of 0.25.0)
+- [ ] Classroom, first lesson, with the sound up: is it her, the Voice 1 of the sample, all the way through?
+- [ ] Is every word clear, and does she say the maths rightly? Write down the lesson and board where one is not.
+- [ ] Does the pen stay with her voice, on a long lesson too? Is the hand smooth, or does it jerk?
+- [ ] Do the laughs sound natural? Is anything too much, or too often?
+- [ ] Pause, a step back, leave it and come back: does it carry on from the same place, and does the sound start at once?
+- [ ] Faster and Slower: does she still sound like herself?
+- [ ] Turn the phone on its side; try the dark board.
 - [ ] Turn off mobile data and Wi-Fi: it should play just the same.
+- [ ] A call, or another app: it should wait for you.

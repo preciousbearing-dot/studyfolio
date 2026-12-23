@@ -247,11 +247,13 @@ export interface BoardPlayer {
   play(): void; pause(): void; next(): void; prev(): void; go(board: number, step?: number): void;
   rate(v: number): void; mute(v: boolean): void; redraw(): void; end(): void;
 }
+/** When every piece of a part is said and written, and her recording of it. */
+export interface BoardTake { take: { end: number }; src: string }
 export interface BoardApi {
   load(id: string): Promise<Record<string, BoardData[]>>;
   minutes(id: string): Promise<Record<string, number>>;
-  create(host: HTMLElement, list: BoardData[], o: { say(s: BoardState): void }): BoardPlayer;
-  again(): void;
+  take(id: string, part: string): Promise<BoardTake | null>;
+  create(host: HTMLElement, list: BoardData[], o: { say(s: BoardState): void } & Partial<BoardTake>): BoardPlayer;
 }
 let boardModule: Promise<BoardApi> | undefined;
 export function boards(): Promise<BoardApi> {

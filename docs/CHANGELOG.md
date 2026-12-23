@@ -2,6 +2,17 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.26.0 (23 December 2026): the bestie at the board, and a live pen
+- His word: Voice 1 is his bestie, and the pen must feel live with her voice. Test app only.
+- **Quadratic equations written and recorded again**: twelve parts, 43 boards, 34 minutes. It opens with the meaning, then where the name came from, then a garden to fence (40 m, 96 m²); School's first part opens the same way. She jokes and laughs where it is tricky; everything worked out aloud is also written, rough work at the side.
+- **One clock, her recording.** Every piece of a line is tied to the words she says for it, and is written while she says it; figures are drawn side by side as she names them; she points, rings, slides along, ticks and crosses out. Where the pen needs longer than her words, a short wait is put into the sound. The page is only the picture at time t, so Pause, a step back and starting in the middle cost nothing.
+- Her hand is always at the board: the wrist trails the nib, the pen lifts between strokes, and it moves with her voice when there is nothing to write. It is hidden when the phone asks for less motion.
+- Her voice is recorded and inside the app (`src/voice/quad`, 7.6 MB, so the app is that much bigger): no internet, no key, no daily limit. The Classroom says it is made by AI. If a recording cannot be played, the board goes on by itself, silent. The phone's own voice is no longer used there.
+- On its side the page has the whole height, and her words and the keys stand beside it. The dark board keeps its lines.
+- A lesson's new form is at the top of `engine/boards.js`; `engine/tie.js` ties the pen to the words; `tools/voice/` makes a recording (its README has the steps).
+- Checked: every sum by plain numbers, every equation has the roots of the one before (but for seven new questions or slips shown on purpose), what she says is what she writes in every piece, every board whole on a 320 wide phone. The finished sound was listened to again by a program: it made out 838 of the 847 marks, and 828 of those begin within 0.35 s of their word; at the other ten, looked at in the sound itself, the pen is about half a second early, never late.
+- Not tested: a real phone, and no person has yet listened to the 34 minutes.
+
 ## 0.25.0 (23 December 2026): the Classroom, direct mode
 - Step 4 of the School plan, on Quadratic equations. Test app only; 0.23.0 and 0.24.0 go out inside this release.
 - **Watch it in the Classroom** at the top of each part, and the Classroom tab lists the twelve lessons (36 boards, about 26 minutes in all). Each step is said, and what it speaks of is written in InkHand while it is said: lines of maths, words, rings, underlines, ticks, crosses, a rectangle, curves on graph paper. Violet is what we look at, mint what is right or found, peach what to beware of.

@@ -8,6 +8,12 @@ from sfenter import enter, until
 root = pathlib.Path(__file__).resolve().parent.parent / 'build/www'
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
+    def send_head(self):
+        """a part of a file, as the app on the phone gives it: without it a sound cannot be begun in its middle"""
+        r = self.headers.get('Range', ''); f = self.translate_path(self.path)
+        if not r.startswith('bytes=') or not os.path.isfile(f): return super().send_head()
+        n = os.path.getsize(f); a, b = r[6:].split('-'); a = int(a or 0); b = min(int(b or n - 1), n - 1); h = open(f, 'rb'); h.seek(a); d = h.read(b - a + 1); h.close()
+        self.send_response(206); self.send_header('Content-Type', self.guess_type(f)); self.send_header('Accept-Ranges', 'bytes'); self.send_header('Content-Range', f'bytes {a}-{b}/{n}'); self.send_header('Content-Length', str(len(d))); self.end_headers(); return io.BytesIO(d)
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(root)))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 PARTS = __name__ == '__main__' and sys.argv[1:] or ['work', 'sums', 'draw', 'calc', 'follow', 'keep', 'note', 'four']

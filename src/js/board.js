@@ -1,186 +1,243 @@
-/* The board of the Classroom: plays a lesson of engine/boards.js. Lines are laid out by the notebook's own engine and written in InkHand, stroke by
-   stroke, while the voice (voice.js) says the step. Everything a board will hold is placed when the board begins, unseen, so nothing on it moves later
-   and any step can be shown at once: an act is only a picture at p, from 0 (not there) to 1 (there).
-   createBoard(host, boards, { say(state) }) → play, pause, go(board, step), next, prev, rate, mute, redraw, end
+/* The board of the Classroom: plays a part of a lesson (engine/boards.js) in time with her recorded voice. One clock, the recording: every stroke, tap
+   and ring is an act with a start and an end on it, so the page is only ever "the picture at time t", and pausing, going back and starting anywhere come
+   free. Lines are laid out by the notebook's own engine, read as InkHand strokes, and drawn on one canvas; the wrist is the pen's whole journey,
+   smoothed, so it trails the nib as a real one does.
+   createBoard(host, boards, { say(state), take, src }) → play, pause, go(board, step), next, prev, rate, mute, redraw, seek, end
+     take   the times of this part's recording (engine/tie.js, made by tools/voice); without one the board keeps its own time, silent
    Needs the classic scripts inkdata.js (STROKES, glyph) and inkskins.js (SKINS). */
 import { createRenderer } from '../engine/render.js';
 import { createDoc, freeCursor } from '../engine/doc.js';
 import { pasteNodes } from '../engine/clip.js';
-import { flat, isNew, lineNodes, piece, spoken } from '../engine/boards.js';
-import { read, prefs } from './inkpen.js';
-import { drawChar, place, pointAt, trace } from './inkways.js';
+import { bind, flat, isLine, lineNodes, parse, target, wordNodes } from '../engine/boards.js';
+import { guess, tie } from '../engine/tie.js';
+import { read } from './inkpen.js';
+import { place, pointAt } from './inkways.js';
 import { VOICE } from './voice.js';
 
-const WIDE = 360, ROW = 36, LEFT = 22, SIZE = 25, ROOM = WIDE - LEFT - 14, NS = 'http://www.w3.org/2000/svg';
+const WIDE = 360, ROW = 36, LEFT = 24, RIGHT = 348, SIZE = 26, SIDE = 20, HZ = 60, ENV = 15;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const el = (tag, cls, up) => { const e = document.createElement(tag); if (cls) e.className = cls; if (up) up.appendChild(e); return e; };
-const svg = (tag, at, up) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (up) up.appendChild(e); return e; };
-const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-/* a hand starts and stops softly */
-const soft = p => p * p * (3 - 2 * p);
-const ink = c => `var(--bd-${c || 'ink'})`;
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), soft = p => p * p * (3 - 2 * p), hyp = Math.hypot;
+const el = (tag, cls, up) => { const e = document.createElement(tag); if (cls) e.className = cls; if (up) up.append(e); return e; };
 
-export function createBoard(host, boards, { say = () => {} } = {}) {
+/* ---------- strokes: { pts, w, c } ---------- */
+const seed = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5; return v - Math.floor(v) - 0.5; };
+/* a line by hand is never quite straight */
+function straight(pts, close, wob = 1.5) {
+  const out = [], P = close ? [...pts, pts[0]] : pts;
+  P.slice(1).forEach((q, i) => { const p = P[i], L = hyp(q[0] - p[0], q[1] - p[1]) || 1e-6, n = Math.max(2, Math.ceil(L / 3)), b = seed(i + p[0], p[1]) * Math.min(wob, L * 0.03); for (let k = i ? 1 : 0; k <= n; k++) { const t = k / n, o = Math.sin(t * Math.PI) * b; out.push([p[0] + (q[0] - p[0]) * t - (q[1] - p[1]) / L * o, p[1] + (q[1] - p[1]) * t + (q[0] - p[0]) / L * o]); } });
+  return out;
+}
+const around = ps => [Math.min(...ps.map(p => p[0])), Math.min(...ps.map(p => p[1])), Math.max(...ps.map(p => p[0])), Math.max(...ps.map(p => p[1]))];
+const join = bs => [Math.min(...bs.map(b => b[0])), Math.min(...bs.map(b => b[1])), Math.max(...bs.map(b => b[2])), Math.max(...bs.map(b => b[3]))];
+const MARK = {
+  o([l, t, r, b]) { const x = (l + r) / 2, y = (t + b) / 2, a = (r - l) / 2 + 6, c = (b - t) / 2 + 5, out = []; for (let i = 0; i <= 44; i++) { const k = -1.1 - i / 44 * 6.75, g = 1 + i * 0.0022; out.push([x + Math.cos(k) * a * g, y + Math.sin(k) * c * g]); } return [{ pts: out, w: 2.1 }]; },
+  u([l, , r, b]) { const y = b + 4, out = []; for (let i = 0; i <= 20; i++) { const t = i / 20; out.push([l - 2 + (r - l + 6) * t, y + Math.sin(t * 5) * 1.1 - t]); } return [{ pts: out, w: 2.3 }]; },
+  v([l, t, r, b]) { const y = (t + b) / 2, x = r + 30 > WIDE - 4 ? l - 40 : r; return [{ pts: straight([[x + 10, y + 2], [x + 16, y + 9], [x + 27, y - 11]]), w: 2.8 }]; },
+  x([l, t, r, b]) { const y = (t + b) / 2; return [{ pts: straight([[l - 3, y + 5], [r + 4, y - 5]]), w: 2.6 }]; },
+};
+
+/* ---------- a line of writing, laid out by the engine, as strokes ---------- */
+function writing(lab, nodes, size, x, foot, room) {
+  const box = el('div', 'eng cx-eng bd-line', lab), R = createRenderer(box), got = pasteNodes(createDoc(), freeCursor(0, 0), null, nodes); box.style.fontSize = size + 'px'; R.invalidate(); R.render(got.doc, freeCursor(0, 0), null); R.caret.remove();
+  const blk = box.querySelector('.blk'), O = blk.getBoundingClientRect(), k = O.width / blk.offsetWidth || 1, base = blk.querySelector('.row > .pr').getBoundingClientRect().top, chars = new Map(read(blk, k).map(c => [c.e, c]));
+  const es = [...blk.querySelectorAll('.c,.pl,.pq,.bar,.rs')].filter(e => (e.classList.contains('bar') || e.classList.contains('rs') ? true : e.textContent.trim() || e.dataset.m)), rs = es.map(e => e.getBoundingClientRect()), l0 = Math.min(...rs.map(r => r.left)), wide = (Math.max(...rs.map(r => r.right)) - l0) / k, z = Math.min(1, room / wide);
+  const P = (u, v) => [x + (u - (l0 - O.left) / k) * z, foot + (v - (base - O.top) / k) * z], B = r => { const [a, b] = P((r.left - O.left) / k, (r.top - O.top) / k), [c, d] = P((r.right - O.left) / k, (r.bottom - O.top) / k); return [a, b, c, d]; };
+  const out = [], w = Math.max(1.5, size * 0.078 * z); let wait = [], text = '', lost = '';
+  es.forEach((e, i) => {
+    const q = B(rs[i]);
+    if (e.classList.contains('bar')) { wait.push({ pts: straight([[q[0], q[1] + 0.7], [q[2], q[1] + 0.7]]), w: w * 0.92 }); return; }
+    if (e.classList.contains('rs')) { const t = B(e.parentElement.getBoundingClientRect()), h = (q[3] - q[1]) / 20, u = (q[2] - q[0]) / 10, top = q[1] + 1.2 * h; wait.push({ pts: straight([[q[0] + 0.6 * u, q[1] + 12 * h], [q[0] + 3 * u, q[1] + 10.6 * h], [q[0] + 6 * u, q[1] + 19 * h], [q[0] + 9.4 * u, top], [t[2], top]], false, 0.8), w: w * 0.92 }); return; }
+    const c = chars.get(e), sign = e.dataset.m || e.textContent, t = sign === '-' ? '−' : sign; let st;
+    if (c) { const p = place(c), g = p.g; st = g.items[0].sk.map(s => ({ pts: s.pts.map(a => P(...pointAt(p, a[0], a[1]))), w: Math.max(1.4, p.pw * p.s * z) })); const a = P(...pointAt(p, 0, g.top)), b = P(...pointAt(p, g.w, Math.min(g.bot, 136))); q[0] = Math.min(a[0], b[0]); q[1] = a[1]; q[2] = Math.max(a[0], b[0]); q[3] = b[1]; }
+    else if (e.classList.contains('pl') || e.classList.contains('pq')) { const L = e.classList.contains('pl'), a = L ? q[2] - 1.5 : q[0] + 1.5, m = L ? q[0] + 0.5 : q[2] - 0.5, pts = []; for (let n = 0; n <= 16; n++) { const v = n / 16; pts.push([a + (m - a) * Math.sin(v * Math.PI) ** 0.7, q[1] + (q[3] - q[1]) * (0.04 + v * 0.92)]); } st = [{ pts, w }]; }
+    else { st = []; lost += t; }
+    out.push({ t, box: q, strokes: [...wait, ...st] }); wait = []; text += t;
+  });
+  if (wait.length && out.length) out[out.length - 1].strokes.push(...wait);
+  const full = join(out.map(c => c.box)); box.remove();
+  return { chars: out, text, lost, box: full, right: x + wide * z, up: foot - Math.min(full[1], foot - size * 0.5), down: Math.max(0, full[3] - foot) };
+}
+
+/* ---------- a board is laid out: everything that will ever be on it, and where each mark's pen goes ---------- */
+function lay(lab, board) {
+  const things = [], rough = [], acts = []; let y = 0, last = null, parts = {};
+  const hits = (a, b) => a[0] < b[2] + 8 && b[0] < a[2] + 8 && a[1] < b[3] && b[1] < a[3];
+  const line = (nodes, kind, c, src) => {
+    const small = kind === 'k', size = small ? SIDE : kind === 'title' ? 24 : SIZE; let foot, it;
+    if (small) {
+      it = writing(lab, nodes, size, 0, 0, 150); const w = it.right, from = last ? last.rows[0] : y, x = RIGHT - 6 - w; const tall = Math.max(1, Math.ceil((it.up - 8) / ROW)), low = it.down > 9 ? 1 : 0; let r = from;
+      for (; r < 60; r++) { const q = [x, r * ROW + 6, RIGHT, (r + tall + low) * ROW - 6]; if (!things.some(t => hits(q, t.room)) && !rough.some(t => hits(q, t.room))) break; }
+      foot = (r + tall) * ROW - 4; it = writing(lab, nodes, size, x, foot, 150); it.room = [x, r * ROW + 6, RIGHT, (r + tall + low) * ROW - 6]; it.rows = [r, r + tall + low]; rough.push(it);
+    } else {
+      it = writing(lab, nodes, size, LEFT, 0, RIGHT - LEFT); const tall = Math.max(1, Math.ceil((it.up - 8) / ROW)), low = it.down > 11 ? 1 : 0; let r = y; while (rough.some(t => hits([LEFT, r * ROW + 6, it.right, (r + tall + low) * ROW - 6], t.room))) r++;
+      foot = (r + tall) * ROW - 4; it = writing(lab, nodes, size, LEFT, foot, RIGHT - LEFT); it.room = [LEFT, r * ROW + 6, it.right, (r + tall + low) * ROW - 6]; it.rows = [r, r + tall + low]; y = r + tall + low; things.push(it); last = it;
+    }
+    it.src = src; it.words = kind === 't' || kind === 'title'; it.c = kind === 'title' ? 'v' : c || (small ? 'side' : 'ink'); it.all = kind; return it;
+  };
+  const block = (w, h) => { let r = y; const q = () => [LEFT, r * ROW + 6, LEFT + w, r * ROW + h]; while (rough.some(t => hits(q(), t.room))) r++; const n = Math.ceil(h / ROW), it = { room: q(), rows: [r, r + n], chars: [], box: q() }; y = r + n; things.push(it); last = it; return [LEFT, r * ROW]; };
+  const strokesOf = t => t.chars.flatMap(c => c.strokes);
+  const title = line(wordNodes(board.t), 'title', '', board.t), seen = [title]; let none = '';
+  const find = (what, src) => {
+    if (what[0] === '#') return parts[what.slice(1)];
+    for (let i = seen.length - 1; i >= 0; i--) { const L = seen[i]; if (src !== undefined && L.src !== src) continue; const q = target(what, L.words), at = L.text.lastIndexOf(q.t); if (at < 0) continue; const cs = L.chars.slice(at + q.at, at + q.at + q.n), b = join(cs.map(c => c.box)); return { box: b, way: [[b[0], b[3] + 4], [b[2], b[3] + 4]] }; }
+    return null;
+  };
+  const marks = bind(board).marks, made = {};
+  const start = a => { const i = a.step + ':' + a.act; if (made[i]) return made[i]; const A = board.s[a.step][a.act + 1]; let it; if (isLine(A)) { it = line(lineNodes(A), A[0], A[2], A[1]); seen.push(it); } else if (A[0] === 'g') it = graph(A[1]); return (made[i] = it || { kind: A[0] }); };
+  function graph(g) {
+    const [X, Y] = g.ax, nx = (X[1] - X[0]) / X[2], ny = (Y[1] - Y[0]) / Y[2], u = Math.min(204 / nx, 28, 236 / ny), W = u * nx, H = u * ny, [l, t0] = block(W + 14, H + 26), t = t0 + 14, px = v => l + (v - X[0]) / X[2] * u, py = v => t + H - (v - Y[0]) / Y[2] * u, f = (c, v) => (c[0] * v + c[1]) * v + c[2];
+    parts = {}; const paper = { l, t, W, H, u, nx, ny, px, py, X, Y, x0: px(0), y0: py(0) }, xs = straight([[l, py(0)], [l + W, py(0)]]), ys = straight([[px(0), t + H], [px(0), t]]);
+    parts.axes = { paper, strokes: [{ pts: xs, w: 1.6, c: 'num' }, { pts: ys, w: 1.6, c: 'num' }], box: [l, t, l + W, t + H], way: [[l, py(0)], [l + W, py(0)]] }; parts.xaxis = { strokes: [], box: [l, py(0) - 4, l + W, py(0) + 4], way: parts.axes.way };
+    g.c.forEach((c, i) => { const runs = []; let pts = null; const n = c[0] ? 110 : 40; for (let j = 0; j <= n; j++) { const v = g.x[0] + (g.x[1] - g.x[0]) * j / n, w = f(c, v); if (w > Y[1] + 1e-6 || w < Y[0] - 1e-6) { pts = null; continue; } if (!pts) runs.push((pts = [])); pts.push([px(v), py(w)]); } const all = runs.flat(), mid = all[Math.floor(all.length * 0.8)]; parts['c' + (i + 1)] = { strokes: runs.filter(r => r.length > 1).map(p => ({ pts: p, w: 2.6, c: 'mvp'[i] })), box: [mid[0] - 5, mid[1] - 5, mid[0] + 5, mid[1] + 5], way: [all[0], all[all.length - 1]], along: all }; });
+    (g.dots || []).forEach((v, i) => { const p = [px(v), py(f(g.c[0], v))]; parts['dot' + (i + 1)] = { strokes: [{ pts: [p, [p[0] + 0.6, p[1] + 0.3], [p[0], p[1] + 0.6], p], w: 7, c: 'p' }], box: [p[0] - 5, p[1] - 5, p[0] + 5, p[1] + 5] }; }); if (g.dots) { const ds = g.dots.map((_, i) => parts['dot' + (i + 1)]); parts.dots = { strokes: ds.flatMap(d => d.strokes), box: join(ds.map(d => d.box)) }; }
+    return { kind: 'g' };
+  }
+  function figure(f) {
+    const [x, y0] = block(f.w, f.h + 12), t0 = y0 + 10; parts = {};
+    for (const [n, q] of Object.entries(f.parts)) {
+      const c = q.c || 'ink', at = p => [x + p[0], t0 + p[1]];
+      if (q.t) { const p = at(q.at), w = writing(lab, /[\^√/]/.test(q.t) ? lineNodes(['w', q.t]) : wordNodes(q.t), q.size || 21, p[0], p[1], 200); parts[n] = { strokes: strokesOf(w).map(s => ({ ...s, c })), box: w.box }; none += w.lost; }
+      else if (q.way) { const w = q.way.map(at); parts[n] = { strokes: [], box: around(w), way: w }; }
+      else { const l = q.l.map(at); parts[n] = { strokes: [{ pts: straight(l, q.close), w: 2.2, c }], box: around(l), way: [l[0], l[1]], fill: q.fill && l, c }; }
+    }
+  }
+  /* the acts in order: lines, figures and graphs take their places as they come */
+  const pens = marks.map(m => {
+    const A = m.act < 0 ? null : board.s[m.step][m.act + 1];
+    /* a figure stands before the first mark that comes after it */
+    if (A) board.s[m.step].slice(1, m.act + 1).forEach((q, i) => { const id = m.step + ':' + i; if (q[0] === 'f' && !made[id]) { made[id] = { kind: 'f' }; figure(q[1]); } });
+    if (!A) return pen('title', { strokes: strokesOf(title), c: 'v', box: title.box });
+    if (isLine(A)) { const it = start(m), cs = it.chars.slice(m.from, m.to === Infinity ? undefined : m.to); return pen(A[0], { strokes: cs.flatMap(c => c.strokes), c: it.c, box: join(cs.map(c => c.box)) }); }
+    if (A[0] === 'g') { start(m); return pen('g', { ...parts.axes, c: 'num' }); }
+    if (A[0] === 'd') { const ps = A[1].split(' ').map(n => parts[n.slice(1)]), fill = ps.find(p => p.fill); return pen('d', { strokes: ps.flatMap(p => p.strokes), box: join(ps.map(p => p.box)), c: 'ink', fill: fill && fill.fill, fc: fill && fill.c }); }
+    const at = find(A[1], A[3]) || { box: [LEFT, 0, LEFT + 10, 10], way: [[LEFT, 5], [LEFT + 10, 5]], none: true }, c = A[2] || (A[0] === 'o' || A[0] === 'x' ? 'p' : 'm'); if (at.none) none += ' ' + A[1];
+    if (A[0] === 'p' || A[0] === 's') return pen(A[0], { ...at, strokes: null, c });
+    return pen(A[0], { strokes: MARK[A[0]](at.box), box: at.box, c });
+  });
+  const bottom = Math.max(y, ...rough.map(r => r.rows[1])) * ROW + 12;
+  return { pens, h: bottom, lines: seen.map(l => [l.text, l.all === 'title' ? flat(wordNodes(board.t)) : flat(l.words ? wordNodes(l.src) : lineNodes(['w', l.src]))]), lost: seen.map(l => l.lost).join('') + none, boxes: [...things, ...rough].map(t => ({ box: t.box, room: t.room, t: t.text || '' })) };
+}
+
+/* ---------- a mark of the pen: where the nib is at p from 0 to 1, and how much is drawn ---------- */
+const HOP = 0.55;      /* a move in the air costs this much of its length: the pen is quicker off the paper */
+function pen(kind, th) {
+  const [l, t, r, b] = th.box, a = { kind, c: th.c, box: th.box, fill: th.fill, fc: th.fc, paper: th.paper };
+  if (kind === 'p') { const x = (l + r) / 2 + 1, y = b - t > 60 ? (t + b) / 2 : b + 3; a.at = p => [x, y, p < 0.12 || p > 0.62 ? 1 : 0.5 + 0.5 * Math.cos((p - 0.12) / 0.5 * Math.PI * 4)]; a.glow = [l, t, r, b]; a.len = 0; return a; }
+  if (kind === 's') {
+    const w = th.along || straight(th.way, false, 0), at = [0]; for (let i = 1; i < w.length; i++) at.push(at[i - 1] + hyp(w[i][0] - w[i - 1][0], w[i][1] - w[i - 1][1])); const L = at[at.length - 1] || 1;
+    a.upto = p => { const d = soft(clamp((p - 0.08) / 0.84)) * L; let i = 1; while (i < w.length - 1 && at[i] < d) i++; const k = clamp((d - at[i - 1]) / ((at[i] - at[i - 1]) || 1)); return [...w.slice(0, i), [w[i - 1][0] + (w[i][0] - w[i - 1][0]) * k, w[i - 1][1] + (w[i][1] - w[i - 1][1]) * k]]; };
+    a.at = p => { const u = a.upto(p), q = u[u.length - 1]; return [q[0], q[1], p < 0.08 || p > 0.92 ? 0.5 : 0.12]; }; a.slide = true; a.len = L; return a;
+  }
+  const seg = []; let len = 0, last = null;
+  for (const s of th.strokes) { const P = s.pts; if (last) { const h = hyp(P[0][0] - last[0], P[0][1] - last[1]) * HOP; seg.push({ air: true, a: last, b: P[0], f: len, len: h || 0.01 }); len += h || 0.01; } let L = 0; const at = P.map((p, k) => (k ? (L += hyp(p[0] - P[k - 1][0], p[1] - P[k - 1][1])) : 0)); seg.push({ pts: P, at, f: len, len: L || 0.1, w: s.w, c: s.c }); len += L || 0.1; last = P[P.length - 1]; }
+  if (!seg.length) seg.push({ pts: [[l, b], [l + 0.1, b]], at: [0, 0.1], f: 0, len: 0.1, w: 0.01 });
+  a.len = len || 0.1; a.seg = seg;
+  a.at = p => { const d = clamp(p) * a.len; let g = seg[0]; for (const q of seg) { if (q.f > d + 1e-6) break; g = q; } const e = clamp((d - g.f) / g.len); if (g.air) return [g.a[0] + (g.b[0] - g.a[0]) * soft(e), g.a[1] + (g.b[1] - g.a[1]) * soft(e), Math.sin(e * Math.PI) * 0.35]; const v = e * g.at[g.at.length - 1]; let i = 1; while (i < g.at.length - 1 && g.at[i] < v) i++; const x = g.pts[i - 1], y = g.pts[i] || x, k = clamp((v - g.at[i - 1]) / ((g.at[i] - g.at[i - 1]) || 1)); return [x[0] + (y[0] - x[0]) * k, x[1] + (y[1] - x[1]) * k, 0]; };
+  return a;
+}
+
+export function createBoard(host, boards, { say = () => {}, take = null, src = '' } = {}) {
   host.textContent = '';
-  const page = el('div', 'bd-page', host), hand = el('div', 'bd-hand', host);
-  hand.setAttribute('aria-hidden', 'true');
-  let b = 0, s = 0, items = [], steps = [], scale = 1, playing = false, over = false, rate = 1, mute = false, dead = false, run = null, raf = 0, lift = 0;
-  const state = () => ({ board: b, step: s, boards: boards.length, steps: boards[b].s.length, playing, over, text: boards[b].s[s][0], title: boards[b].t });
-  const tell = () => { if (!dead) say(state()); };
+  const cv = el('canvas', 'bd-cv', host), shade = el('i', 'bd-shade', host), hand = el('div', 'bd-hand', host), img = el('img', '', hand), lab = el('div', 'bd-lab', host), g = cv.getContext('2d');
+  for (const e of [cv, hand, shade, lab]) e.setAttribute('aria-hidden', 'true');
+  const SK = SKINS.elegant; img.alt = ''; img.src = SK.src; img.width = SK.w; img.height = SK.h;      /* her own hand, whatever his is in the notebook */
+  const B = boards.map(b => lay(lab, b)), needs = B.map(b => b.pens.map(p => ({ kind: p.kind, len: p.len, from: p.at(0).slice(0, 2), to: p.at(1).slice(0, 2) }))); lab.remove();
+  const own = !take; if (own) { const q = guess(boards); take = tie(boards, needs, q); }
+  const T = take.boards, END = take.end, env = take.env || '', acts = []; B.forEach((b, n) => b.pens.forEach((p, m) => acts.push(Object.assign(p, { b: n, t0: T[n].a[m][0], t1: T[n].a[m][1] }))));
+  const until = n => (n + 1 < T.length ? T[n + 1].t : END), doneAt = n => { const l = acts.filter(a => a.b === n); return Math.min(until(n) - 0.46, (l.length ? l[l.length - 1].t1 : T[n].t) + 0.7); };
+  let z = [], ox = [], now = 0, playing = false, over = false, rate = 1, mute = false, dead = false, raf = 0, was = 0, told = '', css = {};
+  const boardAt = t => { let n = 0; while (n + 1 < T.length && t >= T[n + 1].t) n++; return n; }, stepAt = (n, t) => { let k = 0; while (k + 1 < T[n].s.length && t >= T[n].s[k + 1] - 0.01) k++; return k; };
+  const state = () => { const b = boardAt(now), step = stepAt(b, now); return { board: b, step, boards: boards.length, steps: boards[b].s.length, playing, over, text: parse(boards[b].s[step][0]).say, title: boards[b].t }; };
+  const tell = force => { if (dead) return; const s = state(), k = JSON.stringify(s); if (force || k !== told) { told = k; say(s); } };
 
-  /* ---------- one line, written by hand ---------- */
-  function line(nodes, colour, y) {
-    const box = el('div', 'eng cx-eng inked bd-line', page), R = createRenderer(box), got = pasteNodes(createDoc(), freeCursor(0, 0), null, nodes);
-    const draw = f => { box.style.fontSize = f + 'px'; R.invalidate(); R.render(got.doc, freeCursor(0, 0), null); R.caret.remove(); return box.querySelector('.blk'); };
-    const size = e => { const r = e.getBoundingClientRect(), k = r.width / e.offsetWidth || 1; return { k, w: r.width / scale, h: r.height / scale }; };
-    let blk = draw(SIZE), z = 1, q = size(blk);
-    if (q.w > ROOM) { z = ROOM / q.w; }
-    box.style.color = ink(colour); box.style.transform = `scale(${z})`;
-    /* the writing stands on the blue line: the baseline of its row, not the foot of its box */
-    const top = page.getBoundingClientRect().top, base = blk.querySelector('.row > .pr').getBoundingClientRect().top, r = blk.getBoundingClientRect(), o = box.getBoundingClientRect();
-    const up = (base - r.top) / scale, down = (r.bottom - base) / scale, rows = Math.max(1, Math.ceil((up - 6) / ROW)), below = down > 15 ? 1 : 0, foot = y + rows * ROW;
-    box.style.left = LEFT - (r.left - o.left) / scale + 'px'; box.style.top = foot - (base - o.top) / scale + 'px';
-    const row = blk.querySelector('.row'), chars = read(blk, size(blk).k), total = chars.map(c => place(c).g.items[0].sk.reduce((a, k) => a + k.len, 0) || 1), all = total.reduce((a, v) => a + v, 0) || 1;
-    for (const c of chars) c.e.classList.add('ih-g');
-    const own = chars.map(() => null), paper = blk.getBoundingClientRect(), K = size(blk).k;
-    const cv = el('canvas', 'bd-ink', blk), wide = paper.width / K + 24, high = paper.height / K + 28; cv.style.cssText = `left:-12px;top:-14px;width:${wide}px;height:${high}px`;
-    const spots = [...blk.querySelectorAll('.c,.pl,.pq')].map(e => ({ e, t: e.classList.contains('pl') ? '(' : e.classList.contains('pq') ? ')' : e.textContent }));
-    let p = 0, right = chars.map(c => c.x + c.w), reach = 0;
-    const paint = () => {
-      const d = scale * K / scale * (devicePixelRatio || 1), W = Math.max(1, Math.round(wide * d)), H = Math.max(1, Math.round(high * d));
-      if (cv.width !== W) cv.width = W; if (cv.height !== H) cv.height = H;
-      const g = cv.getContext('2d', { willReadFrequently: true }), main = getComputedStyle(box).color; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.setTransform(d, 0, 0, d, 12 * d, 14 * d);
-      let left = p * all, tip = null; reach = p >= 1 ? 1e4 : 0;
-      chars.forEach((c, i) => {
-        if (left <= 0) return; g.strokeStyle = own[i] ? getComputedStyle(page).getPropertyValue('--bd-' + own[i]) : main; drawChar(g, c, left >= total[i] ? undefined : left);
-        if (left < total[i]) { const at = trace(place(c).g.items[0].sk, left).at; if (at) tip = pointAt(place(c), at[0], at[1]); reach = Math.max(reach, c.x + (tip ? tip[0] - c.x : 0)); } else reach = Math.max(reach, right[i]);
-        left -= total[i];
-      });
-      row.style.clipPath = p >= 1 ? 'none' : `inset(-30px calc(100% - ${reach.toFixed(1)}px) -30px -30px)`; box.style.visibility = p > 0 ? '' : 'hidden';
-      return tip && [paper.left, 0] && [blk.getBoundingClientRect().left + tip[0] * K, blk.getBoundingClientRect().top + tip[1] * K];
-    };
-    const it = { set(v) { p = v; return paint(); }, paint, secs: clamp(all * 0.0042, 0.45, 3.4), end: foot + below * ROW, flat: spots.map(x => (x.t === '-' ? '−' : x.t)).join('').replace(/\s/g, ''), want: flat(nodes).replace(/\s/g, ''),
-      /* where a piece of the line is, on the page */
-      find(t) { const i = this.flat.lastIndexOf(t); if (i < 0) return null; let n = 0; const es = spots.filter(x => { const m = x.t.replace(/\s/g, '').length, at = n; n += m; return m && at >= i && at < i + t.length; }).map(x => x.e), P = page.getBoundingClientRect(), rs = es.map(e => e.getBoundingClientRect()); const l = Math.min(...rs.map(r => r.left)), rr = Math.max(...rs.map(r => r.right)), tt = Math.min(...rs.map(r => r.top)), bb = Math.max(...rs.map(r => r.bottom)); return { x: (l - P.left) / scale, y: (tt - P.top) / scale, w: (rr - l) / scale, h: (bb - tt) / scale, es }; },
-      colour(es, c, on) { chars.forEach((q, i) => { if (es.includes(q.e)) own[i] = on ? c : null; }); paint(); } };
-    it.set(0); return it;
+  /* ---------- the voice ---------- */
+  const au = own || !src ? null : new Audio(); let broken = !au, from = -1, still = 0; if (au) { au.preload = 'auto'; au.preservesPitch = true; au.src = src; au.onerror = () => { broken = true; was = 0; }; au.onpause = () => { if (playing && !au.ended && !broken && !dead) api.pause(); }; }
+  const sound = () => { if (broken) return; au.playbackRate = rate; au.muted = mute; from = now; still = 0; try { if (Math.abs(au.currentTime - now) > 0.03) au.currentTime = now; } catch (e) { /* not loaded yet: it is set again when it plays */ } const p = au.play(); if (p) p.catch(e => { if (e.name !== 'AbortError') broken = true; }); };
+  /* the picture's clock runs by itself and is held to the recording: what a phone says of its sound comes in steps */
+  function clock(stamp) {
+    const dt = was ? Math.min(0.25, (stamp - was) / 1000) : 0; was = stamp; if (broken) { now += dt * rate; return; } if (au.ended) { now = END; return; }
+    /* a phone that never gives the sound: after a while the board goes on without it */
+    still += dt; if (still > 6) { broken = true; au.pause(); return; } if (au.readyState < 3 || au.seeking) return;
+    const heard = au.currentTime; if (from >= 0) { if (heard <= from + 0.001 && Math.abs(heard - from) < 0.2) return; if (Math.abs(heard - from) > 0.6) { au.currentTime = from; return; } from = -1; }
+    still = 0; now += dt * rate; const off = heard - now; if (Math.abs(off) > 0.2) now = heard; else now += off * 0.12;
   }
 
-  /* ---------- pictures ---------- */
-  /* a path drawn along its length */
-  const drawn = (up, d, c, w = 2.2) => svg('path', { d, pathLength: 1, class: 'bd-draw', style: `stroke:${ink(c)};stroke-width:${w}` }, up);
-  const along = (e, p) => { e.style.strokeDasharray = `${p} 2`; e.style.visibility = p > 0 ? '' : 'hidden'; };
-  const nib = (e, p) => { const m = e.getScreenCTM(), q = e.getPointAtLength(e.getTotalLength() * p); return m && [m.a * q.x + m.e, m.d * q.y + m.f]; };
-  function layer(y, h) { const g = svg('svg', { viewBox: `0 0 ${WIDE} ${h}`, width: WIDE, height: h, class: 'bd-pic' }, page); g.style.top = y + 'px'; return g; }
-  const words = (g, x, y, t, c, at = {}) => { const e = svg('text', { x, y, style: `fill:${ink(c)}`, ...at }, g); e.textContent = t.replace(/-/g, '−'); return e; };
-
-  function graph(q, y) {
-    const [X, Y] = q.ax, nx = (X[1] - X[0]) / X[2], ny = (Y[1] - Y[0]) / Y[2], u = Math.min((WIDE - 60) / nx, 28, 236 / ny), W = u * nx, H = u * ny, l = (WIDE - W) / 2, t = 16, rows = Math.ceil((H + 16) / ROW), g = layer(y, rows * ROW);
-    const px = v => l + (v - X[0]) / X[2] * u, py = v => t + H - (v - Y[0]) / Y[2] * u, grid = svg('g', { class: 'bd-fade' }, g), f = (c, v) => (c[0] * v + c[1]) * v + c[2]; let net = '';
-    for (let i = 0; i <= nx + 1e-9; i++) net += `M${px(X[0] + i * X[2])} ${t}v${H}`; for (let i = 0; i <= ny + 1e-9; i++) net += `M${l} ${py(Y[0] + i * Y[2])}h${W}`;
-    svg('path', { d: net, class: 'bd-net' }, grid); svg('path', { d: `M${l} ${py(0)}h${W}M${px(0)} ${t}v${H}`, class: 'bd-axis' }, grid);
-    for (let i = 1; i < nx; i++) { const v = +(X[0] + i * X[2]).toFixed(6); if (v) words(grid, px(v), py(0) + 12, String(v), '', { class: 'bd-num', 'text-anchor': 'middle' }); }
-    for (let i = 1; i < ny; i++) { const v = +(Y[0] + i * Y[2]).toFixed(6); if (v) words(grid, px(0) - 4, py(v) + 3.5, String(v), '', { class: 'bd-num', 'text-anchor': 'end' }); }
-    words(grid, l + W + 4, py(0) + 4, 'x', '', { class: 'bd-name' }); words(grid, px(0) - 3, t - 2, 'y', '', { class: 'bd-name' });
-    const curves = q.c.map((c, i) => { let d = '', pen = false; const n = c[0] ? 96 : 24; for (let k = 0; k <= n; k++) { const v = q.x[0] + (q.x[1] - q.x[0]) * k / n, w = f(c, v); if (w > Y[1] + 1e-6 || w < Y[0] - 1e-6) { pen = false; continue; } d += `${pen ? 'L' : 'M'}${px(v).toFixed(2)} ${py(w).toFixed(2)}`; pen = true; } return drawn(g, d, 'mvp'[i], 2.6); });
-    const dots = (q.dots || []).map(v => svg('circle', { cx: px(v), cy: py(f(q.c[0], v)), r: 3.6, class: 'bd-dot' }, g)), n = curves.length + 0.5;
-    /* with dots, the points are plotted first and the curve goes through them */
-    return { secs: 0.6 + 1.5 * curves.length + dots.length * 0.22, end: y + rows * ROW, paint() {}, set(p) {
-      const full = this.secs, now = p * full, a = clamp(now / 0.6), m = dots.length * 0.22; grid.style.opacity = a; let tip = null;
-      dots.forEach((e, i) => { e.style.opacity = clamp((now - 0.6 - i * 0.22) / 0.15); }); curves.forEach((e, i) => { const v = p >= 1 ? 1 : clamp((now - 0.6 - m - i * 1.5) / 1.4); along(e, soft(v)); if (v > 0 && v < 1) tip = nib(e, soft(v)); }); return n && tip;
-    }, say: q.say };
-  }
-  function rect(across, up, inside, y) {
-    const w = 176, h = 92, l = (WIDE - w) / 2, t = 14, g = layer(y, ROW * 4), e = drawn(g, `M${l} ${t}h${w}v${h}h${-w}z`, '', 2.4), names = svg('g', { class: 'bd-fade bd-word' }, g);
-    words(names, l + w / 2, t + h + 22, across, 'v', { 'text-anchor': 'middle' }); words(names, l - 10, t + h / 2 + 7, up, 'v', { 'text-anchor': 'end' }); if (inside) words(names, l + w / 2, t + h / 2 + 7, inside, 'm', { 'text-anchor': 'middle' });
-    return { secs: 1.6, end: y + ROW * 4, paint() {}, set(p) { along(e, soft(clamp(p / 0.7))); names.style.opacity = clamp((p - 0.7) / 0.3); return p > 0 && p < 0.7 ? nib(e, soft(p / 0.7)) : null; } };
-  }
-  /* marks on what is written: they stand over the page, and are placed when they are first shown */
-  function mark(a, seen) {
-    const kind = a[0], c = kind === 'a' ? a[3] : a[2]; let it = null, at = null;
-    const find = t => { const k = piece(t); for (let i = seen.length - 1; i >= 0; i--) { const f = seen[i].find && seen[i].find(k); if (f) return { ...f, of: seen[i] }; } return null; };
-    const make = () => {
-      const r = find(a[1]); if (!r) return; at = r; if (kind === 'c') return;
-      const g = layer(0, ROW * 40); g.classList.add('bd-over'); const { x, y, w, h } = r, m = y + h / 2; let d;
-      if (kind === 'u') d = `M${x - 2} ${y + h + 1}q${w * 0.3} 3 ${w * 0.55} 1t${w * 0.45 + 4} 0`;
-      else if (kind === 'x') d = `M${x - 3} ${m + 5}L${x + w + 4} ${m - 5}`;
-      else if (kind === 'v') { const e = x + w + 12; d = `M${e} ${m + 1}l5 7l11 -17`; }
-      else if (kind === 'o') { const rx = w / 2 + 5, ry = Math.min(h / 2 + 2, 24), X = x + w / 2; d = `M${X + rx * 0.5} ${m - ry * 0.92}C${X - rx * 0.6} ${m - ry * 1.35} ${X - rx * 1.25} ${m - ry * 0.2} ${X - rx * 0.86} ${m + ry * 0.62}C${X - rx * 0.4} ${m + ry * 1.3} ${X + rx * 0.9} ${m + ry * 1.15} ${X + rx * 1.02} ${m + ry * 0.05}C${X + rx * 1.06} ${m - ry * 0.75} ${X + rx * 0.2} ${m - ry * 1.12} ${X - rx * 0.15} ${m - ry * 0.98}`; }
-      else { const q = find(a[2]); if (!q) return; const x1 = x + w / 2, y1 = y + h, x2 = q.x + q.w / 2, y2 = q.y, k = Math.abs(y2 - y1) < 20 ? 26 : 0; d = `M${x1} ${y1}C${x1 + 10} ${(y1 + y2) / 2 + k} ${x2 + 10} ${(y1 + y2) / 2 + k} ${x2} ${y2}m-6 -8l6 8l7 -7`; }
-      it = drawn(g, d, c, kind === 'v' ? 3 : 2.4);
-    };
-    return { secs: kind === 'c' ? 0.4 : 0.6, set(p) { if (p > 0 && !at) make(); if (kind === 'c') { if (at) at.of.colour(at.es, c, p > 0); if (p <= 0) at = null; return null; } if (!it) return null; along(it, soft(p)); return p > 0 && p < 1 ? nib(it, soft(p)) : null; }, paint() {} };
+  /* ---------- the pen's journey, sixty times a second, in units of the page ---------- */
+  const N = Math.ceil(END * HZ) + 2, X = new Float32Array(N), Y = new Float32Array(N), L = new Float32Array(N), S = new Float32Array(N), H = n => B[n].h;
+  { let i = 0; const off = [WIDE + 90, 400, 1], rest = a => { const q = a.at(1), b = a.box; return [clamp(Math.max(q[0], b[2]) + 16, 0, WIDE - 40), q[1] + 15, 1]; };
+    const go = (A, C, e) => { const k = soft(e), up = Math.sin(e * Math.PI) * 0.6; return [A[0] + (C[0] - A[0]) * k, A[1] + (C[1] - A[1]) * k - up * 5, Math.min(1.2, Math.max(A[2] + (C[2] - A[2]) * k, up + 0.15))]; };
+    for (let n = 0; n < N; n++) {
+      const t = n / HZ; while (i < acts.length && t >= acts[i].t1) i++; const b = acts[i], a = acts[i - 1]; let q, still = 0;
+      if (b && t >= b.t0) q = b.at((t - b.t0) / (b.t1 - b.t0));
+      else {
+        const A0 = a ? a.at(1) : off, R = a ? rest(a) : off, to = b ? b.at(0) : null, flip = b && a && b.b !== a.b, A = a ? a.t1 : 0, dist = to ? hyp(to[0] - A0[0], to[1] - A0[1]) : 0, gap = (b ? b.t0 : END) - A, trip = Math.min(gap, a ? clamp(0.16 + dist * 0.0021, 0.18, 0.62) : 1.5) || 0.01;
+        if (to && gap < trip + 0.7) q = go(A0, to, clamp((t - (b.t0 - Math.min(gap, trip * 1.25))) / (Math.min(gap, trip * 1.25) || 0.01)));
+        else { const back = 0.5, left = b ? b.t0 - trip - t : 9; q = t - A < back && a ? go(A0, R, (t - A) / back) : [...R]; if (to && left < 0) q = go(R, to, clamp((t - b.t0 + trip) / trip)); else still = clamp((t - A) / back) * clamp(left / 0.3); if (!b) { const o = clamp((t - (END - 1.2)) / 0.9); q = [q[0] + soft(o) * (WIDE + 90 - q[0]), q[1], q[2]]; } }
+        if (flip) { const o = soft(clamp(1 - Math.abs(t - T[b.b].t) / 0.45)); q = [q[0] + o * 150, q[1] + o * 30, Math.max(q[2], o)]; }
+      }
+      X[n] = q[0]; Y[n] = q[1]; L[n] = q[2]; S[n] = still;
+    } }
+  const smooth = A => { const w = 11, out = new Float32Array(N); for (let n = 0; n < N; n++) { let s = 0, m = 0; for (let k = -w; k <= w; k++) { const u = 1 - (k / (w + 1)) ** 2; s += A[clamp(n + k, 0, N - 1)] * u; m += u; } out[n] = s / m; } return out; }, WX = smooth(X), WY = smooth(Y);
+  const pick = (A, t) => { const i = clamp(t * HZ, 0, N - 1.001), k = Math.floor(i); return A[k] + (A[k + 1] - A[k]) * (i - k); }, loud = t => { const i = clamp(t, 0, END) * ENV, k = Math.floor(i), e = j => (parseInt(env[j] || '0', 36) || 0) / 30; return e(k) + (e(k + 1) - e(k)) * (i - k); };
+  const ARM = [560, 210];      /* the wrist from the nib, in dots of the picture */
+  function place(t, n) {
+    if (calm()) { hand.style.opacity = shade.style.opacity = 0; return; }
+    const still = pick(S, t), v = loud(t), l = pick(L, t); let x = pick(X, t), y = pick(Y, t), wx = pick(WX, t), wy = pick(WY, t);
+    /* resting, she talks with her hand: it sways with her voice and is never quite still */
+    x += still * (Math.sin(t * 1.7) * 2.2 + Math.sin(t * 4.1) * v * 4); y += still * (Math.sin(t * 1.3 + 1) * 1.6 - v * 8); wx += still * Math.sin(t * 1.1) * 2; wy += still * (Math.sin(t * 0.9) * 2 - v * 3);
+    for (const [a, b] of take.laughs || []) if (t > a && t < b) { const k = Math.sin((t - a) / (b - a) * Math.PI); y -= Math.abs(Math.sin((t - a) * 15)) * 4 * k * Math.max(still, 0.3); wy -= Math.abs(Math.sin((t - a) * 15 - 0.6)) * 3 * k; }
+    /* pages of different height are drawn at different sizes: the hand passes from one to the other while the page turns */
+    const m = [n - 1, n + 1].find(q => T[q] && Math.abs(t - T[Math.max(q, n)].t) < 0.45), mix = m === undefined ? 0 : 0.5 - Math.abs(t - T[Math.max(m, n)].t) / 0.9, sc = z[n] + ((z[m] ?? z[n]) - z[n]) * mix, x0 = ox[n] + ((ox[m] ?? ox[n]) - ox[n]) * mix;
+    const u = 0.108, ax = ARM[0] * u, ay = ARM[1] * u, dx = wx + ax - x, dy = wy + ay - y, turn = clamp(Math.atan2(dy, dx) - Math.atan2(ay, ax), -0.3, 0.3), grow = clamp(hyp(dx, dy) / hyp(ax, ay), 0.95, 1.05) * (1 + l * 0.025) * u * sc;
+    hand.style.opacity = 1; hand.style.transform = `translate(${(x0 + x * sc).toFixed(2)}px,${((y - l * 7) * sc).toFixed(2)}px) rotate(${(turn * 57.3).toFixed(2)}deg) scale(${grow.toFixed(4)}) translate(${-SK.x}px,${-SK.y}px)`;
+    shade.style.transform = `translate(${(x0 + (x + l * 7) * sc).toFixed(1)}px,${((y + l * 4) * sc).toFixed(1)}px) scale(${(0.7 + l * 0.7).toFixed(2)})`; shade.style.opacity = x > WIDE + 20 ? 0 : (0.34 - l * 0.16).toFixed(2);
   }
 
-  /* ---------- a board is laid out ---------- */
-  function lay(n) {
-    b = n; page.textContent = ''; items = []; steps = []; const B = boards[b], seen = []; let y = 0;
-    page.style.transform = ''; scale = page.getBoundingClientRect().width / WIDE || 1;
-    const title = line(lineNodes(['t', B.t]), '', y); y = title.end; seen.push(title); const bar = drawn(layer(0, title.end + 10), `M${LEFT} ${title.end + 5}q80 -4 ${Math.min(ROOM, 200)} 0`, '', 1.8); title.secs = Math.min(1.5, title.secs); const name = title.set.bind(title); title.set = p => { along(bar, clamp(p * 6 - 5)); return name(Math.min(1, p * 1.2)); }; title.set(0);
-    for (const st of B.s) {
-      const acts = []; for (const a of st.slice(1)) { if (a[0] === '-') { acts.push({ rest: a[1], secs: a[1], set() { return null; }, paint() {} }); continue; } const it = isNew(a) ? (a[0] === 'g' ? graph(a[1], y) : a[0] === 'r' ? rect(a[1], a[2], a[3], y) : line(lineNodes(a), a[2], y)) : mark(a, seen.slice()); if (it.end) y = it.end; if (isNew(a)) seen.push(it); it.set(0); acts.push(it); }
-      steps.push(acts);
-    }
-    steps[0].unshift(title); items = steps.flat(); page.style.height = (page.dataset.h = y + 14) + 'px'; fit();
+  /* ---------- the page ---------- */
+  const col = c => css[c] || (css[c] = getComputedStyle(host).getPropertyValue('--bd-' + c).trim() || '#000'), neat = v => String(v).replace('-', '−');
+  function paper(p, a) {
+    g.globalAlpha = a; g.strokeStyle = col('net'); g.lineWidth = 1; g.beginPath(); for (let i = 0; i <= p.nx + 1e-9; i++) { g.moveTo(p.l + i * p.u, p.t); g.lineTo(p.l + i * p.u, p.t + p.H); } for (let i = 0; i <= p.ny + 1e-9; i++) { g.moveTo(p.l, p.t + i * p.u); g.lineTo(p.l + p.W, p.t + i * p.u); } g.stroke();
+    g.fillStyle = col('num'); g.font = '500 9.5px Inter, sans-serif'; g.textAlign = 'center'; for (let i = 1; i < p.nx; i++) { const v = +(p.X[0] + i * p.X[2]).toFixed(6); if (v) g.fillText(neat(v), p.px(v), p.y0 + 12); } g.textAlign = 'right'; for (let i = 1; i < p.ny; i++) { const v = +(p.Y[0] + i * p.Y[2]).toFixed(6); if (v) g.fillText(neat(v), p.x0 - 4, p.py(v) + 3.5); }
+    g.font = 'italic 500 13px Fraunces, Georgia, serif'; g.textAlign = 'left'; g.fillText('x', p.l + p.W + 4, p.y0 + 4); g.fillText('y', p.x0 + 5, p.t + 3); g.globalAlpha = 1;
   }
-  /* the whole board is on the screen: smaller when it must be */
+  function ink(a, p) {
+    const d = p * a.len; for (const s of a.seg) { if (s.f >= d && p < 1) break; if (s.air) continue; g.strokeStyle = col(s.c || a.c); g.lineWidth = s.w; g.beginPath(); const v = p >= 1 ? Infinity : (d - s.f) / s.len * s.at[s.at.length - 1], P = s.pts; g.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length; i++) { if (s.at[i] <= v) g.lineTo(P[i][0], P[i][1]); else { const k = (v - s.at[i - 1]) / ((s.at[i] - s.at[i - 1]) || 1); if (k > 0) g.lineTo(P[i - 1][0] + (P[i][0] - P[i - 1][0]) * k, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * k); break; } } g.stroke(); }
+  }
+  function draw() {
+    if (!z.length) return; const t = now, n = boardAt(t), dpr = cv.width / (host.clientWidth || 1), k = z[n] * dpr, gone = n + 1 < T.length ? soft(clamp((t - T[n + 1].t + 0.45) / 0.45)) : 0, still = calm();
+    host.style.setProperty('--bd-row', ROW * z[n] + 'px'); host.style.setProperty('--bd-x', ox[n] + 15 * z[n] + 'px'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(k, 0, 0, k, ox[n] * dpr - (still ? 0 : gone * cv.width), 0); g.lineCap = g.lineJoin = 'round';
+    const mine = acts.filter(a => a.b === n && t >= a.t0), pOf = a => (still ? 1 : clamp((t - a.t0) / (a.t1 - a.t0)));
+    for (const a of mine) { const p = pOf(a), fade = clamp(1.4 - (t - a.t1) / 0.5) * clamp(p / 0.15); if (a.paper) paper(a.paper, clamp(p * 2));
+      if (a.fill) { g.globalAlpha = p * 0.16; g.fillStyle = col(a.fc); g.beginPath(); a.fill.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.fill(); g.globalAlpha = 1; }
+      if (a.glow && fade > 0) { const [l, u, r, b] = a.glow; g.globalAlpha = Math.min(1, fade) * 0.34; g.fillStyle = col('glow'); g.beginPath(); g.roundRect(l - 4, u - 4, r - l + 8, b - u + 8, 7); g.fill(); g.globalAlpha = 1; }
+      if (a.slide && fade > 0) { g.globalAlpha = Math.min(1, fade) * 0.55; g.strokeStyle = col('glow'); g.lineWidth = 7; g.beginPath(); a.upto(p).forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.stroke(); g.globalAlpha = 1; } }
+    for (const a of mine) if (a.seg) ink(a, pOf(a)); place(t, n);
+  }
   function fit() {
-    const w = host.clientWidth, h = host.clientHeight, y = +page.dataset.h || 1; if (!w || !h) return; const z = Math.min(w / WIDE, h / y, 1.6); scale = z;
-    page.style.transform = `translate(${((w - WIDE * z) / 2).toFixed(2)}px,0) scale(${z.toFixed(4)})`; host.style.setProperty('--bd-row', ROW * z + 'px'); host.style.setProperty('--bd-x', Math.max(0, (w - WIDE * z) / 2) + (LEFT - 9) * z + 'px'); items.forEach(i => i.paint());
+    const w = host.clientWidth, h = host.clientHeight, dpr = Math.min(2.5, devicePixelRatio || 1); if (!w || !h) return; z = B.map(b => Math.min(w / WIDE, h / b.h, 1.6)); ox = z.map(s => (w - WIDE * s) / 2);
+    const W = Math.round(w * dpr), Q = Math.round(h * dpr); if (cv.width !== W) cv.width = W; if (cv.height !== Q) cv.height = Q; draw();
   }
 
-  /* ---------- the pen in the hand ---------- */
-  function follow(at) {
-    const p = prefs(); if (!at || !p.hand || calm() || typeof SKINS === 'undefined') { if (hand.style.opacity !== '0' && !lift) lift = setTimeout(() => { lift = 0; hand.style.opacity = '0'; }, 500); return; }
-    clearTimeout(lift); lift = 0; const sk = SKINS[p.skin], z = p.size * sk.k, r = host.getBoundingClientRect(); let im = hand.firstChild;
-    if (!im || im.dataset.skin !== p.skin) { hand.textContent = ''; im = el('img', '', hand); im.alt = ''; im.src = sk.src; im.dataset.skin = p.skin; if (sk.line) im.dataset.line = ''; }
-    im.style.cssText = `width:${sk.w * z}px;left:${-sk.x * z}px;top:${-sk.y * z}px`; hand.style.opacity = '1'; hand.style.transform = `translate(${(at[0] - r.left).toFixed(1)}px,${(at[1] - r.top).toFixed(1)}px) scale(${p.left ? -1 : 1},1)`;
-  }
-
-  /* ---------- the clock ---------- */
-  function begin() {
-    const acts = steps[s], text = boards[b].s[s][0], est = spoken(text) / rate, me = run = { acts, t: 0, last: performance.now(), at: acts.map(() => null), done: acts.map(a => a.full === true), heard: false, since: 0, est };
-    if (!mute && VOICE.can()) { const guard = est * 2.5 + 6; VOICE.speak(text, rate).then(how => { if (run === me && how !== 'stopped') { me.heard = how === 'end'; me.none = how !== 'end'; } }); me.guard = guard; } else me.none = true;
-    tell(); if (!raf) raf = requestAnimationFrame(tick);
-  }
-  function tick(now) {
-    raf = 0; const r = run; if (!r || dead) return; const dt = Math.min(0.1, (now - r.last) / 1000); r.last = now; r.t += dt;
-    if (!r.heard && ((r.none && r.t >= r.est) || (r.guard && r.t > r.guard))) r.heard = true;
-    let tip = null, free = 0.3; const n = r.acts.filter(a => !a.rest).length; let i = 0;
-    for (let k = 0; k < r.acts.length; k++) {
-      const a = r.acts[k]; if (!a.rest) i++; if (r.done[k]) { continue; }
-      if (k && !r.done[k - 1]) break;
-      if (r.at[k] === null) { if (a.rest ? !r.heard : r.t < Math.max(free, 0.3 + (i - 1) * r.est * 0.75 / Math.max(1, n))) break; r.at[k] = r.t; }
-      const p = calm() && !a.rest ? 1 : clamp((r.t - r.at[k]) * rate / a.secs); tip = a.set(p) || tip; if (p >= 1) { r.done[k] = true; a.full = true; } break;
-    }
-    follow(tip); if (r.heard && r.done.every(Boolean)) { r.since += dt; if (r.since > (s === steps.length - 1 ? 1.5 : 0.4) / rate) return step(); }
-    raf = requestAnimationFrame(tick);
-  }
-  function step() {
-    if (s < steps.length - 1) { s++; begin(); }
-    else if (b < boards.length - 1) { page.classList.add('bd-gone'); run = { acts: [], t: 0 }; tell(); const me = run; setTimeout(() => { if (run !== me || dead) return; page.classList.remove('bd-gone'); lay(b + 1); s = 0; begin(); }, 420); }
-    else { run = null; playing = false; over = true; follow(null); VOICE.awake(false); tell(); }
-  }
-  const quiet = () => { run = null; cancelAnimationFrame(raf); raf = 0; VOICE.stop(); follow(null); };
-  /* the board as it stands when step k of board n is about to be said */
-  function show(n, k) {
-    quiet(); page.classList.remove('bd-gone'); over = false; if (n !== b || !steps.length) lay(n); s = k;
-    steps.forEach((acts, i) => acts.forEach(a => { a.full = false; if (i >= k) a.set(0); })); steps.forEach((acts, i) => i < k && acts.forEach(a => { a.set(1); a.full = true; }));
-  }
+  /* ---------- the player ---------- */
+  function tick(stamp) { raf = 0; if (dead || !playing) return; clock(stamp); if (now >= END - 0.02) return finish(); draw(); tell(); raf = requestAnimationFrame(tick); }
+  function finish() { now = END; playing = false; over = true; if (!broken) au.pause(); VOICE.awake(false); draw(); tell(); }
+  const run = () => { playing = true; was = 0; VOICE.awake(true); sound(); tell(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); };
   const api = {
     state,
-    play() { if (over) show(0, 0); if (playing && run) return; playing = true; VOICE.awake(true); begin(); },
-    pause() { if (!playing) return; playing = false; quiet(); VOICE.awake(false); tell(); },
-    go(n, k = 0) { const on = playing || over; n = clamp(n, 0, boards.length - 1); show(n, clamp(k, 0, boards[n].s.length - 1)); if (on) { playing = true; VOICE.awake(true); begin(); } else tell(); },
-    next() { if (s < steps.length - 1) api.go(b, s + 1); else if (b < boards.length - 1) api.go(b + 1, 0); else { show(b, s); steps.flat().forEach(a => { a.set(1); a.full = true; }); step(); } },
-    prev() { if (over) api.go(b, s); else if (s > 0) api.go(b, s - 1); else if (b > 0) api.go(b - 1, boards[b - 1].s.length - 1); else api.go(0, 0); },
-    rate(v) { rate = clamp(+v || 1, 0.5, 2); if (playing) { quiet(); begin(); } },
-    mute(v) { mute = !!v; if (playing) { quiet(); begin(); } },
-    /* the board as it stands at its end */
-    whole(n) { playing = false; show(n, 0); steps.flat().forEach(a => { a.set(1); a.full = true; }); tell(); },
-    redraw() { items.forEach(i => i.paint()); }, fit,
-    lines: () => items.filter(i => i.want !== undefined).map(i => [i.flat, i.want]),
-    end() { dead = true; quiet(); clearTimeout(lift); VOICE.awake(false); eye.disconnect(); host.textContent = ''; },
+    play() { if (playing) return; if (over) { over = false; now = 0; } run(); },
+    pause() { if (!playing) return; playing = false; cancelAnimationFrame(raf); raf = 0; if (!broken) au.pause(); VOICE.awake(false); draw(); tell(); },
+    seek(t) { const on = playing || over; over = false; now = clamp(t, 0, END - 0.03); if (on) run(); else { draw(); tell(); } },
+    go(n, k = 0) { n = clamp(n, 0, T.length - 1); api.seek(T[n].s[clamp(k, 0, T[n].s.length - 1)] || T[n].t); },
+    next() { const { board: n, step: k, steps } = state(); if (over) return; if (k < steps - 1) api.go(n, k + 1); else if (n < T.length - 1) api.go(n + 1, 0); else finish(); },
+    /* the first touch goes to the start of what she is saying, the next one to what she said before it */
+    prev() { const { board: n, step: k } = state(); if (over) return api.go(n, k); if (now - T[n].s[k] > 1.6) api.go(n, k); else if (k) api.go(n, k - 1); else if (n) api.go(n - 1, T[n - 1].s.length - 1); else api.go(0, 0); },
+    rate(v) { rate = clamp(+v || 1, 0.5, 2); if (!broken) au.playbackRate = rate; },
+    mute(v) { mute = !!v; if (!broken) au.muted = mute; },
+    /* a board as it stands at its end */
+    whole(n) { api.pause(); over = false; now = doneAt(n); draw(); tell(); },
+    redraw() { css = {}; draw(); }, fit,
+    now: () => now, length: END, take, needs: () => needs, lost: () => B.map(b => b.lost).join(''), lines: () => B.flatMap(b => b.lines), pages: () => B.map(b => ({ h: b.h, boxes: b.boxes })), heard: () => (au ? au.currentTime : 0), voice: () => (broken ? 'none' : au.error ? 'error' : 'here'),
+    end() { dead = true; playing = false; cancelAnimationFrame(raf); if (au) { au.onpause = au.onerror = null; au.pause(); au.removeAttribute('src'); au.load(); } VOICE.awake(false); eye.disconnect(); host.textContent = ''; },
   };
-  const eye = new ResizeObserver(fit); lay(0); eye.observe(host); return api;
+  const eye = new ResizeObserver(fit); fit(); eye.observe(host); return api;
 }

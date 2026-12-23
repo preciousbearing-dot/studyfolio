@@ -1,10 +1,10 @@
-/* The Classroom, direct mode (step 4 of docs/plan-school-classroom.md): Amani teaches a part of a lesson at the board. The board itself (what is
-   written, drawn and said, and its clock) is src/js/board.js; here are the bar, the words of the step and the keys. What he watched is DATA.room. */
+/* The Classroom, direct mode (step 4 of docs/plan-school-classroom.md): Amani teaches a part of a lesson at the board. The board itself (her
+   recorded voice, and the pen tied to its words) is src/js/board.js; here are the bar, the words of the step and the keys. What he watched is DATA.room. */
 import { useEffect, useRef, useState } from 'react';
 import { changed, useData } from './data';
 import { Icon } from './icons';
 import { boards, data, type BoardApi, type BoardPlayer, type BoardState } from './legacy';
-import { useLesson, Words } from './Lesson';
+import { useLesson } from './Lesson';
 import { get, pop, push, set } from './state';
 import { toPractice } from './Topic';
 
@@ -34,11 +34,12 @@ export function Board({ topic, id }: { topic: string; id: string }) {
     boards()
       .then(async (api: BoardApi) => {
         const all = await api.load(open.l.id);
+        const rec = await api.take(open.l.id, id);
         await document.fonts?.ready;
         if (!on || !host.current) return;
         const list = all[id];
-        api.again();
         const p = api.create(host.current, list, {
+          ...(rec ?? {}),
           say: s => {
             setSt(s);
             const k = room();
@@ -86,7 +87,7 @@ export function Board({ topic, id }: { topic: string; id: string }) {
         {Array.from({ length: st?.boards ?? 1 }, (_, k) => <i key={k}><b style={{ width: !st ? 0 : k < st.board || st.over ? '100%' : k > st.board ? 0 : `${((st.step + 1) / st.steps) * 100}%` }} /></i>)}
       </div>
       <div className="sh-board" ref={host} onClick={() => (st?.playing ? player.current?.pause() : player.current?.play())} />
-      <p className="sh-bdsay" aria-live="polite">{bad || got === 'no' ? 'This lesson could not be opened. Close the app and open it again.' : st && open ? <Words api={open.api} t={st.text} /> : 'Opening the lesson…'}</p>
+      <p className="sh-bdsay" aria-live="polite">{bad || got === 'no' ? 'This lesson could not be opened. Close the app and open it again.' : st && open ? st.text : 'Opening the lesson…'}</p>
       <div className="sh-bdkeys">
         <button className="sh-bdbtn txt" onClick={() => { const v = RATES[(RATES.indexOf(rate) + 1) % RATES.length]; put({ rate: v }); player.current?.rate(v); }} aria-label={`Speed: ${speedSay(rate)}`}>{speedSay(rate)}</button>
         <button className="sh-bdbtn" onClick={() => player.current?.prev()} aria-label="Back one step"><Icon name="prev" size={24} /></button>
@@ -136,6 +137,7 @@ export function Lessons({ topic }: { topic: string }) {
     <>
       {half && <Watch topic={topic} id={half.id} title={half.t} sub="Carry on where you stopped" />}
       <h2 className="sh-roomhead">{topic}</h2>
+      <p className="sh-roomnote">She says it and writes it with you, word by word. Her voice is made by AI, and plays without internet.</p>
       <ol className="sh-group sh-parts">
         {got.l.parts.map((p, i) => (
           <li key={p.id}>
