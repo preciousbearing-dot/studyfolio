@@ -139,6 +139,7 @@ const reopen = e => fromJSON(toJSON(e.ed.doc));
 { const { mathify } = await import('../../engine/mathify.js'), kinds = t => (mathify(t) || []).map(n => (n.type === 'matrix' ? `${n.rows}x${n.cols}${n.open}` : '')).filter(Boolean).join(' ');
   eq('M30 typed matrices', ['(2 5; 1 3)', '(4; 1)', '|3 1; 2 4|', '(3 1)(2; 5)', '(1 -4 2)', '(5; -3; 8; 1)', '(1/2 0; 0 2x+1)', '(p+3 2)=(8 2)'].map(kinds).join(' | '), '2x2( | 2x1( | 2x2| | 1x2( 2x1( | 1x3( | 4x1( | 2x2( | 1x2( 1x2(');
   eq('M31 what is no matrix', ['(10 000)', '(1 1/2)', '(1 1/2+1 1/4)', '(3 s.f.)', '(3 m)', '(sin x)', '(1, 2)', '(x -3)(x+2)', '(6 -4)', '(2x + 3)(x - 1)', '|x|=3', '(a b; c)', '(;)'].map(kinds).join(''), '');
+  eq('M33 a full stop stays out of a power', ['x^2.', 'A=24.1cm^2.', 'x^2.5', 'x_1.'].map(t => toText(mathify(t))).join(' '), 'x². A=24.1cm². x^2.5 x₁.');
   for (const t of ['(2 5; 1 3)', '|3 1; 2 4|', '(4; 1)', '(1/4 0; 0 1/2)']) eq('M32 copied and typed again: ' + t, toText(mathify(t)), t); }
 
 finish();

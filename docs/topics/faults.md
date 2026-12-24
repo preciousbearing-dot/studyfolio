@@ -31,6 +31,10 @@ Mended means: tested here, not yet run by CI, not on any phone.
 | 23 | **A number of terms after a square** (`n^2=144`, `n=12`) was "an answer was lost". | Sequences | yes | mended (`above` in `given.js`) when the question asks for a count |
 | 24 | **`*` between `$`** was "marks left over" (binary operations). | Binary operations | yes | mended: drawn as ∗ |
 | 25 | **A number of an axis lay under the curve** that crosses there (−3 and 2 in Quadratic inequalities). | drawing Inequalities | yes | mended (`Curves` in `Lesson.tsx`): it stands beside the curve |
+| 26 | **An area or a volume** ("24.1 cm²") could not be marked: 11 of 66 answers of Sine and cosine rules, and others. | Sine and cosine rules | yes | mended (`SIZE`, `unitAt` in `engine/marking.js`): with its unit or without; a wrong unit is pointed out |
+| 27 | **Two values that are both possible** ("30° or 150°") could not be marked. | Sine and cosine rules | yes | mended (`EITHER` in `engine/several.js`); one of the two alone is told that it is a part |
+| 28 | **A marked point off its curve** passed the checker: `[45, 0.9]` on y = cos x. | Graphs of sine and cosine | yes | mended (`engine/picdata.js`), for graphs with curves; graphs of lines may show a point beside them |
+| 29 | **A full stop after a power went up into it:** `x^2.` | found while mending 26 | yes | mended (`operand` in `engine/mathify.js`) |
 
 ## To look at before a topic is given out
 - `money` states Nigeria's VAT rate (7.5%, from tax firms' pages): check it against the law itself.
@@ -47,4 +51,4 @@ Mended means: tested here, not yet run by CI, not on any phone.
 | Sets | every one | all | yes |
 | Simple equations, change of subject | every one | all | yes |
 | Simultaneous equations | every one | all | yes |
-| Variation, Inequalities, Polynomials, Sequences, Binary operations, Matrices, Angles and polygons, Circle geometry | every one | not yet, but for four parts of Variation | yes; eight parts looked at closely (none of Sequences), all measured for lines too wide |
+| Variation, Inequalities, Polynomials, Sequences, Binary operations, Matrices, Angles and polygons, Circle geometry | every one | all (three small corrections in Matrices and Angles) | yes; eight parts looked at closely (none of Sequences), all measured for lines too wide |

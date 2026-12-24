@@ -193,4 +193,5 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Question card: "Find (2 5; 1 3) + (4 0; 6 2)." The matrices stand in rows with tall brackets. Work it out with the matrix key, one number wrong, and check: the hint names the row and column.
 - [ ] Question card: "Solve 5 - 2x > 1." Write 5−2x>1, −2x>−4, x>2 and check: it says the sign should have turned.
 - [ ] Question card: "Solve 2x + y = 8 and x + 3y = 9." Start with 2x+6y=18, then 5y=10, y=2, x=3: every step follows.
+- [ ] An exercise with the answer 24.1 cm²: submit A≈24.1 cm²: marked right. Then 24.1 cm: it says what an area is in.
 - [ ] Answer a money question with ₦54 600, and a number bases question with 44₅.

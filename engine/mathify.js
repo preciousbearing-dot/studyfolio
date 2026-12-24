@@ -37,7 +37,7 @@ export function mathify(text) {
     if (chars[i] === '(') return group();
     const out = [];
     if (chars[i] === '-' || chars[i] === '+' || chars[i] === '−') out.push(ch(chars[i++] === '+' ? '+' : '−'));
-    if (isDigit(chars[i]) || chars[i] === '.') { while (i < chars.length && (isDigit(chars[i]) || chars[i] === '.')) out.push(ch(chars[i++])); return out; }
+    if (isDigit(chars[i]) || chars[i] === '.') { while (i < chars.length && (isDigit(chars[i]) || chars[i] === '.' && (isDigit(chars[i + 1] || '') || !out.some(n => isDigit(n.v))))) out.push(ch(chars[i++])); return out; }
     if (isLetter(chars[i])) { const from = i, w = word(); if (WORDS[w]) return out.concat(ch(WORDS[w])); if (one) { i = from + 1; return out.concat(ch(w[0])); } for (const c of w) out.push(ch(c)); return out; }
     fail();
   }

@@ -74,8 +74,19 @@ function special(a, text, lines) {
   if (v.is === 'ok') return !plain(his) || his.length > 1 && k.length === 1 ? NOTSURE('It is equal, but it is not worked out yet.') : { is: 'r' }; return v.is === 'wrong' && l === end ? { is: 'w', say: /order/.test(v.say) ? 'The order of this matrix is not right.' : 'This is not the answer. ' + (v.hint || '') } : NOTSURE();
 }
 const A0 = t => asks(t) || {};
+/* an area or a volume, "24.1 cm²": the number is marked without its unit, and the unit by itself */
+const SIZE = /^([^,;=]*[\dπ)])\s*(mm|cm|km|m)\s*(?:\^?([23])|([²³]))$/, power = m => m[3] || (m[4] === '³' ? '3' : '2');
+const unitAt = r0 => { let r = r0, low = ''; if (r.length > 2 && isC(r[r.length - 2], '^') && /^[23]$/.test(r[r.length - 1].v || '')) { low = r[r.length - 1].v === '2' ? '²' : '³'; r = r.slice(0, -2); } const m = /(?:^|[\s\dπ)])(mm|cm|km|m)([²³]?)$/.exec(toText(r).trim()); if (m && low) m[2] = low; if (!m) return null; let k = r.length; while (k && gap(r[k - 1])) k--; if (isC(r[k - 1], '²') || isC(r[k - 1], '³')) k--; k -= m[1].length; const l = trim(r.slice(0, k)); return l.length && r.slice(k, k + m[1].length).map(n => n.v).join('') === m[1] ? { row: l, unit: m[1], pow: m[2] === '²' ? '2' : m[2] === '³' ? '3' : '1' } : null; };
 export function mark(q, docs) {
   const lines = hisLines(docs).map(l => ({ ...l, row: strip(plainly(l.row)) })); if (!lines.length) return NOTSURE('There is no working on this page.');
+  const size = q.a && SIZE.exec(q.a.trim()); if (!size || /[a-z]/i.test(size[1].replace(/sqrt/g, ''))) return markLines(q, lines);
+  const end = [...lines].reverse().find(l => l.boxed) || lines[lines.length - 1], u = unitAt(end.row), v = markLines({ ...q, a: size[1] }, lines.map(l => { const w = unitAt(l.row); return w ? { ...l, row: w.row } : l; }));
+  if (v.is === 'w') v.say = 'This is not the answer.';
+  if (!u || u.unit === size[2] && u.pow === power(size)) return v;
+  if (u.unit !== size[2]) return NOTSURE('Your unit is not the one of the answer. Compare the two, then mark it yourself.');
+  return v.is === 'r' ? NOTSURE(`The number is right. ${power(size) === '2' ? 'An area' : 'A volume'} is in ${size[2]}${power(size) === '2' ? '²' : '³'}.`) : v;
+}
+function markLines(q, lines) {
   const text = (q.lead ? q.lead + ' ' : '') + q.t, opt = /^\(?([A-E])[.)]?$/i.exec((q.a || '').trim());
   if (q.a && (setty(q.a) || opt && setty(text))) { const v = markSets(q.a, text, lines.map(l => toText(l.row))); if (v) return v.say || v.is !== 'u' ? v : NOTSURE(); }
   if (!q.a && setty(text)) return NOTSURE();

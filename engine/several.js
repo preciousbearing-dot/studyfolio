@@ -31,7 +31,10 @@ const match = (k, h) => { const left = h.slice(); return k.length === h.length &
 /* close enough to be only a rounding, or in another unit: not for the app to call wrong */
 const soft = (k, h) => h.dec && Math.abs(k.v - h.v) <= .01 * Math.abs(k.v) || !units(k, h);
 
+/* two values that are both possible, "30° or 150°": the same as a list of two */
+const EITHER = new RegExp(String.raw`^${N}\s*(?:%|°|[cmk]?m)?(?: or ${N}\s*(?:%|°|[cmk]?m)?)+$`), both = t => clean(t).replace(/(^|[\s,=≈])(?:[A-Za-z]|[α-ωΑ-Ω]|∠\s*[A-Z]{1,3})\s*[=≈]\s*(?=[−√\d-])/g, '$1').replace(/,?\s+or\s+/g, ' and ');
 export function several(a, question, texts, val) {
+  if (EITHER.test(clean(a))) return several(both(a), question, texts.map(both), val);
   const K = key(a, val); if (!K || !texts.length) return null; const end = texts[texts.length - 1];
   if (K.point) {
     const p = [...texts].reverse().map(t => /^(?:.*[^\d)])?\(([^(),]+),([^(),]+)\)\.?$/.exec(clean(t))).find(Boolean), g = p && [p[1], p[2]].map(x => val(x.trim())), xy = {}; for (const t of texts) for (const q of his(t, val) || []) if (/^[xy]$/i.test(q.raw)) xy[q.raw.toLowerCase()] = q;
