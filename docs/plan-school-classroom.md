@@ -113,3 +113,22 @@ What we propose:
 2. **Basics**: short revisions, each made and recorded once and used by every topic. A step in a lesson names the basic it leans on.
 3. **Three depths**: one sentence in her talk the first time it matters; a button that pauses her, plays the short revision and returns to the same second; from there the whole topic, with Back to the lesson. The buttons can go on the present recordings; her extra sentences need those parts recorded again.
 4. **Ask my bestie** (his own question, needs internet and a key) comes with interactive mode.
+
+### His word on the basics and prior topics (24 December, after our proposal): yes to a Basics section, and how she uses it
+Not built; how it is to work was sent back to him with our changes, and waits for his word to begin.
+- **Every topic knows the topics it needs.** He asks which should find them, the app or the model.
+- **In the opening**, after the meaning and the start, she names them: "for you to understand this topic very well, you must remember your laws of indices".
+- **Level:** nothing below junior secondary (never 2 + 1). JSS or, mostly, SS1.
+- **At a step that leans on one** (his example: 2 to the power 0 is 1) she says "you understand this, right?", names the topic and the very law, and **goes on without waiting**. A button "No, explain why" shows for 3 to 4 seconds and fades.
+- Touched, she gives a **quick revision, recorded beforehand with the class**, so that it works offline. Direct mode, not interactive.
+- **Only the first time or a few times**; after that just "remember your laws of indices". The class stays compact and saves free voice requests.
+- **Learn or revise that topic** goes straight to it when School already has it.
+What we add or change:
+1. **The app knows, not the model:** a checked map, written with each lesson, of the topics it needs and the steps that lean on them. A model making a lesson may only choose from that list; the app looks at the maths of a line to find places (a power of 0, two signs multiplied).
+2. **Recorded once, shared by every class**, not again inside each class.
+3. **The button stays a little longer**, as long as she is on that step (at least 6 seconds), and leaves a small mark at the line that can still be touched later, or after going back.
+4. After a revision she says her last sentence again, so that the thread is not lost. A revision has no such buttons of its own: one level deep.
+5. "Learn this topic" shows only when that topic has a lesson; until then only the revision.
+6. Few in a class (about 3 to 5), and her words for it change, so that it is not a refrain.
+7. His example of logarithms: they lean on indices. The base of a logarithm is not the topic number bases, though the word is the same.
+
