@@ -7,6 +7,10 @@ One update for everything Claude Duet's topics show, released when all 34 are do
 - **Numbers with a base** are read by Check my working and by the marking: `213_4 = 103_6`, `0.101_2 = 0.625`, `23_x = 13`. An answer in the wrong base is not called right; a digit too big for its base is not read. The calculator itself still does not take them.
 - **Naira and spaced thousands**: `₦54 600` is 54600, in his line and in the answer.
 - **A number and what it counts**: "420 bottles", "13 1/3 days", "5% per year" are marked; a decimal where a whole number is counted, or another unit of time, is left to him.
+- **Sets** (`engine/setalg.js`): the laws are checked line by line by trying an element in and out of every set; his lists are held against each other when the sets are on the page; answers such as `A ∪ B = {1, 3}` are marked in any order.
+- **Two equations at once**: the line made by adding or taking away is checked, right or wrong; so is putting one equation into the other.
+- **Changing the subject** with a square or a root: the letters stand for amounts above 0, so the positive root is right.
+- **In lessons** ₦30 000 stays on one line, a ′ stays with its bracket, and a formula too long for the phone goes on under itself instead of shrinking.
 - **"To 2 significant figures"** is held against the sum. **1.2% after ≈** is good to half its last place. **45:60:75 = 3:4:5** is read. **s² + s² = 10²** is seen as a length.
 
 ## 0.29.3 (24 December 2026): logarithms, read and drawn right

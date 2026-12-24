@@ -8,6 +8,7 @@
        skip    not checked, and why
    Two equations agree when they are true for the same values: each is solved here by itself, by numbers, and the answers compared. */
 import { calcRow, isBar } from './calc.js';
+import { setLines, setText } from './setalg.js';
 
 const LET = [...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZθαβγλμφбвгдёзийклмнпртуфцчшщъыьэюя'], isC = (n, v) => !!n && n.type === 'char' && n.v === v, gap = n => n.type === 'space' || isC(n, ' '), C = v => ({ type: 'char', v, mode: 'math' });
 const trim = r => { let i = 0, j = r.length; while (i < j && gap(r[i])) i++; while (j > i && gap(r[j - 1])) j--; return r.slice(i, j); };
@@ -72,10 +73,12 @@ function* lineByLine(rows, o) {
   function read(row, whole) {
     let r = trim(row); const T = whole ? { r } : tail(r); r = T.r; while (r.length && r[0].type === 'char' && LEAD.includes(r[0].v)) r = trim(r.slice(1)); if (!r.length) return { skip: 'Nothing is written here.' };
     if (r.some(n => n.type === 'char' && '<>≤≥≠'.includes(n.v))) return { skip: 'Inequalities are not checked yet.' }; if (r.some(n => n.type === 'figure' || n.type === 'table')) return { skip: 'Not a line of working.' }; if (words(r)) return { skip: 'Words are not checked.' };
-    const or = n => isC(n, ',') || isC(n, ';') || isC(n, '&'); let list = [], and = false; { let k = 0, part = []; while (k < r.length) { if (or(r[k])) { list.push(part); part = []; k++; continue; } if (isC(r[k], 'o') && isC(r[k + 1], 'r') && (!k || gap(r[k - 1])) && (k + 2 >= r.length || gap(r[k + 2]))) { list.push(part); part = []; k += 2; continue; } if (isC(r[k], 'a') && isC(r[k + 1], 'n') && isC(r[k + 2], 'd') && k && gap(r[k - 1]) && gap(r[k + 3] || {})) { and = true; list.push(part); part = []; k += 3; continue; } part.push(r[k++]); } list.push(part); } list = list.map(trim).filter(p => p.length); if (!list.length) return { skip: 'Nothing is written here.' };
+    const or = n => isC(n, ',') || isC(n, ';') || isC(n, '&'); let list = [], and = false, byOr = false; { let k = 0, part = []; while (k < r.length) { if (or(r[k])) { list.push(part); part = []; k++; continue; } if (isC(r[k], 'o') && isC(r[k + 1], 'r') && (!k || gap(r[k - 1])) && (k + 2 >= r.length || gap(r[k + 2]))) { byOr = true; list.push(part); part = []; k += 2; continue; } if (isC(r[k], 'a') && isC(r[k + 1], 'n') && isC(r[k + 2], 'd') && k && gap(r[k - 1]) && gap(r[k + 3] || {})) { and = true; list.push(part); part = []; k += 3; continue; } part.push(r[k++]); } list.push(part); } list = list.map(trim).filter(p => p.length); if (!list.length) return { skip: 'Nothing is written here.' };
     const alts = []; let name = null, cont = false, round = false;
     /* x = 2, y = 3: not one or the other but both */
-    if (list.length > 1) { const f = list.map(p => p.length > 2 && p[0].type === 'char' && !p[0].sup && /^\p{L}$/u.test(p[0].v) && trim(p.slice(1))[0]?.v === '=' ? p[0].v + (p[0].sub ? text(p[0].sub) : '') : ''); if (f.every(Boolean) && new Set(f).size === f.length) return { each: list }; if (and && !f.every(Boolean)) return { skip: 'Words are not checked.' }; }
+    if (list.length > 1) { const f = list.map(p => p.length > 2 && p[0].type === 'char' && !p[0].sup && /^\p{L}$/u.test(p[0].v) && trim(p.slice(1))[0]?.v === '=' ? p[0].v + (p[0].sub ? text(p[0].sub) : '') : ''); if (f.every(Boolean) && new Set(f).size === f.length) return { each: list };
+      /* x + y = 10, x − y = 4: a pair, both true at once */
+      const g = list.map(p => { const s = cut(p, n => n.type === 'char' && EQ.includes(n.v)); if (s.length !== 2 || s.some(x => !x.length)) return null; const a = s.map(lettersOf); return a.every(q => q && q.l) ? [...new Set(a.flatMap(q => q.l))] : null; }); if (!byOr && g.every(q => q && q.length) && g.some(q => q.length > 1) && new Set(g.flat()).size > 1 && new Set(g.flat()).size <= 4) return { each: list }; if (and && !f.every(Boolean)) return { skip: 'Words are not checked.' }; }
     for (let p of list) {
       for (const sg of deep(p, n => isC(n, '±')) ? ['+', '−'] : ['']) {
         const q = sg ? swap(p, n => (isC(n, '±') ? { ...n, v: sg } : n)) : p; round = round || q.some(n => isC(n, '≈')); let s = cut(q, n => n.type === 'char' && EQ.includes(n.v)); const ap = [false, ...q.filter(n => n.type === 'char' && EQ.includes(n.v)).map(n => n.v === '≈' || T.about)]; if (s.length === 1 && name) s = [name, s[0]];
@@ -167,6 +170,26 @@ function* lineByLine(rows, o) {
   };
   /* c² = 6² + 8², c = 10; r² = 49 out of πr²: a length, so the answer below 0 is left out rightly */
   function length(P, S, v) { const A = set(P, v, {}), B = set(S, v, {}); if (!Array.isArray(A) || !Array.isArray(B) || A.length !== 2 || B.length !== 1 || B[0] <= 0 || !near(A[0], -A[1])) return false; return before.some(p => { if (hasPi(p.row)) return true; let n = 0, m = 0; deep(p.row, q => { if (q.sup && q.sup.length === 1 && isC(q.sup[0], '2')) { if (isC(q, v)) m++; else n++; } return false; }); return n > 1 || n === 1 && m > 1; }); }   /* or s² + s² = 10² */
+  /* a formula with a square or a root in it: the same for every letter above 0 */
+  function positive(P, S, l) {
+    const root = r => deep(r, n => n.type === 'root' || !!n.sup && !isC(n.sup[0], '−')); if (![P, S].some(X => X.alts.some(a => a.s.some(s => root(s.row))))) return false; const L = l.filter(v => plainIn(P, v, Object.fromEntries(l.map(q => [q, 1.7]))) || plainIn(S, v, Object.fromEntries(l.map(q => [q, 1.7])))); let v = L[0]; const up = (X, vals) => { const s = set(X, v, vals); return s === 'all' ? null : s.filter(x => x > 1e-9); };
+    for (v of [...new Set([...L, ...l])].slice(0, 3)) { let n = 0, ok = true; for (let k = 0; k < 9 && n < 3 && ok; k++) { const vals = { ...env }; for (const q of l) if (q !== v) vals[q] = +(rnd() * (k % 2 ? 40 : 6) + .4).toFixed(2); const a = up(P, vals), b = up(S, vals); if (!a || !b) { ok = false; break; } if (!a.length && !b.length) continue; if (a.length !== b.length || a.some((x, i) => !near(x, b[i], 1e-6 * Math.max(1, x)))) ok = false; else n++; } if (!ok) return false; if (n >= 3) return true; } return false;
+  }
+  /* y = 5 − x put into an equation above; or x = 2 or x = 3, and the y of each */
+  function follows(L, E, S) {
+    const named = L.filter(p => p.alts.length === 1).flatMap(p => { const s = p.alts[0].s, o = []; for (const [a, b] of [[s[0], s[1]], [s[1], s[0]]]) if (b && lone(a.row) && a.l.length === 1 && b.l.length && !b.l.includes(a.l[0])) o.push({ p, v: a.l[0], by: b }); return o; }).slice(-3);
+    for (const { p, v, by } of named) {
+      if (!E.l.includes(v)) for (const q of L.slice(-6)) { if (q === p || !q.l.includes(v)) continue; const put = x => { const row = swap(x.row, n => (isC(n, v) ? { type: 'paren', open: '(', close: ')', body: by.row, ...(n.sup ? { sup: n.sup } : {}) } : n)); return { ...x, row, l: [...new Set([...x.l.filter(y => y !== v), ...by.l])] }; }, Q = { ...q, alts: q.alts.map(a => ({ ...a, s: a.s.map(put) })) }; Q.l = [...new Set(Q.alts.flatMap(a => a.s.flatMap(s => s.l)))]; const c = compare(Q, E, {}); if (c && !c.lost && !c.extra) return true; }
+      if (E.l.length === 1 && E.l[0] === v && by.l.length === 1) { const w = by.l[0], q = L[L.length - 1]; if (q.l.length === 1 && q.l[0] === w) { const A = set(q, w, {}), B = set(E, v, {}); if (Array.isArray(A) && Array.isArray(B) && A.length > 1) { const C_ = A.map(x => num(by.row, { [w]: x })); if (C_.every(x => B.some(y => near(x, y, slackOf(E, v)))) && B.every(y => C_.some(x => near(x, y, slackOf(E, v))))) return true; } } }
+    }
+    return false;
+  }
+  /* the value of v when the equations of the first power above have just one answer and agree with each other; null when they do not say */
+  function pair(L, v) {
+    const l = [...new Set(L.flatMap(p => p.l))].filter(x => !(x in env)); if (l.length < 2 || l.length > 4) return null; const M = L.map(p => linear(p, l, env)); if (M.some(r => !r) || M.length < l.length) return null; const R = M.map(r => r.map(Number)); let top = 0;
+    for (let c = 0; c < l.length; c++) { let b = -1; for (let i = top; i < R.length; i++) if (Math.abs(R[i][c]) > 1e-7 && (b < 0 || Math.abs(R[i][c]) > Math.abs(R[b][c]))) b = i; if (b < 0) return null; [R[top], R[b]] = [R[b], R[top]]; const d = R[top][c]; R[top] = R[top].map(q => q / d); for (let i = 0; i < R.length; i++) if (i !== top) { const k = R[i][c]; R[i] = R[i].map((q, j) => q - k * R[top][j]); } top++; }
+    const big = Math.max(1, ...M.flat().map(Math.abs)); if (R.slice(top).some(r => Math.abs(r[l.length]) > 1e-7 * big)) return null; return -R[l.indexOf(v)][l.length];
+  }
   const none = S => { for (const a of S.alts) if (a.s.length === 2 && !a.s[0].l.length && !a.s[1].l.length) { if (a.s.some(x => parts(x.row).length > 2)) { const q = equal(a.s[0], a.s[1], {}); if (q && !q.ok) return true; continue; } const x = num(a.s[0].row, {}), y = num(a.s[1].row, {}); if (Number.isFinite(x) && Number.isFinite(y) && !near(x, y, slack(a.s[0]) + slack(a.s[1]))) return true; } return false; };   /* 2 + 3 = 6 */
   function judge(S, row) {
     const last = before[before.length - 1]; if (S.u.includes(',') || last && last.u && S.u && last.u !== S.u) return { is: 'skip', say: 'The unit changes here, so this line was not checked.' };
@@ -183,7 +206,10 @@ function* lineByLine(rows, o) {
     if (!mine.length && S.l.length === 0 && P.l.length) { const a = S.alts[0].s, t = near(num(a[0].row, {}), num(a[1].row, {}), slack(a[0]) + slack(a[1])); return t ? { is: 'ok' } : { is: 'wrong', say: 'The two sides of this line are not equal.' }; }
     /* x is known now, and an equation above says what y must be then */
     if (mine.length === 1 && L.some(p => { const f = p.l.filter(x => !(x in env)); if (p === P && p.l.length < 2 || f.length !== 1 || f[0] !== mine[0] || p.l.length < 2) return false; const q = compare(p, E, env); return q && q.lost && q.extra; })) return { is: 'wrong', say: 'This does not agree with an equation above.' };
+    if (hint !== null && follows(L, E, S)) return { is: 'ok' };
+    if (hint !== null && mine.length === 1 && linear(E, mine, env)) { const p = pair(L, mine[0]); if (p !== null) { const a = E.alts[0].s, v = { ...env, [mine[0]]: p }, x = num(a[0].row, v), y = num(a[1].row, v); if (Number.isFinite(x) && Number.isFinite(y) && !near(x, y, slack(a[0], v) + slack(a[1], v) + 1e-6)) return { is: 'wrong', say: 'This does not come from the two equations.' }; } }
     if (free.some(x => !mine.includes(x))) return { is: 'skip', say: 'Values are put in here. Look that each one is in its right place.' }; if (mine.some(x => !free.includes(x))) return { is: 'maybe', say: 'This line has a letter the line above does not have. If it is a new equation, that is fine.' };
+    if (mine.length > 1 && hint !== null && positive(P, E, mine)) return { is: 'ok', say: 'The positive one, as for a length.' };
     if (mine.length > 1) return { is: 'maybe', say: 'This line does not follow from the line above. If it is a second equation, that is fine.', hint: hintFor(row, r => { const s = read(r); if (s.skip) return false; const q = compare(P, asEq(s), {}); return !!q && !q.lost && !q.extra; }) };
     if (best.lost && !best.extra) return P.alts.some(x => x.s.some(q => TRIG(q.row))) && S.alts.every(x => lone(x.s[0].row) && !x.s[x.s.length - 1].l.length) ? { is: 'ok', say: 'Another angle from 0° to 360° has this value too.' } : length(P, S, mine[0]) ? { is: 'ok', say: 'The positive one, as for a length.' } : { is: 'lost', say: 'An answer from the line above is missing. For a length, that can be right.' }; if (best.extra && !best.lost) return { is: 'extra', say: 'This line has an answer that the line above does not have.' };
     /* a change that would make it right must first of all be true for what the line above gives: one look, before it is solved */
@@ -205,7 +231,9 @@ function* lineByLine(rows, o) {
     const a = S.alts.length === 1 && S.alts[0].s, last = a && a[a.length - 1]; if (a && a.length > 1 && !S.cont && lone(a[0].row) && a[0].l.length === 1 && !last.l.length) { const k = a[0].l[0]; env[k] = num(last.row, {}); if (j.round) tols[k] = own(last); else delete tols[k]; }
   }
   const fresh = () => { before.length = 0; exact.clear(); for (const k in env) delete env[k]; for (const k in tols) delete tols[k]; };
+  const sets = setLines();
   for (const [at, row] of rows.entries()) {
+    const m = sets(setText(row)); if (m) { out.push(m); yield; continue; }
     let S = read(row), j; if (S.skip) { out.push({ is: 'skip', say: S.skip }); continue; }
     if (S.each) { const start = !before.length, l = S.each.map(p => { const q = read(p); if (q.skip || q.each) return { is: 'skip', say: q.skip || 'This line is not read yet.' }; const v = verdict(q, p); take(q, p, v); return v; }); j = l.sort((a, b) => RANK.indexOf(a.is) - RANK.indexOf(b.is))[0]; if (start && !told(j)) j = { is: 'first' }; }
     else { const soft = o.soft && o.soft.has(at) && before.length > 0, have = soft && new Set(before.flatMap(p => p.l)); j = soft && S.l.some(x => !have.has(x)) ? { is: 'maybe' } : verdict(S, row, soft); if (soft && j.is !== 'ok') { fresh(); j = verdict(S, row); }   /* it may begin something new, so only what follows is joined on */

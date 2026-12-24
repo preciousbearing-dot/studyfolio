@@ -4,6 +4,7 @@
    It says wrong only when it can prove it. Anything else is 'u', and he marks that one himself. */
 import { check, plainly, based } from './working.js';
 import { calcRow } from './calc.js';
+import { markSets, setty } from './setalg.js';
 import { pageLines } from './pagesum.js';
 import { mathify } from './mathify.js';
 import { toText } from './clip.js';
@@ -45,6 +46,8 @@ const A0 = t => asks(t) || {};
 export function mark(q, docs) {
   const lines = hisLines(docs).map(l => ({ ...l, row: strip(plainly(l.row)) })); if (!lines.length) return NOTSURE('There is no working on this page.');
   const text = (q.lead ? q.lead + ' ' : '') + q.t, opt = /^\(?([A-E])[.)]?$/i.exec((q.a || '').trim());
+  if (q.a && (setty(q.a) || opt && setty(text))) { const v = markSets(q.a, text, lines.map(l => toText(l.row))); if (v) return v.say || v.is !== 'u' ? v : NOTSURE(); }
+  if (!q.a && setty(text)) return NOTSURE();
   if (opt) { const l = [...lines].reverse().map(x => /^(?:ans(?:wer)?\s*[:=]?\s*)?\(?([A-E])[.)]?$/i.exec(toText(x.row).trim())).find(Boolean); return !l ? NOTSURE('Write the letter of your answer on a line of its own.') : l[1].toUpperCase() === opt[1].toUpperCase() ? { is: 'r' } : { is: 'w', say: 'That is not the right option.' }; }
   const boxed = lines.filter(l => l.boxed && !wordy(l.row)), maths = lines.filter(l => !wordy(l.row)), pool = boxed.length ? boxed : maths;
   if (q.a && !boxed.length && !/\n/.test(q.a) && !/[a-z]{4,}/i.test(q.a.replace(/sqrt/gi, ''))) { const k = row(q.a.trim()); const end = lines[lines.length - 1], n = k && !hasEq(k) && wordy(end.row) ? said(end.row) : null; if (n !== null) { const v = verdict([k, [ch('='), ...row(n)]]).is; if (v === 'ok') return { is: 'r' }; if (v === 'wrong') { const h = maths.length ? hold([k], 'value', maths, A0(text), null) : null; return (!h || h.is === 'w') && /(?:\b(?:is|are)|=)\s*[−-]?\d/.test(toText(end.row)) ? { is: 'w', say: 'This is not the answer.' } : NOTSURE(); } } }

@@ -182,3 +182,8 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Check my working: 4^(x+1) = 8^x, then 2^(2x+2) = 2^(3x), then 2x + 2 = 3x, then x = 2. Every line is right.
 - [ ] When the first new topic is out: Get the lesson, switch the internet off, and read, practise and submit.
 - [ ] After marking: See the full solution. Is every line clear?
+
+## 0.30.0 Gathered from the topics (not out yet)
+- [ ] Check my working: x+y=10, x-y=4 on one line, then 2x=14, then x=7. Then change 14 to 15: it says so.
+- [ ] Check my working: (A∩B)∪(A∩B′), then =A∩(B∪B′), then =A. Every line is right.
+- [ ] Answer a money question with ₦54 600, and a number bases question with 44₅.

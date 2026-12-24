@@ -106,4 +106,5 @@ if (on('basics')) {
   }
   eq('every question on the basics is sound', bad, []); console.log(JSON.stringify(tally)); check('and marked by the app', BPARTS.every(p => (tally[p + ' r'] || 0) >= 0.95 * N * 6), JSON.stringify(tally));
 }
+eq('a number and a ′ are not broken at the end of a line', [pieces('It is ₦30 000 or 1 200 000, in 5 1000s.')[0].t, pieces('$(A ∪ B)′ = A′ ∩ B′ and more words here$').map(p => p.t).join('').includes(')\u2060′'), plain('$(A ∪ B)′$ and ₦30 000')], ['It is ₦30\u00a0000 or 1\u00a0200\u00a0000, in 5 1000s.', true, '(A ∪ B)′ and ₦30 000']);
 finish();

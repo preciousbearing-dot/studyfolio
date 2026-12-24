@@ -36,7 +36,7 @@ function inMaths(m) {
 }
 /* words with maths in them → [{ t, b: strong, m: maths, i: a letter in maths, sup or sub, of: what stands in it, bar: a line over it }] for the screen to draw */
 export function pieces(text) {
-  const out = []; String(text).split(/(\$[^$]*\$|\*\*[^*]*\*\*)/).forEach(s => {
+  const out = []; /* 30 000 stays on one line, and A ∪ B keeps its ′ */ String(text).replace(/(\d) (?=\d{3}(?!\d))/g, '$1\u00a0').replace(/([\p{L})])′/gu, '$1\u2060′').split(/(\$[^$]*\$|\*\*[^*]*\*\*)/).forEach(s => {
     if (!s) return; if (s.startsWith('**')) return out.push(...bars({ t: s.slice(2, -2), b: true })); if (s[0] !== '$') return out.push(...bars({ t: s })); const short = s.length < 24, m = s.slice(1, -1).replace(/-/g, '−').replace(/ /g, short ? '\u00a0' : ' ').replace(/\/|\)(?=\()/g, short ? '$&\u2060' : '$&');   /* a short piece is not broken at the end of a line */
     out.push(...inMaths(m));
   });

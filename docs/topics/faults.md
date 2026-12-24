@@ -16,11 +16,15 @@ Mended means: tested here, not yet run by CI, not on any phone.
 | 8 | **A ratio of three numbers is misread:** `45:60:75`, then `=3:4:5`, is called not equal; two numbers pass. | the same | yes | mended |
 | 9 | **Six topics have no place in School's list**, so nobody could open them: `money`, `polynomials`, `binary-operations`, `angles-polygons`, `trig-graphs`, `arrangements` (`TOPICS` in `School.tsx`, `AT` in `engine/pack.js`). Belongs with SCH-01..03. | Ratio, percentages, profit | yes | open: with School, talked over first |
 | 10 | **An answer of several numbers** ("₦300 and ₦900", "Kemi 45, Joy 27") is left to him to mark. Right, but it could be read. | Ratio, percentages, profit | yes | open |
+| 11 | **Elimination was not followed:** after `x+y=10, x-y=4`, `2x=14` was "values are put in", `2x=15` too. | Simultaneous equations | yes | mended (`pair`, `follows` in `engine/working.js`): right lines pass, and a wrong sum of the two is told |
+| 12 | **A root in a formula:** `A/π=r^2`, then `r=√(A/π)`, "does not follow". | Simple equations | yes | mended (`positive`) |
+| 13 | **Sets could not be read at all**, by Check my working or the marking: 51 of 107 answers. | Sets | yes | mended (`engine/setalg.js`): 83 now, the rest are words |
+| 14 | **₦30 000 broken over two lines**, a ′ parted from its bracket, a long formula drawn too small to read. | drawing Sets and Simple equations | yes | mended (`pieces`, `oneline.js`) |
 
 ## To look at before a topic is given out
 - `money` states Nigeria's VAT rate (7.5%, from tax firms' pages): check it against the law itself.
 
-## What Claude Code has checked (24 December, 15:36 UTC)
+## What Claude Code has checked (24 December, 19:20 UTC)
 | Topic | Answers | Lesson words | Drawn at phone width |
 |---|---|---|---|---|
 | Indices | every one | all | yes |
@@ -29,3 +33,6 @@ Mended means: tested here, not yet run by CI, not on any phone.
 | Number bases | every one, by a script of its own | all | yes |
 | Fractions, decimals | every one, and the steps by a script | all but the examples' wording and the tables | yes |
 | Ratio, percentages, profit | every one, and the steps by a script | all but the examples' wording and the tables | not yet: no place in School (9) |
+| Sets | every one | all | yes |
+| Simple equations, change of subject | every one | all | yes |
+| Simultaneous equations | every one | all | yes |
