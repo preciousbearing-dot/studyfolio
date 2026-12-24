@@ -97,15 +97,16 @@ export function Board({ topic, id }: { topic: string; id: string }) {
   const night = r.night ?? document.documentElement.dataset.mode === 'dark';
   useEffect(() => { player.current?.redraw(); }, [night]);
   const put = (p: Partial<Room>) => { Object.assign(room(), p); changed(); };
-  const i = open ? open.l.parts.findIndex(p => p.id === id) : -1;
-  const next = open?.l.parts[i + 1];
+  const said = open ? open.l.parts.filter(p => open.api.board(open.l.id, p.id)) : [];
+  const i = said.findIndex(p => p.id === id);
+  const next = i < 0 ? undefined : said[i + 1];
   const rate = r.rate ?? 1;
   const goOn = () => set({ layers: [...get().layers.slice(0, -1), { kind: 'board', what: topic, k: next!.id }] });
   return (
-    <div className={'sh-boardwrap' + (night ? ' night' : '')} role="dialog" aria-modal="true" aria-label={open && i >= 0 ? `Classroom: ${open.l.parts[i].t}` : 'Classroom'}>
+    <div className={'sh-boardwrap' + (night ? ' night' : '')} role="dialog" aria-modal="true" aria-label={open && i >= 0 ? `Classroom: ${said[i].t}` : 'Classroom'}>
       <header className="sh-boardbar">
         <button className="sh-bdbtn" onClick={pop} aria-label="Back"><Icon name="back" size={22} /></button>
-        <h2 id="sh-board-title">{open && i >= 0 ? open.l.parts[i].t : topic}<small>{st ? `Board ${st.board + 1} of ${st.boards}` : 'Classroom'}</small></h2>
+        <h2 id="sh-board-title">{open && i >= 0 ? said[i].t : topic}<small>{st ? `Board ${st.board + 1} of ${st.boards}` : 'Classroom'}</small></h2>
         <button className="sh-bdbtn" aria-pressed={night} aria-label="Dark board" onClick={() => put({ night: !night })}><Icon name="moon" size={20} /></button>
         <button className="sh-bdbtn" aria-pressed={!r.mute} aria-label="Voice" onClick={() => { put({ mute: !r.mute }); player.current?.mute(!!room().mute); }}><Icon name={r.mute ? 'mute' : 'voice'} size={21} /></button>
       </header>
@@ -230,7 +231,7 @@ export function Lessons({ topic, note }: { topic: string; note: string }) {
       <h2 className="sh-roomhead">{topic}</h2>
       <p className="sh-roomnote">{note}</p>
       <ol className="sh-group sh-parts">
-        {got.l.parts.map((p, i) => (
+        {got.l.parts.filter(p => got.api.board(got.l.id, p.id)).map((p, i) => (
           <li key={p.id}>
             <button className={'sh-part' + (r.seen?.[key(p.id)] ? ' done' : '')} onClick={() => push({ kind: 'board', what: topic, k: p.id })}>
               <i aria-hidden="true">{r.seen?.[key(p.id)] ? <Icon name="check" size={15} width={2.6} /> : i + 1}</i>

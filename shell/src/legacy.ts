@@ -57,7 +57,7 @@ export interface Question { t: string; lead?: string; a?: string }
 export type Block =
   | ['p', string] | ['m', ...string[]] | ['list', string[]] | ['slip', string, string, string]
   | ['ex', string, [string, string][], string] | ['ask', string, [string, 0 | 1, string][]]
-  | ['table', string[], string[][]] | ['graph', Graph];
+  | ['key', string] | ['table', string[], string[][]] | ['graph', Graph];
 export interface Graph { c: number[][]; x: [number, number]; ax: [number, number, number][]; dots?: number[]; say: string }
 export interface LessonPart { id: string; t: string; cls: string[]; ex: string[]; goal: string; b: Block[] }
 export interface LessonData { id: string; topic: string; parts: LessonPart[] }
@@ -65,7 +65,7 @@ export interface Piece { t: string; b?: boolean; m?: boolean; i?: boolean; sup?:
 /** The lessons of School (src/js/lesson.js), loaded the first time one is asked for. */
 export interface LessonApi {
   /** Is it taught in the Classroom too? */
-  board(id: string): boolean;
+  board(id: string, part?: string): boolean;
   has(topic: string): boolean;
   /** The basics a topic leans on: part of the basics, and its title. */
   needs(topic: string): [string, string][];

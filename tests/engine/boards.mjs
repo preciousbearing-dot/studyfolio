@@ -4,14 +4,14 @@ import { BOARDS } from '../../engine/boardquad.js';
 import { BOARDS as BASIC } from '../../engine/boardbasic.js';
 import { BASICS, revision } from '../../engine/basics.js';
 import { lessonFor } from '../../engine/lessons.js';
-import { isAsk, faults, flat, piece, lineNodes, spoken, lasts, hasBoards, boardsFor, parse, bind, sign, wordsOf } from '../../engine/boards.js';
+import { hasBoard, UNSAID, isAsk, faults, flat, piece, lineNodes, spoken, lasts, hasBoards, boardsFor, parse, bind, sign, wordsOf } from '../../engine/boards.js';
 import { LESSON } from '../../engine/lessonquad.js';
 import { tie, guess } from '../../engine/tie.js';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { check, eq as same, finish } from './dsl.mjs';
 const eq = (n, a, b) => same(n, JSON.stringify(a), JSON.stringify(b));
 
-eq('a board for every part of the lesson', Object.keys(BOARDS), LESSON.parts.map(p => p.id));
+eq('a board for every part of the lesson, but for those that are only read as yet', Object.keys(BOARDS), LESSON.parts.map(p => p.id).filter(p => hasBoard('quad', p))); eq('and those are', [UNSAID.quad.filter(p => LESSON.parts.some(x => x.id === p)), hasBoard('quad'), hasBoard('basic', 'signs'), hasBoard('no', 'x')], [['under', 'read', 'all'], true, true, false]);
 /* both lessons are looked at together: 'what' is a part of the one, 'basic signs' of the other */
 const ALL = [...Object.entries(BOARDS), ...Object.entries(BASIC).map(([k, b]) => ['basic ' + k, b])];
 eq('nothing is wrong with their form', ALL.flatMap(([, b]) => faults(b)), []);

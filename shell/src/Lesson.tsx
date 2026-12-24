@@ -84,7 +84,7 @@ export function Lesson({ topic }: { topic: string }) {
             );
           })}
         </ol>
-        {l.parts.some(p => p.ex.length) && <p className="sh-note">WAEC and JAMB stand where the exam’s syllabus asks for that part.</p>}
+        {l.parts.some(p => p.ex.length) && <p className="sh-note">WAEC, NECO and JAMB stand where the exam’s syllabus asks for that part.</p>}
       </div>
     </Panel>
   );
@@ -178,7 +178,7 @@ function Curves({ g }: { g: Graph }) {
   const steps = ([a, b, s]: [number, number, number]) => Array.from({ length: Math.round((b - a) / s) + 1 }, (_, i) => a + i * s);
   const f = (c: number[], v: number) => (c[0] * v + c[1]) * v + c[2];
   const path = (c: number[]) => {
-    const n = c[0] ? 80 : 1;
+    const n = 80;
     let d = '', pen = false;
     for (let i = 0; i <= n; i++) {
       const v = g.x[0] + ((g.x[1] - g.x[0]) * i) / n, w = f(c, v);
@@ -231,10 +231,11 @@ function Show({ api, b }: { api: LessonApi; b: Block }) {
     case 'table': return (
       <div className="sh-tablewrap"><table>
         <tbody>
-          {[b[1], ...b[2]].map((r, i) => <tr key={i} className={i === b[2].length ? 'sum' : ''}>{r.map((t, k) => (k ? <td key={k}>{t.replace('-', '−')}</td> : <th key={k} scope="row"><Words api={api} t={`$${t}$`} /></th>))}</tr>)}
+          {[b[1], ...b[2]].map((r, i) => <tr key={i} className={/^(y|product|sum)$/i.test(r[0]) ? 'sum' : ''}>{r.map((t, k) => (k ? <td key={k}>{/[a-z]/.test(t) ? <Words api={api} t={`$${t}$`} /> : t.replace('-', '−')}</td> : <th key={k} scope="row">{/[a-z]{3}/i.test(t) ? t : <Words api={api} t={`$${t}$`} />}</th>))}</tr>)}
         </tbody>
       </table></div>
     );
+    case 'key': return <p className="sh-key"><small>Remember this</small><Words api={api} t={b[1]} /></p>;
     case 'graph': return <Curves g={b[1]} />;
   }
 }
@@ -262,13 +263,13 @@ export function Part({ topic, id }: { topic: string; id: string }) {
     <Panel title={p.t} id="sh-part-title">
       <article className="sh-read">
         <p className="sh-goal"><small>Part {i + 1} of {l.parts.length}</small>{p.goal}</p>
-        {api.board(l.id) && <Watch topic={topic} id={id} title="Watch it in the Classroom" />}
+        {api.board(l.id, id) && <Watch topic={topic} id={id} title="Watch it in the Classroom" />}
         {p.b.map((b, k) => <Show key={k} api={api} b={b} />)}
         <div className="sh-lesend" ref={end}>
-          <h4>Now you</h4>
-          <p>Six questions go into your notebook, new ones each time. Solve them on your own pages, then submit to have them marked.</p>
+          <h4>{id === 'all' ? 'The test' : 'Now you'}</h4>
+          <p>{id === 'all' ? 'Twelve questions of every kind go into your notebook, mixed, and nothing tells you which way to go. Two of them are like nothing in the lesson. Solve them on your own pages, then submit to have them marked.' : 'Six questions go into your notebook, new ones each time. Solve them on your own pages, then submit to have them marked.'}</p>
           {best && <p className="sh-best">Your best so far: <b>{best.n} of {best.of}</b>.</p>}
-          <button className="sh-cta" onClick={() => void toPractice(topic, id)}>Practise in my notebook</button>
+          <button className="sh-cta" onClick={() => void toPractice(topic, id)}>{id === 'all' ? 'Take the test in my notebook' : 'Practise in my notebook'}</button>
           {next ? <button className="sh-nextpart" onClick={on}><span><small>Next</small>{next.t}</span><Icon name="chevron" size={18} /></button> : <button className="sh-nextpart" onClick={() => pop()}><span><small>That was the last part</small>All the parts</span><Icon name="chevron" size={18} /></button>}
         </div>
       </article>

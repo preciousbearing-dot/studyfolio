@@ -168,3 +168,10 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Are the question marks in the way of the writing? Are they too many, or too few?
 - [ ] School, The basics: is the level right, not too low?
 - [ ] A worked example: the button Next line can be read now.
+
+## 0.28.0 Quadratic equations, the whole topic
+- [ ] Read Equations with fractions and Reading more from the graph. Is anything hard to follow, or not explained? Say where.
+- [ ] Is it interesting to read, or too long? Say which part.
+- [ ] Take the test in the last part: twelve questions, mixed. Are they the kinds your exam asks?
+- [ ] An answer you know is right, but the app says wrong or not sure: send a picture of it.
+- [ ] In the Classroom the three new parts do not show yet.

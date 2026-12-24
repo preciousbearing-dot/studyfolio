@@ -1,6 +1,6 @@
 # Quadratic equations: card, promises and question map
 
-Step 1 of the topic standard, 24 December 2026. State: planned. The lesson in the app (12 parts) was written before the standard; this says what it still lacks.
+Step 1 of the topic standard, 24 December 2026. State: written (0.28.0, 24 December), and checked by the app; the voice for the three new parts is not recorded, because their words come to Precious first.
 
 **Classes:** SS1 and SS2. **Leans on:** signs, BODMAS, brackets, factors, crossing over, fractions, squares and square roots (all in The basics).
 
@@ -22,10 +22,10 @@ Step 1 of the topic standard, 24 December 2026. State: planned. The lesson in th
 ## The question map
 Taught means a worked example or a full explanation. Practised means the app makes questions of that kind.
 
-| Kind of question | Part | Taught now | Practised now |
+| Kind of question | Part | Taught | Practised |
 |---|---|---|---|
 | Is it quadratic? Put it in order, name a, b, c | What it is | Yes | Yes |
-| Is this value a root? Find k or c when one root is known | What it is | **Only a quick check** | Yes |
+| Is this value a root? Find k or c when one root is known | What it is | Yes | Yes |
 | Solve when it is already in brackets | When a product is zero | Yes | Yes |
 | Solve by factors, nothing in front of x² | Solving by factors | Yes | Yes |
 | Solve when a term is missing | Two quick kinds | Yes | Yes |
@@ -33,27 +33,26 @@ Taught means a worked example or a full explanation. Practised means the app mak
 | What makes it a perfect square? | Completing the square | Yes | Yes |
 | Solve by completing the square | Completing the square | Yes | Yes |
 | Solve by the formula, to 2 decimal places | The formula | Yes | Yes |
-| Show where the formula comes from | The formula | Yes | **No** |
-| Solve one that starts with x under a fraction | none | **Inside one story only** | **No** |
+| Show where the formula comes from | The formula | Yes | Yes, by asking for q in (x + p)² = q |
+| Solve one that starts with x under a fraction | Equations with fractions | Yes | Yes |
 | What are the roots like? | How many roots | Yes | Yes |
 | Find k for equal roots | How many roots | Yes | Yes |
 | Form the equation from its roots | From the roots | Yes | Yes |
-| Sum and product of the roots | From the roots | **Stated, no reason given** | Yes |
-| Work with α and β, such as 1/α + 1/β | From the roots | **Only α² + β²** | **Only α² + β²** |
+| Sum and product of the roots | From the roots | Yes | Yes |
+| Work with α and β, such as 1/α + 1/β | From the roots | Yes | Yes |
 | Table of values, draw, read the roots | The graph | Yes | Yes |
-| Turning point, line of symmetry | The graph | **No reason for −b/(2a)** | Yes |
-| Read y for an x, x for a y, and where y is below zero | The graph | **No** | **No** |
-| Use the curve to solve another equation | The graph | Yes | **No** |
-| Gradient at a point, by drawing a tangent | none | **No** | **No** |
-| Tell the equation from a drawn graph | none | **No** | **No** |
+| Turning point, line of symmetry | The graph | Yes | Yes |
+| Read y for an x, x for a y, and where y is below zero | Reading more from the graph | Yes | Yes |
+| Use the curve to solve another equation | The graph; A line and a curve | Yes | Yes |
+| Gradient at a point, by drawing a tangent | Reading more from the graph | Yes | Yes |
+| Tell the equation from a drawn graph | Reading more from the graph | Yes | Yes, the points are given in words |
 | Stories: numbers, ages, areas, right-angled triangles, speed | Problems in words | Yes | Yes |
 | A line and a curve, by algebra | A line and a curve | Yes | Yes |
-| A line and a curve, by graph | A line and a curve | **Shown, not worked** | **No** |
+| A line and a curve, by graph | A line and a curve | Yes | Yes |
 
-## What it needs
-- Two new parts: **Equations with fractions**, and **Reading more from the graph** (values, below zero, the equation from the curve, the tangent). The rest goes into parts that are there.
-- Reasons for −b/a, c/a and −b/(2a).
-- More words between the examples in nearly every part: why, not only how.
-- Practice for the seven kinds that have none or too little.
-- A mixed test, questions never seen before, and a summary page.
-- The class needs new boards for the new parts only. What she has recorded stays right.
+## What it still needs
+- Her classes for the three new parts, and in the twelve recorded ones the new reasons, when his word is given.
+- Full worked solutions behind the practice questions. Now each has its answer only.
+- Practice where the app shows the drawing itself. Now the curve is described, or he draws it.
+- The marks for the monitor on each question: kind, level, promise, mistakes.
+- A second reader (another model) for the questions of exam level.
