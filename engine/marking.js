@@ -42,6 +42,15 @@ const places = r => { const m = [...toText(r).matchAll(/\d*\.(\d+)/g)]; return m
 const strip = r => { const e = r.length && isC(r[r.length - 1], '.') ? r.slice(0, -1) : r; return trim(e); };
 
 const COUNT = /^(₦?[−-]?\d[\d.]*(?: \d{3})*(?: \d+\/\d+|\/\d+)?%?) ([a-z][a-z²³/ ]*)$/i;
+/* "A decrease of 20%": a number and which way it goes, up or down. He may write it in words, or -20%; 20% alone says no way */
+const UP = /\b(increase[sd]?|rise[sn]?|rose|gain(?:s|ed)?|profit|up|more|higher|bigger)\b/i, DOWN = /\b(decrease[sd]?|falls?|fell|fallen|loss|lost|down|less|lower|smaller|reduc(?:tion|ed)|drop(?:s|ped)?)\b/i, way = t => (UP.test(t) === DOWN.test(t) ? 0 : UP.test(t) ? 1 : -1);
+const TURN = /^(?:an? |it is an? )?(?:(?:overall |percentage )*([a-z]+)(?: of| by)? (₦?\d[\d.]*%?)|(₦?\d[\d.]*%?) ([a-z]+))$/i;
+function turned(a, lines) {
+  const m = TURN.exec(a.trim().replace(/\.$/, '')), dir = m ? way(m[1] || m[4]) : 0; if (!dir) return null; const key = m[2] || m[3], pc = /%/.test(key), l = [...lines].reverse().find(x => x.boxed) || lines[lines.length - 1], t = toText(plainly(l.row)).split(/[=≈]/).pop().trim();
+  if (/\b(?:not|no|or)\b/i.test(t)) return NOTSURE(); const got = [...t.matchAll(/([−-]?)\s*₦?(\d+(?:\.\d+)?)\s*(%?)/g)]; if (got.length !== 1 || !!got[0][3] !== pc) return NOTSURE();
+  const size = +key.replace(/[₦%]/g, ''), his = way(t), g = got[0]; if (/[a-z]{3,}/i.test(t) && !his) return NOTSURE(); if (Math.abs(+g[2] - size) > 1e-9 * Math.max(1, size)) return /\./.test(g[2]) || /[≈]/.test(toText(l.row)) ? NOTSURE() : { is: 'w', say: 'This is not the answer.' };
+  if (his ? his === dir : g[1] ? dir < 0 : dir > 0) return { is: 'r' }; return his || g[1] ? { is: 'w', say: 'The number is right. Look whether it goes up or down.' } : NOTSURE('The number is right. Say whether it goes up or down.');
+}
 const A0 = t => asks(t) || {};
 export function mark(q, docs) {
   const lines = hisLines(docs).map(l => ({ ...l, row: strip(plainly(l.row)) })); if (!lines.length) return NOTSURE('There is no working on this page.');
@@ -53,6 +62,7 @@ export function mark(q, docs) {
   if (q.a && !boxed.length && !/\n/.test(q.a) && !/[a-z]{4,}/i.test(q.a.replace(/sqrt/gi, ''))) { const k = row(q.a.trim()); const end = lines[lines.length - 1], n = k && !hasEq(k) && wordy(end.row) ? said(end.row) : null; if (n !== null) { const v = verdict([k, [ch('='), ...row(n)]]).is; if (v === 'ok') return { is: 'r' }; if (v === 'wrong') { const h = maths.length ? hold([k], 'value', maths, A0(text), null) : null; return (!h || h.is === 'w') && /(?:\b(?:is|are)|=)\s*[−-]?\d/.test(toText(end.row)) ? { is: 'w', say: 'This is not the answer.' } : NOTSURE(); } } }
   /* "420 bottles", "₦36 000 each", "13 1/3 days": a number and what it counts. His number is held against it, with his own words or none */
   const T = q.a && !/\n/.test(q.a) && COUNT.exec(q.a.trim());
+  const turn = q.a && !/\n/.test(q.a) ? turned(q.a, lines) : null; if (turn) return turn;
   if (T && /[a-z]{3,}/i.test(T[2])) {
     const e = lines[lines.length - 1].row, t = toText(plainly(e)).trim(), m = /^(?:.*[=≈])?\s*([−-]?\d[\d.]*(?:\s+\d+\/\d+|\/\d+)?%?)\s*([a-z²³/ ]*?)$/i.exec(t.replace(/\((\d+)\)\/\((\d+)\)/g, '$1/$2')), k = row(T[1]), his = hasEq(e) ? rhs(e) : e, cutAt = his.findIndex(n => n.type === 'char' && /^\p{L}$/u.test(n.v)), n = trim(cutAt < 0 ? his : his.slice(0, cutAt));
     if (!m || !n.length) { if (wordy(e) || !k) return NOTSURE(); } else {

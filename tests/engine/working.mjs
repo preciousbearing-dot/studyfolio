@@ -2,6 +2,7 @@
    called wrong, and a line with a slip must never be called right: what is right is found here with whole-number fractions, not by the engine. */
 import { mathify } from '../../engine/mathify.js';
 import { check as judge } from '../../engine/working.js';
+import { given } from '../../engine/given.js';
 import { check, eq, finish } from './dsl.mjs';
 import { rng } from './fuzz.mjs';
 /* node tests/engine/working.mjs [part ...]: the parts run side by side */
@@ -57,6 +58,26 @@ const RIGHT = [
  ['y=kx','12=3k','k=4','y=4x','y=4×5','y=20'], ['23.47×8.12','=190.58','≈191'], ['x=17/3','x=5 2/3','x≈5.67','x=6 (1 s.f.)'], ['2(3x-1)-4(x+2)=6','6x-2-4x-8=6','2x-10=6','2x=16','∴ x=8'],
  ['√(2x+3)=5','2x+3=25','2x=22','x=11'], ['5x/3-x/2=7','10x-3x=42','7x=42','x=6'], ['x-3y=0','x=3y','x/y=3'], ['180(n-2)=1440','n-2=8','n=10'], ['360/n=24','n=360/24','n=15'], ['cos θ=0.5','θ=60° or 300°'], ['a+b+c=180','50+60+c=180','110+c=180','c=70°'],
 ];
+if (on('ask')) {
+  const eq = (n, x, y) => check(n, JSON.stringify(x) === JSON.stringify(y), JSON.stringify(x));
+  const say = (q, l) => judge(l.map(R), { ask: q }), A = (q, l) => say(q, l).map(x => x.is).join(' '), D = 'y varies directly as x, and y = 12 when x = 3. Find y when x = 5.', K = ['y=kx', '12=3k', 'k=4', 'y=4×5', 'y=20'];
+  eq('the values of the question, put in', A(D, K), 'first ok ok ok ok'); eq('without the question it only says that values are put in', is(K), 'first skip ok skip ok'); eq('put in the wrong way round, or read wrong: told, not passed', [['y=kx', '3=12k'], ['y=kx', '12=5k'], ['y=kx', '12=3k', 'k=4', 'y=4×6']].map(l => say(D, l).pop()).map(x => x.is + /not the ones in the question/.test(x.say)), ['skiptrue', 'skiptrue', 'skiptrue']);
+  eq('the old x used again is not passed', say(D, ['y=kx', '12=3k', 'k=4', 'y=4×3']).pop().is, 'skip');
+  eq('two pairs, one of them with 0', A('y is partly constant and partly varies as x. When x = 0, y = 7, and when x = 4, y = 19. Find y when x = 10.', ['y=a+bx', 'a=7', '19=7+4b', 'b=3', 'y=7+3×10', 'y=37']), 'first ok ok ok ok ok'); eq('a letter does not go away for nothing', say('When x = 2, y = 7.', ['y=a+bx', 'a=7']).pop().is, 'skip');
+  eq('thousands, naira, a fraction, less than 0, a value for all', [A('C varies as n. C = ₦18 000 when n = 20.', ['C=kn', '18000=20k']), A('y varies as x and y = −3 when x = 1/2.', ['y=kx', '-3=k/2']), A('s = ut + 1/2 at^2. Take a = 10. Find s when u = 3 and t = 2.', ['s=ut+1/2 at^2', 's=3×2+1/2×10×2^2'])], ['first ok', 'first ok', 'first ok']);
+  eq('what is not one plain value is not read', ['x = 2, 4, 6 gave y = 3, 12, 27', 'x + y = 5', '2x = 6', 'x = 3y', 'y = 2x + 1', 'x = 5%', 'x = 2 or 3', 'x^2 = 9'].map(t => given(t).cases.length), [0, 0, 0, 0, 0, 0, 0, 0]);
+  const far = 'The area varies as the square of the distance. How many metres away is it?'; eq('a distance: the root below 0 is left out rightly', [A(far, ['d^2=36', 'd=6']), A(far, ['d^2=36', 'd=6 or d=-6', 'd=6']), A('Find the width of the garden.', ['w^2+3w-10=0', '(w+5)(w-2)=0', 'w=2'])], ['first ok', 'first ok ok', 'first ok ok']);
+  eq('but a number stays both, and so does a wrong root', [A('y varies as the square of x. Find the values of x when y = 36.', ['x^2=36', 'x=6']), A('Find the distance d.', ['d^2=36', 'd=6']), A(far, ['d^2=36', 'd=-6']), A(far, ['d^2=36', 'd=5']), A('Find the width of the garden.', ['w^2-7w+10=0', 'w=5']), A('The square of a number is 36. Find the number.', ['n^2=36', 'n=6'])], ['first lost', 'first lost', 'first lost', 'first wrong', 'first lost', 'first lost']);
+  /* made up by rule, the numbers from whole-number fractions: right ones pass whole, one with another number in it never */
+  const r = rng(77), I = (a, b) => a + Math.floor(r() * (b - a + 1)); let n = 0, bad = '', slip = 0, let_ = '';
+  for (let t = 0; t < 400; t++) {
+    const k = I(2, 9), a = I(2, 12), b = I(2, 9), c = I(2, 12), d = I(2, 9), sq = t % 5 === 3, f = [x => k * x, x => k * 12 / x, (x, z) => k * x * z, x => k * x * x, x => k + 3 * x][t % 5], two = t % 5 === 2, kk = t % 5 === 1 ? 12 * k : k, u = [f(a, b), f(c, d)], fr = v => (Number.isInteger(v) ? String(v) : null); if (!fr(u[0]) || !fr(u[1]) || a === c) continue;
+    const q = `y = ${u[0]} when x = ${a}${two ? ` and z = ${b}` : ''}. Find y when x = ${c}${two ? ` and z = ${d}` : ''}.`, one = [['y=kx', `${u[0]}=${a}k`, `y=${kk}×${c}`], ['y=k/x', `${u[0]}=k/${a}`, `y=${kk}/${c}`], ['y=kxz', `${u[0]}=k×${a}×${b}`, `y=${kk}×${c}×${d}`], ['y=kx^2', `${u[0]}=k×${a}^2`, `y=${kk}×${c}^2`], ['y=k+3x', `${u[0]}=k+3×${a}`, `y=${kk}+3×${c}`]][t % 5], l = [one[0], one[1], `k=${kk}`, one[2], `y=${u[1]}`], v = A(q, l); n++; if (v !== 'first ok ok ok ok') bad = bad || q + ' ' + l.join(' ; ') + ' → ' + v;
+    for (const i of [1, 3]) { const m = l.slice(0, i + 1), e = m[i].replace(/\d+(?=\D*$)/, x => String(+x + I(1, 3))); if (e === m[i] || sq && /\^\d+$/.test(e)) continue; m[i] = e; slip++; if (say(q, m)[i].is === 'ok') let_ = let_ || q + ' ' + m.join(' ; '); }
+  }
+  check(`${n} questions made up, solved right: every line passed`, !bad && n > 300, bad || n); check(`${slip} with another number put in: none passed`, !let_ && slip > 400, let_ || slip);
+  { const t0 = Date.now(); for (const t of ['x = '.repeat(5000), 'x = 1 '.repeat(5000), null, 7, '='.repeat(9000), 'y = 9'.repeat(900)]) given(t); check('any text at all, quickly', Date.now() - t0 < 500, Date.now() - t0); }
+}
 if (on('cases')) {
 { let bad = '', n = 0, ok = 0; for (const l of RIGHT) judge(l.map(R)).forEach((v, i) => { n++; if (v.is === 'ok') ok++; if (['wrong', 'lost', 'extra'].includes(v.is)) bad = bad || l[i - 1] + ' → ' + l[i] + ': ' + v.is; }); check(`${RIGHT.length} solutions, ${n} lines: ${ok} passed, no slip called`, !bad && ok >= 138, bad || ok); }
 { let n = 0, bad = []; for (const l of RIGHT) judge(l.map(R)).forEach((x, i) => { if (x.is !== 'ok') return; const t = l[i]; [...t].forEach((c, k) => { if (!/\d/.test(c)) return; const m = t.slice(0, k) + ((+c + 1 + (i % 7)) % 10) + t.slice(k + 1); if (/\/0|÷0/.test(m)) return; n++; if (judge([...l.slice(0, i), m].map(R))[i].is === 'ok') bad.push(l[i - 1] + ' → ' + m); }); }); check(`one wrong digit in them, ${n} ways: all but ${bad.length} noticed`, bad.length <= 2, bad.join('; ')); }

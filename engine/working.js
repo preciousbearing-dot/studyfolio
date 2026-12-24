@@ -1,6 +1,6 @@
 /* Check my working, the thinking behind it: does each line of a piece of working follow from the lines above it? No drawing here, nothing is
    written, and an answer is never told: only which line to look at, and what kind of slip it looks like.
-     check(rows, { deg, soft }) → one verdict for each row: { is, say, hint }
+     check(rows, { deg, soft, ask }) → one verdict for each row: { is, say, hint }
        first   the line he starts from               ok     it follows (say tells when it was rounded)
        wrong   it cannot follow from the line above  lost   an answer the line above had is gone
        extra   it lets in an answer the line above did not have
@@ -9,6 +9,7 @@
    Two equations agree when they are true for the same values: each is solved here by itself, by numbers, and the answers compared. */
 import { calcRow, isBar } from './calc.js';
 import { setLines, setText } from './setalg.js';
+import { given } from './given.js';
 
 const LET = [...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZθαβγλμφбвгдёзийклмнпртуфцчшщъыьэюя'], isC = (n, v) => !!n && n.type === 'char' && n.v === v, gap = n => n.type === 'space' || isC(n, ' '), C = v => ({ type: 'char', v, mode: 'math' });
 const trim = r => { let i = 0, j = r.length; while (i < j && gap(r[i])) i++; while (j > i && gap(r[j - 1])) j--; return r.slice(i, j); };
@@ -162,7 +163,7 @@ function* lineByLine(rows, o) {
   function spans(list, S, env) { const l = [...new Set([...list.flatMap(p => p.l), ...S.l])].filter(x => !(x in env)); if (l.length < 2 && list.length < 2) return false; const M = list.map(p => linear(p, l, env)).filter(Boolean), t = linear(S, l, env); if (!t || M.length < 2) return false; const rows_ = M.map(r => r.slice()), y = t.slice(); let top = 0; for (let c = 0; c < l.length; c++) { let b = top; for (let i = top; i < rows_.length; i++) if (Math.abs(rows_[i][c]) > Math.abs((rows_[b] || [])[c] || 0)) b = i; if (!rows_[b] || Math.abs(rows_[b][c]) < 1e-9) continue; [rows_[top], rows_[b]] = [rows_[b], rows_[top]]; for (let i = 0; i < rows_.length; i++) if (i !== top) { const k = rows_[i][c] / rows_[top][c]; rows_[i] = rows_[i].map((q, j) => q - k * rows_[top][j]); } const k = y[c] / rows_[top][c]; for (let j = 0; j < y.length; j++) y[j] -= k * rows_[top][j]; top++; } const w = Math.max(1, ...t.map(Math.abs)); return y.every(q => Math.abs(q) < 1e-7 * w * 10) || y.slice(0, -1).every(q => Math.abs(q) < 1e-7 * w) && Math.abs(y[y.length - 1]) <= Math.max(1e-7 * w, slackOf(S, S.l[0])); }
 
   /* ---------- line by line ---------- */
-  const out = [], before = [], env = {}, envAll = env, tols = {};
+  const out = [], before = [], env = {}, envAll = env, tols = {}, ask = o.ask ? given(o.ask) : null;
   const asEq = S => ({ ...S, alts: S.alts.map(a => ({ ...a, s: [a.s[0], a.s[a.s.length - 1]] })) });
   const hintFor = (row, good) => { if (hint === null) return '';   /* one sign turned round, or one bracket's number not carried through, would make it right */
     let k = 0, total = 0; swap(row, n => { if (isC(n, '+') || isC(n, '−') || isC(n, '-')) total++; return n; }); for (let t = 0; t < Math.min(total, 12); t++) { k = 0; const m = swap(row, n => (n.type === 'char' && '+−-'.includes(n.v) && k++ === t ? { ...n, v: n.v === '+' ? '−' : '+' } : n)); if (good(m)) return 'Look at the signs.'; }
@@ -184,6 +185,17 @@ function* lineByLine(rows, o) {
     }
     return false;
   }
+  /* the values of the question put into a formula above: y = kx, and y = 12 when x = 3, so 12 = 3k. → what compare says; false when they are other
+     values; null when the question does not give every one of them */
+  function filled(L, E) {
+    if (!ask || !E.l.length) return null; let seen = null;
+    for (const p of L.slice().reverse()) { const gone = p.l.filter(x => !E.l.includes(x)); if (p.l.length < 2 || !gone.length || E.l.some(x => !p.l.includes(x))) continue;
+      for (const c of ask.cases) { if (E.l.some(x => x in c) || !gone.some(x => x in c) || !gone.every(x => x in c || x in env || gone.some(y => c[y] === 0))) continue; const at = n => compare(p, E, Object.fromEntries(gone.map(x => [x, x in c ? c[x] : x in env ? env[x] : n]))), q = at(2.7), z = at(5.3);   /* a letter times 0 goes, whatever it is */
+        if (!q || !z) continue; if (!q.lost && !q.extra && (z.lost || z.extra)) continue; if (!q.lost && !q.extra) return q; seen = false; } }
+    return seen;
+  }
+  /* d² = 36, d = 6, where a distance is asked for: only what is not above 0 was left out */
+  function sized(P, S, v) { if (!ask || !ask.above(v)) return false; const A = set(P, v, {}), B = set(S, v, {}); return Array.isArray(A) && Array.isArray(B) && B.length > 0 && B.every(x => x > 0) && A.every(x => x <= 1e-9 || B.some(y => near(x, y, slackOf(S, v)))); }
   /* the value of v when the equations of the first power above have just one answer and agree with each other; null when they do not say */
   function pair(L, v) {
     const l = [...new Set(L.flatMap(p => p.l))].filter(x => !(x in env)); if (l.length < 2 || l.length > 4) return null; const M = L.map(p => linear(p, l, env)); if (M.some(r => !r) || M.length < l.length) return null; const R = M.map(r => r.map(Number)); let top = 0;
@@ -204,14 +216,15 @@ function* lineByLine(rows, o) {
     let best = null; for (let i = L.length - 1; i >= (hint === null ? L.length - 1 : 0); i--) for (const v of Object.keys(env).length ? [{}, env] : [{}]) { if (v === env && !L[i].l.some(x => x in env)) continue; if (!L[i].l.filter(x => !(x in v)).length && S.l.length) continue; const q = compare(L[i], E, v); if (!q) continue; if (!q.lost && !q.extra) return { is: 'ok', round: q.round }; if (i === L.length - 1 && (!best || best.lost && best.extra)) best = q; }
     if (hint !== null && (spans(L, E, {}) || spans(L, E, env))) return { is: 'ok' }; const P = L[L.length - 1], free = P.l.filter(x => !(x in env)), mine = S.l.filter(x => !(x in env)); if (!best) return { is: 'skip', say: 'This line could not be compared with the ones above.' };
     if (!mine.length && S.l.length === 0 && P.l.length) { const a = S.alts[0].s, t = near(num(a[0].row, {}), num(a[1].row, {}), slack(a[0]) + slack(a[1])); return t ? { is: 'ok' } : { is: 'wrong', say: 'The two sides of this line are not equal.' }; }
+    const F = filled(L, E); if (F) return { is: 'ok', round: F.round };
     /* x is known now, and an equation above says what y must be then */
     if (mine.length === 1 && L.some(p => { const f = p.l.filter(x => !(x in env)); if (p === P && p.l.length < 2 || f.length !== 1 || f[0] !== mine[0] || p.l.length < 2) return false; const q = compare(p, E, env); return q && q.lost && q.extra; })) return { is: 'wrong', say: 'This does not agree with an equation above.' };
     if (hint !== null && follows(L, E, S)) return { is: 'ok' };
     if (hint !== null && mine.length === 1 && linear(E, mine, env)) { const p = pair(L, mine[0]); if (p !== null) { const a = E.alts[0].s, v = { ...env, [mine[0]]: p }, x = num(a[0].row, v), y = num(a[1].row, v); if (Number.isFinite(x) && Number.isFinite(y) && !near(x, y, slack(a[0], v) + slack(a[1], v) + 1e-6)) return { is: 'wrong', say: 'This does not come from the two equations.' }; } }
-    if (free.some(x => !mine.includes(x))) return { is: 'skip', say: 'Values are put in here. Look that each one is in its right place.' }; if (mine.some(x => !free.includes(x))) return { is: 'maybe', say: 'This line has a letter the line above does not have. If it is a new equation, that is fine.' };
+    if (free.some(x => !mine.includes(x)) || hint !== null && mine.some(x => !free.includes(x)) && L.some(p => mine.every(x => p.l.includes(x)) && p.l.some(x => !S.l.includes(x) && !(x in env)))) return { is: 'skip', say: F === false ? 'The values put in here are not the ones in the question. Look at them again.' : 'Values are put in here. Look that each one is in its right place.' }; if (mine.some(x => !free.includes(x))) return { is: 'maybe', say: 'This line has a letter the line above does not have. If it is a new equation, that is fine.' };
     if (mine.length > 1 && hint !== null && positive(P, E, mine)) return { is: 'ok', say: 'The positive one, as for a length.' };
     if (mine.length > 1) return { is: 'maybe', say: 'This line does not follow from the line above. If it is a second equation, that is fine.', hint: hintFor(row, r => { const s = read(r); if (s.skip) return false; const q = compare(P, asEq(s), {}); return !!q && !q.lost && !q.extra; }) };
-    if (best.lost && !best.extra) return P.alts.some(x => x.s.some(q => TRIG(q.row))) && S.alts.every(x => lone(x.s[0].row) && !x.s[x.s.length - 1].l.length) ? { is: 'ok', say: 'Another angle from 0° to 360° has this value too.' } : length(P, S, mine[0]) ? { is: 'ok', say: 'The positive one, as for a length.' } : { is: 'lost', say: 'An answer from the line above is missing. For a length, that can be right.' }; if (best.extra && !best.lost) return { is: 'extra', say: 'This line has an answer that the line above does not have.' };
+    if (best.lost && !best.extra) return P.alts.some(x => x.s.some(q => TRIG(q.row))) && S.alts.every(x => lone(x.s[0].row) && !x.s[x.s.length - 1].l.length) ? { is: 'ok', say: 'Another angle from 0° to 360° has this value too.' } : length(P, S, mine[0]) || sized(P, S, mine[0]) ? { is: 'ok', say: 'The positive one, as for a length.' } : { is: 'lost', say: 'An answer from the line above is missing. For a length, that can be right.' }; if (best.extra && !best.lost) return { is: 'extra', say: 'This line has an answer that the line above does not have.' };
     /* a change that would make it right must first of all be true for what the line above gives: one look, before it is solved */
     const A1 = mine.length === 1 ? set(P, mine[0], {}) : 'all', holds = s => A1 === 'all' || A1.every(x => s.alts.some(a => near(num(a.s[0].row, { [mine[0]]: x }), num(a.s[a.s.length - 1].row, { [mine[0]]: x }), slack(a.s[a.s.length - 1], { [mine[0]]: x }) + (a.s[0].row.length > 1 ? 1e-6 : 0))));
     return { is: 'wrong', say: 'This line does not follow from the line above.', hint: hintFor(row, r => { const s = read(r); if (s.skip || s.expr || !holds(s)) return false; const q = compare(P, asEq(s), {}); return !!q && !q.lost && !q.extra; }) };

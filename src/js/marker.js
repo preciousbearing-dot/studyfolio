@@ -15,10 +15,12 @@ const typing = r => S.kb && M.dirty && r.ids.includes(M.dirty) && r.ids.includes
 const live = () => M.res.filter(alive), told = () => live().filter(r => TOLD.includes(r.is) && !typing(r));
 
 const rest = () => new Promise(r => setTimeout(r));   /* a long page never holds his keys up */
+/* the question of this page: the exercise he is in, or the card he wrote it on. It says which values belong where */
+const asked = () => { const b = book(); return b && S.pg < b.pages.length && ((window.EXER && EXER.text()) || sheetOf(b, S.pg).q) || ''; };
 async function work() {
-  const d = doc(), my = ++M.run; if (!d || !here()) return; M.doc = d; M.busy = true; const out = [], keep = new Map(), deg = !(DATA.calc && DATA.calc.deg === 0); let t0 = performance.now();
+  const d = doc(), my = ++M.run; if (!d || !here()) return; M.doc = d; M.busy = true; const out = [], keep = new Map(), deg = !(DATA.calc && DATA.calc.deg === 0), ask = M.ask = asked(); let t0 = performance.now();
   for (const p of pieces(d)) {
-    const k = JSON.stringify([deg, [...p.soft], p.lines.map(l => l.row)], (n, v) => (n === 'id' ? undefined : v)); let v = M.cache.get(k); if (!v) { try { const it = stepPiece(p, { deg }); for (let r = it.next(); ; r = it.next()) { if (r.done) { v = r.value; break; } if (performance.now() - t0 > 14) { await rest(); if (my !== M.run || !here()) return; t0 = performance.now(); } } } catch (e) { v = p.lines.map(() => ({ is: 'skip', say: 'This line could not be read.' })); } } keep.set(k, v);
+    const k = JSON.stringify([deg, ask, [...p.soft], p.lines.map(l => l.row)], (n, v) => (n === 'id' ? undefined : v)); let v = M.cache.get(k); if (!v) { try { const it = stepPiece(p, { deg, ask }); for (let r = it.next(); ; r = it.next()) { if (r.done) { v = r.value; break; } if (performance.now() - t0 > 14) { await rest(); if (my !== M.run || !here()) return; t0 = performance.now(); } } } catch (e) { v = p.lines.map(() => ({ is: 'skip', say: 'This line could not be read.' })); } } keep.set(k, v);
     p.lines.forEach((l, i) => out.push({ ...v[i], ids: l.ids, y: l.y, x: l.x, rows: l.ids.map(id => d.blocks[id].row), alone: p.lines.length < 2 }));
   }
   const was = M.sel >= 0 && M.res[M.sel]; M.cache = keep; M.busy = false; M.res = out.sort((a, b) => a.y - b.y || a.x - b.x);
@@ -67,6 +69,6 @@ window.MARKER = {
   /* after every drawing of the page: new writing is read again when he stops for a moment */
   drawn() {
     if (!here()) return; const d = doc(), k = NB2.calc.key(), at = NB2.calc.block(); if (k !== M.key) { Object.assign(M, { key: k, doc: null, res: [], sel: -1, hint: false, dirty: null }); M.run++; }
-    if (d !== M.doc) { if (M.doc) M.dirty = at || M.dirty; M.doc = d; later(); } else if (M.dirty && at !== M.dirty) { M.dirty = null; if (M.sel < 0) M.sel = M.res.indexOf(told()[0]); } card(); marks();
+    if (d !== M.doc) { if (M.doc) M.dirty = at || M.dirty; M.doc = d; later(); } else if (M.dirty && at !== M.dirty) { M.dirty = null; if (M.sel < 0) M.sel = M.res.indexOf(told()[0]); } if (M.ask !== undefined && asked() !== M.ask) { M.ask = asked(); later(); } card(); marks();
   },
 };

@@ -13,6 +13,9 @@ One update for everything Claude Duet's topics show, released when all 34 are do
 - **In lessons** ₦30 000 stays on one line, a ′ stays with its bracket, and a formula too long for the phone goes on under itself instead of shrinking.
 - **Pictures inside lessons** (`engine/picpen.js`, `picdata.js`, `picshapes.js`, `pictures.js`; `shell/src/Picture.tsx`): graphs, charts, number lines, Venn diagrams, trees, mappings, triangles, four-sided shapes, polygons, circles, angles, bearings, heights, constructions, solids, the Earth. The writer gives facts, the app works out the drawing, with no code or picture from the pack. A number on a picture that does not agree with the drawing is refused, by the checker with what it should be, and in the app the words are shown instead. In the dark they have colours of their own (chosen with the colour-blind check).
 - **Dark mode**: the red of a wrong line in a lesson kept its light colour; mended.
+- **Check my working reads the question** (`engine/given.js`; on the question card and in exercises): after y = kx, with "y = 12 when x = 3", 12 = 3k is held against the question and passed. Other values are pointed out, not called wrong. Where a distance, a width or a price is asked for, leaving out the root below 0 is right. When the question is changed the page is read again.
+- **"A decrease of 20%"** is marked, with its direction.
+- **The checker of topics** gives each solution its question, and counts those that follow whole from their first line (`followed`).
 - **"To 2 significant figures"** is held against the sum. **1.2% after ≈** is good to half its last place. **45:60:75 = 3:4:5** is read. **s² + s² = 10²** is seen as a length.
 
 ## 0.29.3 (24 December 2026): logarithms, read and drawn right

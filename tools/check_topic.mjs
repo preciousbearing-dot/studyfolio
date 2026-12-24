@@ -33,14 +33,14 @@ export function checkTopic(T, planOnly) {
     if (/[—–]|\s-\s/.test(out)) F(w, `a dash in the words; use a comma or a full stop: ${t}`); if (/\\|<\/?[a-z]/i.test(t)) F(w, `LaTeX or HTML: ${t}`); if (/[a-z0-9]\^/i.test(out)) F(w, `maths outside $...$: ${t}`);
     if (/\b(obviously|simply|clearly|it is easy to see|as we all know)\b/i.test(out)) F(w, `a word that makes a reader feel foolish: ${t}`); if (pieces(t).some(p => /[$*]/.test(p.t))) F(w, `marks left over: ${t}`);
   };
-  const work = (w, ls, says) => {
+  const work = (w, ls, says, ask) => {
     if (!arr(ls).length || ls.some(l => !Array.isArray(l) || !str(l[0]) || typeof l[1] !== 'string')) return F(w, 'each line of working is ["the line", "why, or empty"]');
     if (ls.some(l => /\$|\\/.test(l[0]))) return F(w, 'a line of working is plain maths, with no $ and no LaTeX'); ls.forEach(l => l[1] && words(w, l[1]));
     const bare = ls.map((l, i) => (i && !l[1].trim() ? i + 1 : 0)).filter(Boolean); if (bare.length) F(w, `no reason beside line ${bare.join(', ')}; every line after the first says what was done`);
     const lazy = ls.map((l, i) => (i && /^(simplify|solve|evaluate|calculate|work it out|the answer)\.?$/i.test(l[1].trim()) ? i + 1 : 0)).filter(Boolean); if (lazy.length) F(w, `the reason beside line ${lazy.join(', ')} says nothing; say what was done`);
-    let v; try { v = follow(ls.map(l => R(l[0]))); } catch (e) { return L(w, 'the app could not read this working; check each line by hand'); }
+    let v; try { v = follow(ls.map(l => R(l[0])), { ask }); } catch (e) { return L(w, 'the app could not read this working; check each line by hand'); }
     v.forEach((x, i) => { if (['wrong', 'lost', 'extra'].includes(x.is)) F(w, `line ${i + 1} (${ls[i][0]}) does not follow: ${x.is === 'wrong' ? 'it cannot be true if the line above is' : x.is === 'lost' ? 'an answer was lost' : 'an answer was let in'}. If a root is refused on purpose, end the working before it and refuse it in the words after`); });
-    const un = v.slice(1).filter(x => x.is === 'skip' || x.is === 'maybe').length; if (un && says) L(w, `${un} of ${v.length - 1} steps cannot be proved by the app; prove them another way`);
+    const un = v.slice(1).filter(x => x.is === 'skip' || x.is === 'maybe').length; if (un && says) L(w, `${un} of ${v.length - 1} steps cannot be proved by the app; prove them another way`); return !un && v.length > 1;
   };
   const P = T && T.plan; if (!P || typeof P !== 'object') { F('plan', 'there is no plan'); return { fix, look, n: {} }; }
   /* 1. the card, the promises, the map */
@@ -59,7 +59,7 @@ export function checkTopic(T, planOnly) {
     const w = 'part ' + p.id, has = k => arr(p.b).filter(b => Array.isArray(b) && b[0] === k); if (!pid.has(p.id)) F(w, 'is not in the plan'); if (!str(p.t)) F(w, 'has no title t'); words(w + ' goal', p.goal); if (!arr(p.b).length) return F(w, 'has no blocks b');
     p.b.forEach((b, i) => { const at = `${w}, block ${i + 1}`; if (!Array.isArray(b)) return F(at, 'a block is a list'); const [k] = b;
       if (k === 'p' || k === 'key') words(at, b[1]); else if (k === 'm') { if (b.length < 2 || b.slice(1).some(x => !str(x) || /\$|\\/.test(x))) F(at, 'm holds lines of plain maths'); } else if (k === 'list') { if (!arr(b[1]).length) F(at, 'list holds a list of words'); arr(b[1]).forEach(x => words(at, x)); }
-      else if (k === 'ex') { words(at, b[1]); work(at, b[2], true); if (typeof b[3] !== 'string') F(at, 'ends with words, or ""'); else if (b[3]) words(at, b[3]); n.examples++; n.lines += arr(b[2]).length; }
+      else if (k === 'ex') { words(at, b[1]); work(at, b[2], true, String(b[1] || '').replace(/\$/g, '')); if (typeof b[3] !== 'string') F(at, 'ends with words, or ""'); else if (b[3]) words(at, b[3]); n.examples++; n.lines += arr(b[2]).length; }
       else if (k === 'slip') { if (b.length !== 4) F(at, 'slip is wrong, right, why'); b.slice(1).forEach(x => words(at, x)); }
       else if (k === 'ask') { words(at, b[1]); const c = arr(b[2]); if (c.length < 2 || c.filter(x => x[1]).length !== 1) F(at, 'ask has two or more choices, and one is right'); c.forEach((x, j) => { words(at, x[0]); words(at, x[2]); if (x[1]) place[j] = (place[j] || 0) + 1; }); }
       else if (k === 'table') { const h = arr(b[1]); if (!h.length || !arr(b[2]).length || arr(b[2]).some(r => !Array.isArray(r) || r.length !== h.length)) F(at, 'every row of a table is as long as its head'); } else if (k === 'graph') { if (!b[1] || !str(b[1].say)) F(at, 'graph needs c, x, ax, dots, say'); }
@@ -72,9 +72,9 @@ export function checkTopic(T, planOnly) {
   const Q = arr(T.questions), ids = new Set(), seen = new Set(); n.questions = Q.length; n.marked = 0; n.proved = 0;
   Q.forEach(q => { const w = 'question ' + (q && q.id); if (!q || !str(q.id) || ids.has(q.id)) return F(w, 'needs an id of its own'); ids.add(q.id); if (!kinds.has(q.kind)) F(w, 'its kind is not on the map'); if (![1, 2, 3].includes(q.level)) F(w, 'level is 1, 2 or 3 (3 is exam level)');
     const full = (q.lead ? q.lead + ' ' : '') + q.t; if (!str(q.t) || !str(q.a)) return F(w, 'needs t and a'); if (seen.has(full)) F(w, 'stands there twice'); seen.add(full); if (/[$\\]/.test(full + q.a)) F(w, 'questions and answers are plain, with no $ and no LaTeX'); if (/[—–]/.test(full)) F(w, 'a dash in the words');
-    if (!str(q.second)) F(w, 'second: how the answer was found again another way'); else if (/\b(Wait|Hmm|Let me|Actually|Oops)\b/.test(q.second)) F(w, 'second still has a thought in it that was meant for yourself'); if (!arr(q.catches).length) F(w, 'catches: the mistakes it can catch'); work(w + ', its solution', q.steps, false);
+    if (!str(q.second)) F(w, 'second: how the answer was found again another way'); else if (/\b(Wait|Hmm|Let me|Actually|Oops)\b/.test(q.second)) F(w, 'second still has a thought in it that was meant for yourself'); if (!arr(q.catches).length) F(w, 'catches: the mistakes it can catch'); const all = work(w + ', its solution', q.steps, false, full);
     const alone = (() => { try { return mark({ lead: q.lead, t: q.t }, page([q.a])).is; } catch (e) { return 'u'; } })();   /* held against the question itself, not against the answer that came with it */
-    if (alone === 'w') F(w, `its answer does not fit the question: ${full} → ${q.a}`); else if (alone === 'r') n.proved++; else L(w, `the app cannot find this answer by itself; prove it: ${full} → ${q.a}`);
+    if (alone === 'w') F(w, `its answer does not fit the question: ${full} → ${q.a}`); else if (alone === 'r') n.proved++; else if (all) { n.followed = (n.followed || 0) + 1; L(w, `every line follows from the first (${q.steps[0][0]}) and the values of the question; look that this first line is right`); } else L(w, `the app cannot find this answer by itself; prove it: ${full} → ${q.a}`);
     let m = 'u'; try { m = mark({ lead: q.lead, t: q.t, a: q.a }, page([q.a])).is; } catch (e) { /* not read */ } if (m === 'w') F(w, `the app calls its own answer wrong: ${full} → ${q.a}`); else if (m === 'r') n.marked++; else L(w, `the app cannot mark ${q.a}; the learner will mark it alone`);
     const last = arr(q.steps).length ? q.steps[q.steps.length - 1][0] : ''; if (last && m === 'r') { let z = 'u'; try { z = mark({ lead: q.lead, t: q.t, a: q.a }, page([last])).is; } catch (e) { /* not read */ } if (z === 'w') F(w, `its solution ends in ${last}, its answer is ${q.a}`); } });
   const of = k => Q.filter(q => q && q.kind === k.id && !q.new); map.forEach(k => { const l = of(k); if (l.length < 8) F('kind ' + k.id, `${l.length} questions; eight at the least`); [1, 2, 3].forEach(v => { if (!l.some(q => q.level === v)) F('kind ' + k.id, `no question of level ${v}`); }); });

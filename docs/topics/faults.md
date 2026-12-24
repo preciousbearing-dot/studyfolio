@@ -20,9 +20,9 @@ Mended means: tested here, not yet run by CI, not on any phone.
 | 12 | **A root in a formula:** `A/π=r^2`, then `r=√(A/π)`, "does not follow". | Simple equations | yes | mended (`positive`) |
 | 13 | **Sets could not be read at all**, by Check my working or the marking: 51 of 107 answers. | Sets | yes | mended (`engine/setalg.js`): 83 now, the rest are words |
 | 14 | **₦30 000 broken over two lines**, a ′ parted from its bracket, a long formula drawn too small to read. | drawing Sets and Simple equations | yes | mended (`pieces`, `oneline.js`) |
-| 15 | **Finding k is not followed in Variation:** after `y=kx`, `12=3k` is "values are put in", and `y=4×5` is "maybe": no answer of the topic is proved by the app. The pair of values stands in the question. | Variation | as reported | open |
-| 16 | **"A decrease of 20%"** cannot be marked, though "20%" can. | Variation | as reported | open |
-| 17 | **A length after a square** (`d^2=36`, `d=6`) is "an answer was lost" when d is a distance only in the words. | Variation | as reported | open |
+| 15 | **Finding k was not followed in Variation:** after `y=kx`, `12=3k` was "values are put in", and `y=4×5` was "maybe". | Variation | yes | mended (`engine/given.js`, `filled` in `working.js`): the question is read for its values. 35 of 77 questions follow whole now, from none. A question in words does not name its letters, so there he is still told to look himself |
+| 16 | **"A decrease of 20%"** could not be marked, though "20%" could. | Variation, money | yes | mended (`turned` in `engine/marking.js`): -20% and "20% decrease" are right, an increase is wrong, 20% alone is asked which way |
+| 17 | **A length after a square** (`d^2=36`, `d=6`) was "an answer was lost" when d is a distance only in the words. | Variation | yes | mended (`sized` in `working.js`), when the question asks for a size and does not name the letter |
 
 ## To look at before a topic is given out
 - `money` states Nigeria's VAT rate (7.5%, from tax firms' pages): check it against the law itself.

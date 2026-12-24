@@ -1,5 +1,5 @@
 """Exercises in the notebook (0.21.0, spec exercises.md), with real touches on a phone-sized screen.
-Run after tools/build_www.sh: python3 tests/test_exercise.py [put solve turn lock mark change keep home look see]"""
+Run after tools/build_www.sh: python3 tests/test_exercise.py [put solve turn lock mark given change keep home look see]"""
 import os, sys
 from playwright.sync_api import sync_playwright
 from test_shapes import App, check, fails
@@ -77,6 +77,11 @@ def mark(p):
     A.ask(4); A.do('self r', 400); q = A.set()['qs'][3]; check('he marks his own', q['mk'] == 'r' and q['self'] and q['first'] == 'r', q); A.ask(4); A.do('self w', 400); q = A.set()['qs'][3]; check('... and may change his mind', q['mk'] == 'w' and q['first'] == 'w', q); A.ask(4); A.do('self r', 400)
     A.answer(3, 'x=3', 'x=-3'.replace('-', '−')); check('one finished after is marked at once', A.set()['qs'][2]['mk'] == 'r', A.set()['qs'][2]); check('all right', '3 of 4 right' in A.bar(), A.bar()); check('four marks in the margin', ev("document.querySelectorAll('.exm.right').length") == 4); A.do('results', 300); check('nothing is left', 'Every question is right' in A.pg.inner_text('.sheet')); A.done('mark')
 
+def given(p):
+    """the values of a question of an exercise are known to Check my working"""
+    A = Ex(p); A.put('1. y varies directly as x, and y = 12 when x = 3. Find y when x = 5.\n2. Solve 2x = 6.'); A.open(1); A.ev("async l=>{const {mathify}=await import('./engine/mathify.js');NB2.putLines(l.map(t=>mathify(t)||[...t].map(v=>({type:'char',v,mode:'math'}))))}", ['y=kx', '12=3k', 'k=4', 'y=4×5', 'y=20']); A.w(300); A.ev("S.kb=false;render();DESK.toggle()"); A.w(500); A.pg.locator('.dkl [data-arg=check]').tap(); A.w(1500)
+    m = A.ev("[...document.querySelectorAll('#page .wmk')].map(m=>[parseFloat(m.style.top),m.className.split(' ')[1]]).sort((a,b)=>a[0]-b[0]).map(m=>m[1]).join(' ')"); check('in an exercise, too', m == 'ok ok ok ok', m); A.done('given')
+
 def change(p):
     A = Ex(p); ev = A.ev; A.put(); A.open(2); A.writeAt(300, 'x=4'); A.do('done'); A.ask(2); A.do('edit', 300); A.pg.fill('#exone', '2x + 3 = 13'); A.do('editOk', 700); check('the list has the new words', '13' in ' '.join(A.shown()), A.shown()); A.open(2); t = A.shown(); check('so has its page, with his working kept', '13' in ' '.join(t) and '11' not in ' '.join(t) and t[-1].replace(' ', '') == 'x=4', t); A.do('back')
     A.do('more', 300); A.do('topic', 300); A.pg.fill('#extopic', 'Revision'); A.do('topicOk', 400); check('a new topic, on every page', A.pg.inner_text('#page .ptitle') == 'Revision' and ev("sheetOf(book(),1).title") == 'Revision'); A.ask(1); A.do('edit', 300); A.do('offOne', 700); check('one taken away', len(A.set()['qs']) == 3 and '5x' not in ' '.join(A.shown()))
@@ -114,7 +119,7 @@ def see(p):
     check('two that long do not fit: the first folds', ev("[...document.querySelectorAll('.exf')].map(e=>e.dataset.q).join()") == 'q2', ev("[...document.querySelectorAll('.exf')].map(e=>e.dataset.q).join()")); A.done('see')
 
 if __name__ == '__main__':
-    P = dict(put=put, solve=solve, turn=turn, lock=lock, mark=mark, change=change, keep=keep, home=home, look=look, see=see)
+    P = dict(put=put, solve=solve, turn=turn, lock=lock, mark=mark, given=given, change=change, keep=keep, home=home, look=look, see=see)
     with sync_playwright() as p:
         for n in sys.argv[1:] or P: P[n](p)
     print('FAILED ' + ', '.join(fails) if fails else 'ALL PASSED'); sys.exit(bool(fails))

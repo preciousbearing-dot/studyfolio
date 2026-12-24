@@ -45,8 +45,15 @@ def look(p):
     A = App(p); A.write(); A.ev("setSheet(book(),S.pg,{q:'Solve x^2 - 5x + 6 = 0.'});render()"); lines(A, 'x^2-5x+6=0', '(x-2)(x-3)=0', 'x=2'); A.ev("S.kb=false;render()"); tool(A); c = card(A); check('a lost answer is told as that', 'missing' in c['b'] and marks(A) == 'ok lost', [c, marks(A)]); a, b, s = box(A, '#qcard'), box(A, '#mkcard'), box(A, '#stage'); check('question, card, page, one under another', abs(a[3] - b[1]) < 2 and abs(b[3] - s[1]) < 2, [a, b, s]); A.w(500); q = box(A, '.pgpill') if A.ev("!!document.querySelector('.pgpill')") else None; check('the page pill is clear of the card', q is None or q[1] >= box(A, '#mkcard')[3], [q, box(A, '#mkcard')]); check('the mark is a round badge', A.ev("getComputedStyle(document.querySelector('.wmk.lost')).borderRadius") == '50%'); pic(A, 'k3')
     A.ev("DATA.mode='dark';render()"); A.w(300); pic(A, 'k4'); A.pg.set_viewport_size({'width': 740, 'height': 360}); A.w(700); a, s = box(A, '#mkcard'), box(A, '#stage'); check('on its side, no keys', abs(a[3] - s[1]) < 2, [a, s]); A.ev("S.kb=true;render()"); A.w(600); a, s = box(A, '#mkcard'), box(A, '#stage'); check('on its side with the keys beside', abs(a[3] - s[1]) < 2 and a[2] <= box(A, '#kb')[0] + 2, [a, s, box(A, '#kb')]); pic(A, 'k5'); check('no errors', not A.errs, A.errs[:2])
 
+def asked(p):
+    """the question of the page says which values belong where, on a question card and in an exercise"""
+    D = 'y varies directly as x, and y = 12 when x = 3. Find y when x = 5.'
+    A = App(p); A.write(); lines(A, 'y=kx', '12=3k', 'k=4', 'y=4×5', 'y=20'); A.ev("S.kb=false;render()"); tool(A); check('no question: the values are not judged', marks(A) == 'skip ok skip ok', marks(A))
+    A.ev("q=>{setSheet(book(),S.pg,{q});render()}", D); A.w(1200); check('with its question every step follows', marks(A) == 'ok ok ok ok' and 'Every step follows' in card(A)['b'], [marks(A), card(A)]); pic(A, 'k6')
+    A.ev("q=>{setSheet(book(),S.pg,{q});render()}", D.replace('x = 5', 'x = 7')); A.w(1200); check('another question, looked at again', marks(A) == 'ok ok skip ok', marks(A)); check('no errors', not A.errs, A.errs[:2])
+
 if __name__ == '__main__':
-    run = [g for g in (use, live, pages, long, look) if len(sys.argv) < 2 or g.__name__ in sys.argv[1:]]
+    run = [g for g in (use, live, pages, long, look, asked) if len(sys.argv) < 2 or g.__name__ in sys.argv[1:]]
     with sync_playwright() as p:
         for g in run: g(p)
     print('\n' + ('ALL PASSED' if not fails else f'{len(fails)} FAILED: ' + '; '.join(fails))); sys.exit(1 if fails else 0)
