@@ -151,6 +151,7 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Classroom, first lesson, with the sound up: is it her, the Voice 1 of the sample, all the way through?
 - [ ] Is every word clear, and does she say the maths rightly? Write down the lesson and board where one is not.
 - [ ] Does the pen stay with her voice, on a long lesson too? Is the hand smooth, or does it jerk?
+- [ ] Is the hand there at all? With the phone's animations turned off (some battery savers do it) she writes without a hand, on purpose.
 - [ ] Do the laughs sound natural? Is anything too much, or too often?
 - [ ] Pause, a step back, leave it and come back: does it carry on from the same place, and does the sound start at once?
 - [ ] Faster and Slower: does she still sound like herself?
