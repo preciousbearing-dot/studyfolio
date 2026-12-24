@@ -42,7 +42,7 @@
 .sh-ex li small { display: block; margin-top: 5px; font-size: 13.5px; line-height: 1.45; color: var(--mute); }
 .sh-exbtns { display: flex; gap: 8px; margin-top: 10px; }
 .sh-exbtns .sh-chip { min-height: 44px; }
-.sh-exbtns .sh-go { background: var(--forest); color: var(--paper, #fff); }
+.sh-exbtns .sh-go { background: var(--forest) !important; color: var(--onp); }
 .sh-exend { margin: 8px 0 0; }
 
 .sh-slip { background: color-mix(in srgb, var(--brass) 11%, var(--card)); }

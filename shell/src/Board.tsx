@@ -3,9 +3,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { changed, useData } from './data';
 import { Icon } from './icons';
-import { boards, data, type BoardApi, type BoardPlayer, type BoardState } from './legacy';
+import { boards, data, type BoardApi, type BoardPlayer, type BoardState, type Revision } from './legacy';
 import { useLesson } from './Lesson';
-import { get, pop, push, set } from './state';
+import { get, pop, push, set, swap, top, useShell } from './state';
 import { toPractice } from './Topic';
 
 interface Room { night?: boolean; rate?: number; mute?: boolean; at?: Record<string, [number, number]>; seen?: Record<string, number>; last?: string }
@@ -16,6 +16,8 @@ export function room(): Room {
   return d.room;
 }
 const RATES = [1, 1.2, 0.8];
+/** School's section "The basics", as engine/lessons.js names it. */
+export const BASICS = 'The basics';
 const speedSay = (r: number) => (r > 1 ? 'Faster' : r < 1 ? 'Slower' : 'Normal');
 
 export function Board({ topic, id }: { topic: string; id: string }) {
@@ -25,6 +27,25 @@ export function Board({ topic, id }: { topic: string; id: string }) {
   const player = useRef<BoardPlayer | null>(null);
   const [st, setSt] = useState<BoardState | null>(null);
   const [bad, setBad] = useState(false);
+  /* a revision, or its topic, lies over the class: afterwards she says her last sentence again, so that the thread is not lost */
+  const back = useRef<[number, number] | null>(null);
+  const now = useRef<BoardState | null>(null);
+  const over = (l: { kind: string; k?: string }[]) => l.length - 1 > l.findIndex(x => x.kind === 'board' && x.k === id);
+  const mine = !over(useShell().layers);
+  const explain = (k: string) => {
+    const s = now.current;
+    if (!s || over(get().layers)) return;
+    back.current = [s.board, s.step];
+    player.current?.pause();
+    push({ kind: 'quick', what: topic, k });
+  };
+  useEffect(() => {
+    if (!mine || !back.current) return;
+    const [b, k] = back.current;
+    back.current = null;
+    player.current?.go(b, k);
+    player.current?.play();
+  }, [mine]);
   const r = room();
   const open = got && got !== 'no' ? got : null;
   const key = open ? open.api.key(open.l.id, id) : '';
@@ -40,7 +61,10 @@ export function Board({ topic, id }: { topic: string; id: string }) {
         const list = all[id];
         const p = api.create(host.current, list, {
           ...(rec ?? {}),
+          named: k => api.revision(k)?.t ?? '',
+          ask: k => explain(k),
           say: s => {
+            now.current = s;
             setSt(s);
             const k = room();
             k.last = `${topic}|${id}`;
@@ -54,7 +78,9 @@ export function Board({ topic, id }: { topic: string; id: string }) {
         p.mute(!!room().mute);
         const at = room().at?.[key];
         if (Array.isArray(at) && list[at[0]]?.s[at[1]] && (at[0] || at[1])) p.go(at[0], at[1]);
-        p.play();
+        /* a practice page was closed, and its topic still lies over the class */
+        if (over(get().layers)) back.current = Array.isArray(at) ? at : [0, 0];
+        else p.play();
       })
       .catch(() => on && setBad(true));
     /* a call, another app, the screen switched off: the lesson waits */
@@ -87,7 +113,10 @@ export function Board({ topic, id }: { topic: string; id: string }) {
         {Array.from({ length: st?.boards ?? 1 }, (_, k) => <i key={k}><b style={{ width: !st ? 0 : k < st.board || st.over ? '100%' : k > st.board ? 0 : `${((st.step + 1) / st.steps) * 100}%` }} /></i>)}
       </div>
       <div className="sh-board" ref={host} onClick={() => (st?.playing ? player.current?.pause() : player.current?.play())} />
-      <p className="sh-bdsay" aria-live="polite">{bad || got === 'no' ? 'This lesson could not be opened. Close the app and open it again.' : st && open ? st.text : 'Opening the lesson…'}</p>
+      <div className="sh-bdsay">
+        {st?.ask && <button className="sh-bdwhy" onClick={() => explain(st.ask)}>No, explain why</button>}
+        <p aria-live="polite">{bad || got === 'no' ? 'This lesson could not be opened. Close the app and open it again.' : st && open ? st.text : 'Opening the lesson…'}</p>
+      </div>
       <div className="sh-bdkeys">
         <button className="sh-bdbtn txt" onClick={() => { const v = RATES[(RATES.indexOf(rate) + 1) % RATES.length]; put({ rate: v }); player.current?.rate(v); }} aria-label={`Speed: ${speedSay(rate)}`}>{speedSay(rate)}</button>
         <button className="sh-bdbtn" onClick={() => player.current?.prev()} aria-label="Back one step"><Icon name="prev" size={24} /></button>
@@ -109,6 +138,68 @@ export function Board({ topic, id }: { topic: string; id: string }) {
   );
 }
 
+/** A quick revision of something the class leans on: one board of the basics, over the class. When it ends, or is closed, the class goes on. */
+export function Quick({ id }: { id: string }) {
+  const host = useRef<HTMLDivElement>(null);
+  const player = useRef<BoardPlayer | null>(null);
+  const [st, setSt] = useState<BoardState | null>(null);
+  const [what, setWhat] = useState<Revision | null>(null);
+  const [bad, setBad] = useState(false);
+  const r = room();
+  const night = r.night ?? document.documentElement.dataset.mode === 'dark';
+  useEffect(() => {
+    let on = true, bye = 0;
+    boards()
+      .then(async api => {
+        const q = await api.revise(id);
+        await document.fonts?.ready;
+        if (!on || !host.current) return;
+        if (!q) return setBad(true);
+        setWhat(q);
+        const p = api.create(host.current, q.list, {
+          ...(q.take ? { take: q.take, src: q.src } : {}),
+          say: s => {
+            setSt(s);
+            clearTimeout(bye);
+            if (s.over) bye = window.setTimeout(() => { if (on && top()?.kind === 'quick') pop(); }, 900);
+          },
+        });
+        player.current = p;
+        (window as unknown as { QUICK: BoardPlayer }).QUICK = p;   /* for the tests */
+        p.rate(room().rate ?? 1);
+        p.mute(!!room().mute);
+        p.play();
+      })
+      .catch(() => on && setBad(true));
+    const away = () => { if (document.hidden) player.current?.pause(); };
+    document.addEventListener('visibilitychange', away);
+    return () => {
+      on = false;
+      clearTimeout(bye);
+      document.removeEventListener('visibilitychange', away);
+      player.current?.end();
+      player.current = null;
+    };
+  }, [id]);
+  return (
+    <div className={'sh-boardwrap sh-quick' + (night ? ' night' : '')} role="dialog" aria-modal="true" aria-label={`Quick revision: ${what?.t ?? ''}`}>
+      <header className="sh-boardbar">
+        <button className="sh-bdbtn" onClick={pop} aria-label="Back to the class"><Icon name="close" size={20} /></button>
+        <h2>{what?.of ?? 'Quick revision'}<small>Quick revision</small></h2>
+        {what && <button className="sh-bdwhy" onClick={() => swap({ kind: 'part', what: BASICS, k: what.part })}>Learn this topic</button>}
+      </header>
+      <div className="sh-bdprog" aria-hidden="true"><i><b style={{ width: st ? `${((st.step + 1) / st.steps) * 100}%` : 0 }} /></i></div>
+      <div className="sh-board" ref={host} onClick={() => (st?.playing ? player.current?.pause() : player.current?.play())} />
+      <div className="sh-bdsay"><p aria-live="polite">{bad ? 'This revision could not be opened.' : st ? st.text : ' '}</p></div>
+      <div className="sh-bdkeys">
+        <button className="sh-bdbtn txt" onClick={() => player.current?.go(0, 0)}>Again</button>
+        <button className="sh-bdbtn play" onClick={() => (st?.playing ? player.current?.pause() : player.current?.play())} aria-label={st?.playing ? 'Pause' : 'Play'}><Icon name={st?.playing ? 'pause' : 'play'} size={26} width={2.4} /></button>
+        <button className="sh-bdbtn txt" onClick={pop}>I have it</button>
+      </div>
+    </div>
+  );
+}
+
 /** The way from a part of a lesson to the board. */
 export function Watch({ topic, id, title, sub }: { topic: string; id: string; title: string; sub?: string }) {
   return (
@@ -121,7 +212,7 @@ export function Watch({ topic, id, title, sub }: { topic: string; id: string; ti
 }
 
 /** Of the Classroom's own page: the lessons there are, and the one he was in the middle of. */
-export function Lessons({ topic }: { topic: string }) {
+export function Lessons({ topic, note }: { topic: string; note: string }) {
   useData();
   const got = useLesson(topic);
   const [mins, setMins] = useState<Record<string, number>>({});
@@ -137,7 +228,7 @@ export function Lessons({ topic }: { topic: string }) {
     <>
       {half && <Watch topic={topic} id={half.id} title={half.t} sub="Carry on where you stopped" />}
       <h2 className="sh-roomhead">{topic}</h2>
-      <p className="sh-roomnote">She says it and writes it with you, word by word. Her voice is made by AI, and plays without internet.</p>
+      <p className="sh-roomnote">{note}</p>
       <ol className="sh-group sh-parts">
         {got.l.parts.map((p, i) => (
           <li key={p.id}>

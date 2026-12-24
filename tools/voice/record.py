@@ -4,6 +4,8 @@
   python3 tools/voice/record.py mend <lesson> <work> from-to part ...  listens again to these seconds alone, where it heard nothing the first time
   python3 tools/voice/record.py drop <lesson> <work> from-to part ...  takes these seconds out of the sound (a word said twice); then hear again near it
   python3 tools/voice/record.py cut  <lesson> <work> part ...        the waits put in, the sound and its times written into the app
+  python3 tools/voice/record.py weave <lesson> <work> <old.json> <old work> old+group new+group ... : part part ...   new sentences set into a part that
+       was recorded before; README.md says how
 <work> is a folder outside the repo; it keeps the raw sound. The key is read from GEMINI_API_KEY2 and never written anywhere. README.md has the rest."""
 import base64, difflib, json, os, re, subprocess, sys, time, urllib.error, urllib.request, wave
 import numpy as np
@@ -11,7 +13,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 VOICE = os.environ.get('SF_VOICE', 'voice_6puqmf9s42fm')      # Amani, the bestie (his Voice 1); it is kept by the service until December 2027
 BASE = 'a 20 year old bestie studying beside her friend; knows this fully, confident, sweet, smiling; '
 ENV = 15
-node = lambda *a: json.loads(subprocess.run(['node', f'{ROOT}/tools/voice/script.mjs', *a], capture_output=True, text=True, check=True).stdout)
+node = lambda *a: load(a[1]) if a[1].endswith('.json') else json.loads(subprocess.run(['node', f'{ROOT}/tools/voice/script.mjs', *a], capture_output=True, text=True, check=True).stdout)
 load = lambda f: json.load(open(f))
 def save(o, f): json.dump(o, open(f, 'w'), separators=(',', ':'), ensure_ascii=False)
 def sound(f):
@@ -98,6 +100,20 @@ def lay(les, work, parts, tell=False):
         t = at[i][0]; lo = max((at[i - 1][0] + at[i - 1][1]) / 2 if i else 0, t - .25); hi = min(t + .2, at[i][1]); p = int(lo * 100); q = max(p + 1, int(hi * 100)); return (p + int(np.argmin(e[p:q]))) / 100 if p < len(e) else t
     return A, own, at, onset, laughs, a, sr, e, quiet
 
+def weave(les, work, args):
+    """a part whose words were only added to: every sentence is taken from where it was said, the old ones from the old recording"""
+    k = args.index(':'); old, was, *groups = args[:k]; parts = args[k + 1:]; T = node('say', les); have = {}; f = lambda sr: int(sr * .012)
+    for g in groups:
+        news = os.path.exists(f'{work}/{g}.words.json') and g + '.json' in os.listdir(work); A, own, at, onset, _, a, sr, e, quiet = lay(f'{work}/{g}.json' if news else old, work if news else was, g.split('+')); S = node('say', f'{work}/{g}.json' if news else old)
+        level = np.sqrt((a[np.abs(a) > 300] ** 2).mean()) or 1; at0 = [i for i, o in enumerate(own) if not i or own[i - 1] != o]; on = [max(0, onset(i) - .06) for i in at0]
+        for n, i in enumerate(at0):
+            j = at0[n + 1] if n + 1 < len(at0) else len(A); u, v = on[n], on[n + 1] if n + 1 < len(on) else len(a) / sr; have[S[own[i][0]]['turns'][own[i][1]]['text']] = (a[int(u * sr):int(v * sr)] * (2900 / level), [[at[q][0] - u, at[q][1] - u, A[q]] for q in range(i, j)], sr, news)
+    P, W, x, sr, new = [], [], 0, None, 0
+    for t in (t for p in parts for t in T[p]['turns']):
+        if t['text'] not in have: sys.exit('nowhere said: ' + t['text'])
+        z, ws, sr, n = have[t['text']]; z = z.copy(); k = f(sr); z[:k] *= np.linspace(0, 1, k); z[-k:] *= np.linspace(1, 0, k); new += n; P.append(z); W += [[round(b + x, 3), round(c + x, 3), w] for b, c, w in ws]; x += len(z) / sr
+    n = '+'.join(parts); write(np.concatenate(P), sr, f'{work}/{n}.wav'); save(W, f'{work}/{n}.words.json'); save({'parts': parts, 'sign': {p: T[p]['sign'] for p in parts}}, f'{work}/{n}.req.json'); print(f'{n}: {x:.0f} s, {len(P)} sentences, {new} of them new'); lay(les, work, parts, True)
+
 def cut(les, work, parts):
     A, own, at, onset, laughs, a, sr, e, quiet = lay(les, work, parts); need = load(f'{work}/needs.json'); out = f'{ROOT}/src/voice/{les}'; os.makedirs(out, exist_ok=True)
     first = [next(i for i, o in enumerate(own) if o[0] == p) for p in parts]; on = []
@@ -129,4 +145,4 @@ def cut(les, work, parts):
         print(f'{p}: {r["end"]:.0f} s, {len(waits)} waits together {sum(g for _, g in waits):.1f} s, the longest {max([g for _, g in waits] or [0]):.2f}; laughs heard {len(ls)}; {os.path.getsize(f"{out}/{p}.ogg") // 1024} KB')
 
 if __name__ == '__main__':
-    cmd, les, work, *parts = sys.argv[1:]; {'say': say, 'hear': hear, 'mend': mend, 'drop': drop, 'cut': cut}[cmd](les, work, parts)
+    cmd, les, work, *parts = sys.argv[1:]; {'say': say, 'hear': hear, 'mend': mend, 'drop': drop, 'weave': weave, 'cut': cut}[cmd](les, work, parts)

@@ -1,12 +1,19 @@
 /* The door to the Classroom for the shell (shell/src/Board.tsx), loaded when a lesson is first watched. Her voice is a recording for each part of a lesson
    (src/voice/<lesson>/<part>.ogg), and beside it when every word's piece is written (.json); both are made by tools/voice. */
 import { boardsFor, lasts, sign } from '../engine/boards.js';
+import { revision } from '../engine/basics.js';
 import { createBoard } from './board.js';
 
 const got = {};
 /* the times of a part's recording, or null when there is none or it was made from other words: then the board goes on by itself, silent */
 const take = async (id, part) => (got[id + part] ??= (async () => { const l = (await boardsFor(id))[part], r = await fetch(`voice/${id}/${part}.json`).catch(() => null), t = r && r.ok ? await r.json().catch(() => null) : null; return t && t.sign === sign(l) ? { take: t, src: `voice/${id}/${part}.ogg` } : null; })());
 export const ROOM = {
-  load: boardsFor, create: createBoard, take,
+  load: boardsFor, create: createBoard, take, revision,
+  /* one quick revision out of the basics: its board alone, and the seconds of its part's recording in which it is said */
+  async revise(id) {
+    const r = revision(id); if (!r) return null; const l = (await boardsFor('basic'))[r.part], rec = await take('basic', r.part).catch(() => null), one = { ...r, list: [l[r.n]] }; if (!rec) return one;
+    const T = rec.take, t0 = T.boards[r.n].t, end = (T.boards[r.n + 1]?.t ?? T.end) - t0, off = x => Math.max(0, +(x - t0).toFixed(3)), b = T.boards[r.n];
+    return { ...one, src: rec.src, take: { skip: t0, end, boards: [{ t: 0, s: b.s.map((x, i) => (i ? off(x) : 0)), a: b.a.map(p => p.map(off)) }], laughs: (T.laughs || []).filter(([x]) => x >= t0 && x < t0 + end).map(p => p.map(off)), env: (T.env || '').slice(Math.round(t0 * 15), Math.round((t0 + end) * 15)) } };
+  },
   minutes: async id => Object.fromEntries(await Promise.all(Object.entries(await boardsFor(id)).map(async ([k, l]) => { const t = await take(id, k).catch(() => null); return [k, Math.max(1, Math.round((t ? t.take.end : lasts(l)) / 60))]; }))),
 };

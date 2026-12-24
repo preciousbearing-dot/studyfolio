@@ -2,6 +2,9 @@
    numbers, not by the app's own maths. node tests/engine/lessons.mjs [part ...] */
 import { LESSON } from '../../engine/lessonquad.js';
 import { practice, PARTS, poly, surd } from '../../engine/quadgen.js';
+import { LESSON as BASIC } from '../../engine/lessonbasic.js';
+import { practice as basics, PARTS as BPARTS } from '../../engine/basicgen.js';
+import { BASICS } from '../../engine/basics.js';
 import { lessonFor, pieces, plain, bestOf, keyOf, partName } from '../../engine/lessons.js';
 import { check as follow } from '../../engine/working.js';
 import { mark } from '../../engine/marking.js';
@@ -19,12 +22,16 @@ const fn = (t, v = 'x') => new Function(v, 'Q', 'return ' + js(t)), at = (t, x, 
 const roots = (t, v = 'x') => { const [l, r] = t.split('='), f = x => at(l, x, v) - at(r, x, v), c = f(0), a = (f(1) + f(-1)) / 2 - c, b = f(1) - a - c, D = b * b - 4 * a * c; return a ? (D < -1e-9 ? [] : [(-b - Math.sqrt(Math.max(0, D))) / (2 * a), (-b + Math.sqrt(Math.max(0, D))) / (2 * a)]) : [-c / b]; };
 const rat = x => { for (let d = 1; d < 200; d++) if (near(x * d, Math.round(x * d), 1e-7)) return d === 1 ? `${Math.round(x)}` : `${Math.round(x * d)}/${d}`; return null; };
 
+/* the form of a lesson, and every worked line of it */
+function form({ parts: P, id: L }, least) {
+  const seen = new Set(), bad = []; const all = P.flatMap(p => p.b.flatMap(b => (b[0] === 'p' ? [b[1]] : b[0] === 'list' ? b[1] : b[0] === 'slip' ? b.slice(1) : b[0] === 'ex' ? [b[1], b[3], ...b[2].map(l => l[1])] : b[0] === 'ask' ? [b[1], ...b[2].flatMap(c => [c[0], c[2]])] : b[0] === 'graph' ? [b[1].say] : [])));
+  for (const t of all) { if ((t.match(/\$/g) || []).length % 2 || (t.match(/\*\*/g) || []).length % 2) bad.push(t); if (/[—–]|\s-\d/.test(t.replace(/\$[^$]*\$/g, ''))) bad.push('dash: ' + t); if (/\d\^|x\^|\\/.test(t.replace(/\$[^$]*\$/g, ''))) bad.push('maths outside: ' + t); if (pieces(t).some(p => /[$*]/.test(p.t))) bad.push('marks left: ' + t); } eq(L + ': its words are well made', bad, []);
+  for (const p of P) { if (seen.has(p.id) || !/^[a-z]+$/.test(p.id) || !p.goal || !p.cls.length) bad.push(p.id); seen.add(p.id); const asks = p.b.filter(b => b[0] === 'ask'); if (!asks.length || asks.some(a => a[2].filter(c => c[1]).length !== 1 || a[2].some(c => !c[2]))) bad.push(p.id + ' ask'); if (p.id !== 'what' && p.id !== 'disc' && !p.b.some(b => b[0] === 'slip')) bad.push(p.id + ' slip'); } eq(L + ': every part has a goal and one right choice in each check', bad, []);
+  let lines = 0; for (const p of P) for (const b of p.b) if (b[0] === 'ex') { const v = follow(b[2].map(l => R(l[0]))).map(x => x.is); lines += v.length - 1; v.forEach((s, i) => { if (['wrong', 'lost', 'extra'].includes(s)) bad.push(`${p.id}: ${b[2][i][0]} ${s}`); }); const ok = v.filter(s => s === 'ok').length; if (ok < (v.length - 1) * 0.6 && !/α/.test(b[1])) bad.push(`${p.id}: ${b[1]} ${v.join(' ')}`); } eq(L + ': no worked line is wrong, and nearly all are proved', bad, []); check(L + ': worked lines', lines >= least, lines);
+}
 if (on('text')) {
   const P = LESSON.parts, seen = new Set(), bad = []; eq('the parts and their practice are the same list', P.map(p => p.id), PARTS); eq('the list names every part', Object.keys(lessonFor('quadratic Equations').names), PARTS); eq('a set says which part it is for', [partName('quad-zero'), partName('quad-x'), partName('x'), partName(undefined), partName('quad-toString')], ['When a product is zero', '', '', '', '']); check('no lesson for another topic', lessonFor('Sets') === null);
-  const all = P.flatMap(p => p.b.flatMap(b => (b[0] === 'p' ? [b[1]] : b[0] === 'list' ? b[1] : b[0] === 'slip' ? b.slice(1) : b[0] === 'ex' ? [b[1], b[3], ...b[2].map(l => l[1])] : b[0] === 'ask' ? [b[1], ...b[2].flatMap(c => [c[0], c[2]])] : b[0] === 'graph' ? [b[1].say] : [])));
-  for (const t of all) { if ((t.match(/\$/g) || []).length % 2 || (t.match(/\*\*/g) || []).length % 2) bad.push(t); if (/[—–]|\s-\d/.test(t.replace(/\$[^$]*\$/g, ''))) bad.push('dash: ' + t); if (/\d\^|x\^|\\/.test(t.replace(/\$[^$]*\$/g, ''))) bad.push('maths outside: ' + t); if (pieces(t).some(p => /[$*]/.test(p.t))) bad.push('marks left: ' + t); } eq('its words are well made', bad, []);
-  for (const p of P) { if (seen.has(p.id) || !/^[a-z]+$/.test(p.id) || !p.goal || !p.cls.length) bad.push(p.id); seen.add(p.id); const asks = p.b.filter(b => b[0] === 'ask'); if (!asks.length || asks.some(a => a[2].filter(c => c[1]).length !== 1 || a[2].some(c => !c[2]))) bad.push(p.id + ' ask'); if (p.id !== 'what' && p.id !== 'disc' && !p.b.some(b => b[0] === 'slip')) bad.push(p.id + ' slip'); } eq('every part has a goal and one right choice in each check', bad, []);
-  let lines = 0; for (const p of P) for (const b of p.b) if (b[0] === 'ex') { const v = follow(b[2].map(l => R(l[0]))).map(x => x.is); lines += v.length - 1; v.forEach((s, i) => { if (['wrong', 'lost', 'extra'].includes(s)) bad.push(`${p.id}: ${b[2][i][0]} ${s}`); }); const ok = v.filter(s => s === 'ok').length; if (ok < (v.length - 1) * 0.6 && !/α/.test(b[1])) bad.push(`${p.id}: ${b[1]} ${v.join(' ')}`); } eq('no worked line is wrong, and nearly all are proved', bad, []); console.log('worked lines', lines);
+  form(LESSON, 40); form(BASIC, 12); eq('the basics and their practice are the same list', [BASIC.parts.map(p => p.id), Object.keys(BASICS), BASIC.parts.map(p => p.t)], [BPARTS, BPARTS, Object.values(BASICS).map(b => b[0])]); eq('the topic knows what it leans on', lessonFor('Quadratic equations').needs.filter(k => !BASICS[k]), []);
   /* the same roots by numbers, from the question itself */
   const last = (p, k) => { const e = P.find(x => x.id === p).b.filter(b => b[0] === 'ex')[k]; return [e[2][0][0], e[2][e[2].length - 1][0].split(' or ').map(s => at(s.split('=')[1].replace('±', '+'), 0))]; };
   for (const [p, n] of [['zero', 3], ['factor', 3], ['special', 3], ['split', 3], ['words', 3]]) for (let k = 0; k < n; k++) { let [q, a] = last(p, k); if (q.startsWith('120')) q = '120(x+10)-120x=x(x+10)'; const w = roots(q); if (!a.every((v, i) => near(v, w[i], 0.006)) && !a.every((v, i) => near(v, w[1 - i], 0.006))) bad.push([p, k, a, w]); } eq('the worked answers fit their questions', bad, []);
@@ -62,5 +69,19 @@ if (on('gen')) {
   }
   eq('every question is sound', bad, []); console.log(JSON.stringify(kinds));
   check('nearly every right answer is marked by the app', PARTS.every(p => (kinds[p + ' r'] || 0) >= 0.95 * N * 6), JSON.stringify(kinds));
+}
+/* the basics: the answer is found from the question alone, by plain numbers, and the app must pass it and stop a wrong one */
+if (on('basics')) {
+  const bad = [], say = (...a) => bad.length < 12 && bad.push(a.join(' | ')), tally = {}, N = 150;
+  for (const part of BPARTS) for (let seed = 1; seed <= N; seed++) {
+    const qs = basics(part, rng(seed * 11 + part.length)); if (qs.length !== 6 || new Set(qs.map(q => q.t)).size !== 6) say(part, seed, qs.length + ' questions');
+    for (const q of qs) {
+      if (/\+ -|--|\b[01]x|undefined|NaN/.test(q.t + ' ' + q.a)) say('ugly', q.t, q.a); let wrong;
+      if (/^Solve/.test(q.lead)) { const w = /\^2/.test(q.t) ? roots(q.t) : roots(q.t).slice(-1), k = q.a.split(' or ').flatMap(s => (s.includes('±') ? ['-', '+'] : ['']).map(g => at(s.split('=')[1].replace('±', g), 0))).sort((a, b) => a - b); if (k.length !== w.length || k.some((v, i) => !near(v, w[i], 1e-6))) say('key', q.t, q.a, w); wrong = q.a.replace(/(\d+)(?!.*\d)/, n => +n + 1); }
+      else { for (const x of [0, 1, 2.5, -3]) if (!near(at(q.t.replace(/\d+\/\d+/g, '($&)'), x), at(q.a, x), 1e-6)) say('key', q.t, q.a, x); wrong = q.a.replace(/(\d+)(?!.*\d)/, n => +n + 1); if (/^Fact/.test(q.lead) && !/^-?\d*x?\(.*\)$/.test(q.a)) say('not a product', q.a); }
+      const s = split(`1. ${q.lead} ${q.t}`); if (s.qs.length !== 1) say('the app takes it apart', q.t); const r = mark(q, page([q.a])).is, w = mark(q, page([wrong])).is; tally[part + ' ' + r] = (tally[part + ' ' + r] || 0) + 1; if (r === 'w') say('right called wrong', q.t, q.a); if (w === 'r') say('wrong called right', q.t, wrong); if (w !== 'w') tally[part + ' missed ' + w] = (tally[part + ' missed ' + w] || 0) + 1;
+    }
+  }
+  eq('every question on the basics is sound', bad, []); console.log(JSON.stringify(tally)); check('and marked by the app', BPARTS.every(p => (tally[p + ' r'] || 0) >= 0.95 * N * 6), JSON.stringify(tally));
 }
 finish();

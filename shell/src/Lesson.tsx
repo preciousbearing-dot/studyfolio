@@ -5,7 +5,7 @@ import { changed, useData } from './data';
 import { Icon } from './icons';
 import { data, lessons, study, type Block, type Graph, type LessonApi, type LessonData } from './legacy';
 import { get, pop, push, set } from './state';
-import { Watch } from './Board';
+import { BASICS, Watch } from './Board';
 import { toPractice } from './Topic';
 import { Panel } from './ui';
 
@@ -61,6 +61,12 @@ export function Lesson({ topic }: { topic: string }) {
     <Panel title={topic} id="sh-les-title">
       <div className="sh-les">
         <p className="sh-lesintro">{next && next !== l.parts[0] ? 'Carry on where you stopped, or go back to any part.' : 'Read a part, then practise it in your notebook. Any order is fine.'}</p>
+        {api.needs(topic).length > 0 && (
+          <section className="sh-needs" aria-label="What you must remember">
+            <h3>What you must remember</h3>
+            <div>{api.needs(topic).map(([id, t]) => <button key={id} className="sh-chip" onClick={() => push({ kind: 'part', what: BASICS, k: id })}>{t}</button>)}</div>
+          </section>
+        )}
         <ol className="sh-group sh-parts">
           {l.parts.map((p, i) => {
             const best = study()?.best(api.key(l.id, p.id));
@@ -78,7 +84,7 @@ export function Lesson({ topic }: { topic: string }) {
             );
           })}
         </ol>
-        <p className="sh-note">WAEC and JAMB stand where the exam’s syllabus asks for that part.</p>
+        {l.parts.some(p => p.ex.length) && <p className="sh-note">WAEC and JAMB stand where the exam’s syllabus asks for that part.</p>}
       </div>
     </Panel>
   );

@@ -132,3 +132,6 @@ What we add or change:
 6. Few in a class (about 3 to 5), and her words for it change, so that it is not a refrain.
 7. His example of logarithms: they lean on indices. The base of a logarithm is not the topic number bases, though the word is the same.
 
+
+### Built for Quadratic equations (0.27.0, 24 December), on his "Yes, start building it"
+As agreed above. Small choices made while building: BODMAS is one of the basics; "Learn this topic" always shows, because every basic now has a part in School; lines where she does not ask have only the small mark, so that she asks six times in the twelve lessons and never twice in the same words. Next, only on his word: the lesson maker, then interactive mode.

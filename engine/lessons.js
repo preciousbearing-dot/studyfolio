@@ -5,10 +5,13 @@
      ['ex', question, [[line, why], ...], end] a worked example, shown a line at a time   ['slip', wrong, right, why] a mistake many make
      ['ask', question, [[choice, right?, what to say], ...]] a quick check   ['table', head, rows]
      ['graph', { c: [[a, b, c] of ax² + bx + c], x: [from, to], ax: [[min, max, step], ...], dots: [x], say }]   curves are numbers, not text to be worked out
-   Practice for a part is made fresh each time (engine/quadgen.js) and goes into his notebook. Progress is DATA.les[id][part] = time read. */
+   Practice for a part is made fresh each time (engine/quadgen.js) and goes into his notebook.    needs: the basics a topic leans on (engine/basics.js), written by whoever writes the lesson, never guessed by a model.
+   Progress is DATA.les[id][part] = time read. */
+import { BASICS } from './basics.js';
 import { same } from './journal.js';
 
-const LIST = [{ id: 'quad', topic: 'Quadratic equations', names: { what: 'What it is', zero: 'When a product is zero', factor: 'Solving by factors', special: 'Two quick kinds', split: 'A number in front', square: 'Completing the square', formula: 'The formula', disc: 'How many roots', roots: 'From the roots', graph: 'The graph', words: 'Problems in words', both: 'A line and a curve' }, load: () => import('./lessonquad.js').then(m => m.LESSON), practice: () => import('./quadgen.js').then(m => m.practice) }];
+const LIST = [{ id: 'basic', topic: 'The basics', names: Object.fromEntries(Object.entries(BASICS).map(([k, [t]]) => [k, t])), load: () => import('./lessonbasic.js').then(m => m.LESSON), practice: () => import('./basicgen.js').then(m => m.practice) },
+  { id: 'quad', topic: 'Quadratic equations', needs: ['signs', 'order', 'brackets', 'factors', 'move', 'frac', 'roots'], names: { what: 'What it is', zero: 'When a product is zero', factor: 'Solving by factors', special: 'Two quick kinds', split: 'A number in front', square: 'Completing the square', formula: 'The formula', disc: 'How many roots', roots: 'From the roots', graph: 'The graph', words: 'Problems in words', both: 'A line and a curve' }, load: () => import('./lessonquad.js').then(m => m.LESSON), practice: () => import('./quadgen.js').then(m => m.practice) }];
 export const lessonFor = topic => LIST.find(l => same(l.topic) === same(topic)) || null;
 /* the parts of a set's key: which lesson and which part its questions belong to */
 export const keyOf = (id, part) => `${id}-${part}`;

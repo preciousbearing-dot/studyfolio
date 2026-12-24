@@ -2,13 +2,15 @@
    and ring is an act with a start and an end on it, so the page is only ever "the picture at time t", and pausing, going back and starting anywhere come
    free. Lines are laid out by the notebook's own engine, read as InkHand strokes, and drawn on one canvas; the wrist is the pen's whole journey,
    smoothed, so it trails the nib as a real one does.
-   createBoard(host, boards, { say(state), take, src }) → play, pause, go(board, step), next, prev, rate, mute, redraw, seek, end
+   createBoard(host, boards, { say(state), take, src, ask(id), named(id) }) → play, pause, go(board, step), next, prev, rate, mute, redraw, seek, end
      take   the times of this part's recording (engine/tie.js, made by tools/voice); without one the board keeps its own time, silent
+            take.skip: the recording begins this many seconds before it (one board out of a part, room.js)
+     ask    a small question mark beside a line was touched (engine/basics.js); named(id) is what it explains, for a screen reader
    Needs the classic scripts inkdata.js (STROKES, glyph) and inkskins.js (SKINS). */
 import { createRenderer } from '../engine/render.js';
 import { createDoc, freeCursor } from '../engine/doc.js';
 import { pasteNodes } from '../engine/clip.js';
-import { bind, flat, isLine, lineNodes, parse, target, wordNodes } from '../engine/boards.js';
+import { bind, flat, isAsk, isLine, lineNodes, parse, target, wordNodes } from '../engine/boards.js';
 import { guess, tie } from '../engine/tie.js';
 import { read } from './inkpen.js';
 import { place, pointAt } from './inkways.js';
@@ -114,8 +116,14 @@ function lay(lab, board) {
     if (A[0] === 'p' || A[0] === 's') return pen(A[0], { ...at, strokes: null, c });
     return pen(A[0], { strokes: MARK[A[0]](at.box), box: at.box, c });
   });
+  /* the small question marks: at the right end of the line that is meant, before it when that place is taken, or in the margin */
+  const taken = [...things, ...rough].map(t => t.box), asks = [];
+  board.s.forEach((s, k) => s.slice(1).filter(isAsk).forEach(a => {
+    const L = a[2] === undefined ? [...seen].reverse().find(l => l !== title && s.some(q => q[1] === l.src)) || seen[seen.length - 1] : [...seen].reverse().find(l => (a[3] === undefined || l.src === a[3]) && l.text.includes(target(a[2], l.words).t)); if (!L) { none += ' ?' + a[2]; return; }
+    const cy = (L.box[1] + L.box[3]) / 2, free = x => x > 28 && x < RIGHT && !taken.some(b => b[0] < x + 13 && b[2] > x - 13 && b[1] < cy + 12 && b[3] > cy - 12) && !asks.some(q => hyp(q.x - x, q.y - cy) < 26); const x = [L.box[2] + 17, L.box[0] - 17].find(free) ?? 13; asks.push({ step: k, aloud: a[0] === '?', id: a[1], x, y: cy });
+  }));
   const bottom = Math.max(y, ...rough.map(r => r.rows[1])) * ROW + 12;
-  return { pens, h: bottom, lines: seen.map(l => [l.text, l.all === 'title' ? flat(wordNodes(board.t)) : flat(l.words ? wordNodes(l.src) : lineNodes(['w', l.src]))]), lost: seen.map(l => l.lost).join('') + none, boxes: [...things, ...rough].map(t => ({ box: t.box, room: t.room, t: t.text || '' })) };
+  return { pens, asks, h: bottom, lines: seen.map(l => [l.text, l.all === 'title' ? flat(wordNodes(board.t)) : flat(l.words ? wordNodes(l.src) : lineNodes(['w', l.src]))]), lost: seen.map(l => l.lost).join('') + none, boxes: [...things, ...rough].map(t => ({ box: t.box, room: t.room, t: t.text || '' })) };
 }
 
 /* ---------- a mark of the pen: where the nib is at p from 0 to 1, and how much is drawn ---------- */
@@ -136,29 +144,33 @@ function pen(kind, th) {
   return a;
 }
 
-export function createBoard(host, boards, { say = () => {}, take = null, src = '' } = {}) {
+export function createBoard(host, boards, { say = () => {}, take = null, src = '', ask = null, named = String } = {}) {
   host.textContent = '';
   const cv = el('canvas', 'bd-cv', host), shade = el('i', 'bd-shade', host), hand = el('div', 'bd-hand', host), img = el('img', '', hand), lab = el('div', 'bd-lab', host), g = cv.getContext('2d');
   for (const e of [cv, hand, shade, lab]) e.setAttribute('aria-hidden', 'true');
   const SK = SKINS.elegant; img.alt = ''; img.src = SK.src; img.width = SK.w; img.height = SK.h;      /* her own hand, whatever his is in the notebook */
   const B = boards.map(b => lay(lab, b)), needs = B.map(b => b.pens.map(p => ({ kind: p.kind, len: p.len, from: p.at(0).slice(0, 2), to: p.at(1).slice(0, 2) }))); lab.remove();
   const own = !take; if (own) { const q = guess(boards); take = tie(boards, needs, q); }
-  const T = take.boards, END = take.end, env = take.env || '', acts = []; B.forEach((b, n) => b.pens.forEach((p, m) => acts.push(Object.assign(p, { b: n, t0: T[n].a[m][0], t1: T[n].a[m][1] }))));
-  const until = n => (n + 1 < T.length ? T[n + 1].t : END), doneAt = n => { const l = acts.filter(a => a.b === n); return Math.min(until(n) - 0.46, (l.length ? l[l.length - 1].t1 : T[n].t) + 0.7); };
+  const T = take.boards, SKIP = take.skip || 0, END = take.end, env = take.env || '', acts = []; B.forEach((b, n) => b.pens.forEach((p, m) => acts.push(Object.assign(p, { b: n, t0: T[n].a[m][0], t1: T[n].a[m][1] }))));
+  const bindOf = boards.map(b => bind(b).marks), until = n => (n + 1 < T.length ? T[n + 1].t : END), doneAt = n => { const l = acts.filter(a => a.b === n); return Math.min(until(n) - 0.46, (l.length ? l[l.length - 1].t1 : T[n].t) + 0.7); };
   let z = [], ox = [], now = 0, playing = false, over = false, rate = 1, mute = false, dead = false, raf = 0, was = 0, told = '', css = {};
   const boardAt = t => { let n = 0; while (n + 1 < T.length && t >= T[n + 1].t) n++; return n; }, stepAt = (n, t) => { let k = 0; while (k + 1 < T[n].s.length && t >= T[n].s[k + 1] - 0.01) k++; return k; };
-  const state = () => { const b = boardAt(now), step = stepAt(b, now); return { board: b, step, boards: boards.length, steps: boards[b].s.length, playing, over, text: parse(boards[b].s[step][0]).say, title: boards[b].t }; };
+  const state = () => { const b = boardAt(now), step = stepAt(b, now); return { board: b, step, boards: boards.length, steps: boards[b].s.length, playing, over, text: parse(boards[b].s[step][0]).say, title: boards[b].t, ask: asked(b) }; };
+  /* what she has just asked "you understand this, right?" about: for as long as she is on that sentence, and never shorter than six seconds */
+  const asked = b => { let id = ''; for (const q of B[b].asks) if (q.aloud) { const s = T[b].s[q.step], e = T[b].s[q.step + 1] ?? until(b) - 0.5; if (now >= s && now < Math.max(e, s + 6)) id = q.id; } return id; };
+  const marks = ask ? B.map((b, n) => b.asks.map(q => { const e = el('button', 'bd-ask', host); e.type = 'button'; e.setAttribute('aria-label', 'Explain: ' + named(q.id)); e.hidden = true; e.onclick = v => { v.stopPropagation(); ask(q.id); }; const l = B[n].pens.reduce((t, p, m) => (bindOf[n][m].step <= q.step ? T[n].a[m][1] : t), T[n].s[q.step]); return { e, q, t: Math.min(l, until(n) - 0.6) }; })) : [];
+  const putMarks = n => marks.forEach((l, i) => l.forEach(({ e, q, t }) => { const on = i === n && now >= t && (n + 1 >= T.length || now < T[n + 1].t - 0.45); if (e.hidden === on) e.hidden = !on; if (on) e.style.transform = `translate(${(Math.max(12, ox[n] + q.x * z[n]) - 22).toFixed(1)}px,${(q.y * z[n] - 22).toFixed(1)}px)`; }));
   const tell = force => { if (dead) return; const s = state(), k = JSON.stringify(s); if (force || k !== told) { told = k; say(s); } };
 
   /* ---------- the voice ---------- */
   const au = own || !src ? null : new Audio(); let broken = !au, from = -1, still = 0; if (au) { au.preload = 'auto'; au.preservesPitch = true; au.src = src; au.onerror = () => { broken = true; was = 0; }; au.onpause = () => { if (playing && !au.ended && !broken && !dead) api.pause(); }; }
-  const sound = () => { if (broken) return; au.playbackRate = rate; au.muted = mute; from = now; still = 0; try { if (Math.abs(au.currentTime - now) > 0.03) au.currentTime = now; } catch (e) { /* not loaded yet: it is set again when it plays */ } const p = au.play(); if (p) p.catch(e => { if (e.name !== 'AbortError') broken = true; }); };
+  const sound = () => { if (broken) return; au.playbackRate = rate; au.muted = mute; from = now; still = 0; try { if (Math.abs(au.currentTime - SKIP - now) > 0.03) au.currentTime = now + SKIP; } catch (e) { /* not loaded yet: it is set again when it plays */ } const p = au.play(); if (p) p.catch(e => { if (e.name !== 'AbortError') broken = true; }); };
   /* the picture's clock runs by itself and is held to the recording: what a phone says of its sound comes in steps */
   function clock(stamp) {
     const dt = was ? Math.min(0.25, (stamp - was) / 1000) : 0; was = stamp; if (broken) { now += dt * rate; return; } if (au.ended) { now = END; return; }
     /* a phone that never gives the sound: after a while the board goes on without it */
     still += dt; if (still > 6) { broken = true; au.pause(); return; } if (au.readyState < 3 || au.seeking) return;
-    const heard = au.currentTime; if (from >= 0) { if (heard <= from + 0.001 && Math.abs(heard - from) < 0.2) return; if (Math.abs(heard - from) > 0.6) { au.currentTime = from; return; } from = -1; }
+    const heard = au.currentTime - SKIP; if (from >= 0) { if (heard <= from + 0.001 && Math.abs(heard - from) < 0.2) return; if (Math.abs(heard - from) > 0.6) { au.currentTime = from + SKIP; return; } from = -1; }
     still = 0; now += dt * rate; const off = heard - now; if (Math.abs(off) > 0.2) now = heard; else now += off * 0.12;
   }
 
@@ -211,7 +223,7 @@ export function createBoard(host, boards, { say = () => {}, take = null, src = '
       if (a.fill) { g.globalAlpha = p * 0.16; g.fillStyle = col(a.fc); g.beginPath(); a.fill.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.fill(); g.globalAlpha = 1; }
       if (a.glow && fade > 0) { const [l, u, r, b] = a.glow; g.globalAlpha = Math.min(1, fade) * 0.34; g.fillStyle = col('glow'); g.beginPath(); g.roundRect(l - 4, u - 4, r - l + 8, b - u + 8, 7); g.fill(); g.globalAlpha = 1; }
       if (a.slide && fade > 0) { g.globalAlpha = Math.min(1, fade) * 0.55; g.strokeStyle = col('glow'); g.lineWidth = 7; g.beginPath(); a.upto(p).forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.stroke(); g.globalAlpha = 1; } }
-    for (const a of mine) if (a.seg) ink(a, pOf(a)); place(t, n);
+    for (const a of mine) if (a.seg) ink(a, pOf(a)); place(t, n); putMarks(n);
   }
   function fit() {
     const w = host.clientWidth, h = host.clientHeight, dpr = Math.min(2.5, devicePixelRatio || 1); if (!w || !h) return; z = B.map(b => Math.min(w / WIDE, h / b.h, 1.6)); ox = z.map(s => (w - WIDE * s) / 2);
@@ -236,7 +248,7 @@ export function createBoard(host, boards, { say = () => {}, take = null, src = '
     /* a board as it stands at its end */
     whole(n) { api.pause(); over = false; now = doneAt(n); draw(); tell(); },
     redraw() { css = {}; draw(); }, fit,
-    now: () => now, length: END, take, needs: () => needs, lost: () => B.map(b => b.lost).join(''), lines: () => B.flatMap(b => b.lines), pages: () => B.map(b => ({ h: b.h, boxes: b.boxes })), heard: () => (au ? au.currentTime : 0), voice: () => (broken ? 'none' : au.error ? 'error' : 'here'),
+    now: () => now, length: END, take, needs: () => needs, lost: () => B.map(b => b.lost).join(''), lines: () => B.flatMap(b => b.lines), pages: () => B.map(b => ({ h: b.h, boxes: b.boxes })), asks: () => B.map(b => b.asks), heard: () => (au ? au.currentTime - SKIP : 0), voice: () => (broken ? 'none' : au.error ? 'error' : 'here'),
     end() { dead = true; playing = false; cancelAnimationFrame(raf); if (au) { au.onpause = au.onerror = null; au.pause(); au.removeAttribute('src'); au.load(); } VOICE.awake(false); eye.disconnect(); host.textContent = ''; },
   };
   const eye = new ResizeObserver(fit); fit(); eye.observe(host); return api;

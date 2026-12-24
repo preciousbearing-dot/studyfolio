@@ -2,6 +2,18 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.27.0 (24 December 2026): the basics, and "No, explain why"
+- His idea, and his yes to it for Quadratic equations. Test app only.
+- **School has a section, The basics**: plus and minus signs, BODMAS, opening brackets, factors, crossing over, fractions, squares and square roots. Junior secondary level, nothing lower. Each has a part to read, six practice questions made fresh, and a class with her.
+- **Eighteen quick revisions**, one board each, half a minute or so. They are recorded once and used by every class.
+- **In the Quadratic equations classes**: a new board, What you must remember, after where the name came from. At six steps she asks, each time in other words, "you understand this, right?", and names the law. The button **No, explain why** shows while she is on that sentence, and for six seconds at least. A small question mark then stays at the line; other lines that lean on something have the mark alone. She does not wait for an answer.
+- Touched, the class stops, the revision plays over it, and she says her last sentence again. Back or I have it leaves it sooner. **Learn this topic** opens it in School, and Back returns to the class. A revision has no marks of its own.
+- A lesson's page in School names what it leans on, each a touch away.
+- The map is written with the lesson and checked (`engine/basics.js`, `needs` in `engine/lessons.js`, `?` and `i` in `engine/boards.js`): nothing that does not exist can be named. Her ten new sentences were recorded alone and set into the old recordings (`weave` in `tools/voice/record.py`), so the rest of her voice is unchanged.
+- **Mended:** the words of the button Next line, in every worked example since 0.24.0, were white on white.
+- Checked: every sum and every opened bracket by plain numbers, every practice answer from its question alone and by the app's own marking (6300 questions), every board on a 320 wide phone. The finished sound was listened to again by a program.
+- Not tested: a real phone, and no person has yet listened to the new sentences and revisions.
+
 ## 0.26.0 (23 December 2026): the bestie at the board, and a live pen
 - His word: Voice 1 is his bestie, and the pen must feel live with her voice. Test app only.
 - **Quadratic equations written and recorded again**: twelve parts, 43 boards, 34 minutes. It opens with the meaning, then where the name came from, then a garden to fence (40 m, 96 m²); School's first part opens the same way. She jokes and laughs where it is tricky; everything worked out aloud is also written, rough work at the side.

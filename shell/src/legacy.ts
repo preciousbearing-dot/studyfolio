@@ -67,6 +67,8 @@ export interface LessonApi {
   /** Is it taught in the Classroom too? */
   board(id: string): boolean;
   has(topic: string): boolean;
+  /** The basics a topic leans on: part of the basics, and its title. */
+  needs(topic: string): [string, string][];
   load(topic: string): Promise<LessonData>;
   practice(topic: string): Promise<(part: string) => Question[]>;
   key(id: string, part: string): string;
@@ -242,18 +244,24 @@ export function lessons(): Promise<LessonApi> {
 }
 /** The board of the Classroom (src/js/room.js). */
 export interface BoardData { t: string; s: [string, ...unknown[][]][] }
-export interface BoardState { board: number; step: number; boards: number; steps: number; playing: boolean; over: boolean; text: string; title: string }
+export interface BoardState { board: number; step: number; boards: number; steps: number; playing: boolean; over: boolean; text: string; title: string;
+  /** The revision she has just asked about ('basic.signs.3'), or ''. */
+  ask: string }
 export interface BoardPlayer {
   play(): void; pause(): void; next(): void; prev(): void; go(board: number, step?: number): void;
   rate(v: number): void; mute(v: boolean): void; redraw(): void; end(): void;
 }
 /** When every piece of a part is said and written, and her recording of it. */
 export interface BoardTake { take: { end: number }; src: string }
+export interface Revision { part: string; n: number; t: string; of: string }
 export interface BoardApi {
   load(id: string): Promise<Record<string, BoardData[]>>;
   minutes(id: string): Promise<Record<string, number>>;
   take(id: string, part: string): Promise<BoardTake | null>;
-  create(host: HTMLElement, list: BoardData[], o: { say(s: BoardState): void } & Partial<BoardTake>): BoardPlayer;
+  create(host: HTMLElement, list: BoardData[], o: { say(s: BoardState): void; ask?(id: string): void; named?(id: string): string } & Partial<BoardTake>): BoardPlayer;
+  /** What 'basic.signs.3' is: a part of the basics and one of its boards. */
+  revision(id: string): Revision | null;
+  revise(id: string): Promise<(Revision & { list: BoardData[] } & Partial<BoardTake>) | null>;
 }
 let boardModule: Promise<BoardApi> | undefined;
 export function boards(): Promise<BoardApi> {

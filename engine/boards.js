@@ -15,16 +15,21 @@
    A figure is { w, h, parts: { name: part } }, at most 326 wide; a part is { l: [[x, y], ...], close, c, fill } a line, or { t: words, at: [x, y], size, c }
    words from the left end of their baseline, or { way: [[x, y], [x, y]] } a way to point at or slide along, never seen. The parts of a graph: #axes (its paper, drawn
    by 'g'), #c1 #c2 #c3 its curves, #dots all its points, #dot1 ... one of them.
+   What a step leans on, for whoever has forgotten it (engine/basics.js; not tied to her words, and no part of what was recorded):
+     ['?', 'basic.signs.3', what, line]   she asks "you understand this, right?": the button "No, explain why" and a small mark at what is meant
+     ['i', 'basic.signs.3', what, line]   the small mark alone. At most three of them in a step; without "what" it stands at the last line.
    Colours: 'v' violet, 'm' mint, 'p' peach; one colour keeps its meaning through a lesson. Anything else is refused (faults). */
 import { nodes } from './formulas.js';
 import { mathify } from './mathify.js';
+import { revision } from './basics.js';
 
-const LIST = { quad: () => import('./boardquad.js').then(m => m.BOARDS) };
+const LIST = { quad: () => import('./boardquad.js').then(m => m.BOARDS), basic: () => import('./boardbasic.js').then(m => m.BOARDS) };
 export const hasBoards = id => Object.hasOwn(LIST, id);
 export const boardsFor = id => LIST[id]();
 
 export const COLOURS = ['', 'v', 'm', 'p'];
 const LINES = ['w', 't', 'k'], ON = ['p', 'o', 'u', 'v', 'x', 's'];
+export const isAsk = a => a[0] === '?' || a[0] === 'i';
 export const isLine = a => LINES.includes(a[0]);
 /* words are written as words: no x² made of them */
 export const wordNodes = t => [...t].map(v => (v === ' ' ? { type: 'space' } : { type: 'char', v, mode: 'text' }));
@@ -70,7 +75,7 @@ export function bind(board) {
   const out = [], bad = [];
   board.s.forEach((s, k) => {
     const p = parse(s[0]), acts = s.slice(1); let a = 0, at = 0;
-    const skip = () => { while (acts[a] && acts[a][0] === 'f') a++; }; skip();
+    const skip = () => { while (acts[a] && (acts[a][0] === 'f' || isAsk(acts[a]))) a++; }; skip();
     for (const m of p.marks) {
       const put = (act, from, to) => out.push({ step: k, act, from, to, i: m.from, j: m.to });
       if (m.to < m.from) { bad.push([k, `no words are tied to ${m.piece || 'an act'}`]); continue; }
@@ -91,7 +96,7 @@ export function bind(board) {
 export const spoken = t => { const p = parse(t); return p.words.length ? 0.5 + p.words.length / 2.6 + (p.say.match(/[.,:;?!]/g) || []).length * 0.22 : 0; };
 export const lasts = boards => boards.reduce((a, b) => a + b.s.reduce((c, s) => c + spoken(s[0]) + 0.3, 1.2), 0);
 /* the words of a part and their marks, as one number: a recording belongs to the words it was made from */
-export function sign(boards) { let h = 2166136261; for (const c of JSON.stringify(boards)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+export function sign(boards) { let h = 2166136261; for (const c of JSON.stringify(boards.map(b => ({ ...b, s: b.s.map(s => s.filter(a => typeof a === 'string' || !isAsk(a))) })))) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 
 /* what is wrong with a lesson for the board: [] when nothing is. A lesson made by an AI must pass this before it is shown. */
 export function faults(boards) {
@@ -113,6 +118,10 @@ export function faults(boards) {
           if (!str(a[1], 60)) no('nothing named'); else if (!ink(a[2])) no('no such colour');
           else if (a[1][0] === '#') { if (!parts.has(a[1].slice(1))) no('no such part'); }
           else { const l = a[3] === undefined ? lines : lines.filter(x => x.src === a[3]); if (!l.some(x => { const q = target(a[1], x.w); return q.n && x.t.includes(q.t); })) no('not on the board'); }
+        }
+        else if (isAsk(a)) {
+          if (!revision(a[1])) no('no such revision'); else if (s.slice(1).filter(x => Array.isArray(x) && isAsk(x)).length > 3) no('too many in one step');
+          else if (a[2] === undefined ? !lines.length : !str(a[2], 60) || !(a[3] === undefined ? lines : lines.filter(x => x.src === a[3])).some(x => { const q = target(a[2], x.w); return q.n && x.t.includes(q.t); })) no('not on the board');
         }
         else if (a[0] === 'd') { if (!str(a[1], 120) || !a[1].split(' ').every(n => n[0] === '#' && parts.has(n.slice(1)))) no('no such part'); }
         else if (a[0] === 'f') {

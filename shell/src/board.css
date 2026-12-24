@@ -40,3 +40,21 @@
   .sh-bdkeys .txt { min-width: 52px; } .sh-bdkeys .play { width: 52px; height: 52px; }
   .sh-bdend { left: auto; width: max(250px, 38%); border-radius: 24px 0 0 0; padding: 12px 14px; }
 }
+/* a small question mark beside a line: what the line leans on, explained again */
+.bd-ask { position: absolute; left: 0; top: 0; width: 44px; height: 44px; display: grid; place-items: center; }
+.bd-ask[hidden] { display: none; }
+.bd-ask::before { content: '?'; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 700 13px/1 Inter, sans-serif; color: var(--bd-v); background: color-mix(in srgb, var(--bd-v) 13%, var(--bd-paper)); border: 1.5px solid color-mix(in srgb, var(--bd-v) 55%, transparent); }
+.sh-bdsay p { margin: 0; }
+.sh-bdwhy { min-height: 44px; padding: 0 16px; border-radius: 22px; font: 600 14px Inter, sans-serif; color: var(--bd-paper); background: var(--bd-v); }
+.sh-bdsay .sh-bdwhy { float: right; margin: 0 -4px 4px 12px; }
+.sh-boardbar .sh-bdwhy { background: none; color: var(--bd-v); border: 1.5px solid color-mix(in srgb, var(--bd-v) 55%, transparent); }
+/* what is opened from the class lies over it */
+.sh-boardwrap.sh-quick { z-index: 42; }
+.sh-app .sh-boardwrap ~ .sh-panel, .sh-boardwrap ~ .sh-boardwrap:not(.sh-quick) { z-index: 43; }
+.sh-app .sh-boardwrap ~ .sh-panel ~ .sh-boardwrap { z-index: 44; }
+.sh-needs { margin: 0 0 14px; }
+.sh-needs h3 { margin: 0 2px 8px; font: 600 14px Inter, sans-serif; }
+.sh-needs > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.sh-needs .sh-chip { min-height: 44px; }
+.sh-basicgo span { flex: 1; text-align: left; }
+.sh-basicgo small { display: block; margin-top: 2px; font: 500 12.5px/1.35 Inter, sans-serif; color: var(--mute); }

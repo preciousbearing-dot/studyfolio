@@ -17,7 +17,7 @@ import { FlyingBook, bookClosed, openBook } from './Fly';
 import { Home, Nav, PlusSheet, Questions, Soon } from './Home';
 import { saveSettings, settings } from './legacy';
 import { LibStyle } from './LibStyle';
-import { Board } from './Board';
+import { Board, Quick } from './Board';
 import { Lesson, Part } from './Lesson';
 import { Library } from './Library';
 import { NewBook } from './NewBook';
@@ -81,6 +81,7 @@ function LayerView({ l }: { l: Layer }) {
     case 'lesson': return <Lesson topic={l.what ?? ''} />;
     case 'part': return <Part key={l.k} topic={l.what ?? ''} id={l.k ?? ''} />;
     case 'board': return <Board key={l.k} topic={l.what ?? ''} id={l.k ?? ''} />;
+    case 'quick': return <Quick key={l.k} id={l.k ?? ''} />;
     case 'homebook': return <HomeBook l={l} />;
     case 'size': return <SizeSheet id={l.id!} />;
     case 'questions': return <Questions />;

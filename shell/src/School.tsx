@@ -4,7 +4,8 @@
 import { useState } from 'react';
 import { CLASSES, changed, useData } from './data';
 import { openBook } from './Fly';
-import { Lessons } from './Board';
+import { BASICS, Lessons } from './Board';
+import { useLesson } from './Lesson';
 import { Icon } from './icons';
 import { data, exer } from './legacy';
 import { push } from './state';
@@ -73,6 +74,7 @@ export function School() {
         </button>
       </div>
       <Exercises />
+      <Basics />
       {TOPICS[cls].map(([term, list]) => (
         <section key={term}>
           <h3 className="sh-h">{term}</h3>
@@ -96,6 +98,25 @@ export function School() {
       ))}
       <p className="sh-note">The topics follow the usual senior secondary scheme; your school’s order may be a little different.</p>
     </main>
+  );
+}
+
+/** What every topic leans on: signs, brackets, fractions and their like, each a short part to read, watch and practise. */
+function Basics() {
+  const got = useLesson(BASICS);
+  if (!got || got === 'no') return null;
+  return (
+    <section>
+      <h3 className="sh-h">{BASICS}</h3>
+      <div className="sh-group">
+        <div className="sh-topic">
+          <button className="sh-topicgo sh-basicgo" onClick={() => push({ kind: 'lesson', what: BASICS })}>
+            <span>Things you must remember<small>{got.l.parts.map(p => p.t).join(', ')}</small></span>
+            <Icon name="chevron" size={15} />
+          </button>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -128,7 +149,8 @@ export function Classroom() {
     <main className="sh-view sh-classroom" aria-label="Classroom">
       <h1 className="sh-title">Classroom</h1>
       <p className="sh-ask">Amani teaches at the board. Stop it, go back, watch again.</p>
-      <Lessons topic="Quadratic equations" />
+      <Lessons topic="Quadratic equations" note="She says it and writes it with you, word by word. Touch a small question mark, and she explains it again from the basics. Her voice is made by AI, and plays without internet." />
+      <Lessons topic={BASICS} note="Short revisions of what every topic leans on." />
       <div className="sh-soon">
         <span className="sh-card-ic gold big">
           <Icon name="chat" size={26} />

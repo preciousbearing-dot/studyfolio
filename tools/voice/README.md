@@ -9,5 +9,7 @@ The words are in `engine/board*.js` (the form is at the top of `engine/boards.js
 5. `... cut ...`: ties the pen to the words, puts in the waits, writes `src/voice/quad/<part>.ogg` and `.json`.
 6. `python3 tools/voice/truth.py quad <part> ...`: listens to the finished sound afresh and compares it with the pen. The pen may be a little early, never late.
 
+**Sentences added to a part that is recorded already** need no new recording of the rest. Keep `script.mjs say <lesson>` from before the change (`old.json`). Put the new turns into a file of the same form, `<work>/new.json` with one part `new`, and give that file in place of the lesson: `say <work>/new.json <work> new`, then `hear`. Then `weave quad <work> old.json <old work> <old groups> new : what factor` takes every sentence from where it was said, and `cut` goes on as before. Name at least two parts, or `cut` writes over the woven sound. The marks `?` and `i` are no part of a recording: they can be added and moved freely.
+
 After a change to a figure or a line only (not to what is said), run 2 and 5 again: the raw sound in `<work>` is used again. If `<work>` is gone, the part is recorded again.
 Needs Python with numpy and faster-whisper, and ffmpeg. The key is never written anywhere.

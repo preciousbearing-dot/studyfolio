@@ -158,3 +158,13 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Turn the phone on its side; try the dark board.
 - [ ] Turn off mobile data and Wi-Fi: it should play just the same.
 - [ ] A call, or another app: it should wait for you.
+
+## 0.27.0 the basics, and "No, explain why"
+- [ ] Classroom, first lesson, the board What you must remember: touch a question mark. Does she explain it well, and quickly enough?
+- [ ] On the next board she asks "you understand this, right?" Is there time enough to touch No, explain why?
+- [ ] After a revision she says her last sentence again. Does it help you find the thread, or is it too much?
+- [ ] Her new sentences were set into the old recording. Can you hear a change of voice or loudness there? Say at which board.
+- [ ] Learn this topic, then Back: are you in the class again, at the same place?
+- [ ] Are the question marks in the way of the writing? Are they too many, or too few?
+- [ ] School, The basics: is the level right, not too low?
+- [ ] A worked example: the button Next line can be read now.
