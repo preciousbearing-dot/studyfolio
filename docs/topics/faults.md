@@ -27,4 +27,4 @@ Each entry: what goes wrong, found in which topic, and whether it was seen happe
 | Surds | every one | not yet | yes |
 | Number bases | every one, by a script of its own | all | yes |
 | Fractions, decimals | every one, and the steps by a script | all but the examples' wording and the tables | yes |
-| Ratio, percentages, profit | the steps by a script; read but for the last questions of shares, and VAT | all but the examples' wording and the tables | not yet: no place in School (9) |
+| Ratio, percentages, profit | every one, and the steps by a script | all but the examples' wording and the tables | not yet: no place in School (9) |
