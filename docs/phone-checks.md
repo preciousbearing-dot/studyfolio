@@ -174,4 +174,5 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Is it interesting to read, or too long? Say which part.
 - [ ] Take the test in the last part: twelve questions, mixed. Are they the kinds your exam asks?
 - [ ] An answer you know is right, but the app says wrong or not sure: send a picture of it.
-- [ ] In the Classroom the three new parts do not show yet.
+- [ ] Watch her three new classes: Equations with fractions, Reading more from the graph, The whole topic. Is anything too fast, or not explained?
+- [ ] Does she sound the same as in the older classes?

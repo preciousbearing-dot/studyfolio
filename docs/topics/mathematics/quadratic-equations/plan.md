@@ -1,6 +1,6 @@
 # Quadratic equations: card, promises and question map
 
-Step 1 of the topic standard, 24 December 2026. State: written (0.28.0, 24 December), and checked by the app; the voice for the three new parts is not recorded, because their words come to Precious first.
+Step 1 of the topic standard, 24 December 2026. State: approved and recorded (0.28.0, 24 December).
 
 **Classes:** SS1 and SS2. **Leans on:** signs, BODMAS, brackets, factors, crossing over, fractions, squares and square roots (all in The basics).
 
@@ -51,7 +51,7 @@ Taught means a worked example or a full explanation. Practised means the app mak
 | A line and a curve, by graph | A line and a curve | Yes | Yes |
 
 ## What it still needs
-- Her classes for the three new parts, and in the twelve recorded ones the new reasons, when his word is given.
+- In her twelve older classes the new reasons that the reading now has, when his word is given.
 - Full worked solutions behind the practice questions. Now each has its answer only.
 - Practice where the app shows the drawing itself. Now the curve is described, or he draws it.
 - The marks for the monitor on each question: kind, level, promise, mistakes.
