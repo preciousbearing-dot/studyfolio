@@ -398,6 +398,7 @@ if True:
         return n
     leave('.sh-topicpage'); got = ev("String(!!document.querySelector('#shell .sh-topicpage')&&S.screen)"); check(f'0.22.0: Back returns to the topic [{got}]', got == 'home'); shot('17y_topic_school')
     # its lesson (0.24.0): a part read, its practice put into the notebook, and Back to the part
+    ev("(async()=>{const {TOPICS}=await import('./js/topics.js');try{const r=await Capacitor.Plugins.StudyFolioTopics.get({name:'index.json'});window.GOT=JSON.parse(r.text).topics.length}catch(e){window.GOT=String(e)}await TOPICS.look(true);window.GOTSAY=TOPICS.msg()})()"); time.sleep(8); got = ev("[typeof GOT==='number',GOT,GOTSAY,window.Capacitor.Plugins.StudyFolioTopics?1:0]"); check(f'0.29.0: Android fetches the list of topics [{got}]', bool(got) and got[0])
     ev("document.querySelector('#shell .sh-lescard').click()"); time.sleep(1); shot('18a_lesson'); ev(q % ('.sh-part', 'Solving by factors')); time.sleep(1.5); ev("document.querySelectorAll('.sh-exbtns .sh-chip:last-child')[0].click()"); time.sleep(1); shot('18b_part')
     got = ev("[...document.querySelectorAll('.sh-line>span:first-child')].filter(e=>e.offsetHeight>12&&e.querySelector('.c')).length"); check(f'0.24.0: the maths of the lesson is drawn [{got}]', got >= 5)
     ev("document.querySelector('.sh-lesend .sh-cta').click()"); time.sleep(2.5); got = ev("String(Object.values(book().sets||{}).map(s=>s.key+s.qs.length))"); check(f'0.24.0: six questions of practice are in the notebook [{got}]', got == 'quad-factor6'); shot('18c_practice')

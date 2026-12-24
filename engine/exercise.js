@@ -1,7 +1,8 @@
 /* Exercises (spec exercises.md): a set of questions in a notebook, a page for solving each one, and how far he has come. Pure rules, no screen.
 
-   bk.sets[set id] = { topic, at (the number of the first question), sub (when it was submitted), qs: [question] }
+   bk.sets[set id] = { topic, at (the number of the first question), sub (when it was submitted), key and part (the part of a lesson it practises, and its name), qs: [question] }
    a question = { id, t (its text), lead (the instruction it stands under), a (the right answer, when one came with it),
+                  src: the pack and question it came from ('indices/negval-3', engine/pack.js),
                   st: 1 unfinished, 2 done, mk: 'r' right 'w' wrong 'u' not sure (the last marking), first: 'r'|'w' (the first one: the score), self: he marked it }
    Which page is which is kept with the page's look, so it goes wherever the page goes: looks[page id].ex = { s: set } a page of the list,
    { s: set, q: question } a page of solving. The list pages are drawn from the set and never written on. On a solving page the question is
@@ -11,7 +12,7 @@ import { slotNames } from './registry.js';
 import { TOP, ROW } from './blocks.js';
 
 export const SOLVE_PAGES = 3, QS_MAX = 100, SETS_MAX = 200, Q_LEN = 1200, TOPIC_LEN = 60;
-const SID = /^s\d{1,5}$/, QID = /^q\d{1,5}$/, has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+const SRC = /^[a-z-]{1,40}\/[a-z0-9-]{1,60}$/, SID = /^s\d{1,5}$/, QID = /^q\d{1,5}$/, has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 
 /* ---------- reading what was pasted ---------- */
 const UP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', 'ⁿ': 'n' }, HALF = { '½': '1/2', '¼': '1/4', '¾': '3/4', '⅓': '1/3', '⅔': '2/3', '⅛': '1/8' };
@@ -127,16 +128,16 @@ export function cleanSets(sets) {
     const s = sets[sid]; if (!SID.test(sid) || !isObj(s) || !Array.isArray(s.qs)) continue; const seen = new Set(), qs = [];
     for (const q of s.qs) {
       if (qs.length >= QS_MAX) break; if (!isObj(q) || typeof q.id !== 'string' || !QID.test(q.id) || seen.has(q.id)) continue; const t = cleanText(q.t); if (!t) continue; seen.add(q.id);
-      const o = { id: q.id, t }, lead = clip(tidy(q.lead), 300), a = clip(tidy(q.a), 200); if (lead) o.lead = lead; if (a) o.a = a; if (q.st === 1 || q.st === 2) o.st = q.st; if (['r', 'w', 'u'].includes(q.mk)) o.mk = q.mk; if (['r', 'w'].includes(q.first)) o.first = q.first; if (q.self === true) o.self = true; qs.push(o);
+      const o = { id: q.id, t }, lead = clip(tidy(q.lead), 300), a = clip(tidy(q.a), 200); if (lead) o.lead = lead; if (a) o.a = a; if (q.st === 1 || q.st === 2) o.st = q.st; if (['r', 'w', 'u'].includes(q.mk)) o.mk = q.mk; if (['r', 'w'].includes(q.first)) o.first = q.first; if (q.self === true) o.self = true; if (typeof q.src === 'string' && SRC.test(q.src)) o.src = q.src; qs.push(o);
     }
-    if (!qs.length) continue; const o = { topic: cleanTopic(s.topic), at: Number.isInteger(s.at) && s.at > 0 && s.at < 1000 ? s.at : 1, qs }; if (Number.isFinite(s.made) && s.made > 0) o.made = s.made; if (Number.isFinite(s.sub) && s.sub > 0) o.sub = s.sub; if (typeof s.key === 'string' && /^[a-z0-9-]{1,40}$/.test(s.key)) o.key = s.key; out[sid] = o;
+    if (!qs.length) continue; const o = { topic: cleanTopic(s.topic), at: Number.isInteger(s.at) && s.at > 0 && s.at < 1000 ? s.at : 1, qs }; if (Number.isFinite(s.made) && s.made > 0) o.made = s.made; if (Number.isFinite(s.sub) && s.sub > 0) o.sub = s.sub; if (typeof s.key === 'string' && /^[a-z0-9-]{1,120}$/.test(s.key)) o.key = s.key; if (cleanTopic(s.part)) o.part = cleanTopic(s.part); out[sid] = o;
   }
   return out;
 }
 export const cleanEx = e => (isObj(e) && typeof e.s === 'string' && SID.test(e.s) && (e.q === undefined || typeof e.q === 'string' && QID.test(e.q)) ? { s: e.s, ...(e.q ? { q: e.q } : {}) } : null);
 const nextId = (l, p) => p + (l.reduce((m, id) => Math.max(m, +id.slice(1) || 0), 0) + 1);
-export function addQs(set, qs) { const room = QS_MAX - set.qs.length, l = []; for (const q of qs.slice(0, room)) { const o = { id: nextId([...set.qs, ...l].map(x => x.id), 'q'), t: cleanText(q.t) }; if (!o.t) continue; if (q.lead) o.lead = clip(tidy(q.lead), 300); if (q.a) o.a = clip(tidy(q.a), 200); l.push(o); } set.qs = set.qs.concat(l); return l.length; }
-export function newSet(bk, { topic, qs, at, key, now }) { const set = { topic: cleanTopic(topic), at: Number.isInteger(at) && at > 0 && at < 1000 ? at : 1, qs: [], made: now }; if (key) set.key = key; if (!addQs(set, qs)) return null; const sid = nextId(Object.keys(bk.sets || {}), 's'); bk.sets = { ...bk.sets, [sid]: set }; return sid; }
+export function addQs(set, qs) { const room = QS_MAX - set.qs.length, l = []; for (const q of qs.slice(0, room)) { const o = { id: nextId([...set.qs, ...l].map(x => x.id), 'q'), t: cleanText(q.t) }; if (!o.t) continue; if (q.lead) o.lead = clip(tidy(q.lead), 300); if (q.a) o.a = clip(tidy(q.a), 200); if (typeof q.src === 'string' && SRC.test(q.src)) o.src = q.src; l.push(o); } set.qs = set.qs.concat(l); return l.length; }
+export function newSet(bk, { topic, qs, at, key, part, now }) { const set = { topic: cleanTopic(topic), at: Number.isInteger(at) && at > 0 && at < 1000 ? at : 1, qs: [], made: now }; if (key) set.key = key; if (cleanTopic(part)) set.part = cleanTopic(part); if (!addQs(set, qs)) return null; const sid = nextId(Object.keys(bk.sets || {}), 's'); bk.sets = { ...bk.sets, [sid]: set }; return sid; }
 
 const exAt = (bk, i) => { const l = bk.looks && bk.pids && bk.looks[bk.pids[i]]; return l && l.ex || null; };
 /* what page i is: null, or { kind: 'list'|'work', sid, set, q, n (the question's number), part, of } */

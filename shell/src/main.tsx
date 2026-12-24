@@ -18,7 +18,7 @@ import { Home, Nav, PlusSheet, Questions, Soon } from './Home';
 import { saveSettings, settings } from './legacy';
 import { LibStyle } from './LibStyle';
 import { Board, Quick } from './Board';
-import { Lesson, Part } from './Lesson';
+import { Lesson, Part, Packs } from './Lesson';
 import { Library } from './Library';
 import { NewBook } from './NewBook';
 import { Classroom, School } from './School';
@@ -77,6 +77,7 @@ function LayerView({ l }: { l: Layer }) {
     case 'ai': return <AiKeys />;
     case 'aikey': return <AiKey id={l.what ?? ''} />;
     case 'old': return <OldBooks />;
+    case 'packs': return <Packs />;
     case 'topic': return <Topic name={l.what ?? ''} />;
     case 'lesson': return <Lesson topic={l.what ?? ''} />;
     case 'part': return <Part key={l.k} topic={l.what ?? ''} id={l.k ?? ''} />;

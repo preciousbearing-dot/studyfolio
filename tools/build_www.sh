@@ -16,6 +16,8 @@ for f in inter-latin-{400,500,600}-normal playfair-display-latin-600-normal kala
   pkg="${f%-latin-*}"; src="$NM/@fontsource/$pkg/files/$f.woff2"
   if [ -f "$src" ]; then cp "$src" "$OUT/vendor/fonts/"; elif [ -n "${CI:-}" ]; then echo "missing font $f"; exit 1; fi
 done
+# the topics that come with the app: finished packs only (tools/topics.mjs puts them there)
+mkdir -p "$OUT/topics"; cp topics/*.json "$OUT/topics/"
 # the new shell, built by shell/ (npm run build) into build/shell
 if [ -f build/shell/shell.js ]; then mkdir -p "$OUT/shell"; cp build/shell/shell.js build/shell/shell.css "$OUT/shell/"
 else echo "build/shell is missing: run (cd shell && npm ci && npm run build) first"; exit 1; fi

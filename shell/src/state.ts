@@ -6,7 +6,7 @@ export type View = 'home' | 'library' | 'school' | 'classroom';
 /** Things drawn over a view. Back closes the top one first. */
 export type LayerKind =
   | 'plus' | 'newbook' | 'menu' | 'rename' | 'cover' | 'move' | 'delete'
-  | 'arrange' | 'libstyle' | 'settings' | 'appearance' | 'backups' | 'trash' | 'old' | 'soon' | 'questions' | 'topic' | 'homebook' | 'lesson' | 'part' | 'board' | 'quick' | 'size' | 'ai' | 'aikey';
+  | 'arrange' | 'libstyle' | 'settings' | 'appearance' | 'backups' | 'trash' | 'old' | 'soon' | 'questions' | 'topic' | 'homebook' | 'lesson' | 'part' | 'board' | 'quick' | 'size' | 'ai' | 'aikey' | 'packs';
 export interface Layer {
   kind: LayerKind;
   /** The notebook it is about (menu, rename, cover, move, delete). */

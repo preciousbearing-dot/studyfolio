@@ -176,3 +176,9 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] An answer you know is right, but the app says wrong or not sure: send a picture of it.
 - [ ] Watch her three new classes: Equations with fractions, Reading more from the graph, The whole topic. Is anything too fast, or not explained?
 - [ ] Does she sound the same as in the older classes?
+
+## 0.29.0 Topics that arrive finished
+- [ ] Settings, Lessons on this phone, Look for newer lessons: with internet it says you have the newest; without, it asks about your internet.
+- [ ] Check my working: 4^(x+1) = 8^x, then 2^(2x+2) = 2^(3x), then 2x + 2 = 3x, then x = 2. Every line is right.
+- [ ] When the first new topic is out: Get the lesson, switch the internet off, and read, practise and submit.
+- [ ] After marking: See the full solution. Is every line clear?

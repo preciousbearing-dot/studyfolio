@@ -57,20 +57,40 @@ export interface Question { t: string; lead?: string; a?: string }
 export type Block =
   | ['p', string] | ['m', ...string[]] | ['list', string[]] | ['slip', string, string, string]
   | ['ex', string, [string, string][], string] | ['ask', string, [string, 0 | 1, string][]]
-  | ['key', string] | ['table', string[], string[][]] | ['graph', Graph];
+  | ['pic', { type: string; say: string }] | ['key', string] | ['table', string[], string[][]] | ['graph', Graph];
 export interface Graph { c: number[][]; x: [number, number]; ax: [number, number, number][]; dots?: number[]; say: string }
-export interface LessonPart { id: string; t: string; cls: string[]; ex: string[]; goal: string; b: Block[] }
-export interface LessonData { id: string; topic: string; parts: LessonPart[] }
+export interface LessonPart { id: string; t: string; cls: string[]; ex: string[]; goal: string; b: Block[];
+  /** Only in a lesson that came as a pack: how many questions its practice has, how many of them are new situations (a test), and ids it had before. */
+  n?: number; test?: number; was?: string[] }
+/** What a lesson leans on: a part of the basics (k), or an earlier topic (what). */
+export interface Need { t: string; k?: string; what?: string }
+export interface LessonData { id: string; topic: string; parts: LessonPart[]; needs: Need[];
+  /** It came as a pack (src/js/topics.js): which printing, the parts changed since he read them, and what was put right. */
+  pack?: boolean; version?: number; changed?: string[]; news?: { list: string[]; put: number } }
+/** Topics that come as packs (src/js/topics.js). */
+export interface PackInfo { id: string; topic: string; version: number; bytes: number; at: number; newer: boolean }
+export interface PackOffer { id?: string; topic?: string; bytes?: number; parts?: number; busy?: boolean; newer?: boolean }
+export interface TopicsApi {
+  look(byHand?: boolean): Promise<void>;
+  offer(topic: string): Promise<PackOffer | null>;
+  get(id: string): Promise<string>;
+  others(): Promise<string[]>;
+  all(): Promise<PackInfo[]>;
+  msg(): string;
+  clear(): void;
+  again(id: string, part: string): void;
+  seen(id: string): void;
+}
 export interface Piece { t: string; b?: boolean; m?: boolean; i?: boolean; sup?: boolean }
 /** The lessons of School (src/js/lesson.js), loaded the first time one is asked for. */
 export interface LessonApi {
   /** Is it taught in the Classroom too? */
   board(id: string, part?: string): boolean;
-  has(topic: string): boolean;
-  /** The basics a topic leans on: part of the basics, and its title. */
-  needs(topic: string): [string, string][];
+  /** The lessons of a topic of School, by the names they are asked for. */
+  all(topic: string): Promise<string[]>;
+  topics: TopicsApi;
   load(topic: string): Promise<LessonData>;
-  practice(topic: string): Promise<(part: string) => Question[]>;
+  practice(topic: string): Promise<(part: string) => Promise<Question[]>>;
   key(id: string, part: string): string;
   pieces(text: string): Piece[];
   plain(text: string): string;
@@ -86,8 +106,8 @@ interface StudyApi {
   history(b: Book, topic: string): Done[];
   enter(b: Book, topic: string, kind: string | undefined, sub: string): number;
   look(sheet: string): void;
-  practise(b: Book, topic: string, sub: string, key: string, qs: () => Question[]): number;
-  best(key: string): { n: number; of: number } | null;
+  practise(b: Book, topic: string, sub: string, key: string, qs: () => Question[], part?: string): number;
+  best(...keys: string[]): { n: number; of: number } | null;
 }
 export const study = (): StudyApi | undefined => (window as unknown as { STUDY?: StudyApi }).STUDY;
 export const exer = (): ExerApi | undefined => (window as unknown as { EXER?: ExerApi }).EXER;

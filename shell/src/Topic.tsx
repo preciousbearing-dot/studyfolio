@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { bookById, changed, createBook, useData } from './data';
 import { openBook } from './Fly';
 import { Icon, type IconName } from './icons';
-import { LessonCard, useLesson } from './Lesson';
+import { LessonCards } from './Lesson';
 import { lessons, study, type Book } from './legacy';
 import { get, pop, push, set, type Layer } from './state';
 import { Chips, Panel, Sheet } from './ui';
@@ -28,9 +28,12 @@ export async function toPractice(topic: string, part: string) {
   if (!b) return push({ kind: 'homebook', what: topic, k: 'do:' + part });
   const les = await lessons();
   const [make, l] = await Promise.all([les.practice(topic), les.load(topic)]);
-  const at = api.practise(b, topic, SUBJECT, les.key(l.id, part), () => make(part));
+  const qs = await make(part), p = l.parts.find(x => x.id === part);
+  const at = api.practise(b, topicName(topic), SUBJECT, les.key(l.id, part), () => qs, l.pack ? p?.t : undefined);
   if (at >= 0) openBook(b.id, null, at, back());
 }
+/** The name of a topic, without the id of the lesson when there is more than one. */
+export const topicName = (what: string) => what.split('#')[0];
 /** The subject's own notebook, or first the question which one that is. */
 export function toNotebook(topic: string, k?: Kind) {
   const b = study()?.home(SUBJECT);
@@ -82,13 +85,12 @@ const KINDS: { k: Kind; t: string; d: string; icon: IconName }[] = [
 export function Topic({ name }: { name: string }) {
   useData();
   const api = study();
-  const les = useLesson(name);
   const b = api?.home(SUBJECT);
   const done = b && api ? api.history(b, name) : [];
   return (
     <Panel title={name} id="sh-topic-title">
       <div className="sh-topicpage">
-        {les && les !== 'no' && <LessonCard topic={name} l={les.l} />}
+        <LessonCards topic={name} />
         {KINDS.map(x => {
           const n = done.filter(e => e.k === x.k).length;
           return (
@@ -116,7 +118,7 @@ export function Topic({ name }: { name: string }) {
             </div>
           </section>
         )}
-        <p className="sh-note">{les === 'no' ? 'The lesson on this topic comes in a later update. ' : ''}{b ? `Everything here is kept in “${b.title}”.` : ''}</p>
+        <p className="sh-note">{b ? `Everything here is kept in “${b.title}”.` : ''}</p>
       </div>
     </Panel>
   );

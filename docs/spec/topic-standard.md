@@ -193,7 +193,7 @@ In a private repository of their own, one folder for each topic, under its subje
 
 ## Still to be built or settled
 
-- The exact form of the file and the checker: made on 24 December (`docs/topics/kit/`). Still to build: the pictures marked "to build" above, and what brings a pack into the app.
+- The exact form of the file and the checker: made on 24 December (`docs/topics/kit/`). What brings a pack into the app, and puts a newer one in place of an older, was built on the same day (0.29.0, `engine/pack.js`). Still to build: the pictures marked "to build" above.
 - Progress, reminders and notifications, which come after the first packs.
 - **NECO.** A copy of its syllabus was found on 24 December on another site, not on NECO's own. For Quadratic equations it asks for the same things as WAEC. A topic is marked NECO from that copy until we have the original to compare.
 - Subjects other than mathematics. The app can check mathematics by itself. Biology or Literature needs trusted books and a different check.

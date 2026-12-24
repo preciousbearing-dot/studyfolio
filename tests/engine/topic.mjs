@@ -1,10 +1,9 @@
 /* The checker of topic packs (tools/check_topic.mjs): the model passes, and every planted fault is found. node tests/engine/topic.mjs */
 import { readFileSync } from 'node:fs';
-import { load, checkTopic } from '../../tools/check_topic.mjs';
+import { checkTopic } from '../../tools/check_topic.mjs';
+import { model as copy, small } from './smallpack.mjs';
 import { check, finish } from './dsl.mjs';
-const url = f => new URL('../../docs/topics/kit/' + f, import.meta.url), M = load(url('model').pathname), copy = () => structuredClone(M);
-/* a whole small pack: the model, with only the one kind that has its questions */
-const small = () => { const t = copy(); t.plan.map = [t.plan.map.find(k => k.id === 'monic'), ...['a', 'b'].map(x => ({ id: 'monic' + x, kind: 'the same again', part: 'factor', promise: 'p2', hard: 'x' }))]; t.plan.promises = t.plan.promises.filter(p => p.id === 'p2'); t.questions = ['', 'a', 'b'].flatMap(x => t.questions.filter(q => !q.new).map(q => ({ ...q, id: q.id + x, kind: 'monic' + x, t: x ? q.t + ' '.repeat(x === 'a' ? 1 : 2) : q.t }))).concat([1, 2, 3, 4, 5].map(i => ({ ...t.questions.find(q => q.new), id: 'new-' + i, t: `${i}. ` + t.questions.find(q => q.new).t }))); t.plan.test = ['monic-7', 'monic-7a', 'monic-7b']; return t; };
+const url = f => new URL('../../docs/topics/kit/' + f, import.meta.url);
 { const r = checkTopic(copy()); check('the model: nothing wrong but the questions it does not carry', r.fix.every(f => /^(kind|test|questions)\b/.test(f)) && r.n.examples === 46 && r.n.marked === 8 && r.n.proved >= 7, r.fix.filter(f => !/^(kind|test|questions)\b/.test(f)).join('; ')); check('its plan passes alone', !checkTopic(copy(), true).fix.length); }
 { const r = checkTopic(small()); check('a whole pack passes', !r.fix.length, r.fix.join('; ')); }
 const part = t => t.parts.find(p => p.id === 'factor'), ex = t => part(t).b.find(b => b[0] === 'ex'), F = [

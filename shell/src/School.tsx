@@ -1,13 +1,13 @@
 /* School: the usual SS1 to SS3 mathematics topics by term. Tick a topic when it is done; touch its name for its
    notes, practice and exercise (Topic.tsx); "Notebook" opens the subject's own notebook where he left it. Classroom: the tutor and classes,
    which come in later updates. */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CLASSES, changed, useData } from './data';
 import { openBook } from './Fly';
 import { BASICS, Lessons } from './Board';
-import { useLesson } from './Lesson';
+import { useLesson, useTopics } from './Lesson';
 import { Icon } from './icons';
-import { data, exer } from './legacy';
+import { data, exer, lessons } from './legacy';
 import { push } from './state';
 import { toNotebook } from './Topic';
 import { Chips } from './ui';
@@ -96,8 +96,34 @@ export function School() {
           </div>
         </section>
       ))}
+      <Others />
       <p className="sh-note">The topics follow the usual senior secondary scheme; your school’s order may be a little different.</p>
     </main>
+  );
+}
+
+/** Lessons on topics that stand nowhere in the list above. Opening School is also when newer printings of the lessons are looked for. */
+function Others() {
+  const turn = useTopics();
+  const [list, setList] = useState<string[]>([]);
+  useEffect(() => { lessons().then(a => a.topics.look()).catch(() => undefined); }, []);
+  useEffect(() => {
+    let on = true;
+    lessons().then(a => a.topics.others()).then(l => on && setList(l)).catch(() => undefined);
+    return () => { on = false; };
+  }, [turn]);
+  if (!list.length) return null;
+  return (
+    <section>
+      <h3 className="sh-h">More topics</h3>
+      <div className="sh-group">
+        {list.map(t => (
+          <div key={t} className="sh-topic">
+            <button className="sh-topicgo sh-basicgo" onClick={() => push({ kind: 'topic', what: t })}><span>{t}</span><Icon name="chevron" size={15} /></button>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 

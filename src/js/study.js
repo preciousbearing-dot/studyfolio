@@ -59,12 +59,12 @@ window.STUDY = {
   /* School: which page to open for a button of a topic (k: n, p, e; none: the notebook where he left it) */
   enter(b, t, k, sub) { if (!k) { T.next = null; return b.last; } const p = place(b, k, t); T.next = { id: b.id, t, sub }; if (p.ask) EXER.want(t); return p.pg; }, look(sheet) { T.sheet = sheet; },
   /* a lesson's practice, put into the notebook as an exercise; one he has not handed in yet is opened again instead. qs: what makes the questions */
-  practise(b, t, sub, key, qs) {
+  practise(b, t, sub, key, qs, part) {
     syncPids(b); const had = Object.keys(b.sets || {}).filter(s => b.sets[s].key === key && !b.sets[s].sub).map(s => J.contents(b).find(e => e.sid === s)).find(Boolean); let at = had ? had.i : -1;
-    if (at < 0) { if (RO) return -1; at = EXER.put(b, { topic: t, qs: qs(), at: 1, key }); if (at < 0) return -1; } T.next = { id: b.id, t, sub }; b.last = at; save(); return at;
+    if (at < 0) { if (RO) return -1; at = EXER.put(b, { topic: t, qs: qs(), at: 1, key, part }); if (at < 0) return -1; } T.next = { id: b.id, t, sub }; b.last = at; save(); return at;
   },
-  /* the best score of the practice made for one part of a lesson, over every notebook */
-  best(key) { return bestOf(DATA.books, key, tally); },
+  /* the best score of the practice made for one part of a lesson, over every notebook. keys: more than one when the part had another id before */
+  best(...keys) { return keys.map(k => bestOf(DATA.books, k, tally)).filter(Boolean).sort((x, y) => y.n / y.of - x.n / x.of)[0] || null; },
   /* main.js openBook: what the notebook is opened for */
   opened(b) { const n = T.next, s = T.sheet; T.next = T.sheet = null; S.study = n && n.id === b.id ? { t: n.t, sub: n.sub } : null; b.leaves = J.leavesFor(b); return s; }, closed(b) { tidy(b, -1); S.pg = Math.max(0, Math.min(S.pg, b.pages.length - 1)); S.study = null; },
   /* before the screen is drawn: the page he is on is remembered for its topic, and leaves are put in for pages the app itself added */

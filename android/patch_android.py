@@ -3,7 +3,7 @@ The signing key is never in this repo. CI decodes it from a GitHub Actions secre
 Usage: python3 patch_android.py <generated android dir> <version code> <version name> [stable|test]
 The test channel builds "StudyFolio Test": its own app id, name and update feed, so it installs beside the
 stable app and never replaces it (and never sees its notebooks)."""
-import pathlib, re, shutil, sys
+import os, pathlib, re, shutil, sys
 here = pathlib.Path(__file__).resolve().parent
 root, vcode, vname = pathlib.Path(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
 channel = sys.argv[4] if len(sys.argv) > 4 else 'stable'
@@ -76,4 +76,8 @@ if channel == 'test':
     edit(strings, r'<string name="app_name">[^<]*</string>', '<string name="app_name">StudyFolio Test</string>')
     edit(strings, r'<string name="title_activity_main">[^<]*</string>', '<string name="title_activity_main">StudyFolio Test</string>')
     edit(main / 'java/app/studyfolio/notebook/StudyFolioUpdatePlugin.java', r'/releases/download/apk-latest/', '/releases/download/apk-test/')
+# An app built from a working branch reads the topics of that branch (topics/), so a topic is tried there before it is on main.
+branch = os.environ.get('GITHUB_REF_NAME', 'main')
+if re.fullmatch(r'(main|claude)(/[A-Za-z0-9._-]+)*', branch):
+    edit(main / 'java/app/studyfolio/notebook/StudyFolioTopicsPlugin.java', r'/studyfolio/main/topics/', f'/studyfolio/{branch}/topics/')
 print('patched', root, channel)

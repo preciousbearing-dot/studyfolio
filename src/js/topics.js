@@ -1,0 +1,90 @@
+/* Topics that come as packs (engine/pack.js has the rules): what is on this phone, what can be had, and putting a newer one in place of an older.
+   A pack comes with the app (topics/ in www) or is downloaded; both go the same way: checked, then kept whole, as it came, in a database of their own
+   ("studyfolio-topics"), so that they are never part of his notebooks, his daily copies or a saved copy, and can always be had again.
+     packs[id] = { id, topic, version, raw, bytes, at, kept: [old questions he still has in a notebook] }      meta: index (what can be had), tried (when)
+   A topic that is here opens without internet. Newer printings of topics he has are fetched by themselves, at most once a day, when School is opened;
+   a topic he does not have is fetched when he asks. The one he has is only replaced once the new one is whole, checked and read.
+   Nothing changes while a notebook is open: what came then waits until he is out of it.
+   DATA.packs[id] = { v: the printing his notebooks were last looked over for, up: [parts changed since then that he has not read again] } */
+import * as P from '../engine/pack.js';
+
+const Net = nativePlugin('StudyFolioTopics'), DAY = 864e5, MAX = 4e6;
+const T = { list: null, index: [], shipped: [], packs: new Map(), busy: new Set(), msg: '', on: null };
+const tell = () => window.dispatchEvent(new Event('sf-topics'));
+const req = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+let dbp = null;
+const db = () => (dbp ??= new Promise((ok, no) => { const r = indexedDB.open('studyfolio-topics', 1); r.onupgradeneeded = () => { r.result.createObjectStore('packs', { keyPath: 'id' }); r.result.createObjectStore('meta'); }; r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); dbp = null; }; ok(r.result); }; r.onerror = () => no(r.error); }).catch(e => { dbp = null; throw e; }));
+const at = async (s, mode = 'readonly') => (await db()).transaction(s, mode).objectStore(s);
+const get = async (s, k) => { try { return await req((await at(s)).get(k)); } catch (e) { return undefined; } };
+async function put(s, v, k) { const o = await at(s, 'readwrite'), t = o.transaction; k === undefined ? o.put(v) : o.put(v, k); return new Promise((ok, no) => { t.oncomplete = ok; t.onerror = t.onabort = () => no(t.error || new Error('not kept')); }); }
+
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+/* a file as it was made, or an error: every byte is held against the list's own sum */
+async function whole(text, e) { const b = new TextEncoder().encode(text); if (b.length > MAX) throw new Error('too long'); if (hex(await crypto.subtle.digest('SHA-256', b)) !== e.sha) throw new Error('damaged'); return { raw: JSON.parse(text), bytes: b.length }; }
+const local = async f => { const r = await fetch('topics/' + f); if (!r.ok) throw new Error('not here'); return r.text(); };
+const far = async f => { if (!Net) throw new Error('no app'); const r = await Net.get({ name: f }); if (!r || typeof r.text !== 'string') throw new Error('nothing came'); return r.text; };
+const best = id => { const a = P.offer(T.shipped, id).e, b = P.offer(T.index, id).e; return !a ? b && { ...b, far: true } : !b || b.version <= a.version ? a : { ...b, far: true }; };
+
+/* everything that is here, read once */
+let started = null;
+const start = () => (started ??= (async () => {
+  T.shipped = P.cleanIndex(JSON.parse(await local('index.json').catch(() => '{}'))); T.index = P.cleanIndex(await get('meta', 'index'));
+  T.list = new Map(); try { for (const r of await req((await at('packs')).getAll())) T.list.set(r.id, { id: r.id, topic: r.topic, version: r.version, bytes: r.bytes, at: r.at }); } catch (e) { /* the database will not open: what comes with the app still does */ }
+  /* what came with this version of the app, and is newer than what is here */
+  for (const id of new Set(T.shipped.map(e => e.id))) { const e = P.offer(T.shipped, id).e, h = T.list.get(id); if (e && (!h || h.version < e.version)) await fetchOne(e, local).catch(() => {}); }
+})());
+
+/* ---------- putting one in place ---------- */
+const DATAP = id => (DATA.packs[id] && typeof DATA.packs[id] === 'object' ? DATA.packs[id] : null), inBook = () => S.screen !== 'home', books = () => [...DATA.books, ...DATA.trash.map(t => t.book).filter(Boolean)];
+const waiting = new Map();
+async function fetchOne(e, from) { const { raw, bytes } = await whole(await from(e.file), e), r = P.ready(raw); if (r.no || r.pack.id !== e.id) throw new Error(r.no || 'another'); r.pack.version = e.version; raw.plan.version = e.version; const got = { raw, bytes, pack: r.pack }; if (inBook()) { waiting.set(e.id, got); return false; } await place(got); return true; }
+async function place({ raw, bytes, pack }) {
+  const id = pack.id, had = await get('packs', id), old = had && P.ready(had.raw).pack; if (had && had.version >= pack.version && old) return;
+  const kept = old ? P.keepOld(books(), old, pack, had.kept || []) : [];
+  try { await put('packs', { id, topic: pack.topic, version: pack.version, raw, bytes, at: Date.now(), kept }); } catch (e) { if (T.list.get(id)) throw e; /* no room on the phone: it is used from memory until the app closes */ }
+  T.list.set(id, { id, topic: pack.topic, version: pack.version, bytes, at: Date.now() }); T.packs.set(id, { pack, kept });
+  const seen = DATAP(id), read = DATA.les[id] || {}, was = p => [p.id, ...(p.was || [])].some(k => read[k]);
+  const up = old ? P.changedParts(old, pack).filter(k => was(pack.parts.find(p => p.id === k))) : [], keep = (seen && Array.isArray(seen.up) ? seen.up : []).filter(k => pack.parts.some(p => p.id === k));
+  if (!RO) { const n = P.mend(books(), pack); DATA.packs[id] = { v: pack.version, up: [...new Set([...keep, ...up])], ...(old && (n || Object.keys(read).length) ? { from: (seen && seen.from) || had.version } : {}), ...(n || seen && seen.put ? { put: n + ((seen && seen.put) || 0) } : {}) }; save(); }
+  tell();
+}
+async function settle() { if (inBook()) return; for (const [id, g] of waiting) { waiting.delete(id); await place(g).catch(() => {}); } }
+
+/* a pack, read and cleaned; null when it is not here */
+async function pack(id) { await start(); await settle(); const m = T.packs.get(id); if (m) return m; const r = await get('packs', id), c = r && P.ready(r.raw); if (!c || c.no) return null; c.pack.version = r.version; const o = { pack: c.pack, kept: Array.isArray(r.kept) ? r.kept : [] }; T.packs.set(id, o);
+  /* a notebook that came back from a saved copy may still hold an answer that was put right since */
+  if (!RO && !inBook() && P.mend(books(), o.pack)) save(); return o; }
+
+/* ---------- asking for newer ones ---------- */
+/* byHand: he asked, so he is told how it went. Without internet nothing happens, and nothing is lost */
+let looking = null;
+const look = byHand => (looking ??= (async () => {
+  try {
+    await start(); await settle(); if (!Net) { T.msg = byHand ? 'Topics are looked for in the installed Android app.' : ''; return; } if (!byHand && Date.now() - (+(await get('meta', 'tried')) || 0) < DAY) return;
+    if (byHand) { T.msg = 'Looking…'; tell(); } const raw = JSON.parse(await far('index.json')), l = P.cleanIndex(raw); if (!Array.isArray(raw.topics)) throw new Error('no list');
+    T.index = l; await put('meta', raw, 'index').catch(() => {}); await put('meta', Date.now(), 'tried').catch(() => {}); let n = 0, bad = 0;
+    for (const h of [...T.list.values()]) { const e = P.offer(l, h.id).e; if (e && e.version > h.version) try { await fetchOne(e, far); n++; } catch (x) { bad++; } }
+    T.msg = !byHand ? '' : bad ? 'A newer topic did not come through whole. What you have still works. Try again later.' : n ? `${n === 1 ? 'One topic is' : n + ' topics are'} newer now.` : [...T.list.keys()].some(i => P.offer(l, i).newer) ? 'A newer lesson is there, but it needs the newest StudyFolio. Update the app first.' : 'You have the newest of every topic.';
+  } catch (e) { if (byHand) T.msg = 'Could not look. Is your internet on?'; } finally { looking = null; tell(); }
+})());
+
+export const TOPICS = {
+  start, look, pack,
+  /* School's topic → the packs that teach it: here, or to be had */
+  async forTopic(topic) { await start(); await settle(); const ids = new Set([...T.list.values(), ...T.shipped, ...T.index].filter(p => P.teaches(p, topic)).map(p => p.id)); return [...ids].filter(id => T.list.has(id)); },
+  /* a topic whose lesson is not here: { id, topic, bytes, parts, busy }, { newer: true } when only a newer app can read it, or null */
+  async offer(topic) { await start(); const l = [...T.shipped, ...T.index].filter(p => P.teaches(p, topic) && !T.list.has(p.id)); if (!l.length) return null; const e = best(l[0].id); return e ? { id: e.id, topic: e.topic, bytes: e.bytes, parts: e.parts, busy: T.busy.has(e.id) } : { newer: true }; },
+  /* he asks for one → '' or what went wrong */
+  async get(id) { await start(); const e = best(id); if (!e || T.busy.has(id)) return ''; T.busy.add(id); tell(); try { await fetchOne(e, e.far ? far : local); return ''; } catch (x) { return x.message === 'newer' ? 'This lesson needs the newest StudyFolio. Update the app first.' : ['damaged', 'bad', 'another', 'too long'].includes(x.message) ? 'It did not come through whole. Try again.' : 'It could not be fetched. Is your internet on?'; } finally { T.busy.delete(id); tell(); } },
+  /* packs that no topic in School's list asks for: they are listed by themselves */
+  async others() { await start(); const l = new Map(); for (const e of [...T.index, ...T.shipped, ...T.list.values()]) if (!P.inSchool(e)) l.set(e.id, e.topic); return [...l.values()]; },
+  /* Settings: all that is here */
+  async all() { await start(); return [...T.list.values()].map(h => { const o = P.offer(T.index, h.id); return { ...h, newer: o.newer }; }).sort((a, b) => a.topic.localeCompare(b.topic)); }, msg: () => T.msg, clear() { T.msg = ''; },
+  changed: id => (DATAP(id) && Array.isArray(DATAP(id).up) ? DATAP(id).up : []),
+  /* what was put right since the printing before, for the lesson's own page, until he has seen it */
+  news(p) { const d = DATAP(p.id); return d && d.from ? { list: P.news(p, d.from), put: d.put || 0 } : null; }, seen(id) { const d = DATAP(id); if (!d || !d.from || RO) return; delete d.from; delete d.put; save(); },
+  again(id, part) { const d = DATAP(id); if (!d || RO || !Array.isArray(d.up) || !d.up.includes(part)) return; d.up = d.up.filter(x => x !== part); save(); tell(); },
+  async practice(id, part) { const o = await pack(id); return o ? P.practice(o.pack, part, DATA.books) : []; },
+  async solution(src, t) { const o = await pack(String(src).split('/')[0]); return o ? P.solution(o.pack, o.kept, src, t) : null; },
+};
+window.TOPICS = TOPICS;

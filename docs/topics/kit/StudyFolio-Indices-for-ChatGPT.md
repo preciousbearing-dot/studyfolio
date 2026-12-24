@@ -241,7 +241,7 @@ In a private repository of their own, one folder for each topic, under its subje
 
 ## Still to be built or settled
 
-- The exact form of the file and the checker: made on 24 December (`docs/topics/kit/`). Still to build: the pictures marked "to build" above, and what brings a pack into the app.
+- The exact form of the file and the checker: made on 24 December (`docs/topics/kit/`). What brings a pack into the app, and puts a newer one in place of an older, was built on the same day (0.29.0, `engine/pack.js`). Still to build: the pictures marked "to build" above.
 - Progress, reminders and notifications, which come after the first packs.
 - **NECO.** A copy of its syllabus was found on 24 December on another site, not on NECO's own. For Quadratic equations it asks for the same things as WAEC. A topic is marked NECO from that copy until we have the original to compare.
 - Subjects other than mathematics. The app can check mathematics by itself. Biology or Literature needs trusted books and a different check.
@@ -286,6 +286,18 @@ Where only one file can be handed over, it is `{ "plan": {...}, "parts": [...], 
 - `parts`: in the order they are read. A part's id is small letters only.
 - `map`: every kind of question. Each belongs to a part that teaches it and to a promise it proves.
 - `test`: ids of questions that together touch every kind.
+
+- `form`: the number of this form, `1`. It may be left out while it is 1. If this file one day says 2, older packs keep working: the app lifts them.
+- The **version** of a topic is not written by you. The app's release tool counts it when the topic is given out.
+
+## After a topic has been given out
+
+Learners then have it on their phones, and may have read parts and solved questions. A topic can still be put right at any time, and theirs is replaced by itself. What they did hangs on the ids, so:
+
+- Better words, a corrected answer or a mended step keep their ids. If an answer was wrong, correct it under the same id: the app gives the learner the right one and marks the question again.
+- Never give an old id to another question or part.
+- A part or a question that takes the place of an old one says so: `"was": ["old-id"]`.
+- Say in one sentence, for the learner, what changed.
 
 ## parts/&lt;id&gt;.json
 

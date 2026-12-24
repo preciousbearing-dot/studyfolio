@@ -1,4 +1,4 @@
 {
-  "version": "0.28.0",
-  "notes": "Quadratic equations has been rewritten to teach everything: every rule now says why it is true, and shows how to check your own answer. Three new parts: Equations with fractions, Reading more from the graph (values, the equation from a curve, the gradient by a tangent), and The whole topic, with one page to revise from and a mixed test of twelve questions. Amani teaches all three in the Classroom. Practice now covers every kind of question on our list."
+  "version": "0.29.0",
+  "notes": "The app is ready for new topics. A finished topic can be fetched with one tap in School and then opens without internet, with its lesson, practice, mixed test and, new, the full solution of every question after marking. When a topic is improved later, the newer one comes by itself and everything you have read, solved and scored stays. Settings has a new page, Lessons on this phone. Also mended: Check my working no longer says an answer is missing in right solutions with powers, such as 4^(x+1) = 8^x."
 }

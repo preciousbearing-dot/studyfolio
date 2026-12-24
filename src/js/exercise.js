@@ -7,10 +7,11 @@ import { createRenderer, PITCH, TOP, MARGIN_X, WRITE_R } from '../engine/render.
 import { freeCursor } from '../engine/doc.js';
 import * as PL from '../engine/pagelist.js';
 import { PAGE_MAX } from '../engine/blocks.js';
+import { plain } from '../engine/lessons.js';
 
 const g$ = s => document.querySelector(s), bk = () => DATA.books.find(b => b.id === S.bookId);
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-const IC = { cam: svg('<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.200"/>'), pic: svg('<path d="M4 5h16v14H4z"/><path d="M4 16l4.500-4.500 4 4 2.500-2.500 5 5"/><circle cx="15.500" cy="9" r="1.200"/>'), eye: svg('<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>'), fold: svg('<path d="M6 15l6-6 6 6"/>'), back: svg('<path d="M15 5l-7 7 7 7"/>'), next: svg('<path d="M9 5l7 7-7 7"/>'), page: svg('<path d="M6 3h9l4 4v14H6z"/><path d="M12.500 10v6M9.500 13h6"/>'), more: svg('<path d="M5 12h.01M12 12h.01M19 12h.01"/>'), tick: svg('<path d="M5 13l4.500 4.500L19 7"/>'), cross: svg('<path d="M7 7l10 10M17 7 7 17"/>'), part: svg('<path d="M12 7v5l3.500 2"/>'), ask: svg('<path d="M9 9c.2-4 6.200-3.800 6.200-.2 0 2.400-3.200 2.800-3.200 5M12 18.500v.1"/>'), pen: svg('<path d="M4 20l1-4L16 5l3 3L8 19z"/>') };
+const IC = { cam: svg('<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.200"/>'), pic: svg('<path d="M4 5h16v14H4z"/><path d="M4 16l4.500-4.500 4 4 2.500-2.500 5 5"/><circle cx="15.500" cy="9" r="1.200"/>'), eye: svg('<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>'), fold: svg('<path d="M6 15l6-6 6 6"/>'), back: svg('<path d="M15 5l-7 7 7 7"/>'), next: svg('<path d="M9 5l7 7-7 7"/>'), page: svg('<path d="M6 3h9l4 4v14H6z"/><path d="M12.500 10v6M9.500 13h6"/>'), more: svg('<path d="M5 12h.01M12 12h.01M19 12h.01"/>'), tick: svg('<path d="M5 13l4.500 4.500L19 7"/>'), cross: svg('<path d="M7 7l10 10M17 7 7 17"/>'), part: svg('<path d="M12 7v5l3.500 2"/>'), ask: svg('<path d="M9 9c.2-4 6.200-3.800 6.200-.2 0 2.400-3.200 2.800-3.200 5M12 18.500v.1"/>'), steps: svg('<path d="M5 6h14M8 11h11M8 16h7"/><path d="M4 11h.01M4 16h.01"/>'), pen: svg('<path d="M4 20l1-4L16 5l3 3L8 19z"/>') };
 const SAYS = { new: 'Not started', part: 'Unfinished', done: 'Done', right: 'Right', wrong: 'Wrong', unsure: 'For you to mark' }, MARK = { part: 'part', done: 'tick', right: 'tick', wrong: 'cross', unsure: 'ask' };
 const E = { draft: '', topic: '', own: false, q: null, edit: false, laid: new Map(), at: new Map(), why: new Map(), wait: false, busy: false, open: new Map() };   /* open: the questions whose working is shown in the list, by set, the oldest first; never kept */
 const now = () => (S.screen === 'book2' && !S.rg && window.NB2 && bk() && bk().sets ? X.here(bk(), S.pg) : null);
@@ -162,18 +163,31 @@ async function snap(camera) {
 }
 
 /* ---------- the sheets ---------- */
+/* the solution's lines, drawn as the notebook writes maths once the sheet is on the screen */
+async function openSol(p) {
+  E.sol = null; S.sheet = 'exsol'; render(); const id = p.q.id, src = p.q.src, still = () => S.sheet === 'exsol' && E.q === id; let s = null, show;
+  try { const [{ TOPICS }, one] = await Promise.all([import('./topics.js'), import('./oneline.js')]); show = one.show; s = await TOPICS.solution(src, p.q.t); } catch (e) { s = null; }
+  if (!still()) return; E.sol = s || 'none'; render(); if (!s) return; await document.fonts?.ready; if (!still()) return;
+  document.querySelectorAll('.exsol .exsl').forEach(e => show(e.firstChild, s.steps[+e.dataset.i][0], 23, e.clientWidth || 300));
+}
 const typed = t => (t ? QCARD.words(t) : ''), full = q => (q.lead ? q.lead + ' ' : '') + q.t;
 const acts = (l, r) => `<div class="shacts">${l}<span></span>${r}</div>`, chip = (a, t, on) => `<button class="chip${on ? ' on' : ''}" data-do="ex" data-arg="${a}">${t}</button>`;
 function found() { const r = X.split(E.draft), n = r.qs.length; if (!E.own) { E.topic = X.cleanTopic(X.topicFor(r.qs) || r.head); const i = g$('#extopic'); if (i) i.value = E.topic; } const h = now(), room = X.QS_MAX - (h && h.kind === 'list' ? h.set.qs.length : 0); return !n ? 'Paste or type. Numbered questions are taken apart by themselves.' : `${many(n, 'question')} found${n > room ? `. Only ${room} fit in this set` : ''}.`; }
 const picked = () => { const h = now(); return h && E.q ? { ...h, q: h.set.qs.find(q => q.id === E.q), i: h.set.qs.findIndex(q => q.id === E.q) } : null; };
-Object.assign(SHEET_NAMES, { exadd: 'Questions to solve', exq: 'Question', exsub: 'Submit', exres: 'Results', exmore: 'Questions', exedit: 'Change the question', extop: 'Topic', exgone: 'Take the questions away' });
+Object.assign(SHEET_NAMES, { exadd: 'Questions to solve', exq: 'Question', exsub: 'Submit', exres: 'Results', exmore: 'Questions', exedit: 'Change the question', extop: 'Topic', exgone: 'Take the questions away', exsol: 'The full solution' });
 Object.assign(SHEETS, {
   exadd: () => { const h = now(), more = h && h.kind === 'list'; return `<h3>${more ? 'Add questions' : 'Questions to solve'}</h3>${window.SNAP ? SNAP.strip() : ''}<textarea id="exin" rows="6" maxlength="40000" placeholder="1. Solve x^2 - 5x + 6 = 0&#10;2. Simplify √50" aria-label="The questions" autocomplete="off" autocapitalize="sentences">${esc(E.draft)}</textarea><div class="exline"><p id="exfound" class="hint" role="status">${esc(found())}</p>${chip('paste', 'Paste')}</div>${snapNote()}<div class="exsnap">${chip('snap', IC.cam + 'Snap a page')}${chip('pic', IC.pic + 'From a picture')}</div>${more ? '' : `<label class="exlab">Topic<input id="extopic" type="text" maxlength="60" value="${esc(E.topic)}" placeholder="Found from the questions" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"></label>`}${acts('', '<button class="chip" data-do="close">Cancel</button>' + chip('put', more ? 'Add them' : 'Put them in', true))}`; },
   exq: () => {
     const h = picked(); if (!h || !h.q) return ''; const st = X.stateOf(bk(), h.sid, h.q), why = E.why.get(h.sid + h.q.id), mine = st === 'unsure' || h.q.self;
     return `<h3>Question ${h.set.at + h.i}<small class="exst ${st}">${SAYS[st]}</small></h3><div class="exqt">${typed(full(h.q))}</div>${why && ['wrong', 'unsure'].includes(st) ? `<p class="exwhy">${esc(why)}</p>` : ''}${mine ? `<div class="exself" role="group" aria-label="Mark it yourself"><b>${h.q.self ? 'You marked it' : 'Was it right?'}</b>${chip('self r', 'Right', h.q.self && h.q.mk === 'r')}${chip('self w', 'Wrong', h.q.self && h.q.mk === 'w')}</div>` : ''}
 ${X.worked(bk(), h.sid, h.q.id) ? `<button class="exbig" data-do="ex" data-arg="see">${IC.eye}<span><b>${openIn(S.bookId + ':' + h.sid).includes(h.q.id) ? 'Hide my working' : 'See my working'}</b><i>Here in the list, under the question</i></span></button>` : ''}
+${h.set.sub && h.q.mk && h.q.src ? `<button class="exbig" data-do="ex" data-arg="sol">${IC.steps}<span><b>See the full solution</b><i>Every line of it, and why</i></span></button>` : ''}
 <button class="exbig" data-do="ex" data-arg="solve">${IC.pen}<span><b>${{ new: 'Solve it myself', part: 'Carry on solving', wrong: 'Correct it myself' }[st] || 'Open its page'}</b><i>${st === 'new' ? 'A clean page, with all your tools' : 'Your working is kept'}</i></span></button><button class="exbig amani" disabled>${IC.ask}<span><b>Let Amani explain it</b><i>Step by step. Coming in a later update</i></span></button>${acts(chip('edit', 'Change'), '<button class="chip" data-do="close">Close</button>')}`;
+  },
+  /* the worked solution that came with the question's topic (src/js/topics.js); only after it is marked. Its lines are drawn by drawSol */
+  exsol: () => {
+    const h = picked(), s = E.sol; if (!h || !h.q) return ''; const n = h.set.at + h.i;
+    return `<h3>Question ${n}, solved</h3><div class="exqt">${typed(full(h.q))}</div>${!s ? '<p class="exsay">Opening the solution…</p>' : s === 'none' ? '<p class="exsay">The solution of this question is not on this phone. It comes with its topic: open the topic in School, then look here again.</p>' : `<ol class="exsol">${s.steps.map(([m, why], i) => `<li><span class="exsl" data-i="${i}"><i aria-hidden="true"></i><span class="vh">${esc(m)}</span></span>${why ? `<small>${esc(plain(why)).replace(/-/g, '−')}</small>` : ''}</li>`).join('')}</ol>${s.catches ? `<div class="exsoln"><b>${s.catches.length > 1 ? 'Mistakes' : 'The mistake'} to watch for here</b><ul>${s.catches.map(c => `<li>${esc(plain(c))}</li>`).join('')}</ul></div>` : ''}`}${acts('', '<button class="chip on" data-do="ex" data-arg="pick ' + h.q.id + '">Back</button>')}`;
   },
   exsub: () => { const h = now(); if (!h) return ''; const t = X.tally(bk(), h.sid), left = t.new + t.part; return `<h3>Submit</h3><p class="exsay">${t.finished ? `${many(t.finished, 'question')} will be marked.` : 'No question is done yet.'} ${left ? `${left === 1 ? '1 is' : left + ' are'} not finished: ${left === 1 ? 'it stays' : 'they stay'} here, and you can finish ${left === 1 ? 'it' : 'them'} later.` : 'All of them are done. Well done.'}</p><p id="exbusy" class="hint" role="status"></p>${acts('', '<button class="chip" data-do="close">Not yet</button>' + (t.finished ? chip('mark', 'Submit', true) : ''))}`; },
   exres: () => {
@@ -218,9 +232,10 @@ async function act(a) {
   if (k === 'goneOk') { if (ro()) return; h.set.qs.forEach((q, i) => release(b, h.sid, q, h.set.at + i)); const l = X.listPages(b, h.sid); if (b.pages.length === l.length) { const i = l.shift(); b.pages[i] = emptyDoc(); setSheet(b, i, { title: '', ex: null }); } for (const i of l.reverse()) drop(b, i); b.sets = { ...b.sets }; delete b.sets[h.sid]; if (!Object.keys(b.sets).length) delete b.sets; return go(Math.min(S.pg, b.pages.length - 1)); }
   if (k === 'pick') { E.q = v; S.sheet = 'exq'; return render(); } if (k === 'solve') return solve(h.sid, E.q); if (k === 'see') return toggle(h.sid, E.q);
   const p = picked(); if (!p || !p.q || ro()) return;
+  if (k === 'sol') return openSol(p);
   if (k === 'self') { const was = p.q.self && p.q.mk, is = v === 'r' ? 'r' : 'w'; if (!p.q.first || was && was === p.q.first) p.q.first = is; p.q.mk = is; p.q.self = true; p.q.st = 2;  S.sheet = null; save(); return render(); }
   if (k === 'edit') { S.sheet = 'exedit'; render(); return g$('#exone')?.focus(); }
-  if (k === 'editOk') { const t = X.cleanText(g$('#exone').value); if (!t) return NB2.hint('A question cannot be empty.'); S.sheet = null; if (t !== p.q.t) { p.q.t = t; delete p.q.a; delete p.q.mk; delete p.q.self; rewrite(b, h.sid, p.q); layList(b, h.sid); } save(); return render(); }
+  if (k === 'editOk') { const t = X.cleanText(g$('#exone').value); if (!t) return NB2.hint('A question cannot be empty.'); S.sheet = null; if (t !== p.q.t) { p.q.t = t; delete p.q.a; delete p.q.src; delete p.q.mk; delete p.q.self; rewrite(b, h.sid, p.q); layList(b, h.sid); } save(); return render(); }
   if (k === 'offOne') { release(b, h.sid, p.q, h.set.at + p.i); h.set.qs = h.set.qs.filter(q => q !== p.q); S.sheet = null; layList(b, h.sid); return go(S.pg); }
 }
 

@@ -124,6 +124,11 @@ export function Settings() {
 
       {api?.channel() === 'test' && <ForTesting />}
 
+      <h3 className="sh-h">School</h3>
+      <div className="sh-group">
+        <Row icon="school" title="Lessons on this phone" sub="They open without internet" onClick={() => push({ kind: 'packs' })} />
+      </div>
+
       <h3 className="sh-h">Amani, your tutor (being built)</h3>
       <div className="sh-group">
         <Row icon="key" tone="gold" title="AI keys" sub="Your free keys, kept on this phone only" onClick={() => push({ kind: 'ai' })} />

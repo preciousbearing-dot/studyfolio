@@ -3,10 +3,10 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { changed, useData } from './data';
 import { Icon } from './icons';
-import { data, lessons, study, type Block, type Graph, type LessonApi, type LessonData } from './legacy';
+import { data, lessons, study, type Block, type Graph, type LessonApi, type LessonData, type PackInfo, type PackOffer } from './legacy';
 import { get, pop, push, set } from './state';
 import { BASICS, Watch } from './Board';
-import { toPractice } from './Topic';
+import { topicName, toPractice } from './Topic';
 import { Panel } from './ui';
 
 interface Read { les?: Record<string, Record<string, number>> }
@@ -19,29 +19,83 @@ function markRead(id: string, part: string) {
 }
 
 /** The lesson of a topic: null while it is being fetched, 'no' when there is none yet or it could not be opened. */
-export function useLesson(topic: string): { api: LessonApi; l: LessonData } | null | 'no' {
+export function useLesson(topic: string, live = false): { api: LessonApi; l: LessonData } | null | 'no' {
   const [got, setGot] = useState<{ api: LessonApi; l: LessonData } | null | 'no'>(null);
+  const turn = useTopics(live);
   useEffect(() => {
     let on = true;
     lessons()
-      .then(async api => (api.has(topic) ? { api, l: await api.load(topic) } : ('no' as const)))
+      .then(async api => ({ api, l: await api.load(topic) }))
       .catch(() => 'no' as const)
       .then(g => on && setGot(g));
     return () => { on = false; };
-  }, [topic]);
+  }, [topic, turn]);
   return got;
+}
+/** Goes up each time a topic comes or is put right (only where the screen may change under him: never in a part he is reading). */
+export function useTopics(live = true): number {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!live) return;
+    const f = () => setN(x => x + 1);
+    addEventListener('sf-topics', f);
+    return () => removeEventListener('sf-topics', f);
+  }, [live]);
+  return n;
+}
+/** When a part was read, under the id it has now or one it had before. */
+const readAt = (l: LessonData, p: LessonData['parts'][number]) => { const r = readOf(l.id); return [p.id, ...(p.was ?? [])].map(k => r[k]).find(Boolean); };
+const keysOf = (api: LessonApi, l: LessonData, p: LessonData['parts'][number]) => [p.id, ...(p.was ?? [])].map(k => api.key(l.id, k));
+const kb = (n: number) => `${Math.max(1, Math.round(n / 1000))} KB`;
+
+/** On the topic's page: the way into its lessons, or, when one can be had and is not here, the button that fetches it. */
+export function LessonCards({ topic }: { topic: string }) {
+  const turn = useTopics();
+  const [st, setSt] = useState<{ list: string[]; offer: PackOffer | null } | null>(null);
+  const [msg, setMsg] = useState('');
+  useEffect(() => {
+    let on = true;
+    lessons()
+      .then(async api => { const list = await api.all(topic); return { list, offer: list.length ? null : await api.topics.offer(topic) }; })
+      .catch(() => ({ list: [], offer: null }))
+      .then(x => on && setSt(x));
+    return () => { on = false; };
+  }, [topic, turn]);
+  if (!st) return null;
+  if (st.list.length) return <>{st.list.map(w => <LessonCard key={w} topic={w} many={st.list.length > 1} />)}</>;
+  const o = st.offer;
+  if (!o) return <p className="sh-note">The lesson on this topic comes later.</p>;
+  if (o.newer) return <p className="sh-note">The lesson on this topic needs the newest StudyFolio. Update the app in Settings.</p>;
+  const fetch = async () => { setMsg(''); setMsg(await (await lessons()).topics.get(o.id!)); };
+  return (
+    <>
+      <button className="sh-plusitem sh-kind sh-lescard" disabled={o.busy} onClick={() => void fetch()}>
+        <span className="sh-plusic"><Icon name="school" size={22} /></span>
+        <span>
+          <b>{o.busy ? 'Getting the lesson…' : 'Get the lesson'}</b>
+          <small>{[o.parts ? `${o.parts} short parts` : '', o.bytes ? kb(o.bytes) : '', 'then it opens without internet'].filter(Boolean).join(' · ')}</small>
+        </span>
+      </button>
+      {msg && <p className="sh-note" role="alert">{msg}</p>}
+    </>
+  );
 }
 
 const doneSay = (n: number, of: number) => (n === 0 ? `${of} short parts` : n === of ? `All ${of} parts read` : `${n} of ${of} parts read`);
 
 /** On the topic's page: the way into its lesson. */
-export function LessonCard({ topic, l }: { topic: string; l: LessonData }) {
-  const n = l.parts.filter(p => readOf(l.id)[p.id]).length;
+function LessonCard({ topic, many }: { topic: string; many: boolean }) {
+  useData();
+  const got = useLesson(topic, true);
+  if (!got) return null;
+  if (got === 'no') return <p className="sh-note">This lesson could not be opened. Close the app and open it again.</p>;
+  const { l } = got;
+  const n = l.parts.filter(p => readAt(l, p)).length;
   return (
     <button className="sh-plusitem sh-kind sh-lescard" onClick={() => push({ kind: 'lesson', what: topic })}>
       <span className="sh-plusic"><Icon name="school" size={22} /></span>
       <span>
-        <b>Lesson</b>
+        <b>{many ? l.topic : 'Lesson'}</b>
         <small>{doneSay(n, l.parts.length)}</small>
       </span>
       <Icon name="chevron" size={16} />
@@ -51,32 +105,33 @@ export function LessonCard({ topic, l }: { topic: string; l: LessonData }) {
 
 export function Lesson({ topic }: { topic: string }) {
   useData();
-  const got = useLesson(topic);
-  if (got === null) return <Panel title={topic} id="sh-les-title"><p className="sh-note">Opening the lesson…</p></Panel>;
-  if (got === 'no') return <Panel title={topic} id="sh-les-title"><p className="sh-note">This lesson could not be opened. Close the app and open it again.</p></Panel>;
+  const got = useLesson(topic, true);
+  const name = topicName(topic);
+  if (got === null) return <Panel title={name} id="sh-les-title"><p className="sh-note">Opening the lesson…</p></Panel>;
+  if (got === 'no') return <Panel title={name} id="sh-les-title"><p className="sh-note">This lesson could not be opened. Close the app and open it again.</p></Panel>;
   const { l, api } = got;
-  const read = readOf(l.id);
-  const next = l.parts.find(p => !read[p.id]);
+  const next = l.parts.find(p => !readAt(l, p));
   return (
-    <Panel title={topic} id="sh-les-title">
+    <Panel title={l.pack ? l.topic : name} id="sh-les-title">
       <div className="sh-les">
         <p className="sh-lesintro">{next && next !== l.parts[0] ? 'Carry on where you stopped, or go back to any part.' : 'Read a part, then practise it in your notebook. Any order is fine.'}</p>
-        {api.needs(topic).length > 0 && (
+        {l.news && (l.news.list.length > 0 || l.news.put > 0) && <News api={api} l={l} />}
+        {l.needs.length > 0 && (
           <section className="sh-needs" aria-label="What you must remember">
             <h3>What you must remember</h3>
-            <div>{api.needs(topic).map(([id, t]) => <button key={id} className="sh-chip" onClick={() => push({ kind: 'part', what: BASICS, k: id })}>{t}</button>)}</div>
+            <div>{l.needs.map(x => <button key={x.k ?? x.what} className="sh-chip" onClick={() => push(x.k ? { kind: 'part', what: BASICS, k: x.k } : { kind: 'lesson', what: x.what })}>{x.t}</button>)}</div>
           </section>
         )}
         <ol className="sh-group sh-parts">
           {l.parts.map((p, i) => {
-            const best = study()?.best(api.key(l.id, p.id));
+            const best = study()?.best(...keysOf(api, l, p)), done = !!readAt(l, p), again = done && l.changed?.includes(p.id);
             return (
               <li key={p.id}>
-                <button className={'sh-part' + (read[p.id] ? ' done' : '') + (p === next ? ' next' : '')} onClick={() => push({ kind: 'part', what: topic, k: p.id })}>
-                  <i aria-hidden="true">{read[p.id] ? <Icon name="check" size={15} width={2.6} /> : i + 1}</i>
+                <button className={'sh-part' + (done ? ' done' : '') + (p === next ? ' next' : '')} onClick={() => push({ kind: 'part', what: topic, k: p.id })}>
+                  <i aria-hidden="true">{done ? <Icon name="check" size={15} width={2.6} /> : i + 1}</i>
                   <span>
                     <b>{p.t}</b>
-                    <small>{[p.cls.join(' and '), ...p.ex].join(' · ')}{read[p.id] ? <span className="sh-vh">, read</span> : null}</small>
+                    <small>{[p.cls.join(' and '), ...p.ex, ...(again ? ['Changed since you read it'] : [])].join(' · ')}{done ? <span className="sh-vh">, read</span> : null}</small>
                   </span>
                   {best && <em className={best.n === best.of ? 'full' : ''} aria-label={`Best practice: ${best.n} of ${best.of} right`}>{best.n}/{best.of}</em>}
                 </button>
@@ -90,7 +145,50 @@ export function Lesson({ topic }: { topic: string }) {
   );
 }
 
+/** Settings: the lessons that are on this phone, and asking for newer ones. */
+export function Packs() {
+  const turn = useTopics();
+  const [st, setSt] = useState<{ api: LessonApi; list: PackInfo[] } | null>(null);
+  useEffect(() => {
+    let on = true;
+    lessons().then(async api => ({ api, list: await api.topics.all() })).then(x => on && setSt(x)).catch(() => undefined);
+    return () => { on = false; };
+  }, [turn]);
+  useEffect(() => () => { void lessons().then(a => a.topics.clear()).catch(() => undefined); }, []);
+  const day = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const msg = st?.api.topics.msg() ?? '';
+  return (
+    <Panel title="Lessons on this phone" id="sh-packs-title">
+      <p className="sh-note">These open without internet. When a lesson is improved or a mistake in it is put right, the newer one comes by itself when you open School. What you have read, solved and scored stays.</p>
+      <div className="sh-group pad sh-packs">
+        <div className="sh-saferow"><span>The basics <small>Comes with the app</small></span></div>
+        <div className="sh-saferow"><span>Quadratic equations <small>Comes with the app, with its classes</small></span></div>
+        {st?.list.map(p => <div key={p.id} className="sh-saferow"><span>{p.topic} <small>Version {p.version} · {kb(p.bytes)} · {day(p.at)}{p.newer ? ' · a newer one needs the newest StudyFolio' : ''}</small></span></div>)}
+      </div>
+      <button className="sh-cta" disabled={!st} onClick={() => void st?.api.topics.look(true)}>Look for newer lessons</button>
+      {msg && <p className="sh-note" role="status">{msg}</p>}
+    </Panel>
+  );
+}
+
+/** What a newer printing of the lesson put right, until he has seen it. */
+function News({ api, l }: { api: LessonApi; l: LessonData }) {
+  const [off, setOff] = useState(false);
+  if (off || !l.news) return null;
+  const { list, put } = l.news;
+  return (
+    <section className="sh-news" aria-label="What is new in this lesson">
+      <h3>This lesson was improved</h3>
+      {list.length > 0 && <ul>{list.map((t, i) => <li key={i}><Words api={api} t={t} /></li>)}</ul>}
+      {put > 0 && <p>{put === 1 ? 'The answer of one question' : `The answers of ${put} questions`} in your notebook {put === 1 ? 'was' : 'were'} put right. Submit {put === 1 ? 'it' : 'them'} again to have {put === 1 ? 'it' : 'them'} marked fairly.</p>}
+      <button className="sh-chip" onClick={() => { api.topics.seen(l.id); setOff(true); }}>All right</button>
+    </section>
+  );
+}
+
 /* ---------- words, maths, pictures ---------- */
+/** A cell of a table: words as they are, anything else as maths. */
+const cell = (t: string) => (/[$]|[a-z]{3}/i.test(t.replace(/sin|cos|tan|log|sqrt/g, '')) ? t : `$${t}$`);
 export function Words({ api, t }: { api: LessonApi; t: string }) {
   return (
     <>
@@ -231,11 +329,12 @@ function Show({ api, b }: { api: LessonApi; b: Block }) {
     case 'table': return (
       <div className="sh-tablewrap"><table>
         <tbody>
-          {[b[1], ...b[2]].map((r, i) => <tr key={i} className={/^(y|product|sum)$/i.test(r[0]) ? 'sum' : ''}>{r.map((t, k) => (k ? <td key={k}>{/[a-z]/.test(t) ? <Words api={api} t={`$${t}$`} /> : t.replace('-', '−')}</td> : <th key={k} scope="row">{/[a-z]{3}/i.test(t) ? t : <Words api={api} t={`$${t}$`} />}</th>))}</tr>)}
+          {[b[1], ...b[2]].map((r, i) => <tr key={i} className={/^(y|product|sum)$/i.test(r[0]) ? 'sum' : ''}>{r.map((t, k) => (k ? <td key={k}>{/[a-z^√$]/i.test(t) ? <Words api={api} t={cell(t)} /> : t.replace('-', '−')}</td> : <th key={k} scope="row"><Words api={api} t={cell(t)} /></th>))}</tr>)}
         </tbody>
       </table></div>
     );
     case 'key': return <p className="sh-key"><small>Remember this</small><Words api={api} t={b[1]} /></p>;
+    case 'pic': return <figure className="sh-pic"><small>Picture{b[1].type ? `: ${b[1].type}` : ''}</small><Words api={api} t={b[1].say} /></figure>;
     case 'graph': return <Curves g={b[1]} />;
   }
 }
@@ -249,15 +348,17 @@ export function Part({ topic, id }: { topic: string; id: string }) {
   /* read: he has come to its end */
   useEffect(() => {
     if (!open || !end.current) return;
-    const eye = new IntersectionObserver(l => { if (l.some(x => x.isIntersecting)) { markRead(open.l.id, id); eye.disconnect(); } });
+    const eye = new IntersectionObserver(l => { if (l.some(x => x.isIntersecting)) { markRead(open.l.id, id); open.api.topics.again(open.l.id, id); eye.disconnect(); } });
     eye.observe(end.current);
     return () => eye.disconnect();
   }, [open, id]);
-  if (!open || i < 0) return <Panel title={topic} id="sh-part-title"><p className="sh-note">{got === null ? 'Opening the lesson…' : 'This part could not be opened. Close the app and open it again.'}</p></Panel>;
+  if (!open || i < 0) return <Panel title={topicName(topic)} id="sh-part-title"><p className="sh-note">{got === null ? 'Opening the lesson…' : 'This part could not be opened. Close the app and open it again.'}</p></Panel>;
   const { api, l } = open;
   const p = l.parts[i];
   const next = l.parts[i + 1];
-  const best = study()?.best(api.key(l.id, id));
+  const best = study()?.best(...keysOf(api, l, p));
+  /* a lesson that came as a pack says how many questions a part has; a part that is only read has none */
+  const test = l.pack ? p.test !== undefined : id === 'all', n = p.n ?? (test ? 12 : 6), many = (k: number) => ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'][k] ?? String(k), odd = l.pack ? p.test ?? 0 : 2;
   const on = () => set({ layers: [...get().layers.slice(0, -1), { kind: 'part', what: topic, k: next.id }] });
   return (
     <Panel title={p.t} id="sh-part-title">
@@ -266,10 +367,10 @@ export function Part({ topic, id }: { topic: string; id: string }) {
         {api.board(l.id, id) && <Watch topic={topic} id={id} title="Watch it in the Classroom" />}
         {p.b.map((b, k) => <Show key={k} api={api} b={b} />)}
         <div className="sh-lesend" ref={end}>
-          <h4>{id === 'all' ? 'The test' : 'Now you'}</h4>
-          <p>{id === 'all' ? 'Twelve questions of every kind go into your notebook, mixed, and nothing tells you which way to go. Two of them are like nothing in the lesson. Solve them on your own pages, then submit to have them marked.' : 'Six questions go into your notebook, new ones each time. Solve them on your own pages, then submit to have them marked.'}</p>
+          {n > 0 && <><h4>{test ? 'The test' : 'Now you'}</h4>
+          <p>{test ? `${many(n)} questions of every kind go into your notebook, mixed, and nothing tells you which way to go.${odd ? ` ${many(odd)} of them ${odd === 1 ? 'is' : 'are'} like nothing in the lesson.` : ''} Solve them on your own pages, then submit to have them marked.` : `${many(n)} question${n === 1 ? ' goes' : 's go'} into your notebook, ${l.pack ? 'those you have not met first' : 'new ones each time'}. Solve them on your own pages, then submit to have them marked${l.pack ? ', and see the full solutions' : ''}.`}</p></>}
           {best && <p className="sh-best">Your best so far: <b>{best.n} of {best.of}</b>.</p>}
-          <button className="sh-cta" onClick={() => void toPractice(topic, id)}>{id === 'all' ? 'Take the test in my notebook' : 'Practise in my notebook'}</button>
+          {n > 0 && <button className="sh-cta" onClick={() => void toPractice(topic, id)}>{test ? 'Take the test in my notebook' : 'Practise in my notebook'}</button>}
           {next ? <button className="sh-nextpart" onClick={on}><span><small>Next</small>{next.t}</span><Icon name="chevron" size={18} /></button> : <button className="sh-nextpart" onClick={() => pop()}><span><small>That was the last part</small>All the parts</span><Icon name="chevron" size={18} /></button>}
         </div>
       </article>

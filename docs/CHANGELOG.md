@@ -2,9 +2,19 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
-## Not released yet
-- Check my working and the marking of exercises no longer say that an answer is missing in right solutions such as 4^(x+1) = 8^x, then 2x + 2 = 3x. Far to the left both powers are too small for the phone to keep, and it took that for an answer. Found while the writer's kit was made; four such solutions are in `tests/engine/working.mjs`.
+## 0.29.0 (24 December 2026): topics that arrive finished, and can be put right later
+- His word of 24 December: build it so that a downloaded topic, and the standard form itself, can be updated. Test app only. No topic is given out yet: `topics/index.json` is empty until he approves one.
+- **A topic written to the form opens in School like Quadratic equations**: its parts, its practice, its mixed test. Practice takes six questions from the topic's own bank, those he has not met first, easy to hard, from every kind. The test is the writer's; taken again, it is made of others of the same kinds.
+- **The full solution**, new: after marking, a question from a topic opens it line by line, each with its why, and the mistakes to watch for.
+- **Getting a topic**: one that is not on the phone says Get the lesson, with its size. Then it opens without internet. Settings, Lessons on this phone, lists them and looks for newer ones.
+- **Newer printings come by themselves**, at most once a day, when School is opened, and only for topics he has. The old one is replaced when the new one is whole and read; never while a notebook is open. What he read, solved and scored stays, also when a part gets a new name (`was`). A part that changed since he read it says so, and the lesson's page says what was improved. **An answer that was put right is put right in his notebook too**, and that question is marked again; one he marked himself is left. A question that left the topic keeps its solution.
+- **The form can change** (`FORM`, `UP` in `engine/pack.js`): an older pack is lifted as it is read; a newer one waits for a newer app, and the one he has goes on working.
+- **Nothing in a pack can do harm**: it is data, gone over piece by piece; only known blocks, plain text and numbers are kept, and a file that is not byte for byte the one given out is refused. Android's side (`StudyFolioTopicsPlugin.java`) knows one address and sends nothing about him. Packs live in a database of their own, so they are in no saved copy and no daily copy.
+- For us: `tools/topics.mjs` gives a topic out. It refuses one that does not pass the checker, an id that vanished without a word, and a change nobody described.
+- A table in a lesson may hold words and powers together. A picture the app cannot draw yet is told in words.
+- **Mended:** Check my working and the marking of exercises no longer say that an answer is missing in right solutions such as 4^(x+1) = 8^x, then 2x + 2 = 3x. Far to the left both powers are too small for the phone to keep, and it took that for an answer. Four such solutions are in `tests/engine/working.mjs`.
 - For writers, not in the app: `docs/topics/kit/` and the checker `tools/check_topic.mjs`.
+- Not tested: a real phone, and a real new topic; the tests use a pack made from Quadratic equations under another name. Voice classes of a topic are not part of a pack yet.
 
 ## 0.28.0 (24 December 2026): Quadratic equations to the topic standard
 - The model topic of `docs/spec/topic-standard.md`; its question map is `docs/topics/mathematics/quadratic-equations/plan.md`. Test app only. The look is left as it was: he will settle the design of School later (his word, 24 December).
