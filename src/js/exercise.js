@@ -8,7 +8,7 @@ import { freeCursor } from '../engine/doc.js';
 import * as PL from '../engine/pagelist.js';
 import { PAGE_MAX } from '../engine/blocks.js';
 import { pieces } from '../engine/lessons.js';
-const drawnWords = t => { const go = l => l.map(p => (p.sup ? `<sup>${go(p.of)}</sup>` : p.b ? `<b>${esc(p.t)}</b>` : p.i ? `<i>${esc(p.t)}</i>` : esc(p.t))).join(''); return t.includes('$') || t.includes('**') ? go(pieces(t)) : typed(t); };   /* maths between two $, or typed as in a question */
+const drawnWords = t => { const go = l => l.map(p => (p.sup ? `<sup>${go(p.of)}</sup>` : p.sub ? `<sub>${go(p.of)}</sub>` : p.bar ? `<span class="exover">${esc(p.t)}</span>` : p.b ? `<b>${esc(p.t)}</b>` : p.i ? `<i>${esc(p.t)}</i>` : esc(p.t))).join(''); return t.includes('$') || t.includes('**') ? go(pieces(t)) : typed(t); };   /* maths between two $, or typed as in a question */
 
 const g$ = s => document.querySelector(s), bk = () => DATA.books.find(b => b.id === S.bookId);
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;

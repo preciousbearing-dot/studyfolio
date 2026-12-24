@@ -8,6 +8,7 @@ import { rng } from './fuzz.mjs';
 const only = process.argv.slice(2), on = p => !only.length || only.includes(p);
 const R = t => mathify(t) || [...t].map(v => (v === ' ' ? { type: 'space' } : { type: 'char', v, mode: 'math' })), is = l => judge(l.map(R)).map(x => x.is).join(' ');
 const T = [
+ [['log(x)=-2','x=0.02'],'first wrong'],[['log(x)=-2','x=-0.01'],'first wrong'],[['log(x)=7','x=1000000'],'first wrong'],[['4.76×2.83','=10^0.6776×10^0.4618'],'first wrong'],[['x^2=0.0001','x=0.01'],'first lost'],[['log(8)/log(2)','=4'],'first wrong'],[['2̅.5386×3','=6̅.6158'],'first wrong'],[['log(0.03456)','=2̅.5396'],'first wrong'],[['5+.6158','=6+.6158'],'first wrong'],
  [['√(9a^2)','=4a'],'first wrong'],[['√(9a^2)','=-3a'],'first wrong'],[['(16x^4)^(3/4)','=8x^4'],'first wrong'],[['√(a^2+b^2)','=a+b'],'first wrong'],[['√(x^2+9)','=x+3'],'first wrong'],[['(8x^6)^(2/3)','=-4x^4'],'first wrong'],[['√(a^2)-b','=a+b'],'first wrong'],
  [['3(x+2)=21', '3x+6=21', '3x=15', 'x=5'], 'first ok ok ok'], [['3(x+2)=21', '3x+2=21', '3x=19', 'x=19/3'], 'first wrong ok ok'], [['x^2-5x+6=0', '(x-2)(x-3)=0', 'x=2 or x=3'], 'first ok ok'], [['x^2-5x+6=0', 'x=2 or 3'], 'first ok'], [['x^2-5x+6=0', '(x+2)(x-3)=0'], 'first wrong'], [['x^2=9', 'x=3'], 'first lost'], [['x^2=9', 'x=±3'], 'first ok'], [['√(x+2)=x', 'x+2=x^2'], 'first extra'],
  [['3x=7', 'x=2.33'], 'first ok'], [['3x=7', 'x=2.34'], 'first wrong'], [['2x-5=9', '2x=9-5'], 'first wrong'], [['x+y=5', 'x-y=1', '2x=6', 'x=3', '3+y=5', 'y=2'], 'first maybe ok ok ok ok'], [['A=1/2 bh', 'A=1/2×4×5', 'A=10'], 'first skip ok'], [['b=4', 'h=5', 'A=1/2 bh', 'A=1/2×4×5', 'A=10'], 'first maybe maybe ok ok'], [['3(x+2)+4', '=3x+6+4', '=3x+10'], 'first ok ok'], [['3(x+2)+4', '=3x+2+4'], 'first wrong'],
@@ -24,6 +25,10 @@ const T = [
  [['0.1x+0.2=0.5','x+2=5','x=3'],'first ok ok'],[['x=2/3','x=0.667'],'first ok'],[['x=2/3','x=0.66'],'first wrong'],[['2x+3>7','x>2'],'skip skip'],[['S=n/2(2a+(n-1)d)','S=10/2(2×3+9×2)','S=5×24','S=120'],'first skip ok ok']];
 /* whole solutions, all right: none of their lines may be called a slip, and most must be passed */
 const RIGHT = [
+  /* logs: an answer very near 0 or far out, a log over a number, rounded numbers up in a power (found by the topic Logarithms) */
+  ['log(x)=-2', 'x=10^-2', 'x=0.01'], ['log(x)=-3', 'x=0.001'], ['log(x)=5', 'x=100000'], ['log(x)=7', 'x=10000000'], ['x=0.283^4', 'log(x)=4×log(0.283)'], ['log_2(x)/2=3', 'log_2(x)=6', 'x=64'], ['log(8)/log(2)', '=3log(2)/log(2)', '=3'],
+  ['log(0.03456)', '=2̅.5386'], ['2̅.5386×3', '=5̅.6158'], ['log(x)=2̅.5490', 'x=0.0354'], ['x=2̅.3010-1̅.6990', 'x=2̅.6020'],
+  ['4.76×2.83', '=10^0.6776×10^0.4518', '=10^1.1294', '=13.47'], ['√x=100', 'x=10000'],
   /* letters under a root stand for numbers above 0 */
   ['√(9a^2)', '=3a'], ['(16x^4)^(3/4)', '=8x^3'], ['(x^2)^(1/2)', '=x'], ['√(50x^2)', '=√(25x^2×2)', '=5x√2'], ['√(x^2-6x+9)', '=√((x-3)^2)', '=x-3'], ['√(a^2)+b', '=a+b'], ['(81m^4)^(1/4)', '=3m'],
   /* powers that shrink to nothing far to the left have no answer there */

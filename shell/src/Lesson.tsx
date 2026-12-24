@@ -190,11 +190,11 @@ function News({ api, l }: { api: LessonApi; l: LessonData }) {
 /** A cell of a table: words as they are, anything else as maths. */
 const cell = (t: string) => (/[$]|[a-z]{3}/i.test(t.replace(/sin|cos|tan|log|sqrt/g, '')) ? t : `$${t}$`);
 /** What stands in a power, a power of a power too. */
-const inPower = (l: Piece[]): ReactNode => l.map((p, i) => (p.sup ? <sup key={i}>{inPower(p.of || [])}</sup> : p.i ? <i key={i}>{p.t}</i> : <Fragment key={i}>{p.t}</Fragment>));
+const inPower = (l: Piece[]): ReactNode => l.map((p, i) => (p.sup ? <sup key={i}>{inPower(p.of || [])}</sup> : p.sub ? <sub key={i}>{inPower(p.of || [])}</sub> : p.bar ? <span key={i} className="sh-over">{p.t}</span> : p.i ? <i key={i}>{p.t}</i> : <Fragment key={i}>{p.t}</Fragment>));
 export function Words({ api, t }: { api: LessonApi; t: string }) {
   return (
     <>
-      {api.pieces(t).map((p, i): ReactNode => (p.b ? <strong key={i}>{p.t}</strong> : !p.m ? <Fragment key={i}>{p.t}</Fragment> : p.sup ? <sup key={i}>{inPower(p.of || [])}</sup> : p.i ? <i key={i} className="sh-mv">{p.t}</i> : <span key={i} className="sh-mn">{p.t}</span>))}
+      {api.pieces(t).map((p, i): ReactNode => (p.bar ? <span key={i} className={p.b ? 'sh-over sh-overb' : 'sh-over'}>{p.t}</span> : p.b ? <strong key={i}>{p.t}</strong> : !p.m ? <Fragment key={i}>{p.t}</Fragment> : p.sup ? <sup key={i}>{inPower(p.of || [])}</sup> : p.sub ? <sub key={i}>{inPower(p.of || [])}</sub> : p.i ? <i key={i} className="sh-mv">{p.t}</i> : <span key={i} className="sh-mn">{p.t}</span>))}
     </>
   );
 }

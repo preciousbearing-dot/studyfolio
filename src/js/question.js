@@ -3,9 +3,9 @@
 import { mathify } from '../engine/mathify.js';
 
 const g$ = s => document.querySelector(s), of = () => { const b = book(); return b && S.pg < b.pages.length ? sheetOf(b, S.pg) : { q: '' }; };
-const MATHS = /[\^_√]|sqrt\(|^[([]*[-−+]?(\d+|[a-z])\/(\d+|[a-z])[)\]]*$/i;
+const MATHS = /[\^_√\u0305]|(?:log|ln|sin|cos|tan)[^ ]*\)\/|\/\(?(?:log|ln|sin|cos|tan)\(|sqrt\(|^[([]*[-−+]?(\d+|[a-z])\/(\d+|[a-z])[)\]]*$/i;
 /* typed maths as markup: a power, a root, a stacked fraction; every sign escaped, nothing else becomes markup */
-const row = l => (l || []).map(n => { let t = n.type === 'char' ? esc(n.v) : n.type === 'space' ? ' ' : n.type === 'frac' ? `<span class="qf"><span>${row(n.num)}</span><span>${row(n.den)}</span></span>` : n.type === 'paren' ? `${esc(n.open || '(')}${row(n.body)}${esc(n.close || ')')}` : n.type === 'root' ? `${n.index ? `<sup>${row(n.index)}</sup>` : ''}√<span class="qr">${row(n.rad)}</span>` : n.type === 'gap' ? '' : null; if (t === null) throw new Error('not drawn'); return t + (n.sub ? `<sub>${row(n.sub)}</sub>` : '') + (n.sup ? `<sup>${row(n.sup)}</sup>` : ''); }).join('');
+const row = l => (l || []).map(n => { let t = n.type === 'char' ? esc(n.v) : n.type === 'space' ? ' ' : n.type === 'frac' ? `<span class="qf"><span>${row(n.num)}</span><span>${row(n.den)}</span></span>` : n.type === 'paren' ? `${esc(n.open || '(')}${row(n.body)}${esc(n.close || ')')}` : n.type === 'root' ? `${n.index ? `<sup>${row(n.index)}</sup>` : ''}√<span class="qr">${row(n.rad)}</span>` : n.type === 'accent' ? `<span class="exover">${row(n.body)}</span>` : n.type === 'gap' ? '' : null; if (t === null) throw new Error('not drawn'); return t + (n.sub ? `<sub>${row(n.sub)}</sub>` : '') + (n.sup ? `<sup>${row(n.sup)}</sup>` : ''); }).join('');
 function word(w) { if (!MATHS.test(w)) return esc(w); const m = /^(.*?)([.,;:?!]*)$/s.exec(w); try { const n = mathify(m[1]); return n ? `<span class="qm">${row(n)}</span>${esc(m[2])}` : esc(w); } catch (e) { return esc(w); } }
 const drawn = t => t.split('\n').map(l => l.replace(/(^|[\s(=])-(?=[\s\d])/g, '$1−').split(/(\s+)/).map(w => (/^\s*$/.test(w) ? w : word(w))).join('')).join('<br>');
 const DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>', PEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg>';

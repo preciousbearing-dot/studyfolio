@@ -294,7 +294,7 @@ Where only one file can be handed over, it is `{ "plan": {...}, "parts": [...], 
 - In sentences, maths stands between two $: `$x^2 - 7x + 10 = 0$`.
 - A power without brackets is one number or one letter: `2^12` is 2 to the 12, `a^nb^n` is aⁿbⁿ. Anything longer stands in brackets: `x^(2n)`.
 - In lines of working (`m`, `ex`, `steps`) and in questions and answers there are **no** $ signs.
-- Powers: `x^2`, `x^(m+n)`, `27^(2/3)`, `2^(-3)`. Fractions: `3/4`, `(x+1)/(x-2)`. Roots: `√50`, `√(x+1)`. Logarithms: `log_2(8)`. Times is `×`, never `*`. Also `±`, `≤`, `≥`, `≠`, `∩`, `∪`, `π`, `₦`.
+- Powers: `x^2`, `x^(m+n)`, `27^(2/3)`, `2^(-3)`. Fractions: `3/4`, `(x+1)/(x-2)`. Roots: `√50`, `√(x+1)`. Logarithms: `log_2(8)`, and one over another `log(8)/log(2)`. A bar number is the figure and the mark U+0305: `2̅.5386`, in words, in working and in answers. Times is `×`, never `*`. Also `±`, `≤`, `≥`, `≠`, `∩`, `∪`, `π`, `₦`.
 - Two answers: `x = 2 or x = 5`. A pair: `x = 2, y = 3`.
 - In words, `**so**` is strong. No dashes (— or –) in sentences: a comma or a full stop does it. A minus sign belongs inside $...$.
 

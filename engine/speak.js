@@ -4,6 +4,7 @@
    aloud(line) for typed maths, reading(row) for nodes, said(text) for words with $maths$ in them. Commas are the short rests a voice makes. */
 import { mathify } from './mathify.js';
 import { pieces } from './lessons.js';
+import { isBar } from './calc.js';
 
 const OPS = {
   '+': 'plus', '−': 'minus', '-': 'minus', '±': 'plus or minus', '×': 'times', '·': 'times', '÷': 'divided by', '=': 'equals', '≈': 'is about', '≠': 'is not equal to',
@@ -89,8 +90,8 @@ export function reading(row) {
       continue;
     }
     if (n.type === 'paren') {
-      const long = sum(n.body);
-      if (before && !isSign(before) && before.type !== 'space') { if ((long || before.type === 'paren') && !last().endsWith(',')) rest(); say('times'); }
+      const long = sum(n.body), named = /(?:sin|cos|tan|sec|cot|log|ln)$/.test(row.slice(0, i).map(x => x.v || ' ').join(''));   /* log(8) is "log 8", not log times 8 */
+      if (before && !named && !isSign(before) && before.type !== 'space') { if ((long || before.type === 'paren') && !last().endsWith(',')) rest(); say('times'); }
       say(reading(n.body));
       const whole = long || n.body.some(x => x.type === 'frac');
       if (n.sup) { if (whole) rest(); say(power(n.sup, whole)); if (whole && i < row.length - 1) rest(); }
@@ -98,7 +99,7 @@ export function reading(row) {
       i++;
       continue;
     }
-    if (n.type === 'accent') say(reading(n.body));
+    if (n.type === 'accent') say((isBar(n) ? 'bar ' : '') + reading(n.body));
     i++;                                                     /* a space; a figure or a table is not read here */
   }
   return out.join(' ');
@@ -109,7 +110,7 @@ export const aloud = line => reading(mathify(line) || chars(line));
 
 /* signs that stand among plain words, as in "a × c = 6" or "40 m²" */
 const WORDS = [[/km\/h/g, 'kilometres per hour'], [/ m²/g, ' square metres'], [/ cm²/g, ' square centimetres'], [/²/g, ' squared'], [/³/g, ' cubed'], [/√/g, 'root '], [/±/g, ' plus or minus '], [/[−-](?=\d|\(|[a-z]\b)/g, ' minus '], [/ [−-] /g, ' minus '], [/−/g, ' minus '], [/\+/g, ' plus '], [/×/g, ' times '], [/÷/g, ' divided by '], [/=/g, ' equals '], [/\//g, ' over '], [/α/g, ' alpha '], [/β/g, ' beta '], [/[()]/g, ' ']];
-const words = s => WORDS.reduce((t, [re, w]) => t.replace(re, w), pieces(s).map(p => p.t).join(''));
+const words = s => WORDS.reduce((t, [re, w]) => t.replace(re, w), pieces(s).map(p => (p.bar ? 'bar ' : '') + p.t).join(''));
 /* a sentence of a lesson: its words as they are, its maths read out */
 const join = (t, maths) => String(t).split(/(\$[^$]*\$)/).map(s => (s[0] === '$' ? maths(aloud(s.slice(1, -1))) : words(s))).join('').replace(/\s+/g, ' ').replace(/ ([.,:;?])/g, '$1').trim();
 export const said = t => join(t, m => m);

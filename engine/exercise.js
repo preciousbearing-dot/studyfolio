@@ -104,7 +104,7 @@ export function topicFor(qs) { const n = new Map(); for (const q of qs) { const 
 
 /* ---------- a question as the page's own writing ---------- */
 const SMALL = new Set(['a', 'an', 'as', 'at', 'am', 'be', 'by', 'do', 'go', 'he', 'if', 'in', 'is', 'it', 'me', 'my', 'no', 'of', 'on', 'or', 'so', 'to', 'up', 'us', 'we', 'i', 'cm', 'km', 'kg', 'mm', 'ml', 'pm', 'hr']);
-const MADE = /[\^_√]|sqrt\(|cbrt\(|^[([]*[-−+]?(\d+[a-z]?|[a-z]|\([^()]*\))\/(\d+[a-z]?|[a-z]|\([^()]*\))[)\]]*$|[=+−]\(?\d+\/\d+/i;
+const MADE = /[\^_√\u0305]|(?:log|ln|sin|cos|tan)[^ ]*\)\/|\/\(?(?:log|ln|sin|cos|tan)\(|sqrt\(|cbrt\(|^[([]*[-−+]?(\d+[a-z]?|[a-z]|\([^()]*\))\/(\d+[a-z]?|[a-z]|\([^()]*\))[)\]]*$|[=+−]\(?\d+\/\d+/i;
 const depth = w => { let d = 0; for (const c of w) d += c === '(' ? 1 : c === ')' ? -1 : 0; return d; };
 export function words(line) {                        /* its words, a piece of maths with spaces in its brackets kept whole */
   const w = line.split(' ').filter(Boolean), out = [];

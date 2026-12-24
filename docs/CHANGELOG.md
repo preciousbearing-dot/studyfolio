@@ -2,6 +2,15 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.29.3 (24 December 2026): logarithms, read and drawn right
+- Found by Claude Duet while writing Logarithms (its `NOTES.md`), and by drawing that topic in the app. Test app only.
+- **The calculator said "too big" for 10^0.549** and many powers with three decimal places: it went by way of 10⁵⁴⁹. The number is worked out directly now; an exact answer is still found where there is one (32^0.2 = 2).
+- **log(8)/log(2)** typed in one line became the log of a fraction. A log, sin or ln keeps what it is of, over and under a line.
+- **Check my working called true lines wrong or lost** when an answer is very near 0 or very large (log x = −2, so x = 0.01), and when rounded table values stand in a power (4.76 × 2.83 = 10^0.6776 × 10^0.4518). A wrong value is still wrong.
+- **Bar numbers** such as 2̅.5386 are read by the calculator, Check my working and the marking, and drawn with the line over the 2 alone.
+- **In a sentence of a lesson** log₂(10) was shown as log_2(10). The base stands low now, and log and sin stand upright. Read aloud, log(8) is "log 8", no longer "log times 8".
+- Checked: 3000 powers against plain arithmetic; every part of Indices and Logarithms drawn on a 320 wide phone; the checker passes both; the calculator, checking, exercise, lesson, question, tables and topic tests. Not tested: a real phone.
+
 ## 0.29.2 (24 December 2026): a reason at every line
 - His word after the blind comparison of Indices: he chose Claude Duet's version in five rounds of six, and ChatGPT's in the solved questions, because it explains every step. The strengths of both are now the standard.
 - **The topic standard is version 2** (`docs/spec/topic-standard.md`): every line of working after the first has its reason, in examples and in solutions; at least eight questions of each kind instead of six, from many sides. The writer's rules and the form say the same.

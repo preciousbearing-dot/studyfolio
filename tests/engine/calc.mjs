@@ -1,5 +1,6 @@
 /* The calculator's arithmetic (spec tools.md CALC-02 to CALC-04, CALC-11), on the notebook's own nodes. */
 import { calcRow, pack, unpack } from '../../engine/calc.js';
+import { mathify } from '../../engine/mathify.js';
 import { check, eq, finish } from './dsl.mjs';
 
 import { row } from './notation.mjs';
@@ -21,6 +22,12 @@ is('R[2]×R[8]', '4 = 4'); is('R[2]×R[2]−2', '0 = 0'); is('R[3|27]', '3 = 3')
 is('(R[3]+R[2])(R[3]−R[2])', '1 = 1'); is('2π', '2π ≈ 6.283'); is('π7^{2}', '49π ≈ 153.938'); is('F[4|3]π3^{3}', '36π ≈ 113.097'); is('F[1|π]', '[1/π] ≈ 0.318');
 is('0.1+0.2', '[3/10] = 0.3'); is('2^{10}', '1024 = 1024'); is('2^{−3}', '[1/8] = 0.125'); is('8^{F[2|3]}', '4 = 4'); is('(−8)^{F[1|3]}', '−2 = −2');
 is('F[1|3]×3', '1 = 1'); is('F[22|7]', '[22/7] ≈ 3.143');
+/* bar numbers, as a log below 0 is written */
+{ const S = '\u0305', v = t => { const r = calcRow(mathify(t.replace(/~/g, S))); return r.error || +r.value.n.toFixed(6); }; for (const [t, w] of [['2~.5386', -1.4614], ['2~.5386+1.7124', .251], ['(3~.4771)/2', -1.26145], ['1~2~.5', -11.5], ['5-1~.7', 5.3], ['2~', -2], ['32~.5', 'There is a sign missing before the bar number']]) eq('bar number ' + t, v(t), w); }
+/* a power with a point in it: never by way of 10^549 (found by the topic Logarithms) */
+is('10^{0.549}', '- ≈ 3.54'); is('10^{0.539}', '- ≈ 3.459'); is('10^{1.549}', '- ≈ 35.4'); is('10^{−2+0.549}', '- ≈ 0.035'); is('10^{−0.549}', '- ≈ 0.282'); is('32^{0.2}', '2 = 2'); is('0.25^{1.5}', '[1/8] = 0.125');
+is('(−8)^{F[2|3]}', '4 = 4'); is('(−8)^{F[5|3]}', '−32 = −32');
+{ const off = []; for (let i = 0; i < 1000; i++) for (const [b, B] of [['10', 10], ['7.3', 7.3], ['0.4', .4]]) { const e = i / 1000 + i % 5, s = e.toFixed(3), r = calcRow(row(`${b}^{${s}}`)), w = B ** +s; if (r.error || Math.abs(r.value.n - w) > 1e-9 * w) off.push(b + '^' + s + ' ' + (r.error || r.value.n)); } check('3000 powers with three places agree with the plain sum', !off.length, off.slice(0, 4).join('; ')); }
 /* angles */
 is('sin30', '[1/2] = 0.5'); is('sin(45)', '[√2/2] ≈ 0.707'); is('cos30', '[√3/2] ≈ 0.866'); is('tan60', '√3 ≈ 1.732'); is('tan45', '1 = 1'); is('sin75', '[√6+√2/4] ≈ 0.966'); is('sin15', '[√6−√2/4] ≈ 0.259');
 is('sin150', '[1/2] = 0.5'); is('cos120', '−[1/2] = −0.5'); is('tan(−30)', '−[√3/3] ≈ −0.577'); is('cos90', '0 = 0'); is('sin−30', '−[1/2] = −0.5'); is('sin40', '- ≈ 0.643'); is('tan15', '2−√3 ≈ 0.268');

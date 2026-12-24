@@ -41,14 +41,31 @@ export function mathify(text) {
   }
   /* a root of what follows: √(x+1), sqrt16; cbrt has 3 written in its index */
   function root(index) { const rad = operand(); made = true; return index ? { type: 'root', index: [ch(index)], rad } : { type: 'root', rad }; }
-  /* the top of a fraction: the brackets before the sign (their inside), a structure, or the run of digits and letters */
+  const NAMES = FNS.filter(f => f !== 'sqrt' && f !== 'cbrt');
+  /* where the function's name begins that ends just before place end of the row (log, log₂, sin²), or -1 */
+  function nameAt(row, end) {
+    for (const f of NAMES) { const k = end - f.length; if (k >= 0 && [...f].every((c, j) => { const n = row[k + j]; return n.type === 'char' && n.v === c && (j === f.length - 1 || n.sup === undefined && n.sub === undefined); })) return k; }
+    return -1;
+  }
+  /* log(2), log_2(8), log 2 under a line: the name and what it is of stay together. null when no name stands here */
+  function named() {
+    const from = i, w = word(); if (!NAMES.includes(w)) { i = from; return null; }
+    const out = [...w].map(ch); while (chars[i] === '^' || chars[i] === '_') script(out, chars[i] === '^' ? 'sup' : 'sub');
+    if (chars[i] === '(') { out.push({ type: 'paren', open: '(', close: ')', body: group() }); return out; }
+    if (chars[i] === ' ' && /[\p{L}\d]/u.test(chars[i + 1] || '')) { i++; out.push({ type: 'space' }); }
+    return /[\p{L}\d]/u.test(chars[i] || '') ? out.concat(operand()) : out;
+  }
+  /* the top of a fraction: log(8) whole; the brackets before the sign (their inside), a structure, or the run of digits and letters */
   function top(row) {
     const last = row[row.length - 1]; if (!last) fail();
+    const f = last.type === 'paren' ? nameAt(row, row.length - 1) : -1; if (f >= 0) return row.splice(f);
     if (last.type === 'paren' && last.sup === undefined && last.sub === undefined) { row.pop(); return last.body; }
     if (last.type !== 'char' && last.type !== 'space') { row.pop(); return [last]; }
     let k = row.length;
     while (k > 0 && row[k - 1].type === 'char' && (isDigit(row[k - 1].v) || isLetter(row[k - 1].v) || row[k - 1].v === '.')) k--;
     if (k === row.length) fail();
+    /* log 8/log 2 is one log over the other; sin 30/2 can be read two ways and stays as it was */
+    if (k > 1 && row[k - 1].type === 'space' && NAMES.some(n => chars.slice(i + 1, i + 1 + n.length).join('') === n)) { const g = nameAt(row, k - 1); if (g >= 0) k = g; }
     return row.splice(k);
   }
   function seq(stop) {
@@ -62,10 +79,11 @@ export function mathify(text) {
         const num = top(row); i++;
         let den;
         if (chars[i] === '(') { const body = group(); den = chars[i] === '^' || chars[i] === '_' ? [{ type: 'paren', open: '(', close: ')', body }] : body; }   /* 1/(-3)^2: the power is on the bracket, so the bracket stays */
-        else den = operand();
+        else den = named() || operand();
         while (chars[i] === '^' || chars[i] === '_') script(den, chars[i] === '^' ? 'sup' : 'sub');   /* 1/2^3: the power on the 2 */
         row.push({ type: 'frac', form: 'stacked', num, den }); made = true; continue;
       }
+      if (isDigit(c) && chars[i + 1] === '\u0305') { const body = []; while (isDigit(chars[i] || '') && chars[i + 1] === '\u0305') { body.push(ch(chars[i])); i += 2; } row.push({ type: 'accent', mark: 'seg', body }); made = true; continue; }   /* a bar number, 2̅.5386 */
       if (c === '√') { i++; row.push(root(null)); continue; }
       if (c === ' ') { i++; if (row.length && row[row.length - 1].type !== 'space') row.push({ type: 'space' }); continue; }
       if (isLetter(c)) {

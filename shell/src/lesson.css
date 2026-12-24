@@ -24,7 +24,9 @@
 .sh-goal { font: 500 19px/1.4 Fraunces, Georgia, serif; }
 .sh-goal small { display: block; margin-bottom: 3px; font: 500 12.5px Inter, sans-serif; color: var(--mute); }
 .sh-mv { font-family: Fraunces, Georgia, serif; font-style: italic; font-size: 1.06em; padding-right: 0.03em; }
-.sh-read sup { font-size: 0.7em; line-height: 0; }
+.sh-read sup, .sh-read sub { font-size: 0.7em; line-height: 0; }
+.sh-over { border-top: 0.07em solid currentColor; line-height: 1; display: inline-block; }
+.sh-overb { font-weight: 700; }
 
 /* a line of maths, handwritten: the words are print, the working is a hand's */
 .sh-line { display: block; position: relative; font-family: Kalam, sans-serif; }

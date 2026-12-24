@@ -17,6 +17,7 @@ const T = {
   'x+3=±√8': 'x plus 3 equals plus or minus the square root of 8',
   '2^x=8': '2 to the power x equals 8',
   'log_10 x=2': 'log to base 10 of x equals 2',
+  'log(8)=3log(2)': 'log 8 equals 3 log 2',
   '120/x-120/(x+10)=1': '120 over x minus 120 over x plus 10, equals 1',
   'a^(m+n)': 'a to the power m plus n',
   '=(3/2)^2-2(-2)': 'equals 3 over 2, all squared, minus 2 times minus 2',

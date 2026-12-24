@@ -46,6 +46,8 @@ if (on('text')) {
   const T = P.find(p => p.id === 'graph').b.find(b => b[0] === 'table'), x = T[1].slice(1).map(Number); eq('the table is right', T[2].map(r => r.slice(1).map(Number)), [x.map(v => v * v), x.map(v => -2 * v + 0), x.map(() => -3), x.map(v => v * v - 2 * v - 3)]);
   check('formula answers by numbers', near(roots('3x^2+4x-2=0')[1], 0.39, 0.005) && near(roots('3x^2+4x-2=0')[0], -1.72, 0.005) && near(roots('2x^2-8x+3=0')[1], 3.58, 0.005) && near(roots('2x^2-8x+3=0')[0], 0.42, 0.005)); const r = roots('2x^2-3x-4=0'); check('α² + β² by numbers', near(r[0] ** 2 + r[1] ** 2, 25 / 4)); const l2 = roots('x^2-2x-5=0'); check('the line y = 2', near(l2[0], -1.45, 0.005) && near(l2[1], 3.45, 0.005));
   eq('words and maths apart', pieces('Try $x^2 - 5$, **now**'), [{ t: 'Try ' }, { t: 'x', m: true, i: true }, { t: '2', m: true, sup: true, i: false, of: [{ t: '2', m: true }] }, { t: '\u00a0−\u00a05', m: true }, { t: ', ' }, { t: 'now', b: true }]); eq('said aloud', plain('$x^2 - 5$'), 'x squared − 5');
+  eq('the base of a log stands low, its name upright', pieces('$log_2(10)$'), [{ t: 'log', m: true }, { t: '2', m: true, sub: true, i: false, of: [{ t: '2', m: true }] }, { t: '(10)', m: true }]);
+  eq('a bar number has its line over the 2', pieces('So 2\u0305.5'), [{ t: 'So ' }, { t: '2', bar: true }, { t: '.5' }]); eq('and is said', plain('2\u0305.5'), 'bar 2.5');
   const bk = { sets: { s1: { key: 'quad-zero', sub: 1 }, s2: { key: 'quad-zero', sub: 1 }, s3: { key: 'quad-zero' } } }; eq('the best score', bestOf([bk], keyOf('quad', 'zero'), (b, s) => ({ s1: { score: 2, all: 6 }, s2: { score: 5, all: 6 } })[s]), { n: 5, of: 6 });
 }
 

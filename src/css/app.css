@@ -644,4 +644,5 @@ body{--keyboard-zindex:15}
 
 /* the full solution of a question (0.29.0): its lines, each with its why */
 .exsol{list-style:none;margin:0 0 12px;padding:0}.exsol li{padding:9px 0;border-top:1px solid color-mix(in srgb,var(--fg) 12%,transparent)}.exsol .exsl{display:block;overflow:hidden}.exsol .exsl>i{display:block;position:relative;font-style:normal;font-family:Kalam,sans-serif;color:var(--fg)}.exsol .cx-eng{position:absolute;left:0;top:0;width:600px;height:1px;transform-origin:0 0;line-height:1.25;color:inherit;pointer-events:none}.exsol .cx-eng .blk .c.t{font-family:inherit;font-size:1em}.exsol .cx-eng .blk.act{outline:0}.exsol small{display:block;margin-top:3px;font:14px/1.45 var(--ui);opacity:.8}.exsol .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.exover{display:inline-block;line-height:1;border-top:.07em solid currentColor}.exsol sub{line-height:0;font-size:.7em}
 .exsoln{margin:0 0 12px;padding:11px 14px;border-radius:12px;background:color-mix(in srgb,#b3541e 12%,transparent);font:14.5px/1.5 var(--ui)}.exsoln ul{margin:4px 0 0;padding-left:20px}

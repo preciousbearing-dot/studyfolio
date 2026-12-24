@@ -113,7 +113,13 @@ function pow(a, b) {
     }
     return num(a.n ** b.n, a.e && { e: Q(a.e[0] * e[0], a.e[1]) });
   }
-  if (e && e[1] <= 1000n) return root(pow(a, rat(e[0])), Number(e[1]));
+  if (e && e[1] <= 1000n) {
+    const q = Number(e[1]);
+    if (a.n < 0) { if (q % 2 === 0) return root(neg(whole(1)), q); const v = pow(neg(a), b); return abs(e[0]) % 2n ? neg(v) : v; }
+    /* exact when it comes out so: 8^(2/3). The number itself is never taken from there: 10^549 on the way to 10^0.549 is more than a number holds */
+    let v = null; try { v = root(pow(a, rat(e[0])), q); } catch (x) { if (!(x instanceof Bad)) throw x; }
+    return v && v.x ? v : num(a.n ** b.n, a.e && { e: Q(a.e[0] * e[0], a.e[1] * e[1]) });
+  }
   if (a.n < 0) bad('That has no real answer');
   return num(a.n ** b.n);
 }

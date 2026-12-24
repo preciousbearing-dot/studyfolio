@@ -43,6 +43,7 @@ const FNS = ['cosec', 'sin', 'cos', 'tan', 'sec', 'cot', 'log', 'ln'], ARCS = ['
 const MINUS = new Set(['−', '-', '–']), TIMES = new Set(['×', '*', '·', '⋅']), OVER = new Set(['÷', '/', ':']);
 const digit = n => !!n && n.type === 'char' && /^[0-9]$/.test(n.v);
 const letter = n => !!n && n.type === 'char' && /^\p{L}$/u.test(n.v);
+export const isBar = n => !!n && n.type === 'accent' && n.mark === 'seg' && !n.sup && !n.sub && n.body.length > 0 && n.body.every(digit);   /* the 2̅ of a bar number */
 const plainInt = row => row.length > 0 && row.every(n => digit(n) && !n.sup && !n.sub);
 
 export function calcRow(row, o = {}) {
@@ -144,6 +145,12 @@ function tokens(row, ctx, depth) {
     }
     if (n.type === 'mixed') { noSub(n); push(n, 'val', () => { const w = sub(n.whole), f = uTimes(sub(n.num), sub(n.den), true); return w.n < 0 ? uAdd(w, uNeg(f)) : uAdd(w, f); }); continue; }
     if (n.type === 'root') { noSub(n); push(n, 'val', () => { let k = 2; if (n.index && n.index.length) { const c = asQ(numberOnly(sub(n.index), 'A root has')); k = c && c[1] === 1n ? Number(c[0]) : NaN; } return uRoot(sub(n.rad), k); }); continue; }
+    /* a bar number, as a log below 0 is written: 2̅.5386 is −2 + 0.5386, and is read when it stands by itself or in brackets, or in a sum */
+    if (isBar(n)) {
+      if (T.length && T[T.length - 1].k !== 'op') bad('There is a sign missing before the bar number'); noSub(n); let f = '', j = i + 1, last = n;
+      if (row[j] && row[j].type === 'char' && row[j].v === '.') { last = row[j]; j++; while (digit(row[j]) && !last.sup && !last.sub) { f += row[j].v; last = row[j]; j++; } } noSub(last);
+      const w = BigInt(n.body.map(c => c.v).join('')); ctx.decimal = true; push(last, 'val', () => add(rat(-w), rat(BigInt(f || '0'), 10n ** BigInt(f.length)))); if (last.sup) bad('Put brackets round the bar number first'); i = j - 1; continue;
+    }
     if (n.type !== 'char') bad('The calculator cannot work this out');
     if (digit(n) || (n.v === '.' && (digit(row[i + 1]) || digit(row[i - 1])))) {
       let s = '', j = i, last = n;
