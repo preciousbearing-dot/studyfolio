@@ -2,6 +2,7 @@
    He asks for it; it marks each line at its end as a teacher does and says one thing at a time, on a card above the page: which line,
    then a hint when he taps for it, never the answer. The marks are laid over the page and are never saved or part of his writing. */
 import { pieces, stepPiece } from '../engine/workpage.js';
+import { toText } from '../engine/clip.js';
 
 const g$ = s => document.querySelector(s), TOLD = ['wrong', 'lost', 'extra'], M = { doc: null, key: null, res: [], sel: -1, hint: false, busy: false, t: 0, run: 0, cache: new Map(), dirty: null };
 const QUIET = /^(Words|Nothing|Not a line)/;
@@ -18,9 +19,9 @@ const rest = () => new Promise(r => setTimeout(r));   /* a long page never holds
 /* the question of this page: the exercise he is in, or the card he wrote it on. It says which values belong where */
 const asked = () => { const b = book(); return b && S.pg < b.pages.length && ((window.EXER && EXER.text()) || sheetOf(b, S.pg).q) || ''; };
 async function work() {
-  const d = doc(), my = ++M.run; if (!d || !here()) return; M.doc = d; M.busy = true; const out = [], keep = new Map(), deg = !(DATA.calc && DATA.calc.deg === 0), ask = M.ask = asked(); let t0 = performance.now();
-  for (const p of pieces(d)) {
-    const k = JSON.stringify([deg, ask, [...p.soft], p.lines.map(l => l.row)], (n, v) => (n === 'id' ? undefined : v)); let v = M.cache.get(k); if (!v) { try { const it = stepPiece(p, { deg, ask }); for (let r = it.next(); ; r = it.next()) { if (r.done) { v = r.value; break; } if (performance.now() - t0 > 14) { await rest(); if (my !== M.run || !here()) return; t0 = performance.now(); } } } catch (e) { v = p.lines.map(() => ({ is: 'skip', say: 'This line could not be read.' })); } } keep.set(k, v);
+  const d = doc(), my = ++M.run; if (!d || !here()) return; M.doc = d; M.busy = true; const out = [], keep = new Map(), deg = !(DATA.calc && DATA.calc.deg === 0), ask = M.ask = asked(), all = pieces(d), said = ask ? all.flatMap(p => p.lines.map(l => toText(l.row))).filter(t => /[a-z]{3}/i.test(t)).slice(0, 40) : []; let t0 = performance.now();
+  for (const p of all) {
+    const k = JSON.stringify([deg, ask, said, [...p.soft], p.lines.map(l => l.row)], (n, v) => (n === 'id' ? undefined : v)); let v = M.cache.get(k); if (!v) { try { const it = stepPiece(p, { deg, ask, said }); for (let r = it.next(); ; r = it.next()) { if (r.done) { v = r.value; break; } if (performance.now() - t0 > 14) { await rest(); if (my !== M.run || !here()) return; t0 = performance.now(); } } } catch (e) { v = p.lines.map(() => ({ is: 'skip', say: 'This line could not be read.' })); } } keep.set(k, v);
     p.lines.forEach((l, i) => out.push({ ...v[i], ids: l.ids, y: l.y, x: l.x, rows: l.ids.map(id => d.blocks[id].row), alone: p.lines.length < 2 }));
   }
   const was = M.sel >= 0 && M.res[M.sel]; M.cache = keep; M.busy = false; M.res = out.sort((a, b) => a.y - b.y || a.x - b.x);

@@ -50,7 +50,10 @@ def asked(p):
     D = 'y varies directly as x, and y = 12 when x = 3. Find y when x = 5.'
     A = App(p); A.write(); lines(A, 'y=kx', '12=3k', 'k=4', 'y=4×5', 'y=20'); A.ev("S.kb=false;render()"); tool(A); check('no question: the values are not judged', marks(A) == 'skip ok skip ok', marks(A))
     A.ev("q=>{setSheet(book(),S.pg,{q});render()}", D); A.w(1200); check('with its question every step follows', marks(A) == 'ok ok ok ok' and 'Every step follows' in card(A)['b'], [marks(A), card(A)]); pic(A, 'k6')
-    A.ev("q=>{setSheet(book(),S.pg,{q});render()}", D.replace('x = 5', 'x = 7')); A.w(1200); check('another question, looked at again', marks(A) == 'ok ok skip ok', marks(A)); check('no errors', not A.errs, A.errs[:2])
+    A.ev("q=>{setSheet(book(),S.pg,{q});render()}", D.replace('x = 5', 'x = 7')); A.w(1200); check('another question, looked at again', marks(A) == 'ok ok skip ok', marks(A))
+    B = App(p); B.write(); lines(B, 'y=k/x', '15=k/8', 'k=120'); B.ev("S.kb=false;setSheet(book(),S.pg,{q:'8 men can clear a farm in 15 days. Working at the same rate, how many days would 12 men take?'});render()"); tool(B); B.w(500); check('a question in words, letters it cannot know', marks(B) == 'skip ok', marks(B))
+    B = App(p); B.write(); lines(B, 'Let y = number of days', 'x = number of men', 'y=k/x', '15=k/8', 'k=120'); B.ev("S.kb=false;setSheet(book(),S.pg,{q:'8 men can clear a farm in 15 days. Working at the same rate, how many days would 12 men take?'});render()"); tool(B); B.w(500); check('... and once he says what they stand for', marks(B).endswith('ok ok'), marks(B)); pic(B, 'k7')
+    check('no errors', not A.errs, A.errs[:2])
 
 if __name__ == '__main__':
     run = [g for g in (use, live, pages, long, look, asked) if len(sys.argv) < 2 or g.__name__ in sys.argv[1:]]

@@ -3,6 +3,7 @@
 import { mathify } from '../../engine/mathify.js';
 import { check as judge } from '../../engine/working.js';
 import { given } from '../../engine/given.js';
+import { worded, saidIn } from '../../engine/worded.js';
 import { check, eq, finish } from './dsl.mjs';
 import { rng } from './fuzz.mjs';
 /* node tests/engine/working.mjs [part ...]: the parts run side by side */
@@ -61,7 +62,7 @@ const RIGHT = [
 if (on('ask')) {
   const eq = (n, x, y) => check(n, JSON.stringify(x) === JSON.stringify(y), JSON.stringify(x));
   const say = (q, l) => judge(l.map(R), { ask: q }), A = (q, l) => say(q, l).map(x => x.is).join(' '), D = 'y varies directly as x, and y = 12 when x = 3. Find y when x = 5.', K = ['y=kx', '12=3k', 'k=4', 'y=4×5', 'y=20'];
-  eq('the values of the question, put in', A(D, K), 'first ok ok ok ok'); eq('without the question it only says that values are put in', is(K), 'first skip ok skip ok'); eq('put in the wrong way round, or read wrong: told, not passed', [['y=kx', '3=12k'], ['y=kx', '12=5k'], ['y=kx', '12=3k', 'k=4', 'y=4×6']].map(l => say(D, l).pop()).map(x => x.is + /not the ones in the question/.test(x.say)), ['skiptrue', 'skiptrue', 'skiptrue']);
+  eq('the values of the question, put in', A(D, K), 'first ok ok ok ok'); eq('without the question it only says that values are put in', is(K), 'first skip ok skip ok'); eq('put in the wrong way round, or read wrong: told, not passed', [['y=kx', '3=12k'], ['y=kx', '12=5k'], ['y=kx', '12=3k', 'k=4', 'y=4×6']].map(l => say(D, l).pop()).map(x => x.is + (/other's places/.test(x.say) ? 'P' : /not the ones in the question/.test(x.say) ? 'N' : '')), ['skipP', 'skipN', 'skipN']);
   eq('the old x used again is not passed', say(D, ['y=kx', '12=3k', 'k=4', 'y=4×3']).pop().is, 'skip');
   eq('two pairs, one of them with 0', A('y is partly constant and partly varies as x. When x = 0, y = 7, and when x = 4, y = 19. Find y when x = 10.', ['y=a+bx', 'a=7', '19=7+4b', 'b=3', 'y=7+3×10', 'y=37']), 'first ok ok ok ok ok'); eq('a letter does not go away for nothing', say('When x = 2, y = 7.', ['y=a+bx', 'a=7']).pop().is, 'skip');
   eq('thousands, naira, a fraction, less than 0, a value for all', [A('C varies as n. C = ₦18 000 when n = 20.', ['C=kn', '18000=20k']), A('y varies as x and y = −3 when x = 1/2.', ['y=kx', '-3=k/2']), A('s = ut + 1/2 at^2. Take a = 10. Find s when u = 3 and t = 2.', ['s=ut+1/2 at^2', 's=3×2+1/2×10×2^2'])], ['first ok', 'first ok', 'first ok']);
@@ -77,6 +78,36 @@ if (on('ask')) {
   }
   check(`${n} questions made up, solved right: every line passed`, !bad && n > 300, bad || n); check(`${slip} with another number put in: none passed`, !let_ && slip > 400, let_ || slip);
   { const t0 = Date.now(); for (const t of ['x = '.repeat(5000), 'x = 1 '.repeat(5000), null, 7, '='.repeat(9000), 'y = 9'.repeat(900)]) given(t); check('any text at all, quickly', Date.now() - t0 < 500, Date.now() - t0); }
+}
+if (on('words')) {
+  const eq = (n, x, y) => check(n, JSON.stringify(x) === JSON.stringify(y), JSON.stringify(x)), say = (q, l, said) => judge(l.map(R), { ask: q, said }), A = (q, l, said) => say(q, l, said).map(x => x.is).join(' ');
+  const rice = 'The cost of rice varies directly as its mass. 5 kg cost ₦4500. Find the cost of 12 kg.';
+  eq('the law and the units say which is which', A(rice, ['C=km', '4500=5k', 'k=900', 'C=900×12', 'C=10800']), 'first ok ok ok ok');
+  { const v = say(rice, ['C=km', '5=4500k']).pop(); check('put in the wrong way round: told', v.is === 'skip' && /other's places/.test(v.say), v); }
+  eq('letters that do not fit the law, or other numbers, are not passed', [['C=k/m', '4500=k/5'], ['C=km^2', '4500=25k'], ['m=kC', '4500=5k'], ['C=km', '4500=6k'], ['C=km', '4500=12k']].map(l => say(rice, l).pop().is), ['skip', 'skip', 'skip', 'skip', 'skip']);
+  eq('two that share a law, a square, one that turns the other way', [A('The volume of a tin varies jointly as the square of its radius and its height. A tin of radius 2 cm and height 7 cm holds 88 cm³. Find the volume of a tin of radius 3 cm and height 14 cm.', ['V=kr^2h', '88=k×2^2×7', 'k=22/7', 'V=(22/7)×3^2×14']), say('The volume of a tin varies jointly as the square of its radius and its height. A tin of radius 2 cm and height 7 cm holds 88 cm³.', ['V=kr^2h', '88=k×7^2×2']).pop().is, A('The time for a journey varies inversely as the speed. At 40 km/h the journey takes 3 hours. How many hours does it take at 60 km/h?', ['t=k/v', '3=k/40', 'k=120', 't=120/60'])], ['first ok ok ok', 'skip', 'first ok ok ok']);
+  const taxi = 'A taxi fare is partly constant and partly varies as the distance. A 4 km ride costs ₦1300 and a 10 km ride costs ₦2500. Find the fare for 7 km.';
+  eq('a fixed part and one that varies', [A(taxi, ['F=a+bd', '1300=a+4b', '2500=a+10b', '1200=6b', 'b=200', 'a=500', 'F=500+200×7']), say(taxi, ['F=a+bd', '1300=4+bd']).pop().is, say(taxi, ['F=a+bd', '1300=a+10b']).pop().is], ['first ok ok ok ok ok ok', 'skip', 'skip']);
+  eq('3 more people join', A('Each share varies inversely as the number of people sharing. When 12 people share, each gets ₦2500. If 3 more people join, how much does each get?', ['s=k/n', '2500=k/12', 'k=30000', 's=30000/15', 's=2000']), 'first ok ok ok ok');
+  const farm = '8 men can clear a farm in 15 days. Working at the same rate, how many days would 12 men take?';
+  eq('no law, but the letters are the first of the words, or he says what they are', [A(farm, ['d=k/m', '15=k/8', 'k=120', 'd=120/12']), A(farm, ['y=k/x', '15=k/8']), A(farm, ['y=k/x', '15=k/8'], ['Let y be the number of days', 'x = number of men']), A(rice, ['C=km', '4500=5k'], ['Let C be the mass', 'm = cost in naira'])], ['first ok ok ok', 'first skip', 'first ok', 'first skip']);
+  check('and he is told to say it', /Write what each letter stands for/.test(say(farm, ['y=k/x', '15=k/8']).pop().say) && !/stands for/.test(say(rice, ['C=km', '4500=6k']).pop().say));
+  eq('his words beat the first letter', A(rice, ['m=kc', '4500=5k'], ['Let m be the money it costs', 'c = mass in kg']), 'first ok');
+  eq('a letter with its unit in the question', A('The charge left is C = 100 − 12t after t hours. How much is left after 6 hours?', ['C=100-12t', 'C=100-12×6', 'C=28']), 'first ok ok');
+  eq('a change in per cent, or a double', [A('y varies as the square of x. If x is increased by 10%, find the percentage increase in y.', ['y=kx^2', 'Y=k×(1.1x)^2', 'Y=1.21kx^2', 'Y=1.21y']), A('z varies jointly as x and y. If x is increased by 10% and y by 20%, find the percentage increase in z.', ['z=kxy', 'Z=k×1.1x×1.2y', 'Z=1.32z']), A('The power varies as the cube of the wind speed. If the wind speed falls by 20%, find the percentage fall in the power.', ['P=kv^3', 'Q=k×(0.8v)^3', 'Q=0.512P']), A('y varies inversely as x. If x is doubled, find the change in y.', ['y=k/x', 'Y=k/(2x)', 'Y=0.5y'])], ['first ok ok ok', 'first ok ok', 'first ok ok', 'first ok ok']);
+  eq('another change is not passed', [say('y varies as x. If x is increased by 10%, find the increase in y.', ['y=kx', 'Y=k×0.9x']).pop().is, say('y varies as x. If x is decreased by 10%, find the decrease in y.', ['y=kx', 'Y=1.1y']).pop().is, say('y varies as x. If x is increased by 10%, find the increase in y.', ['y=kx', 'Y=Y']).pop().is === 'ok'], ['skip', 'skip', false]);
+  eq('two laws, or one thing in two units: not read', [worded('The cost varies as the mass. The time varies as the speed. 5 kg cost ₦20.'), worded('The distance varies as the time. It goes 20 m in 5 seconds and 90 m in 2 minutes.')], [null, null]);
+  /* made up by rule: the thing, its letter, how it is said */
+  const r = rng(91), I = (a, b) => a + Math.floor(r() * (b - a + 1)), pick = l => l[I(0, l.length - 1)];
+  const F = [['cost of cloth', 'C', 'length', 'l', (a, b) => `${a} m cost ₦${b}`, a => `Find the cost of ${a} m`], ['mass of a rod', 'm', 'length', 'l', (a, b) => `A rod of length ${a} cm has a mass of ${b} g`, a => `Find the mass of a rod of length ${a} cm`], ['number of loaves', 'n', 'mass of flour', 'f', (a, b) => `${a} kg makes ${b} loaves`, a => `How many loaves will ${a} kg make`], ['distance a car goes', 'd', 'time', 't', (a, b) => `It goes ${b} km in ${a} hours`, a => `How far will it go in ${a} hours`], ['wages', 'W', 'number of workers', 'n', (a, b) => `${a} workers earn ₦${b}`, a => `Find the wages of ${a} workers`]];
+  let n = 0, bad = '', slips = 0, let_ = ''; for (let t = 0; t < 300; t++) {
+    const [y, Y, x, X, told, find] = pick(F), mode = I(0, 3), a = I(2, 12), c = I(2, 12), k = I(2, 9) * (mode === 1 ? a * c : 1), f = [v => k * v, v => k / v, v => k * v * v, v => k + 7 * v][mode], u = f(a), w = f(c); if (a === c || a === u || u === c) continue;
+    const q = `The ${y} ${mode === 3 ? 'is partly constant and partly varies as' : ['varies directly as', 'varies inversely as', 'varies as the square of'][mode]} the ${x}. ${told(a, u)}. ${find(c)}.`, law = [`${Y}=k${X}`, `${Y}=k/${X}`, `${Y}=k${X}^2`, `${Y}=a+b${X}`][mode], one = p => [`${u}=k×${p}`, `${u}=k/${p}`, `${u}=k×${p}^2`, `${u}=a+${p}b`][mode], back = [`${a}=k×${u}`, `${a}=k/${u}`, `${a}=k×${u}^2`, `${a}=a+${u}b`][mode], two = [`${Y}=${k}×${c}`, `${Y}=${k}/${c}`, `${Y}=${k}×${c}^2`][mode];
+    const l = [law, one(a), ...(mode < 3 ? [`k=${k}`, two] : [])], v = A(q, l); n++; if (/skip|maybe|wrong|lost|extra/.test(v)) bad = bad || q + ' ' + l.join(' ; ') + ' → ' + v;
+    for (const m of [one(a + 1), one(c), ...(mode === 1 ? [] : [back])]) { slips++; const z = say(q, [law, m]).pop(); if (z.is !== 'skip' && z.is !== 'maybe') let_ = let_ || q + ' ' + law + ' ; ' + m + ' → ' + z.is; }
+  }
+  check(`${n} questions in words made up, solved right: every line passed`, !bad && n > 200, bad || n); check(`${slips} with a wrong number, or the wrong way round: none passed`, !let_ && slips > 500, let_ || slips);
+  { const t0 = Date.now(); for (const t of ['a varies as '.repeat(900), 'x '.repeat(5000), '5 kg cost ₦4500 and '.repeat(400), null, 7, '1 '.repeat(4000), 'the number of '.repeat(700)]) { worded(t); saidIn(t); } check('any text at all, quickly', Date.now() - t0 < 700, Date.now() - t0); }
 }
 if (on('cases')) {
 { let bad = '', n = 0, ok = 0; for (const l of RIGHT) judge(l.map(R)).forEach((v, i) => { n++; if (v.is === 'ok') ok++; if (['wrong', 'lost', 'extra'].includes(v.is)) bad = bad || l[i - 1] + ' → ' + l[i] + ': ' + v.is; }); check(`${RIGHT.length} solutions, ${n} lines: ${ok} passed, no slip called`, !bad && ok >= 138, bad || ok); }

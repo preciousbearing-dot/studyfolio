@@ -15,14 +15,17 @@ Mended means: tested here, not yet run by CI, not on any phone.
 | 7 | **An answer in naira cannot be marked**, nor one with a space for thousands: `₦900`, `54 600`. In the money topic the app marks only 29 of 137 answers. With 1, the largest. | Ratio, percentages, profit | yes | mended (`plainly`), with answers such as "420 bottles": 108 of 137 now |
 | 8 | **A ratio of three numbers is misread:** `45:60:75`, then `=3:4:5`, is called not equal; two numbers pass. | the same | yes | mended |
 | 9 | **Six topics have no place in School's list**, so nobody could open them: `money`, `polynomials`, `binary-operations`, `angles-polygons`, `trig-graphs`, `arrangements` (`TOPICS` in `School.tsx`, `AT` in `engine/pack.js`). Belongs with SCH-01..03. | Ratio, percentages, profit | yes | open: with School, talked over first |
-| 10 | **An answer of several numbers** ("₦300 and ₦900", "Kemi 45, Joy 27") is left to him to mark. Right, but it could be read. | Ratio, percentages, profit | yes | open |
+| 10 | **An answer of several numbers** ("₦300 and ₦900", "Kemi 45, Joy 27") was left to him to mark. | Ratio, percentages, profit | yes | mended (`engine/several.js`): lists, names with numbers, points, numbers in order. The right numbers with the wrong names are told as that |
 | 11 | **Elimination was not followed:** after `x+y=10, x-y=4`, `2x=14` was "values are put in", `2x=15` too. | Simultaneous equations | yes | mended (`pair`, `follows` in `engine/working.js`): right lines pass, and a wrong sum of the two is told |
 | 12 | **A root in a formula:** `A/π=r^2`, then `r=√(A/π)`, "does not follow". | Simple equations | yes | mended (`positive`) |
 | 13 | **Sets could not be read at all**, by Check my working or the marking: 51 of 107 answers. | Sets | yes | mended (`engine/setalg.js`): 83 now, the rest are words |
 | 14 | **₦30 000 broken over two lines**, a ′ parted from its bracket, a long formula drawn too small to read. | drawing Sets and Simple equations | yes | mended (`pieces`, `oneline.js`) |
-| 15 | **Finding k was not followed in Variation:** after `y=kx`, `12=3k` was "values are put in", and `y=4×5` was "maybe". | Variation | yes | mended (`engine/given.js`, `filled` in `working.js`): the question is read for its values. 35 of 77 questions follow whole now, from none. A question in words does not name its letters, so there he is still told to look himself |
+| 15 | **Finding k was not followed in Variation:** after `y=kx`, `12=3k` was "values are put in", and `y=4×5` was "maybe". | Variation | yes | mended (`engine/given.js`, `filled` in `working.js`): the question is read for its values. Questions told in words, too (`engine/worded.js`): the law and the units say which letter is which, or his own "C = cost". 69 of 77 questions follow whole now, from none |
 | 16 | **"A decrease of 20%"** could not be marked, though "20%" could. | Variation, money | yes | mended (`turned` in `engine/marking.js`): -20% and "20% decrease" are right, an increase is wrong, 20% alone is asked which way |
 | 17 | **A length after a square** (`d^2=36`, `d=6`) was "an answer was lost" when d is a distance only in the words. | Variation | yes | mended (`sized` in `working.js`), when the question asks for a size and does not name the letter |
+| 18 | **The equations of the question are not used by Check my working:** in "2x + y = 8 and x + 3y = 9", a first line 2x + 6y = 18 then 5y = 10 is "values are put in here". 43 of 77 questions. | Simultaneous equations | yes | open |
+| 19 | **An inequality as an answer** (x > 3, -2 < x ≤ 4) cannot be marked, and Check my working does not check inequalities. 50 of 96 questions. | Inequalities | yes | open |
+| 20 | **A matrix as an answer** cannot be marked. About 30 of 86 questions. | Matrices | yes | open |
 
 ## To look at before a topic is given out
 - `money` states Nigeria's VAT rate (7.5%, from tax firms' pages): check it against the law itself.

@@ -7,6 +7,7 @@ import { calcRow } from './calc.js';
 import { markSets, setty } from './setalg.js';
 import { pageLines } from './pagesum.js';
 import { mathify } from './mathify.js';
+import { several } from './several.js';
 import { toText } from './clip.js';
 import { tidy } from './exercise.js';
 
@@ -58,6 +59,7 @@ export function mark(q, docs) {
   if (q.a && (setty(q.a) || opt && setty(text))) { const v = markSets(q.a, text, lines.map(l => toText(l.row))); if (v) return v.say || v.is !== 'u' ? v : NOTSURE(); }
   if (!q.a && setty(text)) return NOTSURE();
   if (opt) { const l = [...lines].reverse().map(x => /^(?:ans(?:wer)?\s*[:=]?\s*)?\(?([A-E])[.)]?$/i.exec(toText(x.row).trim())).find(Boolean); return !l ? NOTSURE('Write the letter of your answer on a line of its own.') : l[1].toUpperCase() === opt[1].toUpperCase() ? { is: 'r' } : { is: 'w', say: 'That is not the right option.' }; }
+  if (q.a && !/\n/.test(q.a) && (/[a-z]{3,}/i.test(q.a) || !q.a.includes('='))) { const v = several(q.a, text, lines.map(l => toText(l.row)), t => { try { const c = calcRow(row(t), { deg: true, quick: true }); return c.error ? NaN : c.value.n; } catch (e) { return NaN; } }); if (v) return v; }
   const boxed = lines.filter(l => l.boxed && !wordy(l.row)), maths = lines.filter(l => !wordy(l.row)), pool = boxed.length ? boxed : maths;
   if (q.a && !boxed.length && !/\n/.test(q.a) && !/[a-z]{4,}/i.test(q.a.replace(/sqrt/gi, ''))) { const k = row(q.a.trim()); const end = lines[lines.length - 1], n = k && !hasEq(k) && wordy(end.row) ? said(end.row) : null; if (n !== null) { const v = verdict([k, [ch('='), ...row(n)]]).is; if (v === 'ok') return { is: 'r' }; if (v === 'wrong') { const h = maths.length ? hold([k], 'value', maths, A0(text), null) : null; return (!h || h.is === 'w') && /(?:\b(?:is|are)|=)\s*[−-]?\d/.test(toText(end.row)) ? { is: 'w', say: 'This is not the answer.' } : NOTSURE(); } } }
   /* "420 bottles", "₦36 000 each", "13 1/3 days": a number and what it counts. His number is held against it, with his own words or none */

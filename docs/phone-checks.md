@@ -187,5 +187,7 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Check my working: x+y=10, x-y=4 on one line, then 2x=14, then x=7. Then change 14 to 15: it says so.
 - [ ] Check my working: (A∩B)∪(A∩B′), then =A∩(B∪B′), then =A. Every line is right.
 - [ ] Put "y varies directly as x, and y = 12 when x = 3. Find y when x = 5." on the question card, write y=kx, 12=3k, k=4, y=4×5, y=20, and check: every step follows. Change 12=3k to 12=5k: it says the values are not the ones in the question.
+- [ ] Question card: "The cost of rice varies directly as its mass. 5 kg cost ₦4500. Find the cost of 12 kg." Write C=km, 4500=5k, k=900, C=900×12 and check: every step follows. Change 4500=5k to 5=4500k: it says the numbers stand in each other's places.
+- [ ] An exercise whose answer is two amounts with names (Ratio): write each name with its amount on its own line, and submit: marked right.
 - [ ] A lesson with pictures (Sets, Venn diagrams; Simultaneous equations, the graphical method): the words on the picture can be read, in light and in dark.
 - [ ] Answer a money question with ₦54 600, and a number bases question with 44₅.
