@@ -1,6 +1,13 @@
 # The topic standard
 
-Version 1, approved by Precious on 24 December 2026, with his two additions: the topic decides its own size, and the page must be beautiful. It is written for mathematics first.
+Version 2, 24 December 2026. Precious approved version 1 that day, with his two additions: the topic decides its own size, and the page must be beautiful. Then two writers wrote Indices, he chose between them without names, and at his word the strength of each became a rule for all. It is written for mathematics first.
+
+## What the first test taught
+
+One version had many questions, asked from many sides, but left most of its solved lines without a reason. The other had few questions, but in the solutions he read it said in a few words what was done at nearly every line. He wants both, always:
+
+- **Every line of working says why.** See "Every line has its reason".
+- **Every kind is asked from many sides,** so that a learner can practise as much as they want. See "Practice and proof".
 
 ## The promise
 
@@ -63,13 +70,31 @@ These must all be there. The writer chooses their order, so that two topics neve
 - **A reason to care:** a real problem, a puzzle, or a surprising fact.
 - **The idea in plain words**, before any rule.
 - **Why it works**, by a picture, a pattern in numbers, or a short proof.
-- **Worked examples that climb** from easy to as hard as the exam. An idea with more faces gets more of them. Every step that changes something says why.
+- **Worked examples that climb** from easy to as hard as the exam. An idea with more faces gets more of them.
 - **The mistake many make,** and how to see that it is wrong.
 - **Quick checks** wherever a reader could be nodding without understanding. A wrong choice is told what went wrong, never only "wrong".
 - **How to check your own answer.**
 - **One sentence to remember.**
 
 The first part of a topic also gives the meaning of its name, where it came from, and a real problem it solves. That problem is solved again, properly, before the topic ends.
+
+## Every line has its reason
+
+This holds for every worked example and for the solution of every question, in every topic. The first line is where we start. **Every line after it has its reason beside it,** and none is left bare, however plain it looks to the writer. The learner who is lost is lost at exactly the line that was thought too plain to explain.
+
+- Say what was done: "Take 4 from both sides." "Compare the indices." "One of the brackets must be 0."
+- Where a rule was used, name it, or say why it may be used here.
+- Where numbers were chosen, say how they were found: "Product 6, sum 5: they are 2 and 3."
+- Three to twelve words are enough. A reason that only says "simplify" or "solve" is no reason.
+- One change to a line. If the reason needs "and then", it is two lines.
+
+| Line | Its reason |
+|---|---|
+| 4^(x+1) = 1/8 | |
+| 2^(2x+2) = 2^(-3) | Write both sides as powers of 2. |
+| 2x + 2 = -3 | The bases are the same, so the indices are equal. |
+| 2x = -5 | Take 2 from both sides. |
+| x = -5/2 | Divide both sides by 2. |
 
 ## The language
 
@@ -146,7 +171,8 @@ The page must be beautiful, serious and calm, like a very good book. Beauty is t
 
 ## Practice and proof
 
-- **Each kind has enough questions to prove it without repeating one:** six at the least, from easy to as hard as the exam, and more where the kind is wide. Each has its answer and its full working.
+- **Each kind has enough questions to prove it without repeating one:** eight at the least, from easy to as hard as the exam, and more where the kind is wide. Each has its answer and its full working, with a reason at every line.
+- **From many sides.** Eight questions with other numbers are one question. Turn the kind round: ask for another letter, give the answer and ask for the start, put in a minus, a fraction or a decimal, hide it in a story or a shape, join it to an earlier kind.
 - **Mixed practice.** The kinds come shuffled, with no name on them. In the exam nobody says which method to use, so choosing it is part of the skill.
 - **Questions never seen before.** At least five for each topic, where the idea is known and the situation is new.
 - **A topic test** that touches every kind on the map.
@@ -163,14 +189,14 @@ With that the app can later say "you left two questions unfinished", or "you los
 
 **The app checks:**
 
-- Every line of working follows from the line before it.
+- Every line of working follows from the line before it, and has its reason beside it.
 - Every answer is found again in a second way.
 - Every kind on the map is taught, practised and tested.
 - Every topic it leans on exists, and nothing is used before it is taught.
 - Every picture can be drawn, and its numbers agree with the words.
 - Everything the class works out aloud is also written.
 
-**A reader checks what an app cannot judge.** Is the reason a real reason? Is the proof sound? Is it interesting? Would a weak student follow it? Claude reads every pack, whoever wrote it. A second model solves the exam-level questions without seeing the answers, and any difference is settled before the pack goes in.
+**A reader checks what an app cannot judge.** Is the reason a real reason, at every line? Are the questions of a kind truly different? Is the proof sound? Is it interesting? Would a weak student follow it? Claude reads every pack, whoever wrote it. A second model solves the exam-level questions without seeing the answers, and any difference is settled before the pack goes in.
 
 **Dates and stories** need two sources that agree, or they are left out.
 
@@ -185,7 +211,7 @@ Claude, ChatGPT and Gemini all get the same writer's file: this standard, the ex
 
 A step that fails goes back with the exact reason. The last reader makes the voice one.
 
-**The test of this standard:** two models write the same topic, and Precious reads both without being told which is which. If he can tell, the standard is mended before more topics are made.
+**The test of this standard:** two models write the same topic, and Precious reads both without being told which is which. If he can tell, the standard is mended before more topics are made. Done once, with Indices, on 24 December 2026: this is the mended standard.
 
 ## Where the packs live
 

@@ -26,8 +26,7 @@ You are the writer of StudyFolio's courses. StudyFolio is a learning app for Nig
 - Label every topic in STATUS.md and in its `plan.json` with each exam that asks for it: JAMB, WAEC, NECO. Look in all three syllabuses, not only JAMB's. Where one goes further than JAMB on a topic, teach that too, because the same pack serves all three. No label without a syllabus line you have really read.
 
 **Rules**
-- Begin with **Indices**. Finish it, then stop writing parts and wait: it will be read and compared first. While you wait you may write the plans (step 1 only) of the next topics.
-- When I say that Indices is approved, go on by yourself, one topic at a time. Never begin a second before the first is PASSED and pushed.
+- **Indices** was compared on 24 December and yours was chosen. First bring it up to version 2 of the standard, as `REVIEW.md` says. Then go on by yourself with the next topic in ORDER.md, one at a time. Never begin a second before the first is PASSED and pushed.
 - Good is more important than fast. The last part gets the same care as the first. If a session is running out of room, commit, note in STATUS.md where you stopped, and go on in the next.
 - Only you can write "checked", so only write it when it is true. "Approved" is never yours to write.
 - Do not write the voice classes. They come later.

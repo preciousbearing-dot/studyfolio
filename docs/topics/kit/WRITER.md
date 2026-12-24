@@ -19,6 +19,9 @@ One topic at a time, in this order. Do not begin a step before the one before it
 
 - **It must be true.** Work every line out. Find every answer again in a second way, a real one. Never write "checked" for something you did not check.
 - **Every rule has its reason**, shown before the rule is used.
+- **Every line of working has its reason,** in the examples and in the solution of every question. Say what was done to make the line. No line after the first is left bare.
+- **Many questions, from many sides.** At least eight of each kind, and no two of them the same question with other numbers.
+- **Only finished words.** Nothing you wrote to yourself while working stays in the pack.
 - **No filling in of a form.** The parts of the model open in different ways, and so must yours.
 - **Do not shorten towards the end.** The last part gets the same care as the first. If you run out of room, stop, say so, and go on in the next message.
 - Copy the model's care, not its sentences, its examples or its number of parts.

@@ -59,7 +59,7 @@ Learners then have it on their phones, and may have read parts and solved questi
 | `["p", "words"]` | A paragraph. Short |
 | `["m", "line", "line"]` | Maths standing alone |
 | `["list", ["words", "words"]]` | A list |
-| `["ex", "question", [["line", "why"], ["line", ""]], "words after"]` | A worked example. The first line is where we start. The why of a step stands beside the line it made, and may be "" only when nothing needs saying |
+| `["ex", "question", [["line", ""], ["line", "why"]], "words after"]` | A worked example. The first line is where we start, and only its why may be "". Every line after it has its why: what was done to make it |
 | `["slip", "the wrong way", "the right way", "why it is wrong"]` | A mistake many make |
 | `["ask", "question", [["choice", 0, "what went wrong"], ["choice", 1, "why it is right"]]]` | A quick check. One choice is right (1). Move the right one about |
 | `["table", ["head", "head"], [["cell", "cell"]]]` | A table |
@@ -75,14 +75,14 @@ A list of:
 
 ```
 { "id": "negval-3", "kind": "negval", "level": 2, "lead": "Evaluate", "t": "(2/3)^(-2)", "a": "9/4",
-  "steps": [["(2/3)^(-2)", ""], ["=(3/2)^2", "The minus turns the fraction over."], ["=9/4", ""]],
+  "steps": [["(2/3)^(-2)", ""], ["=(3/2)^2", "The minus turns the fraction over."], ["=9/4", "Square the top and the bottom."]],
   "second": "(4/9) turned over is 9/4", "catches": ["gives a negative number"] }
 ```
 
-- `level`: 1 easy, 2 middle, 3 as hard as the exam. At least six of each kind, with all three levels among them.
+- `level`: 1 easy, 2 middle, 3 as hard as the exam. At least eight of each kind, with all three levels among them.
 - `lead` is the order (Solve, Simplify, Evaluate) and may be left out when `t` is a full sentence.
 - `a` is the shortest full answer: `x = 2 or x = 5`, `9/4`, `4x^6`.
-- `steps`: the full working, one change to a line, ending in the answer.
+- `steps`: the full working, one change to a line, ending in the answer. Every line after the first has its why. The checker stops a pack where one is missing.
 - `second`: how you found the answer again in a **different** way. Putting the root back is one.
 - `catches`: the mistakes this question brings to light.
 - `"new": true` marks a new situation: the idea is known, the situation stands nowhere in the lesson. At least five for a topic.

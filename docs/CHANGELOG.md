@@ -2,6 +2,13 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.29.2 (24 December 2026): a reason at every line
+- His word after the blind comparison of Indices: he chose Claude Duet's version in five rounds of six, and ChatGPT's in the solved questions, because it explains every step. The strengths of both are now the standard.
+- **The topic standard is version 2** (`docs/spec/topic-standard.md`): every line of working after the first has its reason, in examples and in solutions; at least eight questions of each kind instead of six, from many sides. The writer's rules and the form say the same.
+- **The checker stops a pack** where a line has no reason, where a reason only says "simplify", where a kind has fewer than eight questions, or where the writer's own thoughts were left in ("Wait").
+- **Quadratic equations, the model both writers learned from, had the same weakness:** 96 of the 164 lines in its examples had no reason. All have one now. Her voice did not have to change.
+- Checked: all 15 parts on a 320 wide phone, the lesson, topic and pack tests. Not tested: a real phone. The practice of Quadratic equations still has answers without full solutions, because the app makes those questions fresh (LSN-06).
+
 ## 0.29.1 (24 December 2026): maths in sentences, drawn right
 - Found by reading Claude Duet's first topic, Indices, in the app. Test app only.
 - **A power of two digits in a sentence** was cut in two: 2^12 was drawn as 2¹ and then a 2. A power inside a power and a bracket inside a power were not drawn. All are now, and are read out right.

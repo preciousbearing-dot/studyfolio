@@ -11,7 +11,7 @@
   ["p","So the garden is 8 m by 12 m. We only guessed the 8, though. The next parts show how to find it with no guessing."],
   ["ex","Put $x(x - 4) = 3x - 10$ in order, and name a, b and c.",[["x(x-4)=3x-10",""],["x^2-4x=3x-10","Open the bracket."],["x^2-7x=-10","Take 3x from both sides."],["x^2-7x+10=0","Add 10 to both sides."]],"So $a = 1$, $b = -7$ and $c = 10$."],
   ["p","**Testing a root.** To ask \"is this a root?\" is to ask \"does it make the equation true?\" So you never have to solve anything. Put the number in and look."],
-  ["ex","One root of $x^2 + kx - 12 = 0$ is 4. Find $k$.",[["4^2+4k-12=0","A root makes the equation true, so put 4 in place of x."],["4k+4=0","16 take away 12 is 4."],["4k=-4",""],["k=-1",""]],"Check: $x^2 - x - 12$ with $x = 4$ is $16 - 4 - 12 = 0$."],
+  ["ex","One root of $x^2 + kx - 12 = 0$ is 4. Find $k$.",[["4^2+4k-12=0","A root makes the equation true, so put 4 in place of x."],["4k+4=0","16 take away 12 is 4."],["4k=-4","Take 4 from both sides."],["k=-1","Divide both sides by 4."]],"Check: $x^2 - x - 12$ with $x = 4$ is $16 - 4 - 12 = 0$."],
   ["slip","In $x^2 - 7x + 10 = 0$, $b = 7$","$b = -7$","The sign in front belongs to the number. Most mistakes with the formula later begin here."],
   ["ask","Which of these is a quadratic equation?",[["$2x + 5 = 0$",0,"Its highest power of $x$ is 1. It is linear."],["$x^2 = 9x$",1,"Yes. In order it is $x^2 - 9x = 0$, with $c = 0$."],["$x^3 + x^2 = 4$",0,"Its highest power is 3. That is a cubic."]]],
   ["ask","Is 3 a root of $x^2 - x - 6 = 0$?",[["Yes",1,"$9 - 3 - 6 = 0$. It makes the equation true."],["No",0,"Put 3 in place of $x$: $9 - 3 - 6 = 0$. It is true, so 3 is a root."]]],

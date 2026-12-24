@@ -36,6 +36,9 @@ One topic at a time, in this order. Do not begin a step before the one before it
 
 - **It must be true.** Work every line out. Find every answer again in a second way, a real one. Never write "checked" for something you did not check.
 - **Every rule has its reason**, shown before the rule is used.
+- **Every line of working has its reason,** in the examples and in the solution of every question. Say what was done to make the line. No line after the first is left bare.
+- **Many questions, from many sides.** At least eight of each kind, and no two of them the same question with other numbers.
+- **Only finished words.** Nothing you wrote to yourself while working stays in the pack.
 - **No filling in of a form.** The parts of the model open in different ways, and so must yours.
 - **Do not shorten towards the end.** The last part gets the same care as the first. If you run out of room, stop, say so, and go on in the next message.
 - Copy the model's care, not its sentences, its examples or its number of parts.
@@ -50,7 +53,14 @@ Short: how many parts, kinds and questions. What you could not check, and why. W
 
 # The topic standard
 
-Version 1, approved by Precious on 24 December 2026, with his two additions: the topic decides its own size, and the page must be beautiful. It is written for mathematics first.
+Version 2, 24 December 2026. Precious approved version 1 that day, with his two additions: the topic decides its own size, and the page must be beautiful. Then two writers wrote Indices, he chose between them without names, and at his word the strength of each became a rule for all. It is written for mathematics first.
+
+## What the first test taught
+
+One version had many questions, asked from many sides, but left most of its solved lines without a reason. The other had few questions, but in the solutions he read it said in a few words what was done at nearly every line. He wants both, always:
+
+- **Every line of working says why.** See "Every line has its reason".
+- **Every kind is asked from many sides,** so that a learner can practise as much as they want. See "Practice and proof".
 
 ## The promise
 
@@ -113,13 +123,31 @@ These must all be there. The writer chooses their order, so that two topics neve
 - **A reason to care:** a real problem, a puzzle, or a surprising fact.
 - **The idea in plain words**, before any rule.
 - **Why it works**, by a picture, a pattern in numbers, or a short proof.
-- **Worked examples that climb** from easy to as hard as the exam. An idea with more faces gets more of them. Every step that changes something says why.
+- **Worked examples that climb** from easy to as hard as the exam. An idea with more faces gets more of them.
 - **The mistake many make,** and how to see that it is wrong.
 - **Quick checks** wherever a reader could be nodding without understanding. A wrong choice is told what went wrong, never only "wrong".
 - **How to check your own answer.**
 - **One sentence to remember.**
 
 The first part of a topic also gives the meaning of its name, where it came from, and a real problem it solves. That problem is solved again, properly, before the topic ends.
+
+## Every line has its reason
+
+This holds for every worked example and for the solution of every question, in every topic. The first line is where we start. **Every line after it has its reason beside it,** and none is left bare, however plain it looks to the writer. The learner who is lost is lost at exactly the line that was thought too plain to explain.
+
+- Say what was done: "Take 4 from both sides." "Compare the indices." "One of the brackets must be 0."
+- Where a rule was used, name it, or say why it may be used here.
+- Where numbers were chosen, say how they were found: "Product 6, sum 5: they are 2 and 3."
+- Three to twelve words are enough. A reason that only says "simplify" or "solve" is no reason.
+- One change to a line. If the reason needs "and then", it is two lines.
+
+| Line | Its reason |
+|---|---|
+| 4^(x+1) = 1/8 | |
+| 2^(2x+2) = 2^(-3) | Write both sides as powers of 2. |
+| 2x + 2 = -3 | The bases are the same, so the indices are equal. |
+| 2x = -5 | Take 2 from both sides. |
+| x = -5/2 | Divide both sides by 2. |
 
 ## The language
 
@@ -194,7 +222,8 @@ The page must be beautiful, serious and calm, like a very good book. Beauty is t
 
 ## Practice and proof
 
-- **Each kind has enough questions to prove it without repeating one:** six at the least, from easy to as hard as the exam, and more where the kind is wide. Each has its answer and its full working.
+- **Each kind has enough questions to prove it without repeating one:** eight at the least, from easy to as hard as the exam, and more where the kind is wide. Each has its answer and its full working, with a reason at every line.
+- **From many sides.** Eight questions with other numbers are one question. Turn the kind round: ask for another letter, give the answer and ask for the start, put in a minus, a fraction or a decimal, hide it in a story or a shape, join it to an earlier kind.
 - **Mixed practice.** The kinds come shuffled, with no name on them. In the exam nobody says which method to use, so choosing it is part of the skill.
 - **Questions never seen before.** At least five for each topic, where the idea is known and the situation is new.
 - **A topic test** that touches every kind on the map.
@@ -211,14 +240,14 @@ With that the app can later say "you left two questions unfinished", or "you los
 
 **The app checks:**
 
-- Every line of working follows from the line before it.
+- Every line of working follows from the line before it, and has its reason beside it.
 - Every answer is found again in a second way.
 - Every kind on the map is taught, practised and tested.
 - Every topic it leans on exists, and nothing is used before it is taught.
 - Every picture can be drawn, and its numbers agree with the words.
 - Everything the class works out aloud is also written.
 
-**A reader checks what an app cannot judge.** Is the reason a real reason? Is the proof sound? Is it interesting? Would a weak student follow it? Claude reads every pack, whoever wrote it. A second model solves the exam-level questions without seeing the answers, and any difference is settled before the pack goes in.
+**A reader checks what an app cannot judge.** Is the reason a real reason, at every line? Are the questions of a kind truly different? Is the proof sound? Is it interesting? Would a weak student follow it? Claude reads every pack, whoever wrote it. A second model solves the exam-level questions without seeing the answers, and any difference is settled before the pack goes in.
 
 **Dates and stories** need two sources that agree, or they are left out.
 
@@ -233,7 +262,7 @@ Claude, ChatGPT and Gemini all get the same writer's file: this standard, the ex
 
 A step that fails goes back with the exact reason. The last reader makes the voice one.
 
-**The test of this standard:** two models write the same topic, and Precious reads both without being told which is which. If he can tell, the standard is mended before more topics are made.
+**The test of this standard:** two models write the same topic, and Precious reads both without being told which is which. If he can tell, the standard is mended before more topics are made. Done once, with Indices, on 24 December 2026: this is the mended standard.
 
 ## Where the packs live
 
@@ -309,7 +338,7 @@ Learners then have it on their phones, and may have read parts and solved questi
 | `["p", "words"]` | A paragraph. Short |
 | `["m", "line", "line"]` | Maths standing alone |
 | `["list", ["words", "words"]]` | A list |
-| `["ex", "question", [["line", "why"], ["line", ""]], "words after"]` | A worked example. The first line is where we start. The why of a step stands beside the line it made, and may be "" only when nothing needs saying |
+| `["ex", "question", [["line", ""], ["line", "why"]], "words after"]` | A worked example. The first line is where we start, and only its why may be "". Every line after it has its why: what was done to make it |
 | `["slip", "the wrong way", "the right way", "why it is wrong"]` | A mistake many make |
 | `["ask", "question", [["choice", 0, "what went wrong"], ["choice", 1, "why it is right"]]]` | A quick check. One choice is right (1). Move the right one about |
 | `["table", ["head", "head"], [["cell", "cell"]]]` | A table |
@@ -325,14 +354,14 @@ A list of:
 
 ```
 { "id": "negval-3", "kind": "negval", "level": 2, "lead": "Evaluate", "t": "(2/3)^(-2)", "a": "9/4",
-  "steps": [["(2/3)^(-2)", ""], ["=(3/2)^2", "The minus turns the fraction over."], ["=9/4", ""]],
+  "steps": [["(2/3)^(-2)", ""], ["=(3/2)^2", "The minus turns the fraction over."], ["=9/4", "Square the top and the bottom."]],
   "second": "(4/9) turned over is 9/4", "catches": ["gives a negative number"] }
 ```
 
-- `level`: 1 easy, 2 middle, 3 as hard as the exam. At least six of each kind, with all three levels among them.
+- `level`: 1 easy, 2 middle, 3 as hard as the exam. At least eight of each kind, with all three levels among them.
 - `lead` is the order (Solve, Simplify, Evaluate) and may be left out when `t` is a full sentence.
 - `a` is the shortest full answer: `x = 2 or x = 5`, `9/4`, `4x^6`.
-- `steps`: the full working, one change to a line, ending in the answer.
+- `steps`: the full working, one change to a line, ending in the answer. Every line after the first has its why. The checker stops a pack where one is missing.
 - `second`: how you found the answer again in a **different** way. Putting the root back is one.
 - `catches`: the mistakes this question brings to light.
 - `"new": true` marks a new situation: the idea is known, the situation stands nowhere in the lesson. At least five for a topic.
@@ -451,7 +480,7 @@ The whole plan, three of its fifteen parts, and the questions of one kind.
   ["p","So the garden is 8 m by 12 m. We only guessed the 8, though. The next parts show how to find it with no guessing."],
   ["ex","Put $x(x - 4) = 3x - 10$ in order, and name a, b and c.",[["x(x-4)=3x-10",""],["x^2-4x=3x-10","Open the bracket."],["x^2-7x=-10","Take 3x from both sides."],["x^2-7x+10=0","Add 10 to both sides."]],"So $a = 1$, $b = -7$ and $c = 10$."],
   ["p","**Testing a root.** To ask \"is this a root?\" is to ask \"does it make the equation true?\" So you never have to solve anything. Put the number in and look."],
-  ["ex","One root of $x^2 + kx - 12 = 0$ is 4. Find $k$.",[["4^2+4k-12=0","A root makes the equation true, so put 4 in place of x."],["4k+4=0","16 take away 12 is 4."],["4k=-4",""],["k=-1",""]],"Check: $x^2 - x - 12$ with $x = 4$ is $16 - 4 - 12 = 0$."],
+  ["ex","One root of $x^2 + kx - 12 = 0$ is 4. Find $k$.",[["4^2+4k-12=0","A root makes the equation true, so put 4 in place of x."],["4k+4=0","16 take away 12 is 4."],["4k=-4","Take 4 from both sides."],["k=-1","Divide both sides by 4."]],"Check: $x^2 - x - 12$ with $x = 4$ is $16 - 4 - 12 = 0$."],
   ["slip","In $x^2 - 7x + 10 = 0$, $b = 7$","$b = -7$","The sign in front belongs to the number. Most mistakes with the formula later begin here."],
   ["ask","Which of these is a quadratic equation?",[["$2x + 5 = 0$",0,"Its highest power of $x$ is 1. It is linear."],["$x^2 = 9x$",1,"Yes. In order it is $x^2 - 9x = 0$, with $c = 0$."],["$x^3 + x^2 = 4$",0,"Its highest power is 3. That is a cubic."]]],
   ["ask","Is 3 a root of $x^2 - x - 6 = 0$?",[["Yes",1,"$9 - 3 - 6 = 0$. It makes the equation true."],["No",0,"Put 3 in place of $x$: $9 - 3 - 6 = 0$. It is true, so 3 is a root."]]],
@@ -473,9 +502,9 @@ The whole plan, three of its fifteen parts, and the questions of one kind.
   ["p","So to go backwards, look for two numbers whose product is $c$ and whose sum is $b$. Start from the product, because it has only a few pairs. For 12 and 7:"],
   ["table",["Pair","1, 12","2, 6","3, 4"],[["Product","12","12","12"],["Sum","13","8","7"]]],
   ["ex","Solve $x^2 + 7x + 12 = 0$.",[["x^2+7x+12=0","Product 12, sum 7: they are 3 and 4."],["x^2+3x+4x+12=0","Split 7x with them."],["x(x+3)+4(x+3)=0","Factor each pair."],["(x+3)(x+4)=0","The bracket (x + 3) is common."],["x=-3 or x=-4","One of the brackets must be 0."]],"Once you are used to it, you may go straight to the brackets."],
-  ["ex","Solve $x^2 - 2x - 15 = 0$.",[["x^2-2x-15=0","Product −15, sum −2: they are 3 and −5."],["(x+3)(x-5)=0",""],["x=-3 or x=5",""]],""],
-  ["ex","Solve $x^2 + 20 = 9x$.",[["x^2+20=9x",""],["x^2-9x+20=0","Put it in order first."],["(x-4)(x-5)=0","Product 20, sum −9: they are −4 and −5."],["x=4 or x=5",""]],""],
-  ["ex","Solve $3x^2 + 6x - 45 = 0$.",[["3x^2+6x-45=0",""],["x^2+2x-15=0","Every term divides by 3. The right side stays 0, because 0 ÷ 3 = 0."],["(x+5)(x-3)=0","Product −15, sum 2: they are 5 and −3."],["x=-5 or x=3",""]],""],
+  ["ex","Solve $x^2 - 2x - 15 = 0$.",[["x^2-2x-15=0","Product −15, sum −2: they are 3 and −5."],["(x+3)(x-5)=0","Each number goes into a bracket of its own."],["x=-3 or x=5","One of the brackets must be 0."]],""],
+  ["ex","Solve $x^2 + 20 = 9x$.",[["x^2+20=9x",""],["x^2-9x+20=0","Put it in order first."],["(x-4)(x-5)=0","Product 20, sum −9: they are −4 and −5."],["x=4 or x=5","One of the brackets must be 0."]],""],
+  ["ex","Solve $3x^2 + 6x - 45 = 0$.",[["3x^2+6x-45=0",""],["x^2+2x-15=0","Every term divides by 3. The right side stays 0, because 0 ÷ 3 = 0."],["(x+5)(x-3)=0","Product −15, sum 2: they are 5 and −3."],["x=-5 or x=3","One of the brackets must be 0."]],""],
   ["p","**Let the signs guide you.**"],
   ["list",["$c$ is positive: both numbers have the same sign, the sign of $b$.","$c$ is negative: the signs are different, and the bigger number has the sign of $b$."]],
   ["slip","$x^2 - 2x - 15 = (x - 3)(x + 5)$","$(x + 3)(x - 5)$","Product $-15$ is right in both, but $-3 + 5 = 2$, not $-2$. Always check the sum."],
@@ -495,8 +524,8 @@ The whole plan, three of its fifteen parts, and the questions of one kind.
   ["list",["More than 0: two different roots. If $a$, $b$ and $c$ are whole numbers and it is a perfect square, the equation will factorise.","Equal to 0: the root adds nothing and takes nothing away, so the two roots are the same.","Less than 0: no real roots, for no real number has a negative square."]],
   ["graph",{"c":[[1,-4,3],[1,-4,4],[1,-4,6]],"x":[-0.5,4.5],"ax":[[-1,5,1],[-1,6,1]],"say":"The curves of x² − 4x + 3, x² − 4x + 4 and x² − 4x + 6. The first cuts the x-axis twice, the second touches it once, the third never meets it."}],
   ["p","The roots are where a curve meets the $x$-axis: twice, once, or not at all."],
-  ["ex","For what values of $k$ has $x^2 + kx + 9 = 0$ equal roots?",[["k^2-4×1×9=0","Equal roots: the discriminant is 0."],["k^2-36=0",""],["(k+6)(k-6)=0",""],["k=-6 or k=6",""]],""],
-  ["ex","Find $k$ if $kx^2 + 12x + 9 = 0$ has equal roots.",[["12^2-4×k×9=0","Here a is k, b = 12 and c = 9."],["144-36k=0",""],["36k=144",""],["k=4",""]],"Check: $4x^2 + 12x + 9 = (2x + 3)^2$, a perfect square."],
+  ["ex","For what values of $k$ has $x^2 + kx + 9 = 0$ equal roots?",[["k^2-4×1×9=0","Equal roots: the discriminant is 0."],["k^2-36=0","4 × 1 × 9 is 36."],["(k+6)(k-6)=0","A difference of two squares."],["k=-6 or k=6","One of the brackets must be 0."]],""],
+  ["ex","Find $k$ if $kx^2 + 12x + 9 = 0$ has equal roots.",[["12^2-4×k×9=0","Here a is k, b = 12 and c = 9."],["144-36k=0","12 squared is 144, and 4 × 9 is 36."],["36k=144","Add 36k to both sides."],["k=4","Divide both sides by 36."]],"Check: $4x^2 + 12x + 9 = (2x + 3)^2$, a perfect square."],
   ["slip","$k^2 = 36$, so $k = 6$","$k = 6$ or $k = -6$","Both work: $x^2 + 6x + 9$ and $x^2 - 6x + 9$ are both perfect squares."],
   ["p","**Which way shall I solve it?** Try factors first, for about a minute. If the discriminant is not a perfect square, or decimal places are asked for, use the formula. Complete the square when the question tells you to."],
   ["ask","What can you say about the roots of $x^2 + 2x + 5 = 0$?",[["Two different roots",0,"$4 - 20 = -16$. That is less than 0."],["Equal roots",0,"The discriminant would have to be 0. It is $-16$."],["No real roots",1,"Yes. $4 - 20 = -16$ is less than 0."]]],
@@ -508,13 +537,14 @@ The whole plan, three of its fifteen parts, and the questions of one kind.
 
 ```json
 [
-  {"id":"monic-1","kind":"monic","level":1,"lead":"Solve","t":"x^2 + 5x + 6 = 0","a":"x = -2 or x = -3","steps":[["x^2+5x+6=0","Product 6, sum 5: they are 2 and 3."],["(x+2)(x+3)=0",""],["x=-2 or x=-3","One of the brackets must be 0."]],"second":"4 - 10 + 6 = 0 and 9 - 15 + 6 = 0","catches":["reads the numbers in the brackets as the roots"]},
-  {"id":"monic-2","kind":"monic","level":1,"lead":"Solve","t":"x^2 - 9x + 14 = 0","a":"x = 2 or x = 7","steps":[["x^2-9x+14=0","Product 14, sum -9: they are -2 and -7."],["(x-2)(x-7)=0",""],["x=2 or x=7","One of the brackets must be 0."]],"second":"4 - 18 + 14 = 0 and 49 - 63 + 14 = 0","catches":["both signs taken as plus"]},
-  {"id":"monic-3","kind":"monic","level":2,"lead":"Solve","t":"x^2 + 4x - 21 = 0","a":"x = 3 or x = -7","steps":[["x^2+4x-21=0","Product -21, sum 4: they are 7 and -3."],["(x+7)(x-3)=0",""],["x=-7 or x=3","One of the brackets must be 0."]],"second":"the roots add to -4 and multiply to -21, as they must","catches":["the bigger number given the wrong sign"]},
-  {"id":"monic-4","kind":"monic","level":2,"lead":"Solve","t":"x^2 = 3x + 40","a":"x = 8 or x = -5","steps":[["x^2=3x+40",""],["x^2-3x-40=0","Everything to one side first."],["(x-8)(x+5)=0","Product -40, sum -3: they are -8 and 5."],["x=8 or x=-5",""]],"second":"64 = 24 + 40, and 25 = -15 + 40","catches":["factors before putting it in order","a sign not changed when a term crosses"]},
-  {"id":"monic-5","kind":"monic","level":3,"lead":"Solve","t":"x(x - 5) = 24","a":"x = 8 or x = -3","steps":[["x(x-5)=24","The product is 24, not 0, so the brackets tell us nothing yet."],["x^2-5x-24=0","Open the bracket, and bring 24 over."],["(x-8)(x+3)=0","Product -24, sum -5: they are -8 and 3."],["x=8 or x=-3",""]],"second":"8 × 3 = 24, and -3 × -8 = 24","catches":["writes x = 24 or x - 5 = 24"]},
-  {"id":"monic-6","kind":"monic","level":3,"lead":"Solve","t":"2x^2 - 14x = 36","a":"x = 9 or x = -2","steps":[["2x^2-14x=36",""],["x^2-7x=18","Every term divides by 2."],["x^2-7x-18=0",""],["(x-9)(x+2)=0","Product -18, sum -7: they are -9 and 2."],["x=9 or x=-2",""]],"second":"162 - 126 = 36, and 8 + 28 = 36","catches":["divides only the first term by 2"]},
-  {"id":"monic-7","kind":"monic","level":3,"lead":"Solve","t":"(x + 1)^2 = 2x + 50","a":"x = 7 or x = -7","steps":[["(x+1)^2=2x+50",""],["x^2+2x+1=2x+50","Open the square: there is a 2x in the middle."],["x^2-49=0","2x goes from both sides."],["(x-7)(x+7)=0","A difference of two squares."],["x=7 or x=-7",""]],"second":"8^2 = 64 = 14 + 50, and (-6)^2 = 36 = -14 + 50","catches":["opens (x + 1)² as x² + 1","loses the negative root"]},
-  {"id":"monic-8","kind":"monic","level":3,"lead":"","t":"I think of a number. I take 3 from it, and multiply the answer by the number I thought of. I get 10. Which two numbers could it be?","a":"x = 5 or x = -2","steps":[["x(x-3)=10","Call the number x."],["x^2-3x-10=0",""],["(x-5)(x+2)=0","Product -10, sum -3: they are -5 and 2."],["x=5 or x=-2",""]],"second":"5 × 2 = 10, and -2 × -5 = 10","catches":["stops at the positive number"],"new":true}
+  {"id":"monic-1","kind":"monic","level":1,"lead":"Solve","t":"x^2 + 5x + 6 = 0","a":"x = -2 or x = -3","steps":[["x^2+5x+6=0","Product 6, sum 5: they are 2 and 3."],["(x+2)(x+3)=0","Each number goes into a bracket of its own."],["x=-2 or x=-3","One of the brackets must be 0."]],"second":"4 - 10 + 6 = 0 and 9 - 15 + 6 = 0","catches":["reads the numbers in the brackets as the roots"]},
+  {"id":"monic-2","kind":"monic","level":1,"lead":"Solve","t":"x^2 - 9x + 14 = 0","a":"x = 2 or x = 7","steps":[["x^2-9x+14=0","Product 14, sum -9: they are -2 and -7."],["(x-2)(x-7)=0","Each number goes into a bracket of its own."],["x=2 or x=7","One of the brackets must be 0."]],"second":"4 - 18 + 14 = 0 and 49 - 63 + 14 = 0","catches":["both signs taken as plus"]},
+  {"id":"monic-3","kind":"monic","level":2,"lead":"Solve","t":"x^2 + 4x - 21 = 0","a":"x = 3 or x = -7","steps":[["x^2+4x-21=0","Product -21, sum 4: they are 7 and -3."],["(x+7)(x-3)=0","Each number goes into a bracket of its own."],["x=-7 or x=3","One of the brackets must be 0."]],"second":"the roots add to -4 and multiply to -21, as they must","catches":["the bigger number given the wrong sign"]},
+  {"id":"monic-4","kind":"monic","level":2,"lead":"Solve","t":"x^2 = 3x + 40","a":"x = 8 or x = -5","steps":[["x^2=3x+40",""],["x^2-3x-40=0","Everything to one side first."],["(x-8)(x+5)=0","Product -40, sum -3: they are -8 and 5."],["x=8 or x=-5","One of the brackets must be 0."]],"second":"64 = 24 + 40, and 25 = -15 + 40","catches":["factors before putting it in order","a sign not changed when a term crosses"]},
+  {"id":"monic-5","kind":"monic","level":3,"lead":"Solve","t":"x(x - 5) = 24","a":"x = 8 or x = -3","steps":[["x(x-5)=24","The product is 24, not 0, so the brackets tell us nothing yet."],["x^2-5x-24=0","Open the bracket, and bring 24 over."],["(x-8)(x+3)=0","Product -24, sum -5: they are -8 and 3."],["x=8 or x=-3","One of the brackets must be 0."]],"second":"8 × 3 = 24, and -3 × -8 = 24","catches":["writes x = 24 or x - 5 = 24"]},
+  {"id":"monic-6","kind":"monic","level":3,"lead":"Solve","t":"2x^2 - 14x = 36","a":"x = 9 or x = -2","steps":[["2x^2-14x=36",""],["x^2-7x=18","Every term divides by 2."],["x^2-7x-18=0","Bring 18 over, so that 0 stands on the right."],["(x-9)(x+2)=0","Product -18, sum -7: they are -9 and 2."],["x=9 or x=-2","One of the brackets must be 0."]],"second":"162 - 126 = 36, and 8 + 28 = 36","catches":["divides only the first term by 2"]},
+  {"id":"monic-7","kind":"monic","level":3,"lead":"Solve","t":"(x + 1)^2 = 2x + 50","a":"x = 7 or x = -7","steps":[["(x+1)^2=2x+50",""],["x^2+2x+1=2x+50","Open the square: there is a 2x in the middle."],["x^2-49=0","2x goes from both sides."],["(x-7)(x+7)=0","A difference of two squares."],["x=7 or x=-7","One of the brackets must be 0."]],"second":"8^2 = 64 = 14 + 50, and (-6)^2 = 36 = -14 + 50","catches":["opens (x + 1)² as x² + 1","loses the negative root"]},
+  {"id":"monic-9","kind":"monic","level":2,"lead":"Solve","t":"12 - x - x^2 = 0","a":"x = 3 or x = -4","steps":[["12-x-x^2=0",""],["x^2+x-12=0","Multiply every term by −1, so that x² comes first with a plus."],["(x+4)(x-3)=0","Product −12, sum 1: they are 4 and −3."],["x=-4 or x=3","One of the brackets must be 0."]],"second":"12 - 3 - 9 = 0, and 12 + 4 - 16 = 0","catches":["changes the sign of the first term only"]},
+  {"id":"monic-8","kind":"monic","level":3,"lead":"","t":"I think of a number. I take 3 from it, and multiply the answer by the number I thought of. I get 10. Which two numbers could it be?","a":"x = 5 or x = -2","steps":[["x(x-3)=10","Call the number x."],["x^2-3x-10=0","Open the bracket, and bring 10 over."],["(x-5)(x+2)=0","Product -10, sum -3: they are -5 and 2."],["x=5 or x=-2","One of the brackets must be 0."]],"second":"5 × 2 = 10, and -2 × -5 = 10","catches":["stops at the positive number"],"new":true}
 ]
 ```

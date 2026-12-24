@@ -1,6 +1,6 @@
 { "id": "all", "t": "The whole topic, and a test", "goal": "One page to revise from, then questions of every kind.", "b": [
   ["p","**The garden from the first part.** We guessed its sides then. Now you need no guess."],
-  ["ex","A garden of 96 m² has 40 m of fence around it. Find its sides.",[["x(20-x)=96","The width is x m. Width and length are half of 40."],["x^2-20x+96=0",""],["(x-8)(x-12)=0","Product 96, sum −20."],["x=8 or x=12",""]],"If the width is 8 m the length is 12 m, and the other way round. It is one garden, 8 m by 12 m."],
+  ["ex","A garden of 96 m² has 40 m of fence around it. Find its sides.",[["x(20-x)=96","The width is x m. Width and length are half of 40."],["x^2-20x+96=0","Open the bracket, and bring everything to one side."],["(x-8)(x-12)=0","Product 96, sum −20."],["x=8 or x=12","One of the brackets must be 0."]],"If the width is 8 m the length is 12 m, and the other way round. It is one garden, 8 m by 12 m."],
   ["p","**Which way?** Look at the equation and go down this list. Stop at the first one that fits."],
   ["list",["An $x$ under a line: multiply every term by the bottoms.","Not in order: bring everything to one side.","A term is missing: two lines, and take care not to lose a root.","Small whole numbers: try factors, for about a minute.","Decimal places are asked for, or no factors come: the formula.","The question says \"by completing the square\": do that."]],
   ["p","**What to know by heart:**"],
