@@ -79,6 +79,7 @@ export function mathify(text) {
         const num = top(row); i++;
         let den;
         if (chars[i] === '(') { const body = group(); den = chars[i] === '^' || chars[i] === '_' ? [{ type: 'paren', open: '(', close: ')', body }] : body; }   /* 1/(-3)^2: the power is on the bracket, so the bracket stays */
+        else if (chars[i] === '√') { i++; den = [root(null)]; }   /* 6/√3 */
         else den = named() || operand();
         while (chars[i] === '^' || chars[i] === '_') script(den, chars[i] === '^' ? 'sup' : 'sub');   /* 1/2^3: the power on the 2 */
         row.push({ type: 'frac', form: 'stacked', num, den }); made = true; continue;

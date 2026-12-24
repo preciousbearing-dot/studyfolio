@@ -123,6 +123,7 @@ const reopen = e => fromJSON(toJSON(e.ed.doc));
   eq('G11 1/2^3 puts the power on the 2', T('1/2^3'), '1/2³');
   for (const [t, w] of [['log(8)/log(2)', 'log(8)|log(2)'], ['log_2(x)/2', 'log(x)|2'], ['sin(30)/2', 'sin(30)|2'], ['1/log(2)', '1|log(2)'], ['log 8/log 2', 'log 8|log 2'], ['log(8)^2/3', 'log(8)|3']]) {
     const s = r => r.map(n => (n.type === 'paren' ? `(${s(n.body)})` : n.type === 'space' ? ' ' : n.v)).join(''), r = mathify(t); eq('G11a ' + t + ': a log keeps what it is of', r.length === 1 && r[0].type === 'frac' && s(r[0].num) + '|' + s(r[0].den), w); }
+  eq('G11c 6/√3 and √6/√2: a root under the line', ['6/√3', '√6/√2', '1/√(x+1)'].map(t => { const [f, ...r] = mathify(t); return f.type + ' ' + f.num[0].type + ' ' + f.den[0].type + r.length; }).join(), 'frac char root0,frac root root0,frac char root0');
   eq('G11b x(x+1)/2 stays as it was', mathify('x(x+1)/2').map(n => n.type).join(), 'char,frac');
   eq('G12 x<=3 gets its sign', T('x<=3'), 'x≤3');
   for (const t of ['hello', '3+4', 'x^', '(1+2', '1/', ')', '']) check(`G13 "${t}" stays as it was`, mathify(t) === null);
