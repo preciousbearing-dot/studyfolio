@@ -135,3 +135,10 @@ What we add or change:
 
 ### Built for Quadratic equations (0.27.0, 24 December), on his "Yes, start building it"
 As agreed above. Small choices made while building: BODMAS is one of the basics; "Learn this topic" always shows, because every basic now has a part in School; lines where she does not ask have only the small mark, so that she asks six times in the twelve lessons and never twice in the same words. Next, only on his word: the lesson maker, then interactive mode.
+
+### Topic packs, and one standard for all of them (24 December)
+- **His idea:** Claude (and, if he likes, ChatGPT or Gemini) writes whole topics while the app is being built. Each topic says what must be known first and what one can do after it, and the bestie says so too. Everything tidy in one place, and all of it alike whoever wrote it.
+- **Our changes, which he liked:** a private repository of its own for the topics (not made yet), one form, one guide, a checker, a last reader; a blind test before many are made: two models write the same topic and he reads both without knowing whose is whose.
+- **The goal, in his words:** that they "understand and solve any question thrown at them" from the topic; nothing hidden; interesting and lively. All charts, figures and diagrams possible in School, some in colour, given as data and drawn by the app.
+- **Later, not now: the app as a monitor.** It follows his progress and activity, and with permission sends notifications: questions left unfinished, questions got wrong, topics and lessons not completed. The packs are made ready for it from the start.
+- **Written:** `docs/spec/topic-standard.md`, draft 1, for him to read. Not a rule until he approves it. Next, on his word: Quadratic equations put into it as the model topic (most of its parts have three examples but very few words of explanation between them), then the blind test with Indices.
