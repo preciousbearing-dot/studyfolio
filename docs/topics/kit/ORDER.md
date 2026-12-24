@@ -37,4 +37,4 @@ JAMB first, because its examination comes first (15 to 25 March 2027), and each 
 33. `probability` Probability
 34. `construction-loci` Construction and loci
 
-After these, what WAEC and NECO ask and JAMB does not: `modular-arithmetic`, `logic`, `proofs`, and whatever else their syllabuses name when read.
+**After these comes the full curriculum**, which is kept, not dropped: every topic carries the exams that ask for it (JAMB, WAEC, NECO). First what WAEC and NECO ask and JAMB does not: `modular-arithmetic`, `logic`, `proofs`, and whatever else their syllabuses name when read.
