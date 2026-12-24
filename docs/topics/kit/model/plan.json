@@ -1,0 +1,80 @@
+{
+  "id": "quadratic-equations",
+  "topic": "Quadratic equations",
+  "subject": "Mathematics",
+  "classes": ["SS1","SS2"],
+  "term": "Second term of SS1, first term of SS2",
+  "exams": [
+    {"exam":"NECO","line":"2.5 Quadratic Equations: solution of quadratic equations; forming quadratic equation with given roots. 2.6 Graphs of Linear and Quadratic functions","source":"https://syllabus.ng/neco/mathematics/"},
+    {"exam":"JAMB","line":"Polynomials: simultaneous equations including one linear one quadratic; graphs of polynomials of degree not greater than 3","source":"https://myschool.ng/classroom/jamb-syllabus/mathematics"}
+  ],
+  "needs": [
+    {"id":"basic.signs","where":"Solving by factors: choosing the two numbers"},
+    {"id":"basic.order","where":"The formula: which part is worked out first"},
+    {"id":"basic.brackets","where":"Solving by factors: checking the brackets"},
+    {"id":"basic.factors","where":"A number in front: taking out what is common"},
+    {"id":"basic.move","where":"What it is: bringing everything to one side"},
+    {"id":"basic.frac","where":"Completing the square: half of b, squared"},
+    {"id":"basic.roots","where":"Two quick kinds: why there is a plus or minus"}
+  ],
+  "promises": [
+    {"id":"p1","t":"Tell a quadratic equation from others, and put it in order."},
+    {"id":"p2","t":"Solve any quadratic equation, and choose the quickest way for it."},
+    {"id":"p3","t":"Say how many roots it has before you solve it, and find an unknown number in it."},
+    {"id":"p4","t":"Build the equation from its roots, and work with their sum and product."},
+    {"id":"p5","t":"Draw its graph, and read roots, turning point, values and gradient from it."},
+    {"id":"p6","t":"Turn a story into a quadratic equation, and refuse a root that makes no sense."},
+    {"id":"p7","t":"Solve a straight line and a curve together, by algebra and by graph."}
+  ],
+  "parts": [
+    {"id":"what","t":"What a quadratic equation is"},
+    {"id":"zero","t":"When a product is zero"},
+    {"id":"factor","t":"Solving by factors"},
+    {"id":"special","t":"Two quick kinds"},
+    {"id":"split","t":"When x² has a number in front"},
+    {"id":"square","t":"Completing the square"},
+    {"id":"formula","t":"The quadratic formula"},
+    {"id":"disc","t":"How many roots?"},
+    {"id":"under","t":"Equations with fractions"},
+    {"id":"roots","t":"From the roots to the equation"},
+    {"id":"graph","t":"The graph of a quadratic"},
+    {"id":"read","t":"Reading more from the graph"},
+    {"id":"words","t":"Problems in words"},
+    {"id":"both","t":"One straight line, one curve"},
+    {"id":"all","t":"The whole topic, and a test"}
+  ],
+  "map": [
+    {"id":"order","kind":"Is it quadratic? Put it in order and name a, b, c","part":"what","promise":"p1","hard":"The sign in front belongs to the number"},
+    {"id":"isroot","kind":"Is this value a root? Find k when one root is known","part":"what","promise":"p3","hard":"Nothing has to be solved, only put in"},
+    {"id":"inbrackets","kind":"Solve when it is already in brackets","part":"zero","promise":"p2","hard":"Each sign changes as the number crosses over"},
+    {"id":"monic","kind":"Solve by factors, nothing in front of x²","part":"factor","promise":"p2","hard":"Choosing the signs"},
+    {"id":"missing","kind":"Solve when a term is missing","part":"special","promise":"p2","hard":"Dividing by x loses a root"},
+    {"id":"front","kind":"Solve by factors, a number in front of x²","part":"split","promise":"p2","hard":"The product is ac, not c"},
+    {"id":"perfect","kind":"What makes it a perfect square?","part":"square","promise":"p2","hard":"Half of b comes first, and then the square"},
+    {"id":"bysquare","kind":"Solve by completing the square","part":"square","promise":"p2","hard":"The number is added to both sides"},
+    {"id":"formula","kind":"Solve by the formula, to 2 decimal places","part":"formula","promise":"p2","hard":"b is negative and is squared"},
+    {"id":"whence","kind":"Show where the formula comes from","part":"formula","promise":"p2","hard":"Keeping a under every term"},
+    {"id":"fractions","kind":"Solve one that starts with x under a fraction","part":"under","promise":"p2","hard":"A root may make a bottom 0"},
+    {"id":"nature","kind":"What are the roots like?","part":"disc","promise":"p3","hard":"A negative number under the root"},
+    {"id":"equal","kind":"Find k for equal roots","part":"disc","promise":"p3","hard":"There may be two values of k"},
+    {"id":"form","kind":"Form the equation from its roots","part":"roots","promise":"p4","hard":"The sum changes its sign"},
+    {"id":"sumprod","kind":"Sum and product of the roots","part":"roots","promise":"p4","hard":"The sum is −b/a, with a minus"},
+    {"id":"alphabeta","kind":"Work with α and β, such as 1/α + 1/β","part":"roots","promise":"p4","hard":"α² + β² is not (α + β)²"},
+    {"id":"draw","kind":"Table of values, draw, read the roots","part":"graph","promise":"p5","hard":"Squaring a negative x"},
+    {"id":"turn","kind":"Turning point and line of symmetry","part":"graph","promise":"p5","hard":"It lies halfway between the roots"},
+    {"id":"read","kind":"Read y for an x, x for a y, and where y is below zero","part":"read","promise":"p5","hard":"There are two values of x"},
+    {"id":"other","kind":"Use the curve to solve another equation","part":"both","promise":"p7","hard":"Finding the line to draw"},
+    {"id":"gradient","kind":"Gradient at a point, by drawing a tangent","part":"read","promise":"p5","hard":"The scales of the two axes differ"},
+    {"id":"tell","kind":"Tell the equation from a drawn graph","part":"read","promise":"p5","hard":"The number in front is not always 1"},
+    {"id":"stories","kind":"Stories: numbers, ages, areas, right-angled triangles, speed","part":"words","promise":"p6","hard":"Building the equation"},
+    {"id":"linecurve","kind":"A line and a curve, by algebra","part":"both","promise":"p7","hard":"Every x has its own y"},
+    {"id":"linegraph","kind":"A line and a curve, by graph","part":"both","promise":"p7","hard":"Reading x and y in pairs"}
+  ],
+  "test": ["monic-7"],
+  "sources": [
+    {"for":"Babylon, about 1800 BC","url":"https://mathshistory.st-andrews.ac.uk/HistTopics/Quadratic_etc_equations/"},
+    {"for":"al-Khwarizmi and the word algebra","url":"https://mathshistory.st-andrews.ac.uk/Biographies/Al-Khwarizmi/"},
+    {"for":"NECO syllabus","url":"https://syllabus.ng/neco/mathematics/"},
+    {"for":"JAMB syllabus","url":"https://myschool.ng/classroom/jamb-syllabus/mathematics"}
+  ]
+}

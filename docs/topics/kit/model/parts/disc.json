@@ -1,0 +1,13 @@
+{ "id": "disc", "t": "How many roots?", "goal": "Tell the roots apart before you solve.", "b": [
+  ["p","Would you spend ten minutes looking for something that is not there? One small sum tells you whether an equation has roots at all, before you begin."],
+  ["p","The part under the root sign, $b^2 - 4ac$, is called the **discriminant**. It tells you what is coming, because the formula adds its root once and takes it away once."],
+  ["list",["More than 0: two different roots. If $a$, $b$ and $c$ are whole numbers and it is a perfect square, the equation will factorise.","Equal to 0: the root adds nothing and takes nothing away, so the two roots are the same.","Less than 0: no real roots, for no real number has a negative square."]],
+  ["graph",{"c":[[1,-4,3],[1,-4,4],[1,-4,6]],"x":[-0.5,4.5],"ax":[[-1,5,1],[-1,6,1]],"say":"The curves of x² − 4x + 3, x² − 4x + 4 and x² − 4x + 6. The first cuts the x-axis twice, the second touches it once, the third never meets it."}],
+  ["p","The roots are where a curve meets the $x$-axis: twice, once, or not at all."],
+  ["ex","For what values of $k$ has $x^2 + kx + 9 = 0$ equal roots?",[["k^2-4×1×9=0","Equal roots: the discriminant is 0."],["k^2-36=0",""],["(k+6)(k-6)=0",""],["k=-6 or k=6",""]],""],
+  ["ex","Find $k$ if $kx^2 + 12x + 9 = 0$ has equal roots.",[["12^2-4×k×9=0","Here a is k, b = 12 and c = 9."],["144-36k=0",""],["36k=144",""],["k=4",""]],"Check: $4x^2 + 12x + 9 = (2x + 3)^2$, a perfect square."],
+  ["slip","$k^2 = 36$, so $k = 6$","$k = 6$ or $k = -6$","Both work: $x^2 + 6x + 9$ and $x^2 - 6x + 9$ are both perfect squares."],
+  ["p","**Which way shall I solve it?** Try factors first, for about a minute. If the discriminant is not a perfect square, or decimal places are asked for, use the formula. Complete the square when the question tells you to."],
+  ["ask","What can you say about the roots of $x^2 + 2x + 5 = 0$?",[["Two different roots",0,"$4 - 20 = -16$. That is less than 0."],["Equal roots",0,"The discriminant would have to be 0. It is $-16$."],["No real roots",1,"Yes. $4 - 20 = -16$ is less than 0."]]],
+  ["key","Work out b² − 4ac first. Positive: two roots. Zero: one root, twice. Negative: none."]
+] }

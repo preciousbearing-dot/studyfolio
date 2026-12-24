@@ -23,6 +23,8 @@ const T = [
  [['0.1x+0.2=0.5','x+2=5','x=3'],'first ok ok'],[['x=2/3','x=0.667'],'first ok'],[['x=2/3','x=0.66'],'first wrong'],[['2x+3>7','x>2'],'skip skip'],[['S=n/2(2a+(n-1)d)','S=10/2(2×3+9×2)','S=5×24','S=120'],'first skip ok ok']];
 /* whole solutions, all right: none of their lines may be called a slip, and most must be passed */
 const RIGHT = [
+  /* powers that shrink to nothing far to the left have no answer there */
+  ['4^(x+1)=8^x', '2^(2x+2)=2^(3x)', '2x+2=3x', 'x=2'], ['25^x=5^(x+3)', '5^(2x)=5^(x+3)', '2x=x+3', 'x=3'], ['4^x=8^(x-1)', '2^(2x)=2^(3x-3)', 'x=3'], ['9^(x+1)=27^x', '2x+2=3x', 'x=2'],
  ['x^2+5x+6=0','x^2+2x+3x+6=0','x(x+2)+3(x+2)=0','(x+3)(x+2)=0','x+3=0 or x+2=0','x=-3 or x=-2'],
  ['2x^2-7x+3=0','2x^2-6x-x+3=0','2x(x-3)-1(x-3)=0','(2x-1)(x-3)=0','x=1/2 or 3'],
  ['x^2-4x-7=0','x^2-4x=7','x^2-4x+4=7+4','(x-2)^2=11','x-2=±√11','x=2±√11','x=5.32 or -1.32'],

@@ -2,6 +2,10 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## Not released yet
+- Check my working and the marking of exercises no longer say that an answer is missing in right solutions such as 4^(x+1) = 8^x, then 2x + 2 = 3x. Far to the left both powers are too small for the phone to keep, and it took that for an answer. Found while the writer's kit was made; four such solutions are in `tests/engine/working.mjs`.
+- For writers, not in the app: `docs/topics/kit/` and the checker `tools/check_topic.mjs`.
+
 ## 0.28.0 (24 December 2026): Quadratic equations to the topic standard
 - The model topic of `docs/spec/topic-standard.md`; its question map is `docs/topics/mathematics/quadratic-equations/plan.md`. Test app only. The look is left as it was: he will settle the design of School later (his word, 24 December).
 - **The twelve parts deepened**: something worth knowing at the start, why each rule is true (a product that is zero, sum and product, a × c, half of b, −b/a and c/a, −b/(2a), never more than two roots), more examples, how to check your own answer, one sentence to remember (`key`, a new kind of block).

@@ -1,0 +1,14 @@
+{ "id": "all", "t": "The whole topic, and a test", "goal": "One page to revise from, then questions of every kind.", "b": [
+  ["p","**The garden from the first part.** We guessed its sides then. Now you need no guess."],
+  ["ex","A garden of 96 m² has 40 m of fence around it. Find its sides.",[["x(20-x)=96","The width is x m. Width and length are half of 40."],["x^2-20x+96=0",""],["(x-8)(x-12)=0","Product 96, sum −20."],["x=8 or x=12",""]],"If the width is 8 m the length is 12 m, and the other way round. It is one garden, 8 m by 12 m."],
+  ["p","**Which way?** Look at the equation and go down this list. Stop at the first one that fits."],
+  ["list",["An $x$ under a line: multiply every term by the bottoms.","Not in order: bring everything to one side.","A term is missing: two lines, and take care not to lose a root.","Small whole numbers: try factors, for about a minute.","Decimal places are asked for, or no factors come: the formula.","The question says \"by completing the square\": do that."]],
+  ["p","**What to know by heart:**"],
+  ["m","x=(-b±√(b^2-4ac))/(2a)","α+β=-b/a","αβ=c/a","x^2-(α+β)x+αβ=0","α^2+β^2=(α+β)^2-2αβ","x=-b/(2a)"],
+  ["p","The last one is the turning point and the line of symmetry. The one under the root, $b^2 - 4ac$, tells you how many roots there are."],
+  ["p","**Where marks are lost:**"],
+  ["list",["Dividing by $x$, and losing the root 0.","Forgetting ± at a square root.","Reading $b$ without its minus.","Using \"one bracket is zero\" when the other side is not 0.","Keeping a root that makes no sense in the story, or makes a bottom 0.","Counting squares on a graph, not reading the scale."]],
+  ["slip","Beginning to solve before reading the question to its end","Look first for \"2 decimal places\", \"by completing the square\", \"hence\", \"positive\"","These words tell you which way to go, and which root to keep."],
+  ["ask","Which way is best for $3x^2 - 7x + 1 = 0$, correct to 2 decimal places?",[["Factors",0,"We need the product 3 and the sum $-7$. No whole numbers do that."],["The formula",1,"Yes. \"Decimal places\" was the sign, and $49 - 12 = 37$ is no perfect square."],["Take $x$ out",0,"That needs $c = 0$. Here $c$ is 1."]]],
+  ["key","Every quadratic equation can be solved now. The skill that is left is choosing the quickest way."]
+] }

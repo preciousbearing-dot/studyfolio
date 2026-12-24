@@ -1,0 +1,11 @@
+{ "id": "formula", "t": "The quadratic formula", "goal": "One way that always works.", "b": [
+  ["p","Completing the square always works, but it is the same work every time. So let us do it once with letters, $a$, $b$ and $c$. Then the work is finished for every quadratic equation there is."],
+  ["ex","Solve $ax^2 + bx + c = 0$ for $x$.",[["ax^2+bx+c=0",""],["x^2+b/a x+c/a=0","Divide every term by a."],["x^2+b/a x=-c/a",""],["x^2+b/a x+(b^2)/(4a^2)=(b^2)/(4a^2)-c/a","Add the square of half of b/a to both sides."],["(x+b/(2a))^2=(b^2-4ac)/(4a^2)",""],["x+b/(2a)=±(√(b^2-4ac))/(2a)","Take the square root."],["x=(-b±√(b^2-4ac))/(2a)",""]],"This last line is the formula. Learn it by heart. You may wonder about $√(4a^2)$: it is $2a$ or $-2a$, and the ± covers both."],
+  ["ex","Solve $2x^2 - 5x - 3 = 0$.",[["2x^2-5x-3=0","a = 2, b = −5, c = −3."],["x=(5±√(25+24))/4","−b is 5, b² is 25, and −4ac = −4 × 2 × (−3) = +24."],["x=(5±√49)/4",""],["x=(5±7)/4",""],["x=12/4 or x=-2/4","Once with +, once with −."],["x=3 or x=-1/2",""]],""],
+  ["ex","Solve $3x^2 + 4x - 2 = 0$, correct to 2 decimal places.",[["3x^2+4x-2=0","a = 3, b = 4, c = −2."],["x=(-4±√(16+24))/6",""],["x=(-4±√40)/6",""],["x=(-4±6.3246)/6","Keep 4 decimal places until the end."],["x=2.3246/6 or x=-10.3246/6",""],["x=0.39 or x=-1.72",""]],"Asked for decimal places? That is a sign that it will not factorise."],
+  ["ex","Solve $x^2 - 4x + 1 = 0$, leaving a root in your answer.",[["x^2-4x+1=0","a = 1, b = −4, c = 1."],["x=(4±√(16-4))/2",""],["x=(4±√12)/2",""],["x=(4±2√3)/2","√12 = √4 × √3 = 2√3."],["x=2±√3","Divide both terms on top by 2."]],""],
+  ["slip","Dividing only the root by $2a$","Dividing all of $-b ± √(b^2 - 4ac)$ by $2a$","Draw the fraction line long enough to stand under $-b$ as well."],
+  ["ask","For $x^2 - 3x - 5 = 0$, what is $b^2 - 4ac$?",[["$-11$",0,"$-4 × 1 × (-5)$ is $+20$, so it is $9 + 20$."],["29",1,"Yes: $9 + 20$."],["11",0,"$b^2$ is 9, and $-4ac$ is $+20$."]]],
+  ["p","**Check it yourself.** The two roots must add up to $-b/a$. For $3x^2 + 4x - 2 = 0$ that is $-4/3 = -1.33$, and $0.39 + (-1.72) = -1.33$. The part From the roots to the equation shows why."],
+  ["key","Write a, b and c with their signs before you touch the formula."]
+] }

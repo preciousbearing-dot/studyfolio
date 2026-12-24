@@ -15,13 +15,13 @@ The clean sweep of 24 December 2026, on his word: everything Precious asked for 
 ## Planned, waiting for its turn
 | ID | What | State |
 |---|---|---|
-| SCH-04 | The other topics. 31 topics are listed, 1 has a lesson. | next: Indices as the blind test, *his word* |
+| SCH-04 | The other topics. 31 topics are listed, 1 has a lesson. | begun: Indices by ChatGPT and by Claude Duet, his word of 24 December; the order is in `topics/kit/ORDER.md` |
 | SCH-05 | The look of School, topics and lessons, with pictures of our own. | he brings Pinterest pictures |
 | SCH-06 | Reading settings in lessons: style of letters, size, spacing, page. | with SCH-05 |
 | SCH-09 | The app as a monitor, with notifications. | later, his word of 24 December |
 | LSN-03 | The lesson maker, for any free model: checked by the app and by a second AI, one long or several short. | *his word* |
 | LSN-04 | In lessons: charts, number lines, Venn, shapes, bearings, constructions. The notebook has them, lessons cannot show them yet. Solids, tree diagrams and the Earth are nowhere yet. | before the topics that need them |
-| LSN-05 | Topic packs: their private repository, the exact form, the checker, the writer's file, downloading. | before the second topic is recorded |
+| LSN-05 | Topic packs. Made 24 December: the exact form, the checker, the writer's kit (`topics/kit/`). Open: his private repository, and bringing packs into the app. | before the second topic is recorded |
 | LSN-06 | Quadratic equations: full worked solutions behind the practice, the new reasons in her twelve older classes, a second reader. | see its plan.md |
 | ROOM-02 | Five more characters, three accents, Pidgin as a choice. | later |
 | ROOM-03 | Interactive mode: she asks, he tries; how she meets a wrong line is decided. | *his word* |

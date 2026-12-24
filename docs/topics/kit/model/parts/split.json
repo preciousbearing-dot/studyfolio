@@ -1,0 +1,12 @@
+{ "id": "split", "t": "When x² has a number in front", "goal": "Factorise ax² + bx + c.", "b": [
+  ["p","Now $a$ is not 1. The two numbers still add up to $b$, but this time their product is $a × c$. Where does that come from? Open two brackets with letters:"],
+  ["m","(px+q)(rx+s)=prx^2+psx+qrx+qs"],
+  ["p","The two middle terms are $ps$ and $qr$. They add up to $b$. Multiply them, and you get $ps × qr = pr × qs$. But $pr$ is $a$ and $qs$ is $c$. So the two numbers that split the middle term always have the product $a × c$."],
+  ["ex","Solve $2x^2 + 7x + 3 = 0$.",[["2x^2+7x+3=0","a × c = 2 × 3 = 6. Product 6, sum 7: they are 6 and 1."],["2x^2+6x+x+3=0","Split 7x with them."],["2x(x+3)+1(x+3)=0","Factor each pair."],["(x+3)(2x+1)=0",""],["x=-3 or 2x=-1",""],["x=-3 or x=-1/2",""]],""],
+  ["ex","Solve $6x^2 - x - 2 = 0$.",[["6x^2-x-2=0","a × c = −12. Product −12, sum −1: they are −4 and 3."],["6x^2-4x+3x-2=0",""],["2x(3x-2)+1(3x-2)=0","The two brackets must come out the same."],["(3x-2)(2x+1)=0",""],["x=2/3 or x=-1/2",""]],""],
+  ["ex","Solve $4x^2 + 10x - 6 = 0$.",[["4x^2+10x-6=0",""],["2x^2+5x-3=0","Every term divides by 2. Make it smaller first."],["2x^2+6x-x-3=0","Product −6, sum 5: they are 6 and −1."],["2x(x+3)-1(x+3)=0","Take out −1, so that the brackets match."],["(x+3)(2x-1)=0",""],["x=-3 or x=1/2",""]],""],
+  ["slip","$-x - 3 = -1(x - 3)$","$-x - 3 = -1(x + 3)$","When you take out a minus, every sign inside changes."],
+  ["ask","For $3x^2 - 10x + 8 = 0$, which numbers split $-10x$?",[["$-4$ and $-6$",1,"Yes. Product 24, sum $-10$."],["$-2$ and $-8$",0,"Their product is 16. We need $3 × 8 = 24$."],["$-4$ and $-2$",0,"Their product is 8, but $a × c$ is 24."]]],
+  ["p","**Check it yourself.** After you factor the pairs, look at the two brackets. If they are not the same, stop: a sign is wrong, or the pair is."],
+  ["key","Multiply a and c. Find two numbers with that product and the sum b. Split the middle, then factor in pairs."]
+] }

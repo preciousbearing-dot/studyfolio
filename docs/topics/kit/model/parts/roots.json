@@ -1,0 +1,23 @@
+{ "id": "roots", "t": "From the roots to the equation", "goal": "Form an equation, and use the sum and the product.", "b": [
+  ["p","You know the roots. What was the equation? Go backwards."],
+  ["ex","Form the equation whose roots are 2 and $-5$.",[["x=2 or x=-5",""],["x-2=0 or x+5=0",""],["(x-2)(x+5)=0",""],["x^2+3x-10=0","Open the brackets."]],""],
+  ["ex","Form the equation whose roots are $1/2$ and $-3$, with whole numbers.",[["x=1/2 or x=-3",""],["2x-1=0 or x+3=0","x = 1/2 is the same as 2x = 1."],["(2x-1)(x+3)=0",""],["2x^2+5x-3=0",""]],""],
+  ["p","**A pattern.** Call the roots $α$ and $β$ (alpha and beta). Then the equation is $(x - α)(x - β) = 0$. Open it:"],
+  ["m","x^2-(α+β)x+αβ=0"],
+  ["p","Now take any quadratic equation $ax^2 + bx + c = 0$ and divide every term by $a$:"],
+  ["m","x^2+b/a x+c/a=0"],
+  ["p","Both begin with one $x^2$ and both have the same roots, so they are the same equation, term by term. That gives us two facts:"],
+  ["m","α+β=-b/a","αβ=c/a"],
+  ["p","So you know the sum and the product of the roots **without solving anything**. Try it on $x^2 - 7x + 10 = 0$, with the roots 2 and 5. The sum is 7 and the product is 10."],
+  ["p","Exams love to ask for something else made of $α$ and $β$. The way is always the same: write it with $α + β$ and $αβ$ only."],
+  ["ex","$α$ and $β$ are the roots of $2x^2 - 3x - 4 = 0$. Find $α^2 + β^2$ without solving.",[["α+β=3/2","The sum is −b/a."],["αβ=-2","The product is c/a."],["α^2+β^2=(α+β)^2-2αβ","Because (α + β)² = α² + 2αβ + β²."],["=(3/2)^2-2(-2)",""],["=9/4+4",""],["=25/4",""]],""],
+  ["ex","For the same equation, find $1/α + 1/β$.",[["1/α+1/β=(β+α)/(αβ)","Bring them over one bottom."],["=(3/2)/(-2)","The sum is 3/2, the product is −2."],["=-3/4",""]],""],
+  ["ex","For the same equation, find $(α - β)^2$.",[["(α-β)^2=(α+β)^2-4αβ","Open both sides: each is α² − 2αβ + β²."],["=(3/2)^2-4(-2)",""],["=9/4+8",""],["=41/4",""]],""],
+  ["p","**A new equation from the old one.** What equation has the roots $1/α$ and $1/β$? Find the new sum and the new product, and put them into the pattern. The new sum is $-3/4$, as we have just seen. The new product is $1/(αβ) = -1/2$."],
+  ["ex","Form that equation, with whole numbers.",[["x^2-(-3/4)x+(-1/2)=0","x² − (sum)x + (product) = 0."],["x^2+3/4 x-1/2=0",""],["4x^2+3x-2=0","Multiply every term by 4."]],""],
+  ["slip","$α^2 + β^2 = (α + β)^2$","$α^2 + β^2 = (α + β)^2 - 2αβ$","Try it with 2 and 5: $4 + 25 = 29$, but $7 × 7 = 49$. The difference is $2 × 10$."],
+  ["slip","The sum of the roots of $x^2 - 7x + 10 = 0$ is $-7$","The sum is 7","It is $-b/a$, and $b$ is $-7$. The roots are 2 and 5."],
+  ["ask","The roots are 4 and $-1$. Which equation is it?",[["$x^2 - 3x - 4 = 0$",1,"Yes. Sum 3, product $-4$."],["$x^2 + 3x - 4 = 0$",0,"The sum is 3, so the $x$ term is $-3x$."],["$x^2 - 3x + 4 = 0$",0,"The product is $4 × (-1) = -4$."]]],
+  ["ask","$α$ and $β$ are the roots of $x^2 - 6x + 4 = 0$. What is $1/α + 1/β$?",[["$2/3$",0,"That is the product over the sum. Turn it round."],["$3/2$",1,"Yes: $6/4 = 3/2$."],["$1/6$",0,"You cannot add fractions by adding the bottoms."]]],
+  ["key","Sum = −b/a, product = c/a. Write what is asked with these two only."]
+] }
