@@ -1,4 +1,4 @@
 {
-  "version": "0.29.0",
-  "notes": "The app is ready for new topics. A finished topic can be fetched with one tap in School and then opens without internet, with its lesson, practice, mixed test and, new, the full solution of every question after marking. When a topic is improved later, the newer one comes by itself and everything you have read, solved and scored stays. Settings has a new page, Lessons on this phone. Also mended: Check my working no longer says an answer is missing in right solutions with powers, such as 4^(x+1) = 8^x."
+  "version": "0.29.1",
+  "notes": "Maths inside sentences is drawn right: 2^12 as 2 to the power 12, powers of powers, and the small reasons under each line. Typing 1/(-3)^2 keeps its bracket. The app is ready for new topics. A finished topic can be fetched with one tap in School and then opens without internet, with its lesson, practice, mixed test and, new, the full solution of every question after marking. When a topic is improved later, the newer one comes by itself and everything you have read, solved and scored stays. Settings has a new page, Lessons on this phone. Also mended: Check my working no longer says an answer is missing in right solutions with powers, such as 4^(x+1) = 8^x."
 }

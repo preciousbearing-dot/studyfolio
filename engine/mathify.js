@@ -22,12 +22,12 @@ export function mathify(text) {
   /* a run of letters, read as one word */
   function word() { let w = ''; while (i < chars.length && isLetter(chars[i])) w += chars[i++]; return w; }
   /* what a function name or sign works on: a bracket group (its inside), or a number, or one letter */
-  function operand() {
+  function operand(one) {
     if (chars[i] === '(') return group();
     const out = [];
     if (chars[i] === '-' || chars[i] === '+' || chars[i] === '−') out.push(ch(chars[i++] === '+' ? '+' : '−'));
     if (isDigit(chars[i]) || chars[i] === '.') { while (i < chars.length && (isDigit(chars[i]) || chars[i] === '.')) out.push(ch(chars[i++])); return out; }
-    if (isLetter(chars[i])) { const w = word(); if (WORDS[w]) return out.concat(ch(WORDS[w])); for (const c of w) out.push(ch(c)); return out; }
+    if (isLetter(chars[i])) { const from = i, w = word(); if (WORDS[w]) return out.concat(ch(WORDS[w])); if (one) { i = from + 1; return out.concat(ch(w[0])); } for (const c of w) out.push(ch(c)); return out; }
     fail();
   }
   /* a power or subscript on the node before it (a lone one gets an empty base) */
@@ -37,7 +37,7 @@ export function mathify(text) {
     const scriptable = base && base.type !== 'space' && !(base.type === 'char' && /^[+\-−×÷=<>≤≥≠±,;:/]$/.test(base.v));
     if (!scriptable) { base = { type: 'gap' }; row.push(base); }
     if (base[kind] !== undefined) fail();
-    base[kind] = operand(); made = true;
+    base[kind] = operand(kind === 'sup'); made = true;   /* a^nb^n is aⁿbⁿ: a power with no brackets is one number or one letter */
   }
   /* a root of what follows: √(x+1), sqrt16; cbrt has 3 written in its index */
   function root(index) { const rad = operand(); made = true; return index ? { type: 'root', index: [ch(index)], rad } : { type: 'root', rad }; }
@@ -60,7 +60,9 @@ export function mathify(text) {
       if (c === '^' || c === '_') { script(row, c === '^' ? 'sup' : 'sub'); continue; }
       if (c === '/') {
         const num = top(row); i++;
-        const den = operand();
+        let den;
+        if (chars[i] === '(') { const body = group(); den = chars[i] === '^' || chars[i] === '_' ? [{ type: 'paren', open: '(', close: ')', body }] : body; }   /* 1/(-3)^2: the power is on the bracket, so the bracket stays */
+        else den = operand();
         while (chars[i] === '^' || chars[i] === '_') script(den, chars[i] === '^' ? 'sup' : 'sub');   /* 1/2^3: the power on the 2 */
         row.push({ type: 'frac', form: 'stacked', num, den }); made = true; continue;
       }

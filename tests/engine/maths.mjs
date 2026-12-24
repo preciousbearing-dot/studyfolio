@@ -112,6 +112,8 @@ const reopen = e => fromJSON(toJSON(e.ed.doc));
   eq('G3 1/2 becomes a stacked fraction', types('1/2'), 'frac');
   eq('G4 log(10) becomes log and brackets', types('log(10)'), 'char,char,char,paren');
   eq('G5 (x+1)/2: the brackets become the top', T('(x+1)/2'), '(x+1)/2');
+  { const d = t => mathify(t).find(n => n.type === 'frac').den, k = n => n.type + (n.sup ? '^' : ''); eq('G5c a bracket under the line that carries a power stays: 1/(-3)^2', d('1/(-3)^2').map(k).join(), 'paren^'); eq('G5d the same after a power on top', d('(x^2)^3/(3y)^3').map(k).join(), 'paren^'); eq('G5e 1/2^3 is as before', d('1/2^3').map(k).join(), 'char^'); eq('G5f a second bracket still works', d('1/((-2)^3)').map(k).join(), 'paren^'); }
+  eq('G5g a^nb^n: each power is one letter', mathify('a^nb^n').map(n => n.v + n.sup.map(x => x.v).join('')).join(), 'an,bn'); eq('G5h x^pi keeps the name', mathify('x^pi')[0].sup.map(x => x.v).join(''), 'π');
   check('G5b ... with no brackets left inside', mathify('(x+1)/2')[0].num.every(n => n.type === 'char'));
   eq('G6 2x/3 takes 2x as the top', mathify('2x/3')[0].num.map(n => n.v).join(''), '2x');
   eq('G7 x^(n+1): a power of several characters', T('x^(n+1)'), 'xⁿ⁺¹');

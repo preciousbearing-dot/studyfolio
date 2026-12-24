@@ -15,7 +15,7 @@ The clean sweep of 24 December 2026, on his word: everything Precious asked for 
 ## Planned, waiting for its turn
 | ID | What | State |
 |---|---|---|
-| SCH-04 | The other topics. 31 topics are listed, 1 has a lesson. | begun: Indices by ChatGPT and by Claude Duet, his word of 24 December; the order is in `topics/kit/ORDER.md` |
+| SCH-04 | The other topics. 31 topics are listed, 1 has a lesson. | begun: Indices by Claude Duet is written and checked (24 December), ChatGPT's is awaited for the blind comparison; the order is in `topics/kit/ORDER.md` |
 | SCH-05 | The look of School, topics and lessons, with pictures of our own. | he brings Pinterest pictures |
 | SCH-06 | Reading settings in lessons: style of letters, size, spacing, page. | with SCH-05 |
 | SCH-09 | The app as a monitor, with notifications. | later, his word of 24 December |

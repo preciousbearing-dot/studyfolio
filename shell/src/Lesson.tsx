@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { changed, useData } from './data';
 import { Icon } from './icons';
-import { data, lessons, study, type Block, type Graph, type LessonApi, type LessonData, type PackInfo, type PackOffer } from './legacy';
+import { data, lessons, study, type Block, type Graph, type LessonApi, Piece, type LessonData, type PackInfo, type PackOffer } from './legacy';
 import { get, pop, push, set } from './state';
 import { BASICS, Watch } from './Board';
 import { topicName, toPractice } from './Topic';
@@ -189,10 +189,12 @@ function News({ api, l }: { api: LessonApi; l: LessonData }) {
 /* ---------- words, maths, pictures ---------- */
 /** A cell of a table: words as they are, anything else as maths. */
 const cell = (t: string) => (/[$]|[a-z]{3}/i.test(t.replace(/sin|cos|tan|log|sqrt/g, '')) ? t : `$${t}$`);
+/** What stands in a power, a power of a power too. */
+const inPower = (l: Piece[]): ReactNode => l.map((p, i) => (p.sup ? <sup key={i}>{inPower(p.of || [])}</sup> : p.i ? <i key={i}>{p.t}</i> : <Fragment key={i}>{p.t}</Fragment>));
 export function Words({ api, t }: { api: LessonApi; t: string }) {
   return (
     <>
-      {api.pieces(t).map((p, i): ReactNode => (p.b ? <strong key={i}>{p.t}</strong> : !p.m ? <Fragment key={i}>{p.t}</Fragment> : p.sup ? <sup key={i}>{p.i ? <i>{p.t}</i> : p.t}</sup> : p.i ? <i key={i} className="sh-mv">{p.t}</i> : <span key={i} className="sh-mn">{p.t}</span>))}
+      {api.pieces(t).map((p, i): ReactNode => (p.b ? <strong key={i}>{p.t}</strong> : !p.m ? <Fragment key={i}>{p.t}</Fragment> : p.sup ? <sup key={i}>{inPower(p.of || [])}</sup> : p.i ? <i key={i} className="sh-mv">{p.t}</i> : <span key={i} className="sh-mn">{p.t}</span>))}
     </>
   );
 }
@@ -229,7 +231,7 @@ function Example({ api, q, lines, end }: { api: LessonApi; q: string; lines: [st
         {lines.slice(0, n).map(([m, why], i) => (
           <li key={i}>
             <Line api={api} t={m} />
-            {why && <small>{why.replace(/-/g, '−')}</small>}
+            {why && <small><Words api={api} t={why.replace(/-/g, '−')} /></small>}
           </li>
         ))}
       </ol>
@@ -363,7 +365,7 @@ export function Part({ topic, id }: { topic: string; id: string }) {
   return (
     <Panel title={p.t} id="sh-part-title">
       <article className="sh-read">
-        <p className="sh-goal"><small>Part {i + 1} of {l.parts.length}</small>{p.goal}</p>
+        <p className="sh-goal"><small>Part {i + 1} of {l.parts.length}</small><Words api={api} t={p.goal} /></p>
         {api.board(l.id, id) && <Watch topic={topic} id={id} title="Watch it in the Classroom" />}
         {p.b.map((b, k) => <Show key={k} api={api} b={b} />)}
         <div className="sh-lesend" ref={end}>

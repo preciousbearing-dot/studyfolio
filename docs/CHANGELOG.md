@@ -2,6 +2,15 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.29.1 (24 December 2026): maths in sentences, drawn right
+- Found by reading Claude Duet's first topic, Indices, in the app. Test app only.
+- **A power of two digits in a sentence** was cut in two: 2^12 was drawn as 2¹ and then a 2. A power inside a power and a bracket inside a power were not drawn. All are now, and are read out right.
+- **Maths in the small reasons under a line, in a part's goal and in a full solution** is drawn, no longer shown with $ and ^.
+- **1/(-3)^2** typed in one line lost its bracket and became 1 over −3². The bracket stays now, in Make maths, questions and marking.
+- **a^nb^n** is aⁿbⁿ: a power without brackets is one number or one letter.
+- **√(9a²) = 3a, √(50x²) = 5x√2 and (16x⁴)^(3/4) = 8x³ were called wrong** by Check my working and by the marking, because they are not true when the letter is below 0. In school such letters stand for numbers above 0: the line is right now, and the app says so in a few words. = 4a and = −3a are still wrong.
+- Checked: all 17 parts of Indices on a 320 wide phone, and its 1418 lines of working and answers. Not tested: a real phone.
+
 ## 0.29.0 (24 December 2026): topics that arrive finished, and can be put right later
 - His word of 24 December: build it so that a downloaded topic, and the standard form itself, can be updated. Test app only. No topic is given out yet: `topics/index.json` is empty until he approves one.
 - **A topic written to the form opens in School like Quadratic equations**: its parts, its practice, its mixed test. Practice takes six questions from the topic's own bank, those he has not met first, easy to hard, from every kind. The test is the writer's; taken again, it is made of others of the same kinds.

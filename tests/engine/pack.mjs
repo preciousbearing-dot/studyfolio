@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import * as P from '../../engine/pack.js';
+import { pieces, plain } from '../../engine/lessons.js';
 import { cleanSets, addQs } from '../../engine/exercise.js';
 import { giveOut, checkOut } from '../../tools/topics.mjs';
 import { small, second, model } from './smallpack.mjs';
@@ -15,6 +16,11 @@ const raw = small('indices', 'Indices and standard form'), rnd = () => { let s =
   const f = structuredClone(raw); f.plan.form = P.FORM + 1; eq('a form this app does not know is refused as newer', P.ready(f), { no: 'newer' }); for (const j of [null, 1, 'x', [], {}, { plan: 1 }, { plan: { id: '../x', topic: 'a' } }, { plan: { id: 'a', topic: 'A', form: 'x' } }, { plan: { id: 'a', topic: 'A' }, parts: [{}, null], questions: [null, {}] }]) if (P.ready(j).no !== 'bad') check('rubbish refused: ' + JSON.stringify(j), false);
   const h = structuredClone(raw), b = h.parts[0].b; b.push(['html', '<b>x</b>'], ['p', 7], ['graph', { c: [[1, 0, 'x']], x: [0, 1], ax: [[0, 1, 1], [0, 1, 1]] }], ['graph', { c: [[1, 0, 0]], x: [0, 1], ax: [[0, 1e9, .001], [0, 1, 1]] }], ['table', ['a'], [['1', '2']]], ['ask', 'q', [['a', 0, '']]], ['pic', { type: 'pie', data: { onclick: 'x' }, say: 'Look.' }], ['p', 'a\u0000\u202eb']); h.questions.push({ id: 'monic-1', kind: 'monic', t: 'x', a: '1' }, { id: 'z', kind: 'none', t: 'x', a: '1' }, { id: 'y"><i', kind: 'monic', t: 'x', a: '1' }); const c = P.ready(h);
   eq('what is not of the form is left out, the rest stays', [c.bad.length, c.pack.parts[0].b.slice(-2), c.pack.questions.length], [9, [['pic', { type: 'pie', say: 'Look.' }], ['p', 'a b']], raw.questions.length]);
+}
+{ /* maths in a sentence, as it is drawn; found with the first new topic, Indices, on 24 December */
+  const show = t => { const go = l => l.map(q => (q.sup ? `[${go(q.of)}]` : q.t)).join(''); return go(pieces(t)).replace(/\u2060/g, '').replace(/\u00a0/g, ' '); };
+  for (const [t, want] of [['$2^12$', '2[12]'], ['$2^30 = (2^10)^3$', '2[30] = (2[10])[3]'], ['$x^-2$', 'x[−2]'], ['$x^23y$', 'x[23]y'], ['$x^2y$', 'x[2]y'], ['$5^(n^2)$', '5[n[2]]'], ['$2^(3(x+1))$', '2[3(x+1)]'], ['$x^(-3/2) = 1/8$', 'x[−3/2] = 1/8'], ['$a^n$ is $a$', 'a[n] is a']]) eq('drawn right: ' + t, show(t), want);
+  eq('and read out right', plain('$5^(n^2) = 2^12$'), '5 to the power n squared = 2 to the power 12');
 }
 { /* the lesson */
   const l = P.toLesson(p), of = i => l.parts.find(x => x.id === i); eq('six to practise where there are kinds, none where a part is only read, and the test', [of('factor').n, of('what').n, of('all').n, of('all').test, of('factor').test], [6, 0, 3, 0, undefined]); eq('its exams', of('factor').ex, ['NECO', 'JAMB']);

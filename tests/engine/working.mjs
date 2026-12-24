@@ -8,6 +8,7 @@ import { rng } from './fuzz.mjs';
 const only = process.argv.slice(2), on = p => !only.length || only.includes(p);
 const R = t => mathify(t) || [...t].map(v => (v === ' ' ? { type: 'space' } : { type: 'char', v, mode: 'math' })), is = l => judge(l.map(R)).map(x => x.is).join(' ');
 const T = [
+ [['√(9a^2)','=4a'],'first wrong'],[['√(9a^2)','=-3a'],'first wrong'],[['(16x^4)^(3/4)','=8x^4'],'first wrong'],[['√(a^2+b^2)','=a+b'],'first wrong'],[['√(x^2+9)','=x+3'],'first wrong'],[['(8x^6)^(2/3)','=-4x^4'],'first wrong'],[['√(a^2)-b','=a+b'],'first wrong'],
  [['3(x+2)=21', '3x+6=21', '3x=15', 'x=5'], 'first ok ok ok'], [['3(x+2)=21', '3x+2=21', '3x=19', 'x=19/3'], 'first wrong ok ok'], [['x^2-5x+6=0', '(x-2)(x-3)=0', 'x=2 or x=3'], 'first ok ok'], [['x^2-5x+6=0', 'x=2 or 3'], 'first ok'], [['x^2-5x+6=0', '(x+2)(x-3)=0'], 'first wrong'], [['x^2=9', 'x=3'], 'first lost'], [['x^2=9', 'x=±3'], 'first ok'], [['√(x+2)=x', 'x+2=x^2'], 'first extra'],
  [['3x=7', 'x=2.33'], 'first ok'], [['3x=7', 'x=2.34'], 'first wrong'], [['2x-5=9', '2x=9-5'], 'first wrong'], [['x+y=5', 'x-y=1', '2x=6', 'x=3', '3+y=5', 'y=2'], 'first maybe ok ok ok ok'], [['A=1/2 bh', 'A=1/2×4×5', 'A=10'], 'first skip ok'], [['b=4', 'h=5', 'A=1/2 bh', 'A=1/2×4×5', 'A=10'], 'first maybe maybe ok ok'], [['3(x+2)+4', '=3x+6+4', '=3x+10'], 'first ok ok'], [['3(x+2)+4', '=3x+2+4'], 'first wrong'],
  [['y=mx+c', 'y-c=mx', 'x=(y-c)/m'], 'first ok ok'], [['(x+1)/(x-1)=3', 'x+1=3(x-1)', 'x+1=3x-3', '4=2x', 'x=2'], 'first ok ok ok ok'], [['2^x=8', '2^x=2^3', 'x=3'], 'first ok ok'], [['sin x=0.5', 'x=30'], 'first ok'], [['x^2+4=0', 'x=2'], 'first wrong'], [['hello world', 'x=2'], 'skip first'], [['x=500 cm', 'x=5 m'], 'first skip'], [['3x=15 cm', 'x=5 cm'], 'first ok'], [['5m=10', 'm=2'], 'first ok'], [['x^2=16', 'x=4 or x=-4', ], 'first ok'], [['x^2+2x=8','x^2+2x+1=9','(x+1)^2=9','x+1=±3','x=2 or x=-4'],'first ok ok ok ok'], [['1/x+1/2=1','1/x=1/2','x=2'],'first ok ok'],[['C=2πr','r=C/(2π)'],'first ok'],[['tan θ=1','θ=45'],'first ok'],[['∴ x=2','∴ x=2'],'first ok'],[['2x','='],'first skip'], [['17×23=391'], 'first'], [['2+3=6'], 'wrong'], [['x=2+3=6'], 'wrong'], [['x^3=8', 'x=2'], 'first ok'], [['x^2=2x', 'x=2'], 'first lost'],
@@ -23,6 +24,8 @@ const T = [
  [['0.1x+0.2=0.5','x+2=5','x=3'],'first ok ok'],[['x=2/3','x=0.667'],'first ok'],[['x=2/3','x=0.66'],'first wrong'],[['2x+3>7','x>2'],'skip skip'],[['S=n/2(2a+(n-1)d)','S=10/2(2×3+9×2)','S=5×24','S=120'],'first skip ok ok']];
 /* whole solutions, all right: none of their lines may be called a slip, and most must be passed */
 const RIGHT = [
+  /* letters under a root stand for numbers above 0 */
+  ['√(9a^2)', '=3a'], ['(16x^4)^(3/4)', '=8x^3'], ['(x^2)^(1/2)', '=x'], ['√(50x^2)', '=√(25x^2×2)', '=5x√2'], ['√(x^2-6x+9)', '=√((x-3)^2)', '=x-3'], ['√(a^2)+b', '=a+b'], ['(81m^4)^(1/4)', '=3m'],
   /* powers that shrink to nothing far to the left have no answer there */
   ['4^(x+1)=8^x', '2^(2x+2)=2^(3x)', '2x+2=3x', 'x=2'], ['25^x=5^(x+3)', '5^(2x)=5^(x+3)', '2x=x+3', 'x=3'], ['4^x=8^(x-1)', '2^(2x)=2^(3x-3)', 'x=3'], ['9^(x+1)=27^x', '2x+2=3x', 'x=2'],
  ['x^2+5x+6=0','x^2+2x+3x+6=0','x(x+2)+3(x+2)=0','(x+3)(x+2)=0','x+3=0 or x+2=0','x=-3 or x=-2'],

@@ -115,8 +115,15 @@ function* lineByLine(rows, o) {
     }
     return n ? { lost: lost || empty, extra, round } : null;
   }
+  /* an even root, or a power such as 3/4, with letters under it: √(9a²) is 3a in school, where such letters stand for numbers above 0 */
+  const underRoot = r => deep(r, n => { const lets = q => deep(q || [], m => m.type === 'char' && LET.includes(m.v)), even = q => whole(q || []) && val(q) % 2 === 0; return n.type === 'root' ? (!(n.index || []).length || even(n.index)) && lets(n.rad) : !!n.sup && lets(n.body || n.num || [n]) && deep(n.sup, m => m.type === 'frac' && even(m.den)); });
+  /* true when every letter is above 0; or, as √(x² − 6x + 9) = x − 3, the same but for the sign everywhere, and the same for some */
+  function above(a, b, env) {
+    if (!underRoot(a.row) && !underRoot(b.row)) return false; const l = [...new Set([...a.l, ...b.l])].filter(x => !(x in env)); let n = 0, same = 0, size = 0; for (let k = 0; k < 24 && n < 10; k++) { const vals = { ...env }; for (const q of l) vals[q] = +(rnd() * (k % 2 ? 9 : 60) + .3).toFixed(3); const x = num(a.row, vals), y = num(b.row, vals); if (!Number.isFinite(x) || !Number.isFinite(y)) continue; n++; if (near(x, y)) same++; if (near(Math.abs(x), Math.abs(y))) size++; } return n > 4 && (same === n || size === n && same > 0);
+  }
   /* two sums over the same letters: equal for whatever the letters are? */
-  function equal(a, b, env) {
+  function equal(a, b, env) { const q = same(a, b, env); return q && !q.ok && above(a, b, env) ? { ok: true, say: 'True when what is under the root stands for a number above 0.' } : q; }
+  function same(a, b, env) {
     const l = [...new Set([...a.l, ...b.l])].filter(x => !(x in env)); let n = 0, round = false; for (let k = 0; k < 14 && n < 5; k++) { const vals = { ...env }; for (const q of l) vals[q] = +(rnd() * (k % 2 ? 9 : 60) + .3).toFixed(3) * (k % 5 === 4 ? -1 : 1); const x = num(a.row, vals), y = num(b.row, vals); if (!Number.isFinite(x) || !Number.isFinite(y)) continue; n++; if (!near(x, y) && !near(x, y, slack(a, vals, env === envAll ? tols : {}) + slack(b, vals, env === envAll ? tols : {}))) return { ok: false }; if (!near(x, y)) round = true; if (!l.length) break; } return n ? { ok: true, round } : null;
   }
   /* equations of the first power in two or more letters: does S come from adding and taking away the ones before? */
@@ -137,7 +144,7 @@ function* lineByLine(rows, o) {
     const last = before[before.length - 1]; if (S.u.includes(',') || last && last.u && S.u && last.u !== S.u) return { is: 'skip', say: 'The unit changes here, so this line was not checked.' };
     if (S.alts.some(a => a.s.length > 2 || a.s.length === 2 && S.cont)) for (const a of S.alts) for (let i = S.cont ? 1 : 2; i < a.s.length; i++) { const q = equal(a.s[i - 1], a.s[i], env); if (q && !q.ok) return { is: 'wrong', say: 'The two sides of an = sign here are not equal.' }; }
     if (S.cont || S.expr && last && last.expr) {
-      if (!last) return S.cont ? { is: 'skip', say: 'There is nothing above for this = sign to go on from.' } : { is: 'first' }; const from = last.alts[last.alts.length - 1].s, a = from[from.length - 1], b = S.alts[0].s[0], q = equal(a, b, {}); if (q && q.ok) return { is: 'ok', round: q.round }; const e = equal(a, b, env); if (e && e.ok) return { is: 'ok', round: e.round }; if (a.l.some(x => !b.l.includes(x) && !(x in env))) return { is: 'skip', say: 'Values are put in here. Look that each one is in its right place.' }; if (!q) return { is: 'skip', say: 'This line could not be worked out.' };
+      if (!last) return S.cont ? { is: 'skip', say: 'There is nothing above for this = sign to go on from.' } : { is: 'first' }; const from = last.alts[last.alts.length - 1].s, a = from[from.length - 1], b = S.alts[0].s[0], q = equal(a, b, {}); if (q && q.ok) return { is: 'ok', round: q.round, ...(q.say ? { say: q.say } : {}) }; const e = equal(a, b, env); if (e && e.ok) return { is: 'ok', round: e.round, ...(e.say ? { say: e.say } : {}) }; if (a.l.some(x => !b.l.includes(x) && !(x in env))) return { is: 'skip', say: 'Values are put in here. Look that each one is in its right place.' }; if (!q) return { is: 'skip', say: 'This line could not be worked out.' };
       if (!S.cont) return { is: 'maybe', say: 'This sum is not equal to the one above. If it is a new sum, that is fine.' };   /* with no = sign he has said nothing about the line above */
       const good = r => { const g = lettersOf(r); const w = g && g.l && equal(a, { row: r, l: g.l, ap: b.ap }, env); return !!(w && w.ok); }; return { is: 'wrong', say: 'This is not equal to what is above it.', hint: hintFor(b.row, good) };
     }

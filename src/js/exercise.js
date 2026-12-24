@@ -7,7 +7,8 @@ import { createRenderer, PITCH, TOP, MARGIN_X, WRITE_R } from '../engine/render.
 import { freeCursor } from '../engine/doc.js';
 import * as PL from '../engine/pagelist.js';
 import { PAGE_MAX } from '../engine/blocks.js';
-import { plain } from '../engine/lessons.js';
+import { pieces } from '../engine/lessons.js';
+const drawnWords = t => { const go = l => l.map(p => (p.sup ? `<sup>${go(p.of)}</sup>` : p.b ? `<b>${esc(p.t)}</b>` : p.i ? `<i>${esc(p.t)}</i>` : esc(p.t))).join(''); return t.includes('$') || t.includes('**') ? go(pieces(t)) : typed(t); };   /* maths between two $, or typed as in a question */
 
 const g$ = s => document.querySelector(s), bk = () => DATA.books.find(b => b.id === S.bookId);
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -187,7 +188,7 @@ ${h.set.sub && h.q.mk && h.q.src ? `<button class="exbig" data-do="ex" data-arg=
   /* the worked solution that came with the question's topic (src/js/topics.js); only after it is marked. Its lines are drawn by drawSol */
   exsol: () => {
     const h = picked(), s = E.sol; if (!h || !h.q) return ''; const n = h.set.at + h.i;
-    return `<h3>Question ${n}, solved</h3><div class="exqt">${typed(full(h.q))}</div>${!s ? '<p class="exsay">Opening the solution…</p>' : s === 'none' ? '<p class="exsay">The solution of this question is not on this phone. It comes with its topic: open the topic in School, then look here again.</p>' : `<ol class="exsol">${s.steps.map(([m, why], i) => `<li><span class="exsl" data-i="${i}"><i aria-hidden="true"></i><span class="vh">${esc(m)}</span></span>${why ? `<small>${esc(plain(why)).replace(/-/g, '−')}</small>` : ''}</li>`).join('')}</ol>${s.catches ? `<div class="exsoln"><b>${s.catches.length > 1 ? 'Mistakes' : 'The mistake'} to watch for here</b><ul>${s.catches.map(c => `<li>${esc(plain(c))}</li>`).join('')}</ul></div>` : ''}`}${acts('', '<button class="chip on" data-do="ex" data-arg="pick ' + h.q.id + '">Back</button>')}`;
+    return `<h3>Question ${n}, solved</h3><div class="exqt">${typed(full(h.q))}</div>${!s ? '<p class="exsay">Opening the solution…</p>' : s === 'none' ? '<p class="exsay">The solution of this question is not on this phone. It comes with its topic: open the topic in School, then look here again.</p>' : `<ol class="exsol">${s.steps.map(([m, why], i) => `<li><span class="exsl" data-i="${i}"><i aria-hidden="true"></i><span class="vh">${esc(m)}</span></span>${why ? `<small>${drawnWords(why.replace(/-/g, '−'))}</small>` : ''}</li>`).join('')}</ol>${s.catches ? `<div class="exsoln"><b>${s.catches.length > 1 ? 'Mistakes' : 'The mistake'} to watch for here</b><ul>${s.catches.map(c => `<li>${drawnWords(c)}</li>`).join('')}</ul></div>` : ''}`}${acts('', '<button class="chip on" data-do="ex" data-arg="pick ' + h.q.id + '">Back</button>')}`;
   },
   exsub: () => { const h = now(); if (!h) return ''; const t = X.tally(bk(), h.sid), left = t.new + t.part; return `<h3>Submit</h3><p class="exsay">${t.finished ? `${many(t.finished, 'question')} will be marked.` : 'No question is done yet.'} ${left ? `${left === 1 ? '1 is' : left + ' are'} not finished: ${left === 1 ? 'it stays' : 'they stay'} here, and you can finish ${left === 1 ? 'it' : 'them'} later.` : 'All of them are done. Well done.'}</p><p id="exbusy" class="hint" role="status"></p>${acts('', '<button class="chip" data-do="close">Not yet</button>' + (t.finished ? chip('mark', 'Submit', true) : ''))}`; },
   exres: () => {

@@ -20,16 +20,29 @@ export const keyOf = (id, part) => `${id}-${part}`;
 /* the short name of the part a set was made for, or '' */
 export function partName(key) { const [id, part] = String(key || '').split('-'), l = LIST.find(x => x.id === id); return (l && Object.hasOwn(l.names, part || '') && l.names[part]) || ''; }
 
-/* words with maths in them → [{ t, b: strong, m: maths, i: a letter in maths, sup }] for the screen to draw */
+/* maths in a sentence, cut where the way it is drawn changes; a power holds its own pieces (of), so 2^(n^2) and 2^12 are drawn right */
+function inMaths(m) {
+  const out = []; let i = 0;
+  while (i < m.length) {
+    if (m[i] !== '^') { const [t] = m.slice(i).match(/^(\p{L}+|[^\p{L}^]+)/u); out.push({ t, m: true, ...(/^\p{L}/u.test(t) ? { i: true } : {}) }); i += t.length; continue; }
+    let t = ''; i++;
+    if (m[i] === '(') { let d = 0, k = i; do { d += m[k] === '(' ? 1 : m[k] === ')' ? -1 : 0; k++; } while (d && k < m.length); t = m.slice(i + 1, d ? k : k - 1); i = k; }
+    else { t = (m.slice(i).match(/^−?(\d+|.)/u) || [''])[0]; i += t.length; }
+    if (t) out.push({ t, m: true, sup: true, i: /\p{L}/u.test(t), of: inMaths(t) });
+  }
+  return out;
+}
+/* words with maths in them → [{ t, b: strong, m: maths, i: a letter in maths, sup, of: what stands in the power }] for the screen to draw */
 export function pieces(text) {
   const out = []; String(text).split(/(\$[^$]*\$|\*\*[^*]*\*\*)/).forEach(s => {
     if (!s) return; if (s.startsWith('**')) return out.push({ t: s.slice(2, -2), b: true }); if (s[0] !== '$') return out.push({ t: s }); const short = s.length < 24, m = s.slice(1, -1).replace(/-/g, '−').replace(/ /g, short ? '\u00a0' : ' ').replace(/\/|\)(?=\()/g, short ? '$&\u2060' : '$&');   /* a short piece is not broken at the end of a line */
-    for (const x of m.matchAll(/\^\(([^()]*)\)|\^(.)|(\p{L}+)|([^\p{L}^]+)/gu)) out.push(x[1] !== undefined || x[2] ? { t: x[1] ?? x[2], m: true, sup: true, i: /\p{L}/u.test(x[1] ?? x[2]) } : x[3] ? { t: x[3], m: true, i: true } : { t: x[4], m: true });
+    out.push(...inMaths(m));
   });
   return out;
 }
 /* the same as plain words, for a screen reader */
-export const plain = text => pieces(text).map(p => (p.sup ? (p.t === '2' ? ' squared' : p.t === '3' ? ' cubed' : ' to the power ' + p.t) : p.t)).join('').replace(/\u2060/g, '').replace(/\u00a0/g, ' ');
+const said = l => l.map(p => (p.sup ? (p.t === '2' ? ' squared' : p.t === '3' ? ' cubed' : ' to the power ' + said(p.of)) : p.t)).join('');
+export const plain = text => said(pieces(text)).replace(/\u2060/g, '').replace(/\u00a0/g, ' ');
 
 /* how his practice of a part stands: the best score of the sets made for it, over all his notebooks → { n: right, of } or null */
 export function bestOf(books, key, tally) {
