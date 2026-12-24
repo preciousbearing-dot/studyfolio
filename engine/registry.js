@@ -1,7 +1,7 @@
 import { figOk, clean as cleanFig, make as makeFig } from './figure.js';
 /* One entry per construct. Navigation, backspace and validation are all generated from this table. */
 /* matrices (spec MATH-16): up to 3 x 3 cells, named m<row><column>, in reading order (so ▶ goes cell by cell) */
-export const MATRIX_MAX = 3;
+export const MATRIX_MAX = 4;
 export const cellName = (r, c) => 'm' + r + c;
 const CELLS = []; for (let r = 0; r < MATRIX_MAX; r++) for (let c = 0; c < MATRIX_MAX; c++) CELLS.push(cellName(r, c));
 export const MATRIX_OPEN = { '(': ')', '[': ']', '|': '|' };

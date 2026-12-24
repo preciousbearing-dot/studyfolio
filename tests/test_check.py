@@ -55,8 +55,17 @@ def asked(p):
     B = App(p); B.write(); lines(B, 'Let y = number of days', 'x = number of men', 'y=k/x', '15=k/8', 'k=120'); B.ev("S.kb=false;setSheet(book(),S.pg,{q:'8 men can clear a farm in 15 days. Working at the same rate, how many days would 12 men take?'});render()"); tool(B); B.w(500); check('... and once he says what they stand for', marks(B).endswith('ok ok'), marks(B)); pic(B, 'k7')
     check('no errors', not A.errs, A.errs[:2])
 
+def rows(p):
+    """matrices and inequalities: the question drawn with tall brackets, his lines followed"""
+    PUT = "async l=>{const m=await import('./engine/mathify.js');NB2.putLines(l.map(t=>m.mathify(t)||[...t].map(v=>({type:'char',v,mode:'math'}))))}"
+    A = App(p, w=320, h=640); A.write(); A.ev("setSheet(book(),S.pg,{q:'Find (2 5; 1 3) + (4 0; -6 1/2), and |3 1; 2 4|.'});render()"); A.w(300); q = A.ev("[...document.querySelectorAll('#qcard .qmat')].map(e=>{const r=e.getBoundingClientRect(),k=[...e.children].map(c=>c.getBoundingClientRect());return {n:k.length,two:k[0].top<k[2].top-5&&Math.abs(k[0].left+k[0].width/2-k[2].left-k[2].width/2)<3,in:r.left>=0&&r.right<=320,det:e.classList.contains('qdet')}})")
+    check('the matrices of the question stand in rows and columns', len(q) == 3 and all(x['n'] == 4 and x['two'] and x['in'] for x in q) and [x['det'] for x in q] == [False, False, True], q)
+    A.ev(PUT, ['(2 5; 1 3)+(4 0; -6 1/2)', '=(6 5; -5 3.5)', '=(6 5; -5 4)']); A.w(500); A.ev("S.kb=false;render()"); tool(A); A.w(500); check('his matrices are followed', marks(A) == 'ok wrong', [marks(A), card(A)]); A.pg.click('#mkcard [data-arg=hint]'); A.w(300); check('and the place of a slip is named', 'row 2, column 2' in card(A)['s'], card(A)); pic(A, 'k8')
+    B = App(p); B.write(); B.ev("setSheet(book(),S.pg,{q:'Solve 5 - 2x > 1.'});render()"); B.ev(PUT, ['5-2x>1', '-2x>-4', 'x>2']); B.w(500); B.ev("S.kb=false;render()"); tool(B); B.w(500); B.pg.click('#mkcard [data-arg=hint]'); B.w(300); check('a sign that should have turned', marks(B) == 'ok wrong' and 'turns round' in card(B)['s'], [marks(B), card(B)]); pic(B, 'k9')
+    check('no errors', not A.errs and not B.errs, A.errs[:2] + B.errs[:2])
+
 if __name__ == '__main__':
-    run = [g for g in (use, live, pages, long, look, asked) if len(sys.argv) < 2 or g.__name__ in sys.argv[1:]]
+    run = [g for g in (use, live, pages, long, look, asked, rows) if len(sys.argv) < 2 or g.__name__ in sys.argv[1:]]
     with sync_playwright() as p:
         for g in run: g(p)
     print('\n' + ('ALL PASSED' if not fails else f'{len(fails)} FAILED: ' + '; '.join(fails))); sys.exit(1 if fails else 0)

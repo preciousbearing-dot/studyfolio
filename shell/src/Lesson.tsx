@@ -192,10 +192,18 @@ function News({ api, l }: { api: LessonApi; l: LessonData }) {
 const cell = (t: string) => (/[$]|[a-z]{3}/i.test(t.replace(/sin|cos|tan|log|sqrt/g, '')) ? t : `$${t}$`);
 /** What stands in a power, a power of a power too. */
 const inPower = (l: Piece[]): ReactNode => l.map((p, i) => (p.sup ? <sup key={i}>{inPower(p.of || [])}</sup> : p.sub ? <sub key={i}>{inPower(p.of || [])}</sub> : p.bar ? <span key={i} className="sh-over">{p.t}</span> : p.i ? <i key={i}>{p.t}</i> : <Fragment key={i}>{p.t}</Fragment>));
+/** A matrix or a determinant in a sentence: rows and columns between tall brackets. */
+const Matrix = ({ p }: { p: Piece }) => (
+  <span className="sh-matw">
+  <span className={p.open === '|' ? 'sh-mat sh-det' : 'sh-mat'} role="img" aria-label={(p.open === '|' ? 'determinant ' : 'matrix ') + p.t.replace(/[()|]/g, '')}>
+    <span className="sh-matg" style={{ gridTemplateColumns: `repeat(${p.mat![0].length}, auto)` }}>{p.mat!.flatMap((r, i) => r.map((c, j) => <span key={`${i}.${j}`}>{inPower(c)}</span>))}</span>
+  </span>{p.end}
+  </span>
+);
 export function Words({ api, t }: { api: LessonApi; t: string }) {
   return (
     <>
-      {api.pieces(t).map((p, i): ReactNode => (p.bar ? <span key={i} className={p.b ? 'sh-over sh-overb' : 'sh-over'}>{p.t}</span> : p.b ? <strong key={i}>{p.t}</strong> : !p.m ? <Fragment key={i}>{p.t}</Fragment> : p.sup ? <sup key={i}>{inPower(p.of || [])}</sup> : p.sub ? <sub key={i}>{inPower(p.of || [])}</sub> : p.i ? <i key={i} className="sh-mv">{p.t}</i> : <span key={i} className="sh-mn">{p.t}</span>))}
+      {api.pieces(t).map((p, i): ReactNode => (p.mat ? <Matrix key={i} p={p} /> : p.bar ? <span key={i} className={p.b ? 'sh-over sh-overb' : 'sh-over'}>{p.t}</span> : p.b ? <strong key={i}>{p.t}</strong> : !p.m ? <Fragment key={i}>{p.t}</Fragment> : p.sup ? <sup key={i}>{inPower(p.of || [])}</sup> : p.sub ? <sub key={i}>{inPower(p.of || [])}</sub> : p.i ? <i key={i} className="sh-mv">{p.t}</i> : <span key={i} className="sh-mn">{p.t}</span>))}
     </>
   );
 }
@@ -289,17 +297,20 @@ function Curves({ g }: { g: Graph }) {
     }
     return d;
   };
+  /* where a curve goes through the axis at v, its number moves to the side the curve does not go down on */
+  const aside = (v: number) => { const c = g.c.find(q => Math.abs(f(q, v)) < 1e-9); return !c ? 0 : f(c, v + 0.01) < 0 ? -5 : 5; };
   const num = (v: number) => String(v).replace('-', '−');
   return (
     <figure className="sh-graph">
       <svg viewBox={`0 0 ${W} ${H.toFixed(1)}`} role="img" aria-label={g.say}>
         <path className="gl" d={steps(X).map(v => `M${x(v)} 12V${H - 12}`).join('') + steps(Y).map(v => `M12 ${y(v)}H${W - 12}`).join('')} />
         <path className="ga" d={`M8 ${y(0)}H${W - 6}m-5-3.500l5 3.500-5 3.500M${x(0)} ${H - 8}V6m-3.500 5l3.500-5 3.500 5`} />
-        {steps(X).filter(v => v && v < X[1]).map(v => <text key={v} x={x(v)} y={y(0) + 13} textAnchor="middle">{num(v)}</text>)}
-        {steps(Y).filter(v => v && v < Y[1] && v > Y[0]).map(v => <text key={v} x={x(0) - 5} y={y(v) + 4} textAnchor="end">{num(v)}</text>)}
         <text x={W - 6} y={y(0) - 7} textAnchor="end" className="gn">x</text>
         <text x={x(0) + 7} y={13} className="gn">y</text>
         {g.c.map((c, i) => <path key={i} className="gc" d={path(c)} style={{ stroke: INK[i] }} />)}
+        {/* the numbers lie over the curves, and one where a curve crosses the axis stands beside it */}
+        {steps(X).filter(v => v && v < X[1]).map(v => <text key={v} x={x(v) + aside(v)} y={y(0) + 13} textAnchor={aside(v) < 0 ? 'end' : aside(v) ? 'start' : 'middle'}>{num(v)}</text>)}
+        {steps(Y).filter(v => v && v < Y[1] && v > Y[0]).map(v => <text key={v} x={x(0) - 5} y={y(v) + 4} textAnchor="end">{num(v)}</text>)}
         {(g.dots ?? []).map(v => <circle key={v} cx={x(v)} cy={y(f(g.c[0], v))} r="3.200" />)}
       </svg>
       {g.c.length > 1 && (

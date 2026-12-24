@@ -174,5 +174,7 @@ A list of:
 ## What the checker says
 
 - **MUST FIX** stops the pack.
-- **LOOK AT** is for a reader. Lines the app cannot prove, such as inequalities, sets and words, must be proved by you in another way.
+- **LOOK AT** is for a reader. Lines the app cannot prove, such as words, must be proved by you in another way. Inequalities, sets and matrices are followed.
+- **Matrices** stand on one line in the file, rows parted by `;`: `(2 5; 0 3)`, a column `(4; 1)`, a determinant `|3 1; 2 4|`. The app draws them in rows and columns, in sentences (between `$`), working and questions.
+- **`*`** may stand between `$` for a binary operation; it is drawn as ∗.
 - A picture that cannot be drawn, or whose numbers do not agree with the drawing, is under MUST FIX, with what it should be. `pictures` in the first line counts those that are drawn.

@@ -8,6 +8,17 @@ const FNS = ['cosec', 'sqrt', 'cbrt', 'sin', 'cos', 'tan', 'sec', 'cot', 'log', 
 const MAX = 400;
 const isLetter = c => /^\p{L}$/u.test(c);
 const isDigit = c => /^[0-9]$/.test(c);
+/* a matrix as a copy of one is written (MATH-16): (2 5; 1 3), a column (4; 1), a determinant |3 1; 2 4|, a row (1 -4 2). → { end, open, rows: [[text]] } or null.
+   One row is read only when nothing else could be meant: not (10 000), (1 1/2), (3 m) or (sin x) */
+const CLOSE = { '(': ')', '[': ']', '|': '|' };
+export function matrixAt(chars, from) {
+  const open = chars[from], shut = CLOSE[open]; if (!shut) return null; const rows = [['']]; let d = 0, i = from + 1; const cell = c => { rows[rows.length - 1][rows[rows.length - 1].length - 1] += c; };
+  for (; i < chars.length; i++) { const c = chars[i]; if (!d && c === shut) break; if (c === '(' || c === '{' || c === '[') d++; else if (c === ')' || c === '}' || c === ']') { d--; if (d < 0) return null; }
+    if (!d && c === ';') rows.push(['']); else if (!d && c === ' ') { if (rows[rows.length - 1].at(-1)) rows[rows.length - 1].push(''); } else if (',=<>≤≥≠:'.includes(c) || c === '\n') return null; else cell(c); }
+  if (i >= chars.length) return null; for (const r of rows) if (r.length > 1 && !r.at(-1)) r.pop(); const n = rows[0].length; if (rows.length > 4 || n > 4 || rows.some(r => r.length !== n || r.some(c => !c || /^[+×÷*/−-]$|[+×÷*/−-]$|^[+×÷*/]/.test(c)))) return null;
+  if (rows.length === 1) { const r = rows[0]; if (n < 2 || open === '|' || r.some(c => /\p{L}{2}|\p{L}\./u.test(c)) || r.some((c, k) => k && (/^\d{3}(?!\d)/.test(c) || /\d$/.test(r[k - 1]) && /^\d+\/\d/.test(c))) || !r.some(c => /\d/.test(c)) || n === 2 && /^[−-]/.test(r[1]) && !(chars[i + 1] === '(' && ((matrixAt(chars, i + 1) || {}).rows || []).length > 1) || /^\p{L}$/u.test(r[n - 1]) && n === 2 && /^\d+$/.test(r[0])) return null; }
+  else if (rows.some(r => r.some(c => /\p{L}{4}/u.test(c)))) return null; return { end: i + 1, open, rows };
+}
 
 export function mathify(text) {
   let s = String(text ?? '');
@@ -73,6 +84,10 @@ export function mathify(text) {
     while (i < chars.length && chars[i] !== stop) {
       const c = chars[i];
       if (c === ')') fail();
+      if (CLOSE[c]) {
+        const x = matrixAt(chars, i); if (x) {
+          const n = { type: 'matrix', rows: x.rows.length, cols: x.rows[0].length, open: x.open }; x.rows.forEach((r, a) => r.forEach((t, b) => { n[`m${a}${b}`] = mathify(t) || [...t].map(v => ch(v)); })); row.push(n); i = x.end; made = true; continue; }
+      }
       if (c === '(') { row.push({ type: 'paren', open: '(', close: ')', body: group() }); made = true; continue; }
       if (c === '^' || c === '_') { script(row, c === '^' ? 'sup' : 'sub'); continue; }
       if (c === '/') {
@@ -113,3 +128,10 @@ export function mathify(text) {
 }
 /* is there anything here that the chip would change? (cheap: only the signs and names it knows) */
 export const looksLikeMaths = t => /[\^_/√()]|sqrt|cbrt|<=|>=|!=|\+-|->|\bpi\b|\btheta\b|\binf/.test(String(t ?? ''));
+
+/* a sentence with the spaces inside its matrices made hard (\u00a0), so whoever cuts it at the spaces keeps each matrix whole */
+export function holdMatrices(text) {
+  if (!/[(|][^()|]*[ ;]/.test(text)) return text; const c = [...text];
+  for (let i = 0; i < c.length; i++) { const x = c[i] === '(' || c[i] === '|' ? matrixAt(c, i) : null; if (!x) continue; for (let j = i; j < x.end; j++) if (c[j] === ' ') c[j] = '\u00a0'; i = x.end - 1; }
+  return c.join('');
+}

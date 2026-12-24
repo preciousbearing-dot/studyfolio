@@ -82,7 +82,7 @@ export interface TopicsApi {
   again(id: string, part: string): void;
   seen(id: string): void;
 }
-export interface Piece { t: string; b?: boolean; m?: boolean; i?: boolean; sup?: boolean; sub?: boolean; bar?: boolean; of?: Piece[] }
+export interface Piece { t: string; b?: boolean; m?: boolean; i?: boolean; sup?: boolean; sub?: boolean; bar?: boolean; of?: Piece[]; open?: string; mat?: Piece[][][]; end?: string }
 /** The lessons of School (src/js/lesson.js), loaded the first time one is asked for. */
 export interface LessonApi {
   /** Is it taught in the Classroom too? */

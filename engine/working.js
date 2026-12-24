@@ -9,7 +9,10 @@
    Two equations agree when they are true for the same values: each is solved here by itself, by numbers, and the answers compared. */
 import { calcRow, isBar } from './calc.js';
 import { setLines, setText } from './setalg.js';
-import { given } from './given.js';
+import { given, stated } from './given.js';
+import { mathify } from './mathify.js';
+import { matrixLines, dets } from './matrices.js';
+import { ineqLines, ineq, lineKey } from './ineq.js';
 import { worded, namesFor, saidIn, unitLetters, changeOf } from './worded.js';
 
 const LET = [...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZθαβγλμφбвгдёзийклмнпртуфцчшщъыьэюя'], isC = (n, v) => !!n && n.type === 'char' && n.v === v, gap = n => n.type === 'space' || isC(n, ' '), C = v => ({ type: 'char', v, mode: 'math' });
@@ -53,11 +56,15 @@ const SPARE = [...'бвгдёзийклмнпртуфцчшщъыьэюя'];
 const named = (r, book) => { const own = (k, n) => { if (!book.has(k)) { if (book.size >= SPARE.length) return n; book.set(k, SPARE[book.size]); } const m = { ...n, type: 'char', v: book.get(k), mode: 'math' }; delete m.sub; return m; }; const out = []; r.forEach((n, i) => { const l = n.type === 'char' && /^\p{L}$/u.test(n.v), log = l && n.v === 'g' && isC(r[i - 1], 'o') && isC(r[i - 2], 'l'); if (l && !log && n.sub && n.sub.length && n.sub.every(q => q.type === 'char')) return out.push(own(n.v + '_' + n.sub.map(q => q.v).join(''), n)); if (n.type === 'accent' && !isBar(n) && (n.body || []).length === 1 && n.body[0].type === 'char') return out.push(own(n.body[0].v + '~' + (n.kind || n.mark || n.form || ''), { sup: n.sup })); if (isC(n, '\u0304') && out.length) return out.push(own(out[out.length - 1].v + '~bar', out.pop())); const m = { ...n }; for (const k in m) if (Array.isArray(m[k]) && k !== 'sub') m[k] = named(m[k], book); out.push(m); }); return out.map(n => { if (n.sup === undefined) delete n.sup; return n; }); };
 
 export function check(rows, o = {}) {
-  const book = new Map(); rows = rows.map(r => mix(named(unbase(plainly(r)), book))); let r; const it = lineByLine(rows, o); do r = it.next(); while (!r.done); return r.value;
+  let r; const it = steps(rows, o); do r = it.next(); while (!r.done); return r.value;
 }
 /* the same a line at a time, for the page: it stops after each so that his keys are never held up */
-export function* steps(rows, o = {}) { const book = new Map(); return yield* lineByLine(rows.map(r => mix(named(unbase(plainly(r)), book))), o); }
-function* lineByLine(rows, o) {
+export function* steps(rows, o = {}) {
+  const book = new Map(), put = r => mix(named(unbase(plainly(r)), book)), st = o.ask ? stated(o.ask) : { list: [] };   /* what stands in the question itself: its equations, inequalities, matrices */
+  const asked = st.list.map(x => { try { return { kind: x.kind, plain: st.plain, row: put(mathify(x.t) || [...x.t].map(v => (v === ' ' ? { type: 'space' } : C(v)))) }; } catch (e) { return null; } }).filter(Boolean);
+  return yield* lineByLine(rows.map(put), o, asked);
+}
+function* lineByLine(rows, o, asked = []) {
   let PI = 0, seen = new WeakMap(); const piRow = r => { if (!PI) return r; let q = seen.get(r); if (!q) { q = swap(r, n => (isC(n, 'π') ? { ...n, v: 'ж' } : n)); seen.set(r, q); } return q; };
   const deg = o.deg !== false, run = (r, vals) => calcRow(piRow(r), { deg, quick: true, vars: Object.fromEntries(Object.entries(PI ? { ...vals, ж: PI } : vals).map(([k, n]) => [k, V(n)])) }), num = (r, vals) => { const q = run(r, vals); return q.error || !Number.isFinite(q.value.n) ? NaN : q.value.n; };
   /* a unit at the end of a side (5 cm, 12 m²) is set apart: it is not letters */
@@ -74,7 +81,7 @@ function* lineByLine(rows, o) {
   /* ---------- one line, read ---------- */
   function read(row, whole) {
     let r = trim(row); const T = whole ? { r } : tail(r); r = T.r; while (r.length && r[0].type === 'char' && LEAD.includes(r[0].v)) r = trim(r.slice(1)); if (!r.length) return { skip: 'Nothing is written here.' };
-    if (r.some(n => n.type === 'char' && '<>≤≥≠'.includes(n.v))) return { skip: 'Inequalities are not checked yet.' }; if (r.some(n => n.type === 'figure' || n.type === 'table')) return { skip: 'Not a line of working.' }; if (words(r)) return { skip: 'Words are not checked.' };
+    if (r.some(n => n.type === 'char' && '<>≤≥≠'.includes(n.v))) return { skip: 'This line could not be read.' }; if (r.some(n => n.type === 'figure' || n.type === 'table')) return { skip: 'Not a line of working.' }; if (words(r)) return { skip: 'Words are not checked.' };
     const or = n => isC(n, ',') || isC(n, ';') || isC(n, '&'); let list = [], and = false, byOr = false; { let k = 0, part = []; while (k < r.length) { if (or(r[k])) { list.push(part); part = []; k++; continue; } if (isC(r[k], 'o') && isC(r[k + 1], 'r') && (!k || gap(r[k - 1])) && (k + 2 >= r.length || gap(r[k + 2]))) { byOr = true; list.push(part); part = []; k += 2; continue; } if (isC(r[k], 'a') && isC(r[k + 1], 'n') && isC(r[k + 2], 'd') && k && gap(r[k - 1]) && gap(r[k + 3] || {})) { and = true; list.push(part); part = []; k += 3; continue; } part.push(r[k++]); } list.push(part); } list = list.map(trim).filter(p => p.length); if (!list.length) return { skip: 'Nothing is written here.' };
     const alts = []; let name = null, cont = false, round = false;
     /* x = 2, y = 3: not one or the other but both */
@@ -126,8 +133,10 @@ function* lineByLine(rows, o) {
   }
   const set = (S, v, vals) => { const out = []; for (const a of S.alts) { const r = roots(a, v, vals); if (r === 'all') return r; r.forEach(x => { if (!out.some(y => near(x, y))) out.push(x); }); } return out; };
   const slackOf = (S, v) => Math.max(0, ...S.alts.map(a => (a.s[0].l.length === 1 && a.s[0].l[0] === v && lone(a.s[0].row) ? own(a.s[a.s.length - 1]) : 0)));
+  /* tan a = 0.2222: the number is a rounding by itself */
+  const shaky = x => { const t = plain(x.row); return t && t.includes('.') && !exact.has(t) && (sig(t) > 2 || t.split('.')[1].length > 1) ? [half(t), -half(t)].map(d => lits(x.row, () => Math.max(0, +t + d).toFixed(t.split('.')[1].length + 1))) : loose(x); };
   /* how far the answers of an equation can move when its rounded numbers do: asked only when they do not agree as they stand */
-  const sway = (S, v, vals, list) => { let t = 0; if (!Array.isArray(list)) return 0; for (const a of S.alts) for (const i of [0, a.s.length - 1]) for (const row of loose(a.s[i])) { const q = roots({ ...a, s: [i ? a.s[0] : { ...a.s[0], row }, i ? { ...a.s[a.s.length - 1], row } : a.s[a.s.length - 1]] }, v, vals); if (Array.isArray(q) && q.length) { let m = 0; for (const x of roots(a, v, vals)) m = Math.max(m, Math.min(...q.map(y => Math.abs(y - x)))); t += m / 2; } } return t * 1.02; };
+  const sway = (S, v, vals, list) => { let t = 0; if (!Array.isArray(list)) return 0; for (const a of S.alts) for (const i of [0, a.s.length - 1]) for (const row of lone(a.s[i ? 0 : a.s.length - 1].row) ? loose(a.s[i]) : shaky(a.s[i])) { const q = roots({ ...a, s: [i ? a.s[0] : { ...a.s[0], row }, i ? { ...a.s[a.s.length - 1], row } : a.s[a.s.length - 1]] }, v, vals); if (Array.isArray(q) && q.length) { let m = 0; for (const x of roots(a, v, vals)) m = Math.max(m, Math.min(...q.map(y => Math.abs(y - x)))); t += m / 2; } } return t * 1.02; };
   let z = 7; const rnd = () => (z = z * 48271 % 2147483647) / 2147483647;
   /* v only once and to the first power, as m is in y = mx + c: there is one answer, found at once */
   const plainIn = (X, v, vals) => { if (X.alts.length !== 1) return false; const a = X.alts[0], f = x => num(a.s[0].row, { ...vals, [v]: x }) - num(a.s[1].row, { ...vals, [v]: x }), y = [-2, 1, 3, 7].map(f); if (!y.every(Number.isFinite)) return false; const m = (y[3] - y[0]) / 9, w = 1e-8 * Math.max(1, ...y.map(Math.abs)); return Math.abs(m) > w && Math.abs(y[0] + 3 * m - y[1]) < w && Math.abs(y[0] + 5 * m - y[2]) < w; };
@@ -246,6 +255,7 @@ function* lineByLine(rows, o) {
     if (free.some(x => !mine.includes(x)) || hint !== null && mine.some(x => !free.includes(x)) && L.some(p => mine.every(x => p.l.includes(x)) && p.l.some(x => !S.l.includes(x) && !(x in env)))) return { is: 'skip', say: F === 'places' ? 'These numbers are in the question, but they stand in each other\'s places. Look which is which.' : F === false ? 'The values put in here are not the ones in the question. Look at them again.' : told_ && F === null && !L.some(p => byWords(p).length) ? 'Values are put in here. Write what each letter stands for, such as C = cost, and they can be checked.' : 'Values are put in here. Look that each one is in its right place.' }; if (mine.some(x => !free.includes(x))) return { is: 'maybe', say: 'This line has a letter the line above does not have. If it is a new equation, that is fine.' };
     if (mine.length > 1 && hint !== null && positive(P, E, mine)) return { is: 'ok', say: 'The positive one, as for a length.' };
     if (mine.length > 1) return { is: 'maybe', say: 'This line does not follow from the line above. If it is a second equation, that is fine.', hint: hintFor(row, r => { const s = read(r); if (s.skip) return false; const q = compare(P, asEq(s), {}); return !!q && !q.lost && !q.extra; }) };
+    if (best.lost && best.extra && mine.length === 1 && [P, S].every(X => X.alts.every(x => x.s.some(q => TRIG(q.row))))) { const a = set(P, mine[0], {}), b = set(S, mine[0], {}); if (Array.isArray(a) && Array.isArray(b) && a.some(x => x > 0 && x < (deg ? 90 : Math.PI / 2) && b.some(y => near(x, y, 1e-4)))) return { is: 'ok', say: 'True for an angle below 90°.' }; }
     if (best.lost && !best.extra) return P.alts.some(x => x.s.some(q => TRIG(q.row))) && S.alts.every(x => lone(x.s[0].row) && !x.s[x.s.length - 1].l.length) ? { is: 'ok', say: 'Another angle from 0° to 360° has this value too.' } : length(P, S, mine[0]) || sized(P, S, mine[0]) ? { is: 'ok', say: 'The positive one, as for a length.' } : { is: 'lost', say: 'An answer from the line above is missing. For a length, that can be right.' }; if (best.extra && !best.lost) return { is: 'extra', say: 'This line has an answer that the line above does not have.' };
     /* a change that would make it right must first of all be true for what the line above gives: one look, before it is solved */
     const A1 = mine.length === 1 ? set(P, mine[0], {}) : 'all', holds = s => A1 === 'all' || A1.every(x => s.alts.some(a => near(num(a.s[0].row, { [mine[0]]: x }), num(a.s[a.s.length - 1].row, { [mine[0]]: x }), slack(a.s[a.s.length - 1], { [mine[0]]: x }) + (a.s[0].row.length > 1 ? 1e-6 : 0))));
@@ -255,7 +265,18 @@ function* lineByLine(rows, o) {
   /* one statement judged; if it does not stand with π as it is, then with π as he may have taken it */
   let hint = true;
   function verdict(S, row, soft) {
-    hint = soft ? null : true; try { return verdict1(S, row); } finally { hint = true; }
+    hint = soft ? null : true; try { return beside(S, row, verdict1(S, row)); } finally { hint = true; }
+  }
+  /* the equations, inequalities and matrices of the question, and the matrices and inequalities above: a line that comes from one of them is right */
+  const alike = (a, b) => lineKey(a) === lineKey(b);
+  function beside(S, row, j) {
+    if (j.is === 'ok' || S.cont || S.expr) return j; if (!before.length && A.some(p => alike(p.row, row))) return { is: 'first' };
+    if (S.l.length && S.alts.length === 1 && S.alts[0].s.length === 2 && MX.rels.length) { const [a, b] = S.alts[0].s, q = MX.scalar(v => num(a.row, v) - num(b.row, v), S.l); if (q === 'in') return { is: 'ok' }; if (q === 'no' && MX.real && !told(j) && hint !== null) return { is: 'wrong', say: 'This does not come from the matrices.' }; }
+    if (IQ.any && !(told(j) && !IQ.here)) { const q = IQ.equation(S); if (q && (q.is === 'ok' || j.is !== 'ok' && !(told(j) && q.is === 'maybe'))) return q; }
+    if (!A.length) return j; const keep = before.splice(0); let m; before.push(...A, ...keep); try { m = verdict1(S, row); for (const a of A) if (m.is !== 'ok' && keep.length) { before.splice(0); before.push(a, ...keep.slice(-2)); const q = verdict1(S, row); if (q.is === 'ok') m = q; } } finally { before.splice(0); before.push(...keep); }
+    if (m.is === 'ok') return m; if (!A.plain || told(j) || hint === null || !S.l.length || S.l.some(x => !A.some(p => p.l.includes(x)))) return j;
+    const v = Object.fromEntries(S.l.map(x => [x, A.sol[x] ?? null])), sum = r => num(r, v), e = asEq(S).alts, off = A.length > 1 && Object.values(v).every(x => x !== null) && e.length === 1 && !near(sum(e[0].s[0].row), sum(e[0].s[1].row), slack(e[0].s[0], v) + slack(e[0].s[1], v) + 1e-6);
+    if (!off && !(m.is === 'wrong' && A.length === 1)) return j; return keep.length ? { is: 'wrong', say: 'This does not come from the equations in the question.' } : { is: 'maybe', say: 'This does not fit the equations in the question. If it is something else, that is fine.', q: true };
   }
   function verdict1(S, row) {
     const go = () => { try { return judge(S, row); } catch (e) { return { is: 'skip', say: 'This line could not be read.' }; } }; let j = go();
@@ -265,15 +286,20 @@ function* lineByLine(rows, o) {
     S.row = row; before.push(S); if (!j.round) lits(row, t => { exact.add(t); return null; });
     const a = S.alts.length === 1 && S.alts[0].s, last = a && a[a.length - 1]; if (a && a.length > 1 && !S.cont && lone(a[0].row) && a[0].l.length === 1 && !last.l.length) { const k = a[0].l[0]; env[k] = num(last.row, {}); if (j.round) tols[k] = own(last); else delete tols[k]; }
   }
-  const fresh = () => { before.length = 0; exact.clear(); for (const k in env) delete env[k]; for (const k in tols) delete tols[k]; };
-  const sets = setLines();
-  for (const [at, row] of rows.entries()) {
+  const fresh = () => { before.length = 0; IQ.fresh(); exact.clear(); for (const k in env) delete env[k]; for (const k in tols) delete tols[k]; };
+  const sets = setLines(), inside = r => { const t = tail(trim(r)).r, s = t.length && t[0].type === 'char' && LEAD.includes(t[0].v) ? trim(t.slice(1)) : t; return !s.length || words(s) ? null : s; };
+  const MX = matrixLines({ num }, asked.filter(a => a.kind === 'm').map(a => a.row)), rnd2 = () => rnd(), IQ = ineqLines({ num, roots, lettersOf, compare, own, rnd: rnd2, clean: inside }, o.ask || '', asked.filter(a => a.kind === 'q'));
+  const A = []; A.plain = asked.length > 0 && asked[0].plain && asked.every(a => a.kind === 'e'); for (const a of asked) { if (a.kind === 'q') continue; let S = null; const r = dets(a.row, MX.names); try { S = read(r); } catch (e) { continue; } if (S.skip || S.each || S.expr || S.cont || !S.l.length || S.alts.length !== 1 || S.alts[0].s.length !== 2) continue; S.row = r; A.push(S); const [p, q] = S.alts[0].s; MX.give(v => num(p.row, v) - num(q.row, v), S.l); }
+  A.sol = Object.fromEntries([...new Set(A.flatMap(p => p.l))].map(x => [x, A.length > 1 ? pair(A.map(asEq), x) : null]));
+  for (const [at, raw] of rows.entries()) {
+    MX.inv(raw); const row = dets(raw, MX.names, MX.sole), start = !before.length && !IQ.here && !MX.any;
     const m = sets(setText(row)); if (m) { out.push(m); yield; continue; }
+    const k = MX.take(row, start); if (k) { out.push(k); yield; continue; } MX.rest(); if (ineq(row)) { const q = { ...IQ.take(row) }; if (q.round) q.say = 'Rounded.'; delete q.round; out.push(q); yield; continue; }
     let S = read(row), j; if (S.skip) { out.push({ is: 'skip', say: S.skip }); continue; }
-    if (S.each) { const start = !before.length, l = S.each.map(p => { const q = read(p); if (q.skip || q.each) return { is: 'skip', say: q.skip || 'This line is not read yet.' }; const v = verdict(q, p); take(q, p, v); return v; }); j = l.sort((a, b) => RANK.indexOf(a.is) - RANK.indexOf(b.is))[0]; if (start && !told(j)) j = { is: 'first' }; }
+    if (S.each) { const l = S.each.map(p => { const q = read(p); if (q.skip || q.each) return { is: 'skip', say: q.skip || 'This line is not read yet.' }; const v = verdict(q, p); take(q, p, v); return v; }); j = l.sort((a, b) => RANK.indexOf(a.is) - RANK.indexOf(b.is))[0]; if (start && !told(j) && !j.q) j = { is: 'first' }; }
     else { const soft = o.soft && o.soft.has(at) && before.length > 0, have = soft && new Set(before.flatMap(p => p.l)); j = soft && S.l.some(x => !have.has(x)) ? { is: 'maybe' } : verdict(S, row, soft); if (soft && j.is !== 'ok') { fresh(); j = verdict(S, row); }   /* it may begin something new, so only what follows is joined on */
       if (S.label && told(j)) { const w = read(row, true), v = !w.skip && !w.each && verdict(w, row); if (v && v.is === 'ok') { S = w; j = v; } } take(S, row, j); }
-    j = { ...j }; if (j.round) j.say = j.pi ? 'With π rounded.' : 'Rounded.'; delete j.round; delete j.pi; if (!j.hint) delete j.hint; out.push(j); yield;
+    j = { ...j }; if (j.round) j.say = j.pi ? 'With π rounded.' : 'Rounded.'; delete j.round; delete j.pi; delete j.q; if (!j.hint) delete j.hint; out.push(j); yield;
   }
   return out;
 }

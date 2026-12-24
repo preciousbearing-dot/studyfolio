@@ -23,14 +23,19 @@ Mended means: tested here, not yet run by CI, not on any phone.
 | 15 | **Finding k was not followed in Variation:** after `y=kx`, `12=3k` was "values are put in", and `y=4×5` was "maybe". | Variation | yes | mended (`engine/given.js`, `filled` in `working.js`): the question is read for its values. Questions told in words, too (`engine/worded.js`): the law and the units say which letter is which, or his own "C = cost". 69 of 77 questions follow whole now, from none |
 | 16 | **"A decrease of 20%"** could not be marked, though "20%" could. | Variation, money | yes | mended (`turned` in `engine/marking.js`): -20% and "20% decrease" are right, an increase is wrong, 20% alone is asked which way |
 | 17 | **A length after a square** (`d^2=36`, `d=6`) was "an answer was lost" when d is a distance only in the words. | Variation | yes | mended (`sized` in `working.js`), when the question asks for a size and does not name the letter |
-| 18 | **The equations of the question are not used by Check my working:** in "2x + y = 8 and x + 3y = 9", a first line 2x + 6y = 18 then 5y = 10 is "values are put in here". 43 of 77 questions. | Simultaneous equations | yes | open |
-| 19 | **An inequality as an answer** (x > 3, -2 < x ≤ 4) cannot be marked, and Check my working does not check inequalities. 50 of 96 questions. | Inequalities | yes | open |
-| 20 | **A matrix as an answer** cannot be marked. About 30 of 86 questions. | Matrices | yes | open |
+| 18 | **The equations of the question are not used by Check my working:** in "2x + y = 8 and x + 3y = 9", a first line 2x + 6y = 18 then 5y = 10 is "values are put in here". 43 of 77 questions. | Simultaneous equations | yes | mended (`stated` in `engine/given.js`): 75 of 77 questions follow whole. A line that does not fit the question is pointed out, and called wrong only when it cannot come from what stands above |
+| 19 | **An inequality as an answer** (x > 3, -2 < x ≤ 4) cannot be marked, and Check my working does not check inequalities. 50 of 96 questions. | Inequalities | yes | mended (`engine/ineq.js`, `special` in `engine/marking.js`): 95 of 96 answers are marked, 91 of 96 solutions follow whole |
+| 20 | **A matrix as an answer** cannot be marked. About 30 of 86 questions. | Matrices | yes | mended (`engine/matrices.js`, `matrixAt` in `mathify.js`): 84 of 86 answers are marked, 82 of 86 solutions follow whole, a slip is told by its row and column |
+| 21 | **A matrix in a lesson or a question stood on one line**, `(2 5; 0 3)`. | Matrices | yes | mended (`pieces` in `lessons.js`, `holdMatrices` in `mathify.js`): rows and columns with tall brackets, in lessons, the question card and exercises |
+| 22 | **sin θ = 3/5, then cos θ = 4/5** was refused; so was tan α = 2/9, then 0.2222. | Trigonometric ratios | yes | mended: true for an angle below 90°, and a rounded value passes |
+| 23 | **A number of terms after a square** (`n^2=144`, `n=12`) was "an answer was lost". | Sequences | yes | mended (`above` in `given.js`) when the question asks for a count |
+| 24 | **`*` between `$`** was "marks left over" (binary operations). | Binary operations | yes | mended: drawn as ∗ |
+| 25 | **A number of an axis lay under the curve** that crosses there (−3 and 2 in Quadratic inequalities). | drawing Inequalities | yes | mended (`Curves` in `Lesson.tsx`): it stands beside the curve |
 
 ## To look at before a topic is given out
 - `money` states Nigeria's VAT rate (7.5%, from tax firms' pages): check it against the law itself.
 
-## What Claude Code has checked (24 December, 19:20 UTC)
+## What Claude Code has checked (24 December, night)
 | Topic | Answers | Lesson words | Drawn at phone width |
 |---|---|---|---|---|
 | Indices | every one | all | yes |
@@ -42,3 +47,4 @@ Mended means: tested here, not yet run by CI, not on any phone.
 | Sets | every one | all | yes |
 | Simple equations, change of subject | every one | all | yes |
 | Simultaneous equations | every one | all | yes |
+| Variation, Inequalities, Polynomials, Sequences, Binary operations, Matrices, Angles and polygons, Circle geometry | every one | not yet, but for four parts of Variation | yes; eight parts looked at closely (none of Sequences), all measured for lines too wide |

@@ -7,7 +7,7 @@
    Which page is which is kept with the page's look, so it goes wherever the page goes: looks[page id].ex = { s: set } a page of the list,
    { s: set, q: question } a page of solving. The list pages are drawn from the set and never written on. On a solving page the question is
    the page's first notes, marked `ask`: they are not his writing and cannot be changed there. */
-import { mathify } from './mathify.js';
+import { mathify, holdMatrices } from './mathify.js';
 import { slotNames } from './registry.js';
 import { TOP, ROW } from './blocks.js';
 
@@ -107,15 +107,15 @@ const SMALL = new Set(['a', 'an', 'as', 'at', 'am', 'be', 'by', 'do', 'go', 'he'
 const MADE = /[\^_√\u0305]|(?:log|ln|sin|cos|tan)[^ ]*\)\/|\/\(?(?:log|ln|sin|cos|tan)\(|sqrt\(|cbrt\(|^[([]*[-−+]?(\d+[a-z]?|[a-z]|\([^()]*\))\/(\d+[a-z]?|[a-z]|\([^()]*\))[)\]]*$|[=+−]\(?\d+\/\d+/i;
 const depth = w => { let d = 0; for (const c of w) d += c === '(' ? 1 : c === ')' ? -1 : 0; return d; };
 export function words(line) {                        /* its words, a piece of maths with spaces in its brackets kept whole */
-  const w = line.split(' ').filter(Boolean), out = [];
+  const w = holdMatrices(line).split(' ').filter(Boolean), out = [];
   for (let i = 0; i < w.length; i++) { let t = w[i]; if (depth(t) > 0 && /[\^√/]|sqrt|cbrt/.test(t)) { let j = i; while (j + 1 < w.length && j - i < 12 && depth(t) > 0) t += w[++j]; if (depth(t) === 0) i = j; else t = w[i]; } out.push(t); }
   return out;
 }
 /* one line of a question → rows of nodes with no ids, one row for each word */
 export function lineNodes(line) {
   return words(line).map(w => {
-    const m = /^(.*?)([.,;:?!]*)$/s.exec(w), core = m[1], plain = (s, mode) => [...s].map(v => ({ type: 'char', v, mode }));
-    if (MADE.test(core)) { let n = null; try { n = mathify(core); } catch (e) { n = null; } if (n) return [...n, ...plain(m[2], 'text')]; }
+    const held = w.includes('\u00a0'), m = /^(.*?)([.,;:?!]*)$/s.exec(w.replace(/\u00a0/g, ' ')), core = m[1], plain = (s, mode) => [...s].map(v => ({ type: 'char', v, mode }));
+    if (held || MADE.test(core)) { let n = null; try { n = mathify(core); } catch (e) { n = null; } if (n) return [...n, ...plain(m[2], 'text')]; }
     const l = core.replace(/[^\p{L}]/gu, ''), maths = !l ? /[\d=+×÷<>≤≥]/.test(core) || /^[-−]$/.test(core) : l.length < 3 && !SMALL.has(l.toLowerCase()) && !/['’]/.test(core);
     return plain(maths ? core.replace(/-/g, '−') : core, maths ? 'math' : 'text').concat(plain(m[2], 'text'));
   });

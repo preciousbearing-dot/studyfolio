@@ -190,4 +190,7 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Question card: "The cost of rice varies directly as its mass. 5 kg cost ₦4500. Find the cost of 12 kg." Write C=km, 4500=5k, k=900, C=900×12 and check: every step follows. Change 4500=5k to 5=4500k: it says the numbers stand in each other's places.
 - [ ] An exercise whose answer is two amounts with names (Ratio): write each name with its amount on its own line, and submit: marked right.
 - [ ] A lesson with pictures (Sets, Venn diagrams; Simultaneous equations, the graphical method): the words on the picture can be read, in light and in dark.
+- [ ] Question card: "Find (2 5; 1 3) + (4 0; 6 2)." The matrices stand in rows with tall brackets. Work it out with the matrix key, one number wrong, and check: the hint names the row and column.
+- [ ] Question card: "Solve 5 - 2x > 1." Write 5−2x>1, −2x>−4, x>2 and check: it says the sign should have turned.
+- [ ] Question card: "Solve 2x + y = 8 and x + 3y = 9." Start with 2x+6y=18, then 5y=10, y=2, x=3: every step follows.
 - [ ] Answer a money question with ₦54 600, and a number bases question with 44₅.

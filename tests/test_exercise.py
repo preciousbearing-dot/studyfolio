@@ -1,5 +1,5 @@
 """Exercises in the notebook (0.21.0, spec exercises.md), with real touches on a phone-sized screen.
-Run after tools/build_www.sh: python3 tests/test_exercise.py [put solve turn lock mark given change keep home look see]"""
+Run after tools/build_www.sh: python3 tests/test_exercise.py [put solve turn lock mark given change keep home look see rows]"""
 import os, sys
 from playwright.sync_api import sync_playwright
 from test_shapes import App, check, fails
@@ -118,8 +118,14 @@ def see(p):
     ev("(()=>{const b=book();for(const q of ['q1','q2']){const i=b.pids.findIndex(p=>(b.looks[p]?.ex||{}).q===q),d=b.pages[i],k=d.order.filter(id=>!d.blocks[id].ask)[0],o={nextId:9000,order:[...d.order],blocks:{...d.blocks}};for(let n=0;n<100;n++){const id='b'+(5000+n);o.order.push(id);o.blocks[id]={...d.blocks[k],id,y:500+n*32,row:[{id:'n'+(6000+n),type:'char',v:'5',mode:'math'}]}}b.pages[i]=o}S.bars=false;render();document.querySelector('#stage').scrollTop=0})()"); A.w(200); A.ask(1); A.do('see', 900); n1 = ev("document.querySelectorAll('#page .blk').length"); check('a hundred lines unfold', n1 > 100, n1); A.w(100); ev("document.querySelector('#stage').scrollTop=1e6"); A.w(200); ev("(()=>{document.querySelectorAll('.exq')[1].scrollIntoView()})()"); A.w(200); A.ask(2); A.do('see', 900)
     check('two that long do not fit: the first folds', ev("[...document.querySelectorAll('.exf')].map(e=>e.dataset.q).join()") == 'q2', ev("[...document.querySelectorAll('.exf')].map(e=>e.dataset.q).join()")); A.done('see')
 
+def rows(p):
+    """a matrix in a question of a list, and as an answer"""
+    PUT = "async l=>{const m=await import('./engine/mathify.js');NB2.putLines(l.map(t=>m.mathify(t)))}"
+    A = Ex(p); A.write(); A.put('1. Find (2 5; 1 3) + (4 0; 6 2).\n2. Find the determinant of (3 1; 2 4).', 'Matrices'); check('drawn in the list', A.ev("document.querySelectorAll('#page .matrix,#page [data-type=matrix],#page .mx').length") >= 2 or A.ev("JSON.stringify(book().pages).split('\"matrix\"').length") >= 3, A.shown()); pic(A, 'x8')
+    A.ev("(()=>{const s=Object.values(book().sets)[0];s.qs[0].a='(6 5; 7 5)';s.qs[1].a='10'})()"); A.open(1); A.ev(PUT, ['(2 5; 1 3)+(4 0; 6 2)', '=(6 5; 7 5)']); A.w(400); pic(A, 'x9'); A.do('done', 700); A.do('submit', 300); A.do('mark', 1200); check('a matrix is marked', A.set()['qs'][0].get('mk') == 'r', [A.set()['qs'][0], A.bar()]); check('no errors', not A.errs, A.errs[:2])
+
 if __name__ == '__main__':
-    P = dict(put=put, solve=solve, turn=turn, lock=lock, mark=mark, given=given, change=change, keep=keep, home=home, look=look, see=see)
+    P = dict(put=put, solve=solve, turn=turn, lock=lock, mark=mark, given=given, change=change, keep=keep, home=home, look=look, see=see, rows=rows)
     with sync_playwright() as p:
         for n in sys.argv[1:] or P: P[n](p)
     print('FAILED ' + ', '.join(fails) if fails else 'ALL PASSED'); sys.exit(bool(fails))

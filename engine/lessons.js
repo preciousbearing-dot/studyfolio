@@ -8,6 +8,7 @@
    A part with no class at the board yet is only read (engine/boards.js, hasBoard).
    Practice for a part is made fresh each time (engine/quadgen.js) and goes into his notebook.    needs: the basics a topic leans on (engine/basics.js), written by whoever writes the lesson, never guessed by a model.
    Progress is DATA.les[id][part] = time read. */
+import { matrixAt } from './mathify.js';
 import { BASICS } from './basics.js';
 import { same } from './journal.js';
 
@@ -23,7 +24,12 @@ export function partName(key) { const [id, part] = String(key || '').split('-'),
 /* maths in a sentence, cut where the way it is drawn changes; a power holds its own pieces (of), so 2^(n^2) and 2^12 are drawn right, and so does
    the small base of a log. log and sin are names and stand upright; a letter leans */
 const NAME = /^(?:cosec|sin|cos|tan|sec|cot|log|ln)/, bars = o => o.t.split(/((?:\d\u0305)+)/).filter(Boolean).map(t => (t.includes('\u0305') ? { ...o, t: t.replace(/\u0305/g, ''), bar: true } : { ...o, t }));   /* 2̅.5386: the line is drawn over the 2, never left to the letters' own mark */
+/* a matrix in a sentence, (2 5; 1 3): its places drawn in rows and columns between tall brackets */
 function inMaths(m) {
+  const c = [...m.replace(/\*/g, '∗').replace(/[\u00a0]/g, ' ').replace(/\u2060/g, '')], out = []; let from = 0, any = false; for (let i = 0; i < c.length; i++) { const x = c[i] === '(' || c[i] === '|' ? matrixAt(c, i) : null; if (!x) continue; any = true; if (i > from) out.push(...inLine(c.slice(from, i).join('').replace(/ /g, '\u00a0'))); out.push({ t: c.slice(i, x.end).join(''), m: true, open: x.open, mat: x.rows.map(r => r.map(t => inLine(t))) }); i = x.end - 1; from = x.end; }
+  if (!any) return inLine(m.replace(/\*/g, '∗')); if (from < c.length) out.push(...inLine(c.slice(from).join('').replace(/ /g, '\u00a0'))); return out;
+}
+function inLine(m) {
   const out = []; let i = 0;
   while (i < m.length) {
     if (m[i] !== '^' && m[i] !== '_') { const r = m.slice(i), f = r.match(NAME), [t] = f || r.match(/^(\p{L}+|[^\p{L}^_]+)/u); out.push(...bars({ t, m: true, ...(!f && /^\p{L}/u.test(t) ? { i: true } : {}) })); i += t.length; continue; }
@@ -40,10 +46,11 @@ export function pieces(text) {
     if (!s) return; if (s.startsWith('**')) return out.push(...bars({ t: s.slice(2, -2), b: true })); if (s[0] !== '$') return out.push(...bars({ t: s })); const short = s.length < 24, m = s.slice(1, -1).replace(/-/g, '−').replace(/ /g, short ? '\u00a0' : ' ').replace(/\/|\)(?=\()/g, short ? '$&\u2060' : '$&');   /* a short piece is not broken at the end of a line */
     out.push(...inMaths(m));
   });
-  return out;
+  /* the full stop after a matrix stays beside it */
+  out.forEach((p, i) => { const q = out[i + 1], m = p.mat && q && !q.mat && /^[.,;:?]+/.exec(q.t); if (m) { p.end = m[0]; q.t = q.t.slice(m[0].length); } }); return out.filter(p => p.t);
 }
 /* the same as plain words, for a screen reader */
-const said = l => l.map(p => (p.sup ? (p.t === '2' ? ' squared' : p.t === '3' ? ' cubed' : ' to the power ' + said(p.of)) : p.sub ? ' to the base ' + said(p.of) + ' of ' : p.bar ? 'bar ' + p.t : p.t)).join('');
+const said = l => l.map(p => (p.sup ? (p.t === '2' ? ' squared' : p.t === '3' ? ' cubed' : ' to the power ' + said(p.of)) : p.sub ? ' to the base ' + said(p.of) + ' of ' : p.bar ? 'bar ' + p.t : p.mat ? `${p.open === '|' ? ' determinant' : ' matrix'}, ${p.mat.map((r, i) => `row ${i + 1}: ${r.map(said).join(', ')}`).join('; ')}${p.end || ','} ` : p.t)).join('');
 export const plain = text => said(pieces(text)).replace(/\u2060/g, '').replace(/\u00a0/g, ' ');
 
 /* how his practice of a part stands: the best score of the sets made for it, over all his notebooks → { n: right, of } or null */

@@ -27,6 +27,13 @@
 .sh-read sup, .sh-read sub { font-size: 0.7em; line-height: 0; }
 .sh-over { border-top: 0.07em solid currentColor; line-height: 1; display: inline-block; }
 .sh-overb { font-weight: 700; }
+.sh-matw { white-space: nowrap; }
+.sh-mat { display: inline-block; vertical-align: middle; margin: 0.12em 0.15em; padding: 0.1em 0.4em; position: relative; line-height: 1.3; font-style: normal; }
+.sh-mat::before, .sh-mat::after { content: ''; position: absolute; top: 0; bottom: 0; width: 0.38em; border: 0.075em solid currentColor; }
+.sh-mat::before { left: 0; border-right: 0; border-radius: 50% 0 0 50% / 0.9em 0 0 0.9em; border-top-color: transparent; border-bottom-color: transparent; }
+.sh-mat::after { right: 0; border-left: 0; border-radius: 0 50% 50% 0 / 0 0.9em 0.9em 0; border-top-color: transparent; border-bottom-color: transparent; }
+.sh-det::before, .sh-det::after { border-radius: 0; }
+.sh-matg { display: inline-grid; column-gap: 0.7em; text-align: center; white-space: nowrap; }
 
 /* a line of maths, handwritten: the words are print, the working is a hand's */
 .sh-line { display: block; position: relative; font-family: Kalam, sans-serif; }

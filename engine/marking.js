@@ -8,6 +8,7 @@ import { markSets, setty } from './setalg.js';
 import { pageLines } from './pagesum.js';
 import { mathify } from './mathify.js';
 import { several } from './several.js';
+import { ineq, parts } from './ineq.js';
 import { toText } from './clip.js';
 import { tidy } from './exercise.js';
 
@@ -52,6 +53,26 @@ function turned(a, lines) {
   const size = +key.replace(/[₦%]/g, ''), his = way(t), g = got[0]; if (/[a-z]{3,}/i.test(t) && !his) return NOTSURE(); if (Math.abs(+g[2] - size) > 1e-9 * Math.max(1, size)) return /\./.test(g[2]) || /[≈]/.test(toText(l.row)) ? NOTSURE() : { is: 'w', say: 'This is not the answer.' };
   if (his ? his === dir : g[1] ? dir < 0 : dir > 0) return { is: 'r' }; return his || g[1] ? { is: 'w', say: 'The number is right. Look whether it goes up or down.' } : NOTSURE('The number is right. Say whether it goes up or down.');
 }
+/* yes or no; an order of a matrix; an inequality; a matrix. null: the answer is none of these */
+const one = r => { const s = trim(r); return s.length === 1 && s[0].type === 'char' && /^\p{L}$/u.test(s[0].v) && !s[0].sup; }, op = n => n.type === 'char' && '<>≤≥='.includes(n.v), isM = n => n.type === 'matrix' && n.open !== '|', cell = r => /^[−-]?(?:\d+(?:\.\d+)?|\(?\d+\)?\/\(?\d+\)?|√\d+|\p{L})$|^[−-]?\d+\p{L}$/u.test(toText(r).replace(/\s/g, ''));
+const done = r => { const p = parts(r); return !!p && p.flat().every(q => { const s = [[]]; q.forEach(n => (op(n) ? s.push([]) : s[s.length - 1].push(n))); return s.length > 1 && s.some(one) && s.every(x => one(x) || !toText(x).match(/\p{L}/u)); }); };
+function special(a, text, lines) {
+  if (!a || /\n/.test(a)) return null; const end = lines[lines.length - 1], t = toText(end.row).trim(), yn = /^(yes|no)\.?$/i.exec(a.trim());
+  if (yn) { const l = [...lines].reverse().map(x => /^(yes|no)\b/i.exec(toText(x.row).trim())).find(Boolean); return !l ? NOTSURE('It asks for yes or no. Write it on a line of its own.') : l[1].toLowerCase() === yn[1].toLowerCase() ? { is: 'r' } : { is: 'w', say: 'It is the other one. Look at your working again.' }; }
+  const by = /^(\d+) ?[×x] ?(\d+)$/; if (by.test(a.trim()) && /\border\b/i.test(text)) { const k = by.exec(a.trim()), m = [...lines].reverse().map(x => /(?:^|[=\s])(\d+)\s*(?:[×x]|by)\s*(\d+)\.?$/.exec(toText(x.row).trim())).find(Boolean); return !m ? NOTSURE('Write the order as rows × columns.') : m[1] === k[1] && m[2] === k[2] ? { is: 'r' } : { is: 'w', say: m[1] === k[2] && m[2] === k[1] ? 'The rows come first, then the columns.' : 'This is not the order.' }; }
+  if (/[a-z]{4,}/i.test(a.replace(/sqrt/gi, ''))) return null; const k = row(a.trim()); if (!k) return null;
+  if (ineq(k)) {
+    const l = lines.filter(x => !wordy(x.row) && ineq(x.row)); if (!l.length) return NOTSURE('It asks for an inequality.'); const last = l[l.length - 1].row, want = done(k), names = r => [...new Set(toText(r).replace(/\b(?:or|and)\b/g, '').match(/\p{L}/gu) || [])].sort().join(''); if (names(last) !== names(k) && !(l.length > 1 && names(last).length < names(k).length)) return NOTSURE();
+    const fit = r => { const v = verdict([k, r]); if (v.is === 'ok' && verdict([r, k]).is !== 'ok') return { is: 'maybe', part: true }; return want && v.is === 'ok' && !done(r) ? NOTSURE('It is right so far. Get the letter by itself.') : v.is === 'ok' ? { is: 'r' } : v; }, v = fit(last); if (v.is !== 'wrong' && v.is !== 'skip' && v.is !== 'maybe') return v;
+    /* each part in a line of its own */ const ends = l.slice(-4).map(x => x.row); for (let n = 2; n <= ends.length; n++) { const w = ends.slice(-n); if (fit(joinAnd(w)).is === 'r') return { is: 'r' }; if (fit(join(w)).is === 'r') return NOTSURE('Both parts are right. Say whether it is one or the other, or both together.'); }
+    if (v.part) return NOTSURE('This is only a part of the answer.');
+    if (parts(last)?.length === 1 && parts(k)?.length === 2 && fit(join(parts(last)[0])).is === 'r') return NOTSURE('Both parts are right. Write "or" between them.'); return v.is === 'wrong' && end.row === last && (!want || done(last)) ? { is: 'w', say: 'This is not the answer.', ...(v.hint ? { say: 'This is not the answer. ' + v.hint } : {}) } : NOTSURE();
+  }
+  if (!k.some(isM)) return null; const eq = hasEq(k), l = [...lines].reverse().find(x => !wordy(x.row) && x.row.some(isM)); if (!l) return NOTSURE('It asks for a matrix.');
+  if (eq) { const v = verdict([k, l.row]); return hasEq(l.row) && toText(l.row).replace(/\s/g, '') === toText(k).replace(/\s/g, '') ? { is: 'r' } : v.is === 'wrong' ? NOTSURE() : NOTSURE('Compare it with the answer, then mark it yourself.'); }
+  const his = hasEq(l.row) ? rhs(l.row) : l.row, v = verdict([k, [ch('='), ...his]]), plain = r => { const m = r.filter(isM); return m.length === 1 && Array.from({ length: m[0].rows * m[0].cols }, (_, i) => m[0][`m${Math.floor(i / m[0].cols)}${i % m[0].cols}`] || []).every(cell); };
+  if (v.is === 'ok') return !plain(his) || his.length > 1 && k.length === 1 ? NOTSURE('It is equal, but it is not worked out yet.') : { is: 'r' }; return v.is === 'wrong' && l === end ? { is: 'w', say: /order/.test(v.say) ? 'The order of this matrix is not right.' : 'This is not the answer. ' + (v.hint || '') } : NOTSURE();
+}
 const A0 = t => asks(t) || {};
 export function mark(q, docs) {
   const lines = hisLines(docs).map(l => ({ ...l, row: strip(plainly(l.row)) })); if (!lines.length) return NOTSURE('There is no working on this page.');
@@ -63,6 +84,7 @@ export function mark(q, docs) {
   const boxed = lines.filter(l => l.boxed && !wordy(l.row)), maths = lines.filter(l => !wordy(l.row)), pool = boxed.length ? boxed : maths;
   if (q.a && !boxed.length && !/\n/.test(q.a) && !/[a-z]{4,}/i.test(q.a.replace(/sqrt/gi, ''))) { const k = row(q.a.trim()); const end = lines[lines.length - 1], n = k && !hasEq(k) && wordy(end.row) ? said(end.row) : null; if (n !== null) { const v = verdict([k, [ch('='), ...row(n)]]).is; if (v === 'ok') return { is: 'r' }; if (v === 'wrong') { const h = maths.length ? hold([k], 'value', maths, A0(text), null) : null; return (!h || h.is === 'w') && /(?:\b(?:is|are)|=)\s*[−-]?\d/.test(toText(end.row)) ? { is: 'w', say: 'This is not the answer.' } : NOTSURE(); } } }
   /* "420 bottles", "₦36 000 each", "13 1/3 days": a number and what it counts. His number is held against it, with his own words or none */
+  const own_ = special(q.a, text, lines); if (own_) return own_;
   const T = q.a && !/\n/.test(q.a) && COUNT.exec(q.a.trim());
   const turn = q.a && !/\n/.test(q.a) ? turned(q.a, lines) : null; if (turn) return turn;
   if (T && /[a-z]{3,}/i.test(T[2])) {

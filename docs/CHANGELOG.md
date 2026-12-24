@@ -18,6 +18,11 @@ One update for everything Claude Duet's topics show, released when all 34 are do
 - **Answers of several numbers are marked** (`engine/several.js`): "28 and 29", "Kemi 45, Joy 27", "(1, 2)", numbers in order. He may write them in one line or each in its own, by name, by first letter, or by a letter he said ("Let x be the price of a pen"). Right numbers with no names: he is asked which is which.
 - **"A decrease of 20%"** is marked, with its direction.
 - **The checker of topics** gives each solution its question, and counts those that follow whole from their first line (`followed`).
+- **Check my working starts from the question's own equations** (`stated` in `engine/given.js`): in "2x + y = 8 and x + 3y = 9", a first line 2x + 6y = 18 is right, 2x + 6y = 19 is pointed out.
+- **Inequalities** (`engine/ineq.js`): followed line by line, one letter or two, "and", "or", three-part ones, quadratics by their roots, lists of whole numbers. The hint tells a sign that should have turned from an end that should not be in. As answers they are marked; `2x > 8` for `x > 4` is "right so far".
+- **Matrices** (`engine/matrices.js`): sums, products, determinants, inverses, matrix equations and what they give for x and y; a slip is told by its row and column, never by the number that belongs there. Marked as answers; so is an order (3 × 4 is not 4 × 3), and yes or no. Typed or pasted `(2 5; 1 3)` becomes a real matrix (`matrixAt`), up to 4 by 4.
+- **Matrices are drawn** in lessons, on the question card and in exercises, and read out row by row.
+- sin θ = 3/5 then cos θ = 4/5; tan α = 2/9 then 0.2222; n² = 144 then n = 12 for a number of terms: all pass. `*` may stand between `$`. The numbers of an axis no longer hide under the curve.
 - **"To 2 significant figures"** is held against the sum. **1.2% after ≈** is good to half its last place. **45:60:75 = 3:4:5** is read. **s² + s² = 10²** is seen as a length.
 
 ## 0.29.3 (24 December 2026): logarithms, read and drawn right
