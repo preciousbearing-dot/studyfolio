@@ -11,7 +11,7 @@ Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` o
 - A lesson's page in School names what it leans on, each a touch away.
 - The map is written with the lesson and checked (`engine/basics.js`, `needs` in `engine/lessons.js`, `?` and `i` in `engine/boards.js`): nothing that does not exist can be named. Her ten new sentences were recorded alone and set into the old recordings (`weave` in `tools/voice/record.py`), so the rest of her voice is unchanged.
 - **Mended:** the words of the button Next line, in every worked example since 0.24.0, were white on white.
-- Checked: every sum and every opened bracket by plain numbers, every practice answer from its question alone and by the app's own marking (6300 questions), every board on a 320 wide phone. The finished sound was listened to again by a program.
+- Checked: every sum and every opened bracket by plain numbers, every practice answer from its question alone and by the app's own marking (6300 questions), every board on a 320 wide phone. The finished sound was listened to again by a program; where it doubted the pen, the sound itself was looked at, and the pen was right.
 - Not tested: a real phone, and no person has yet listened to the new sentences and revisions.
 
 ## 0.26.0 (23 December 2026): the bestie at the board, and a live pen

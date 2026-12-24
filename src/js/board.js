@@ -176,7 +176,8 @@ export function createBoard(host, boards, { say = () => {}, take = null, src = '
 
   /* ---------- the pen's journey, sixty times a second, in units of the page ---------- */
   const N = Math.ceil(END * HZ) + 2, X = new Float32Array(N), Y = new Float32Array(N), L = new Float32Array(N), S = new Float32Array(N), H = n => B[n].h;
-  { let i = 0; const off = [WIDE + 90, 400, 1], rest = a => { const q = a.at(1), b = a.box; return [clamp(Math.max(q[0], b[2]) + 16, 0, WIDE - 40), q[1] + 15, 1]; };
+  /* she comes in from the side; when the first word is written at once, her hand is by its place already */
+  { let i = 0; const far = [WIDE + 90, 400, 1], b0 = acts[0], soon = b0 ? clamp(b0.t0 / 0.9) : 1, p0 = b0 ? b0.at(0) : far, near = [Math.min(p0[0] + 60, WIDE), p0[1] + 30, 1], off = far.map((v, k) => near[k] + (v - near[k]) * soon), rest = a => { const q = a.at(1), b = a.box; return [clamp(Math.max(q[0], b[2]) + 16, 0, WIDE - 40), q[1] + 15, 1]; };
     const go = (A, C, e) => { const k = soft(e), up = Math.sin(e * Math.PI) * 0.6; return [A[0] + (C[0] - A[0]) * k, A[1] + (C[1] - A[1]) * k - up * 5, Math.min(1.2, Math.max(A[2] + (C[2] - A[2]) * k, up + 0.15))]; };
     for (let n = 0; n < N; n++) {
       const t = n / HZ; while (i < acts.length && t >= acts[i].t1) i++; const b = acts[i], a = acts[i - 1]; let q, still = 0;
