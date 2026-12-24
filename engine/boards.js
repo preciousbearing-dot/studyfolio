@@ -26,7 +26,7 @@ import { revision } from './basics.js';
 const LIST = { quad: () => import('./boardquad.js').then(m => m.BOARDS), basic: () => import('./boardbasic.js').then(m => m.BOARDS) };
 export const hasBoards = id => Object.hasOwn(LIST, id);
 /* parts that are only read as yet: her voice is recorded last, when their words are approved (docs/spec/topic-standard.md) */
-export const UNSAID = { quad: ['under', 'read', 'all'] };
+export const UNSAID = { quad: [] };
 export const hasBoard = (id, part) => hasBoards(id) && !(part && (UNSAID[id] || []).includes(part));
 export const boardsFor = id => LIST[id]();
 

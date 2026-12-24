@@ -1,4 +1,4 @@
-/* Quadratic equations at the board: the twelve parts of engine/lessonquad.js, as she says and writes them (the bestie, 0.26.0; what must be remembered, 0.27.0). The form is at the top of
+/* Quadratic equations at the board: the parts of engine/lessonquad.js, as she says and writes them (the bestie, 0.26.0; what must be remembered, 0.27.0; under, read and all, 0.28.0). The form is at the top of
    engine/boards.js. Violet is what we look at, mint what is right or found, peach what to beware of. What she says must stay as it was recorded: after
    a change here the part is recorded again (tools/voice/README.md). tests/engine/boards.mjs follows every line and works out every number again. */
 const box = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
@@ -286,6 +286,53 @@ disc: [
   ] },
 ],
 
+under: [
+  { t: 'A fraction in the way', s: [
+    ['[playful, setting a riddle] Bestie, today there is {#|a fraction in the way}. But first, a riddle.'],
+    ['[playful, slowly, so that she can think] I take a number, I turn it upside down, and I add the two together. I get two and a half. What is my number? Keep it in your mind, we are coming back to it.'],
+    ['[clear, saying it as she writes it] Let us start with an easier one. {x|x}, {+6|plus six} {x|over x}, {=5|equals five}.', ['w', 'x+6/x=5']],
+    ['[pointing, sure of herself] See {|this x sitting underneath}? As long as it is there, we cannot see the quadratic. So we multiply everything by x, and it has to go.', ['o', 'x+6[x]=5', 'v']],
+    ['[clear, then careful] {x^2|x squared}, {+6|plus six}, {=5x|equals five x}. {|The five too!} Every single term must be multiplied, even the one that has no fraction.', ['w', 'x^2+6=5x'], ['o', '5x', 'p']],
+    ['[relieved, on known ground] And now you know what to do. {x^2|x squared}, {-5x|minus five x}, {+6|plus six}, {=0|equals zero}. {-2-3|Minus two minus three} {=-5|is minus five}.', ['w', 'x^2-5x+6=0'], ['k', '-2-3=-5'], ['i', 'basic.move.1', 'x^2-5x+6=0']],
+    ['[clear, saying it as she writes it] So {(x-2)|x minus two}, {(x-3)|times x minus three}, {=0|equals zero}. {x=2|x is two}, {or x=3|or x is three}.', ['w', '(x-2)(x-3)=0'], ['w', 'x=2 or x=3', 'm']],
+    ['[checking it, satisfied] Check them in the first line. {2+6/2|Two, plus six over two}, {=5|is five}. {3+6/3|Three, plus six over three}, {=5|is five}. Both are true.', ['k', '2+6/2=5'], ['k', '3+6/3=5']],
+  ] },
+  { t: 'Back to the riddle', s: [
+    ['[playful, rubbing her hands] Now, {#|back to the riddle}. My number is x. Upside down, it is one over x. So {x|x}, {+1|plus one} {x|over x}, {=5/2|equals five over two}, because two and a half is five over two.', ['w', 'x+1/x=5/2']],
+    ['[clear, saying it as she writes it] Underneath we have an x and a two. So multiply everything by two x. {2x^2|Two x squared}, {+2|plus two}, {=5x|equals five x}.', ['w', '2x^2+2=5x']],
+    ['[checking on her friend, warm] You see how both of them cleared at once, right? Multiply by what is underneath, and what is underneath cancels. That is your fractions.', ['?', 'basic.frac.3', '2x^2+2=5x']],
+    ['[clear, saying it as she writes it] In order, {2x^2|two x squared}, {-5x|minus five x}, {+2|plus two}, {=0|equals zero}. {2×2|Two times two} {=4|is four}, and {-4-1|minus four minus one} {=-5|is minus five}.', ['w', '2x^2-5x+2=0'], ['k', '2×2=4'], ['k', '-4-1=-5']],
+    ['[clear, saying it as she writes it] So {(2x-1)|two x minus one}, {(x-2)|times x minus two}, {=0|equals zero}. {x=1/2|x is a half}, {or x=2|or x is two}.', ['w', '(2x-1)(x-2)=0'], ['w', 'x=1/2 or x=2', 'm']],
+    ['[amazed, enjoying it] A half, and two. Each one is the other one upside down! So the riddle has two answers, and they are the same pair. <laugh>'],
+  ] },
+  { t: 'One fraction on each side', s: [
+    ['[clear, saying it as she writes it] Next kind, {#|one fraction on each side}. {x+1|x plus one}, {x-2|all over x minus two}, {=|equals} {3x-1|three x minus one}, {x+2|all over x plus two}.', ['w', '(x+1)/(x-2)=(3x-1)/(x+2)']],
+    ['[convincing, giving the reason] People call it cross multiplying, but there is no magic in it. We multiply both sides by both bottoms, and on each side one of them cancels.'],
+    ['[clear, saying it as she writes it] So {(x+1)(x+2)|x plus one, times x plus two}, {=(3x-1)(x-2)|equals three x minus one, times x minus two}.', ['w', '(x+1)(x+2)=(3x-1)(x-2)']],
+    ['[clear, saying it as she writes it] Open them. {x^2|x squared}, {+3x|plus three x}, {+2|plus two}, {=3x^2|equals three x squared}, {-7x|minus seven x}, {+2|plus two}.', ['w', 'x^2+3x+2=3x^2-7x+2'], ['i', 'basic.brackets.2']],
+    ['[quick, sure of it] The right side has more x squared, so bring everything there. {2x^2|Two x squared}, {-10x|minus ten x}, {=0|equals zero}.', ['w', '2x^2-10x=0']],
+    ['[clear, saying it as she writes it] Two x is common. {2x|Two x}, {(x-5)|into x minus five}, {=0|equals zero}. {x=0|x is zero}, {or x=5|or x is five}.', ['w', '2x(x-5)=0'], ['w', 'x=0 or x=5', 'm'], ['i', 'basic.factors.1', '2x(x-5)=0']],
+    ['[checking it, satisfied] Try five. {6/3|Six over three} {=2|is two}, and {14/7|fourteen over seven} {=2|is two}. The two sides agree!', ['k', '6/3=2'], ['k', '14/7=2']],
+  ] },
+  { t: 'Two on one side', s: [
+    ['[clear, saying it as she writes it] What if there are {#|two on one side}? {3|Three} {x|over x}, {+4|plus four} {x+1|over x plus one}, {=2|equals two}.', ['w', '3/x+4/(x+1)=2']],
+    ['[strategic, step by step] Same idea. Multiply every term by both bottoms, x, and x plus one.'],
+    ['[clear, one term after the other] In the first one x cancels, so {3(x+1)|three, into x plus one}. In the second, x plus one cancels, so {+4x|plus four x}. And the two takes everything. {=2x(x+1)|Equals two x, into x plus one}.', ['w', '3(x+1)+4x=2x(x+1)']],
+    ['[clear, saying it as she writes it] Open. {3x|Three x}, {+3|plus three}, {+4x|plus four x}, {=2x^2|equals two x squared}, {+2x|plus two x}.', ['w', '3x+3+4x=2x^2+2x']],
+    ['[clear, saying it as she writes it] In order, {2x^2|two x squared}, {-5x|minus five x}, {-3|minus three}, {=0|equals zero}. {2×(-3)|Two times minus three} {=-6|is minus six}, and {1-6|one minus six} {=-5|is minus five}.', ['w', '2x^2-5x-3=0'], ['k', '2×(-3)=-6'], ['k', '1-6=-5']],
+    ['[clear, saying it as she writes it] So {(2x+1)|two x plus one}, {(x-3)|times x minus three}, {=0|equals zero}. {x=-1/2|x is minus a half}, {or x=3|or x is three}.', ['w', '(2x+1)(x-3)=0'], ['w', 'x=-1/2 or x=3', 'm']],
+    ['[quick check] Try three. {3/3|Three over three}, {+4/4|plus four over four}, {=2|is two}. Correct!', ['k', '3/3+4/4=2']],
+  ] },
+  { t: 'The root that lies', s: [
+    ['[lowering her voice, a warning] Now be careful, because I want to show you {#|the root that lies}. {x^2|x squared}, {x-3|over x minus three}, {=9|equals nine}, {x-3|over x minus three}.', ['w', 'x^2/(x-3)=9/(x-3)']],
+    ['[easy, a little too easy] Multiply by x minus three. {x^2|x squared} {=9|equals nine}. So {x=-3|x is minus three}, {or x=3|or x is three}. Sweet and short, right? Wrong!', ['w', 'x^2=9'], ['w', 'x=-3 or x=3']],
+    ['[serious, showing the trap] Put three back underneath. {3-3|Three minus three} {=0|is zero}. And nobody on this earth can divide by zero! So {|three is refused}.', ['k', '3-3=0', 'p'], ['x', 'or [x=3]', 'p']],
+    ['[explaining, honest] Why did it even enter? Because we multiplied by x minus three. When x is three, that is multiplying by zero, and zero equals zero is true for everybody.'],
+    ['[landing it, clear] So the only answer is {|minus three}. Before you begin, look at the bottoms, and write down what x cannot be. {x≠3|x cannot be three}.', ['u', '[x=-3]or', 'm'], ['k', 'x≠3', 'p']],
+    ['[warm, summing up] Multiply every term by every bottom, and at the end refuse any root that makes a bottom zero. That is all.'],
+  ] },
+],
+
 roots: [
   { t: 'Walk it backwards', s: [
     ['[playful, turning it round] What if they give you the answers, and ask for the question? Then {#|walk it backwards}. {x=2|x is two}, {or x=-5|or x is minus five}.', ['w', 'x=2 or x=-5']],
@@ -334,6 +381,48 @@ graph: [
     ['[lively, drawing] {|Our graph}, {|our curve}, and {|a straight line at two}.', ['g', { c: [[1, -2, -3], [0, 0, 2]], x: [-2, 4], dots: [-1.45, 3.45], ax: [[-3, 5, 1], [-5, 6, 1]], say: 'The same curve with the line y = 2. They cross near x = −1.4 and x = 3.4.' }], ['d', '#c1'], ['d', '#c2']],
     ['[happy, reading it off] They meet {|here}, {x=-1.4|about minus one point four}. And {|here}, {x=3.4|about three point four}.', ['d', '#dot1'], ['k', 'x=-1.4', 'm'], ['d', '#dot2'], ['k', 'x=3.4', 'm']],
     ['[pleased] The formula says minus one point four five, and three point four five. So our eyes did very well! <laugh>'],
+  ] },
+],
+
+read: [
+  { t: 'Read it both ways', s: [
+    ['[warm, getting comfortable] You have drawn your graph, bestie. Now we collect our marks. {#|Read it both ways.} {|The paper}, and {|our old curve}, y equals x squared, minus two x, minus three.', ['g', { c: [[1, -2, -3], [0, 0, 3]], x: [-2, 4], dots: [2.5, -1.6458, 3.6458], ax: [[-3, 5, 1], [-5, 6, 1]], say: 'The curve y = x² − 2x − 3 with the line y = 3. They cross near x = −1.6 and x = 3.6.' }], ['d', '#c1']],
+    ['[pointing, clear] They give you x, and they want y. x is two point five. So go straight down to the curve, {|here}, then across to the y axis. {y=-1.8|About minus one point eight}.', ['d', '#dot1'], ['k', 'y=-1.8', 'm']],
+    ['[clever, turning it round] Now the other way. They give you y, and they want x. y is three, so draw {|a line at three}.', ['d', '#c2']],
+    ['[pointing, pleased] It meets the curve {|here}, {x=-1.6|about minus one point six}. And {|here}, {x=3.6|about three point six}. Two places, so two answers.', ['d', '#dot2'], ['k', 'x=-1.6', 'm'], ['d', '#dot3'], ['k', 'x=3.6', 'm']],
+    ['[a friendly warning] If you write only one, you have thrown marks away.'],
+  ] },
+  { t: 'Where is it below zero?', s: [
+    ['[curious] They also like to ask, {#|where is it below zero?} {|Look at the paper} again, and {|the curve}.', ['g', { c: [[1, -2, -3]], x: [-2, 4], dots: [-1, 1, 3], ax: [[-3, 5, 1], [-5, 6, 1]], say: 'The curve y = x² − 2x − 3. It is under the x-axis between −1 and 3, and it turns at x = 1.' }], ['d', '#c1']],
+    ['[pointing, clear] Below zero means under the x axis. It goes under {|here}, at minus one, and it comes out {|here}, at three. So the answer is {between −1 and 3|between minus one and three}.', ['d', '#dot1'], ['d', '#dot3'], ['t', 'between −1 and 3', 'm']],
+    ['[quick and light] And where is it going up? It turns {|down here}, at one. So it goes up {after x = 1|after x equals one}.', ['d', '#dot2'], ['t', 'after x = 1', 'v']],
+  ] },
+  { t: 'Name that curve', s: [
+    ['[playful, like a game show] Let us play a game, {#|name that curve}. {|I give you the paper}, and {|I give you the curve}, but I hide the equation.', ['g', { c: [[2, -2, -4]], x: [-2, 3], dots: [-1, 2, 0], ax: [[-3, 4, 1], [-5, 8, 1]], say: 'A curve that cuts the x-axis at −1 and 2, and the y-axis at −4.' }], ['d', '#c1']],
+    ['[thinking aloud, clear] It cuts the x axis {|here}, at minus one, and {|here}, at two. Those are the roots, so they give us the brackets. {y=a|y equals a}, {(x+1)|times x plus one}, {(x-2)|times x minus two}.', ['d', '#dot1'], ['d', '#dot2'], ['w', 'y=a(x+1)(x-2)']],
+    ['[careful, a real warning] Do not forget {|that a}. Many curves pass through the same two roots, some thin, some fat. We need one more point to find ours.', ['o', '=[a]', 'p']],
+    ['[clear, saying it as she writes it] So take {|this one}. When x is zero, y is minus four. {-4|Minus four}, {=a|equals a}, {×1|times one}, {×(-2)|times minus two}. {-4|Minus four} {=-2a|equals minus two a}, so {a=2|a is two}.', ['d', '#dot3'], ['w', '-4=a×1×(-2)'], ['w', '-4=-2a'], ['w', 'a=2', 'm'], ['i', 'basic.move.2', 'a=2']],
+    ['[happy, landing it] So {y=2|y equals two}, {(x+1)|times x plus one}, {(x-2)|times x minus two}. Open it, and {y=2x^2|y equals two x squared}, {-2x|minus two x}, {-4|minus four}. Caught you!', ['w', 'y=2(x+1)(x-2)'], ['w', 'y=2x^2-2x-4', 'm']],
+  ] },
+  { t: 'How steep is it?', s: [
+    ['[inviting, a new idea] Now this one, take your time with it. {#|How steep is it?} {|The paper}, {|and our curve}.', ['g', { c: [[1, -2, -3], [0, 2, -7]], x: [-2, 4], dots: [2], ax: [[-3, 5, 1], [-8, 6, 2]], say: 'The curve y = x² − 2x − 3 and the line y = 2x − 7, which touches it at (2, −3).' }], ['d', '#c1']],
+    ['[explaining, interested] On a straight road, the steepness is the same all the way. On a curve, it keeps changing. So they ask you about one point only.'],
+    ['[lively, drawing] Say, where x is two. {|This point.} Put your ruler there, and turn it until it only touches the curve, and does not cut it. Then draw {|the line}. It is called a tangent.', ['d', '#dot1'], ['d', '#c2']],
+    ['[clear, precise] Choose two points on the tangent, not on the curve, and far from each other. {(1, -5)|One, minus five}. And {(4, 1)|four, one}.', ['k', '(1, -5)'], ['k', '(4, 1)']],
+    ['[clear, saying it as she writes it] Gradient is up, over along. Up, {1-(-5)|one minus minus five} {=6|is six}. Along, {4-1|four minus one} {=3|is three}. {m|So m} {=6/3|is six over three}, {m=2|m is two}.', ['k', '1-(-5)=6'], ['k', '4-1=3'], ['w', 'm=6/3'], ['w', 'm=2', 'm']],
+    ['[warning her friend] Read the numbers on the two axes. Never count squares! Here one square going up is two, but one square going along is only one.'],
+    ['[easy, putting her friend at ease] And if your drawing gives you one point nine, or two point one, do not worry. With a drawing, near is good enough.'],
+  ] },
+  { t: 'A check that is exact', s: [
+    ['[sharing a secret, excited] Now let me show you {#|a check that is exact}. Nobody showed me this in class!'],
+    ['[clear, showing it] Stand at x equals two. Take one step to the left, {(1, -4)|one, minus four}. One step to the right, {(3, 0)|three, zero}. Those are points on the curve.', ['k', '(1, -4)'], ['k', '(3, 0)']],
+    ['[clear, then amazed] From one to the other, we go up four, and along two. {4/2|Four over two} {=2|is two}. The same as the tangent, exactly! Is it luck?', ['k', '4/2=2', 'm']],
+    ['[proving it, step by step] No. Look at x squared. Go h to the right, and h to the left, and take one from the other.'],
+    ['[clear, saying it as she writes it] {(x+h)^2|x plus h, all squared}, {-(x-h)^2|minus x minus h, all squared}. Open them, and almost everything cancels. {=4xh|It equals four x h}.', ['w', '(x+h)^2-(x-h)^2'], ['w', '=4xh'], ['i', 'basic.brackets.3', '(x+h)^2-(x-h)^2']],
+    ['[clear, building up] And from left to right we went along two h. So {4xh|four x h} {2h|over two h} {=2x|equals two x}. {|The h has gone!}', ['w', '(4xh)/(2h)=2x'], ['o', '=[2x]', 'm']],
+    ['[amazed, slowing down] So big steps or tiny steps, it is always the same number. That is why the tangent must have it too. With a and b in front, it is {2ax|two a x} {+b|plus b}.', ['w', '2ax+b', 'v']],
+    ['[checking on her friend, quick and light] Try it at x equals two. {2×2-2|Two times two, minus two}, {=2|is two}. You multiplied before you took away, right? BODMAS never sleeps. <laugh>', ['k', '2×2-2=2'], ['?', 'basic.order.1', '2×2-2=2']],
+    ['[warm, summing up] So read both answers, use the numbers on the axes, and check your tangent with one step each side. You are dangerous now, bestie!'],
   ] },
 ],
 
@@ -388,6 +477,39 @@ both: [
     ['[quick, sure of it] {4-3|Four minus three} {=1|is one}. So {(x+4)|x plus four}, {(x-3)|times x minus three}, {=0|equals zero}.', ['k', '4-3=1'], ['w', '(x+4)(x-3)=0']],
     ['[happy, landing it] y is always one more than x. So {x=-4,|x is minus four}, {y=-3|y is minus three}. {x=3,|Or x is three}, {y=4|y is four}. And {9+16|nine plus sixteen} {=25|is twenty five}. {|Correct!}', ['w', 'x=-4, y=-3', 'm'], ['w', 'x=3, y=4', 'm'], ['k', '9+16=25'], ['v', 'x=3, y=4', 'm']],
     ['[proud, warm, a little emotional] And that is it, bestie. From wet clay in Babylon to this page, you now have the whole of quadratic equations. <laugh> Go and practise, I am right here.'],
+  ] },
+],
+
+all: [
+  { t: 'The garden again', s: [
+    ['[teasing, warm] You thought we had finished? <laugh> The teaching has finished. This one is for revision. Do you remember {#|the garden}?'],
+    ['[remembering, smiling] Forty metres of fence, ninety six square metres inside. That first day, we only guessed.'],
+    ['[clear, saying it as she writes it] Today we do not guess. The width is x, and the length is twenty minus x. {x|x}, {(20-x)|times twenty minus x}, {=96|equals ninety six}.', ['w', 'x(20-x)=96']],
+    ['[clear, saying it as she writes it] In order, {x^2|x squared}, {-20x|minus twenty x}, {+96|plus ninety six}, {=0|equals zero}. {-8-12|Minus eight minus twelve} {=-20|is minus twenty}.', ['w', 'x^2-20x+96=0'], ['k', '-8-12=-20']],
+    ['[proud, landing it] So {(x-8)|x minus eight}, {(x-12)|times x minus twelve}, {=0|equals zero}. {x=8|x is eight}, {or x=12|or x is twelve}. Eight metres by twelve metres. See how far you have come!', ['w', '(x-8)(x-12)=0'], ['w', 'x=8 or x=12', 'm']],
+  ] },
+  { t: 'Which way?', s: [
+    ['[organised, a clever friend before an exam] In the exam, most times nobody tells you the method. So {#|which way?} Ask yourself these, in this order.'],
+    ['[clear, counting them off] Is there {x underneath: multiply|an x underneath? Multiply every term}. Is {a term missing: two lines|a term missing? It takes two lines only}. Are they {small numbers: factors|small whole numbers? Try factors, for about a minute}.', ['t', 'x underneath: multiply'], ['t', 'a term missing: two lines'], ['t', 'small numbers: factors']],
+    ['[clear, sure of it] And if no factors come, or they ask for {decimal places: formula|decimal places, use the formula}. It never fails.', ['t', 'decimal places: formula', 'm']],
+  ] },
+  { t: 'Know these by heart', s: [
+    ['[steady, like learning a song together] There are a few you must {#|know by heart}. The formula. {x=|x is} {-b|minus b}, {±√(b^2-4ac)|plus or minus the square root of b squared minus four a c}, {2a|all over two a}.', ['w', 'x=(-b±√(b^2-4ac))/(2a)', 'v']],
+    ['[pointing, clear] {|This part under the root} tells you how many roots are coming. Positive, two. Zero, two that are the same. Negative, none.', ['u', 'b^2-4ac', 'p']],
+    ['[clear, saying it as she writes it] The sum of the roots, {α+β|alpha plus beta}, {=-b/a|is minus b over a}. The product, {αβ|alpha beta}, {=c/a|is c over a}.', ['w', 'α+β=-b/a'], ['w', 'αβ=c/a']],
+    ['[clear, saying it as she writes it] And the turning point of the graph, {x=|x is} {-b/(2a)|minus b over two a}.', ['w', 'x=-b/(2a)']],
+  ] },
+  { t: 'Where marks go missing', s: [
+    ['[honest, looking out for her friend] Let me tell you {#|where marks go missing}, because it is always the same places.'],
+    ['[counting them off, serious] One, {dividing by x|dividing by x}, and the root zero disappears. Two, {forgetting ±|forgetting the plus or minus}. Three, {b without its minus|reading b without its minus}.', ['t', 'dividing by x', 'p'], ['t', 'forgetting ±', 'p'], ['t', 'b without its minus', 'p']],
+    ['[amused, then serious] And four, {a root that makes no sense|keeping a root that makes no sense}. Remember our lorry, driving at minus forty! <laugh>', ['t', 'a root that makes no sense', 'p']],
+  ] },
+  { t: 'What you can do now', s: [
+    ['[proud, warm] So look at {#|what you can do now}. You can {solve any quadratic|solve any quadratic equation}, and choose the quickest way. You can {tell its roots early|tell how many roots it has before you start}.', ['t', 'solve any quadratic', 'm'], ['t', 'tell its roots early', 'm']],
+    ['[proud, warm] You can {draw it and read it|draw its graph, and read everything on it}. And you can {turn a story into maths|turn a story into an equation}.', ['t', 'draw it and read it', 'm'], ['t', 'turn a story into maths', 'm']],
+    ['[encouraging, looking her in the eye] Now prove it. There is a test under this lesson, twelve questions, all mixed up.'],
+    ['[calm, steadying her friend] Two of them, you have never seen anything like them before. Do not panic. Read, give it a name, and find your way.'],
+    ['[tender, sincere] If you miss one, that is not failure. It is only showing you which part to visit again. Go, bestie. I believe in you.'],
   ] },
 ],
 
