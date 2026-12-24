@@ -1,6 +1,7 @@
 /* The app core (src/js/*.js) is a set of classic scripts that share globals: the saved data (DATA), storage,
    the notebook page, backups and updates. This file is the only place the new shell reaches into them,
    so the contract stays small and typed. */
+import type { Pic } from './Picture';
 
 /** One page: an engine document (drawn by src/js/nb2.js). The shell only counts its blocks. */
 export interface PageDoc {
@@ -57,7 +58,7 @@ export interface Question { t: string; lead?: string; a?: string }
 export type Block =
   | ['p', string] | ['m', ...string[]] | ['list', string[]] | ['slip', string, string, string]
   | ['ex', string, [string, string][], string] | ['ask', string, [string, 0 | 1, string][]]
-  | ['pic', { type: string; say: string }] | ['key', string] | ['table', string[], string[][]] | ['graph', Graph];
+  | ['pic', { type: string; say: string; data?: unknown }] | ['key', string] | ['table', string[], string[][]] | ['graph', Graph];
 export interface Graph { c: number[][]; x: [number, number]; ax: [number, number, number][]; dots?: number[]; say: string }
 export interface LessonPart { id: string; t: string; cls: string[]; ex: string[]; goal: string; b: Block[];
   /** Only in a lesson that came as a pack: how many questions its practice has, how many of them are new situations (a test), and ids it had before. */
@@ -95,6 +96,8 @@ export interface LessonApi {
   pieces(text: string): Piece[];
   plain(text: string): string;
   show(host: HTMLElement, line: string, size: number, room: number): void;
+  /** The facts of a picture → the drawing, or why there is none. */
+  picture(type: string, data: unknown): Pic | { why: string };
 }
 /** One notebook for each subject (src/js/study.js). */
 interface StudyApi {

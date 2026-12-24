@@ -1,5 +1,5 @@
 /* The checker of a topic pack (docs/topics/kit/FORM.md): node tools/check_topic.mjs <a topic's folder, or one .json file with everything> [--plan]
-   It reads data only and changes nothing. MUST FIX stops a pack; LOOK AT is for a reader to judge; WAITS names what the app cannot draw yet.
+   It reads data only and changes nothing. MUST FIX stops a pack; LOOK AT is for a reader to judge.
    --plan looks at the first step alone: the card, the promises and the question map. */
 import { readFileSync, readdirSync, statSync, existsSync, realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -9,10 +9,10 @@ import { mark } from '../engine/marking.js';
 import { mathify } from '../engine/mathify.js';
 import { pieces } from '../engine/lessons.js';
 import { BASICS } from '../engine/basics.js';
+import { picture, TYPES as PICS } from '../engine/pictures.js';
 
 const R = t => mathify(t) || [...t].map(v => (v === ' ' ? { type: 'space' } : { type: 'char', v, mode: 'math' }));
 const page = ls => { const d = { nextId: 9999, order: [], blocks: {} }; ls.forEach((t, i) => { const id = 'b' + (i + 1); d.order.push(id); d.blocks[id] = { id, type: 'note', x: 80, y: 100 + i * 32, row: R(t).map((n, k) => ({ ...n, id: `n${i}_${k}` })) }; }); return [d]; };
-const PICS = ['curve', 'line', 'bar', 'pie', 'histogram', 'cumulative', 'number line', 'venn', 'triangle', 'four-sided', 'polygon', 'circle', 'angles', 'bearing', 'height', 'construction', 'solid', 'tree', 'earth', 'mapping'];
 const EXAMS = ['WAEC', 'NECO', 'JAMB'], CLASSES = ['SS1', 'SS2', 'SS3'], str = v => typeof v === 'string' && v.trim().length > 0, arr = v => (Array.isArray(v) ? v : []);
 
 /** A folder (plan.json, parts/*.json, questions/*.json) or one file { plan, parts, questions } → the same thing. */
@@ -26,7 +26,7 @@ export function load(path) {
 }
 
 export function checkTopic(T, planOnly) {
-  const fix = [], look = [], waits = [], F = (w, s) => fix.push(`${w}: ${s}`), L = (w, s) => look.push(`${w}: ${s}`);
+  const fix = [], look = [], F = (w, s) => fix.push(`${w}: ${s}`), L = (w, s) => look.push(`${w}: ${s}`);
   const words = (w, t) => {
     if (!str(t)) return F(w, 'words are missing'); const out = t.replace(/\$[^$]*\$/g, ' ');
     if ((t.match(/\$/g) || []).length % 2) return F(w, `a $ has no partner: ${t}`); if ((t.match(/\*\*/g) || []).length % 2) F(w, `a ** has no partner: ${t}`);
@@ -42,7 +42,7 @@ export function checkTopic(T, planOnly) {
     v.forEach((x, i) => { if (['wrong', 'lost', 'extra'].includes(x.is)) F(w, `line ${i + 1} (${ls[i][0]}) does not follow: ${x.is === 'wrong' ? 'it cannot be true if the line above is' : x.is === 'lost' ? 'an answer was lost' : 'an answer was let in'}. If a root is refused on purpose, end the working before it and refuse it in the words after`); });
     const un = v.slice(1).filter(x => x.is === 'skip' || x.is === 'maybe').length; if (un && says) L(w, `${un} of ${v.length - 1} steps cannot be proved by the app; prove them another way`);
   };
-  const P = T && T.plan; if (!P || typeof P !== 'object') { F('plan', 'there is no plan'); return { fix, look, waits, n: {} }; }
+  const P = T && T.plan; if (!P || typeof P !== 'object') { F('plan', 'there is no plan'); return { fix, look, n: {} }; }
   /* 1. the card, the promises, the map */
   if (!/^[a-z]+(-[a-z]+)*$/.test(P.id || '')) F('plan', 'id is small letters, with hyphens'); if (!str(P.topic) || !str(P.subject)) F('plan', 'topic and subject are needed'); if (!arr(P.classes).length || arr(P.classes).some(c => !CLASSES.includes(c))) F('plan', 'classes are SS1, SS2, SS3');
   if (!arr(P.exams).length) F('plan', 'exams: which ask for it, each with the words of its syllabus and where they were read'); arr(P.exams).forEach(e => { if (!EXAMS.includes(e.exam) || !str(e.line) || !str(e.source)) F('plan', 'each exam has exam, line and source'); });
@@ -52,7 +52,7 @@ export function checkTopic(T, planOnly) {
   const map = arr(P.map), kinds = new Set(map.map(k => k.id)); if (map.length < 3) F('plan', 'map: every kind of question the topic can ask'); if (kinds.size !== map.length) F('plan', 'two kinds have the same id');
   map.forEach(k => { if (!str(k.id) || !str(k.kind) || !str(k.hard)) F('map', 'each kind has id, kind, hard, part, promise'); if (!pid.has(k.part)) F('map ' + k.id, `is taught nowhere: there is no part "${k.part}"`); if (!proms.some(p => p.id === k.promise)) F('map ' + k.id, 'belongs to no promise'); });
   proms.forEach(p => { if (!map.some(k => k.promise === p.id)) F('promise ' + p.id, 'no kind of question proves it'); }); if (!arr(P.sources).length || arr(P.sources).some(s => !str(s.for) || !str(s.url))) F('plan', 'sources: each { for, url }');
-  const n = { promises: proms.length, kinds: map.length, parts: parts.length }; if (planOnly) return { fix, look, waits, n };
+  const n = { promises: proms.length, kinds: map.length, parts: parts.length }; if (planOnly) return { fix, look, n };
   /* 2. the parts */
   const got = arr(T.parts); n.written = got.length; n.examples = 0; n.lines = 0; parts.forEach(p => { if (!got.some(g => g && g.id === p.id)) F('part ' + p.id, 'is not written'); }); const place = {};
   got.forEach(p => { if (!p || typeof p !== 'object') return F('parts', 'one of them is empty');
@@ -63,7 +63,7 @@ export function checkTopic(T, planOnly) {
       else if (k === 'slip') { if (b.length !== 4) F(at, 'slip is wrong, right, why'); b.slice(1).forEach(x => words(at, x)); }
       else if (k === 'ask') { words(at, b[1]); const c = arr(b[2]); if (c.length < 2 || c.filter(x => x[1]).length !== 1) F(at, 'ask has two or more choices, and one is right'); c.forEach((x, j) => { words(at, x[0]); words(at, x[2]); if (x[1]) place[j] = (place[j] || 0) + 1; }); }
       else if (k === 'table') { const h = arr(b[1]); if (!h.length || !arr(b[2]).length || arr(b[2]).some(r => !Array.isArray(r) || r.length !== h.length)) F(at, 'every row of a table is as long as its head'); } else if (k === 'graph') { if (!b[1] || !str(b[1].say)) F(at, 'graph needs c, x, ax, dots, say'); }
-      else if (k === 'pic') { const q = b[1] || {}; if (!PICS.includes(q.type) || !q.data || !str(q.say)) F(at, `pic needs type (${PICS.join(', ')}), data and say`); else { words(at, q.say); waits.push(`${at}: ${q.type}`); } } else F(at, `there is no block "${k}"`); });
+      else if (k === 'pic') { const q = b[1] || {}; if (!PICS.includes(q.type) || !q.data || !str(q.say)) F(at, `pic needs type (${PICS.join(', ')}), data and say`); else { words(at, q.say); const r = picture(q.type, q.data); if (r.why) F(at, `the ${q.type} cannot be drawn: ${r.why}`); else { n.pictures = (n.pictures || 0) + 1; if (r.tight.length) L(at, `the ${q.type}: ${r.tight.map(t => `"${t}"`).join(', ')} lies on a line or on another word; can it be shorter?`); } } } else F(at, `there is no block "${k}"`); });
     if (has('key').length !== 1 || (p.b[p.b.length - 1] || [])[0] !== 'key') F(w, 'ends with one key'); if (!has('slip').length) F(w, 'shows no mistake (slip)'); if (!has('ask').length) F(w, 'has no quick check (ask)'); if (has('ex').length < 2) L(w, 'has fewer than two worked examples');
     if (!has('p').some(b => str(b[1]) && /check/i.test(b[1]))) L(w, 'does it say how to check your own answer?');
   });
@@ -79,12 +79,12 @@ export function checkTopic(T, planOnly) {
     const last = arr(q.steps).length ? q.steps[q.steps.length - 1][0] : ''; if (last && m === 'r') { let z = 'u'; try { z = mark({ lead: q.lead, t: q.t, a: q.a }, page([last])).is; } catch (e) { /* not read */ } if (z === 'w') F(w, `its solution ends in ${last}, its answer is ${q.a}`); } });
   const of = k => Q.filter(q => q && q.kind === k.id && !q.new); map.forEach(k => { const l = of(k); if (l.length < 8) F('kind ' + k.id, `${l.length} questions; eight at the least`); [1, 2, 3].forEach(v => { if (!l.some(q => q.level === v)) F('kind ' + k.id, `no question of level ${v}`); }); });
   if (Q.filter(q => q && q.new).length < 5) F('questions', 'at least five that are new: the idea is known, the situation is not ("new": true)'); const test = arr(P.test); test.forEach(id => { if (!ids.has(id)) F('test', `there is no question ${id}`); }); map.forEach(k => { if (!Q.some(q => q && test.includes(q.id) && q.kind === k.id)) F('test', `the kind ${k.id} is not in it`); });
-  return { fix, look, waits, n };
+  return { fix, look, n };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   const [path] = process.argv.slice(2).filter(a => !a.startsWith('--')); if (!path) { console.log('node tools/check_topic.mjs <folder or file> [--plan]'); process.exit(2); }
   let r; try { r = checkTopic(load(path), process.argv.includes('--plan')); } catch (e) { console.log('MUST FIX\n  ' + e.message); process.exit(1); }
-  console.log(Object.entries(r.n).map(([k, v]) => `${k} ${v}`).join(', ')); const say = (h, l) => { if (l.length) console.log(`\n${h} (${l.length})\n` + l.map(x => '  ' + x).join('\n')); }; say('MUST FIX', r.fix); say('LOOK AT', r.look); say('WAITS FOR THE APP', r.waits);
+  console.log(Object.entries(r.n).map(([k, v]) => `${k} ${v}`).join(', ')); const say = (h, l) => { if (l.length) console.log(`\n${h} (${l.length})\n` + l.map(x => '  ' + x).join('\n')); }; say('MUST FIX', r.fix); say('LOOK AT', r.look);
   console.log(r.fix.length ? '\nNOT READY' : '\nPASSED'); process.exit(r.fix.length ? 1 : 0);
 }

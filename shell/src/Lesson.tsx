@@ -1,11 +1,12 @@
 /* A lesson of School: its parts, and one part to read. The words and the maths are data (engine/lessonquad.js); here they are only shown.
    A worked example comes a line at a time, so that he can think first. Practice goes into his own notebook, in his own handwriting. */
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { changed, useData } from './data';
 import { Icon } from './icons';
 import { data, lessons, study, type Block, type Graph, type LessonApi, Piece, type LessonData, type PackInfo, type PackOffer } from './legacy';
 import { get, pop, push, set } from './state';
 import { BASICS, Watch } from './Board';
+import { Picture } from './Picture';
 import { topicName, toPractice } from './Topic';
 import { Panel } from './ui';
 
@@ -313,6 +314,13 @@ function equation([a, b, c]: number[]): ReactNode {
   return <><i className="sh-mv">y</i> = {t(a, <>{v}<sup>2</sup></>, true)}{t(b, v, !a)}{t(c, null, !a && !b)}</>;
 }
 
+/** A picture from its facts; when they cannot be drawn, what is to be seen in it is told in words. */
+function Drawn({ api, b }: { api: LessonApi; b: { type: string; say: string; data?: unknown } }) {
+  const pic = useMemo(() => (b.data ? api.picture(b.type, b.data) : { why: 'no facts' }), [api, b]);
+  if ('why' in pic) return <figure className="sh-pic"><small>Picture{b.type ? `: ${b.type}` : ''}</small><Words api={api} t={b.say} /></figure>;
+  return <Picture pic={pic} say={api.plain(b.say)} words={<Words api={api} t={b.say} />} />;
+}
+
 function Show({ api, b }: { api: LessonApi; b: Block }) {
   switch (b[0]) {
     case 'p': return <p><Words api={api} t={b[1]} /></p>;
@@ -336,7 +344,7 @@ function Show({ api, b }: { api: LessonApi; b: Block }) {
       </table></div>
     );
     case 'key': return <p className="sh-key"><small>Remember this</small><Words api={api} t={b[1]} /></p>;
-    case 'pic': return <figure className="sh-pic"><small>Picture{b[1].type ? `: ${b[1].type}` : ''}</small><Words api={api} t={b[1].say} /></figure>;
+    case 'pic': return <Drawn api={api} b={b[1]} />;
     case 'graph': return <Curves g={b[1]} />;
   }
 }

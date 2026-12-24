@@ -53,7 +53,7 @@
 .sh-slip p { display: flex; gap: 9px; margin: 5px 0; }
 .sh-slip p > .no, .sh-slip p > .yes { flex: none; margin-top: 4px; color: var(--forest); }
 .sh-slip p > .no { color: #a8341f; }
-[data-mode='dark'] .sh-slip p > .no { color: #f0967f; }
+:root[data-dark] .sh-slip p > .no { color: #f0967f; }
 .sh-slip small { display: block; margin-top: 8px; font-size: 14px; line-height: 1.5; }
 
 .sh-askq > p { margin: 0 0 10px; }
@@ -96,3 +96,41 @@
 .sh-news .sh-chip { min-height: 44px; }
 .sh-packs { margin-bottom: 18px; }
 .sh-packs small { display: block; margin-top: 2px; }
+
+/* the pictures of a lesson (0.30.0, engine/pictures.js). Six colours for groups, told apart by the colour-blind too, and each is named as well */
+.sh-picture { --c0: #3d62a8; --c1: #c2571a; --c2: #1f8a5b; --c3: #8a4fb0; --c4: #b8860b; --c5: #b03a5b; margin: 18px 0; }
+:root[data-dark] .sh-picture { --c0: #5f8fdc; --c1: #d9743a; --c2: #2f9e6e; --c3: #a873d0; --c4: #b98a1c; --c5: #d0607f; }
+.sh-picture svg { display: block; width: 100%; max-width: 440px; margin: 0 auto; border-radius: 14px; background: var(--card); border: 1px solid var(--rule); }
+.sh-picture path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.sh-picture .p-c0 { --c: var(--c0); } .sh-picture .p-c1 { --c: var(--c1); } .sh-picture .p-c2 { --c: var(--c2); } .sh-picture .p-c3 { --c: var(--c3); } .sh-picture .p-c4 { --c: var(--c4); } .sh-picture .p-c5 { --c: var(--c5); } .sh-picture .p-found { --c: var(--c2); }
+.sh-picture path:is(.p-c0, .p-c1, .p-c2, .p-c3, .p-c4, .p-c5, .p-found) { stroke: var(--c); stroke-width: 2.2; }
+.sh-picture path.p-thin { stroke-width: 1.2; }
+.sh-picture path.p-thick { stroke-width: 5; }
+.sh-picture path.p-thick2 { stroke-width: 3.4; }
+.sh-picture path.p-dash { stroke-dasharray: 5 4; stroke-width: 1.4; }
+.sh-picture path.p-grid { stroke: color-mix(in srgb, var(--fg) 13%, var(--card)); stroke-width: 0.8; }
+.sh-picture path.p-axis { stroke-width: 1.3; }
+.sh-picture path.p-bar { stroke-width: 1.1; }
+.sh-picture path.p-fill { fill: var(--c); stroke: none; }
+.sh-picture path.p-slice { fill: var(--c); stroke: var(--card); stroke-width: 2; }
+.sh-picture path.p-block { fill: color-mix(in srgb, var(--c) 30%, var(--card)); stroke: var(--c); stroke-width: 1.4; }
+.sh-picture path.p-shade { fill: color-mix(in srgb, var(--c0) 26%, transparent); stroke: none; }
+.sh-picture path.p-solid { fill: color-mix(in srgb, var(--c0) 9%, var(--card)); stroke: none; }
+.sh-picture path.p-solid2 { fill: color-mix(in srgb, var(--c0) 20%, var(--card)); stroke: none; }
+.sh-picture path.p-solid3 { fill: color-mix(in srgb, var(--c0) 14%, var(--card)); stroke: none; }
+.sh-picture path.p-sea { fill: color-mix(in srgb, var(--c0) 8%, var(--card)); stroke: none; }
+.sh-picture .p-pad { fill: var(--card); }
+.sh-picture circle { fill: var(--c, currentColor); stroke: var(--c, currentColor); stroke-width: 1.8; }
+.sh-picture circle.p-open { fill: var(--card); }
+.sh-picture text { font-family: Inter, sans-serif; fill: currentColor; paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
+.sh-picture text.p-strong { font-weight: 600; }
+.sh-picture text.p-num { fill: color-mix(in srgb, currentColor 78%, var(--card)); }
+.sh-picture text:is(.p-name, .p-var, .p-it) { font-family: Fraunces, Georgia, serif; font-style: italic; font-weight: 500; }
+.sh-picture text.p-name { font-style: normal; font-weight: 600; }
+.sh-picture text.p-onc { fill: #fff; stroke: none; font-weight: 600; }
+.sh-picture .p-key { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 5px 16px; font-size: 14px; }
+.sh-picture .p-key li { display: flex; align-items: center; }
+.sh-picture .p-key i { width: 18px; height: 0; margin-right: 7px; border-top: 3px solid var(--c); border-radius: 2px; }
+.sh-picture .p-key i.p-dashed { border-top-style: dashed; }
+.sh-picture .p-key i.p-box { width: 13px; height: 13px; border: 0; border-radius: 4px; background: var(--c); }
+.sh-picture figcaption { margin-top: 8px; font-size: 14.5px; line-height: 1.5; text-align: center; color: var(--mute); }

@@ -7,6 +7,7 @@ import { BASICS } from '../engine/basics.js';
 import { toLesson, okId, schoolOf } from '../engine/pack.js';
 import { TOPICS } from './topics.js';
 import { show } from './oneline.js';
+import { picture } from '../engine/pictures.js';
 
 const cut = what => { const i = what.indexOf('#'); return i < 0 ? [what, ''] : [what.slice(0, i), what.slice(i + 1)]; };
 const own = what => { const [t, id] = cut(what); return id ? null : lessonFor(t); };
@@ -22,6 +23,6 @@ async function load(what) {
   return { ...l, needs, pack: true, changed: TOPICS.changed(l.id), ...(news ? { news } : {}) };
 }
 export const LESSONS = {
-  all, load, board: hasBoard, key: keyOf, pieces, plain, show, topics: TOPICS,
+  all, load, board: hasBoard, key: keyOf, pieces, plain, show, picture, topics: TOPICS,
   practice: async what => { const o = own(what); if (o) { const make = await o.practice(); return async part => make(part); } const p = await packOf(what); return part => (p ? TOPICS.practice(p.pack.id, part) : []); },
 };

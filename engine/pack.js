@@ -41,7 +41,7 @@ function block(b) {
   if (k === 'ask') { const l = arr(b[2]).slice(0, 8).filter(x => Array.isArray(x) && say(x[0])).map(x => [say(x[0]), x[1] ? 1 : 0, say(x[2])]); return say(b[1]) && l.length > 1 && l.some(x => x[1]) ? ['ask', say(b[1]), l] : null; }
   if (k === 'table') { const h = says(b[1], 14, 200), r = arr(b[2]).slice(0, 60).filter(x => Array.isArray(x) && x.length === h.length).map(x => x.map(v => say(num(v) ? String(v) : v, 200))); return h.length && r.length ? ['table', h, r] : null; }
   if (k === 'graph') { const g = graph(b[1]); return g ? ['graph', g] : null; }
-  if (k === 'pic') { const o = obj(b[1]) ? b[1] : {}; return say(o.say) ? ['pic', { type: say(o.type, 40), say: say(o.say) }] : null; }   /* the app does not draw these yet: what is to be seen is said */
+  if (k === 'pic') { const o = obj(b[1]) ? b[1] : {}; return say(o.say) ? ['pic', { type: say(o.type, 40), say: say(o.say), ...(obj(o.data) && JSON.stringify(o.data).length < 12000 ? { data: o.data } : {}) }] : null; }   /* its facts go nowhere but to engine/pictures.js, which draws them or refuses; then what is to be seen is said */
   return null;
 }
 function clean(raw) {

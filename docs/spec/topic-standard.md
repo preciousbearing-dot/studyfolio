@@ -137,14 +137,14 @@ Pupils   30    45    15    30
 |---|---|---|
 | Tables | Yes | Yes |
 | Curves of quadratic equations | Yes | Yes |
-| Other graphs | Yes | To build |
-| Bar charts, pie charts, histograms, cumulative frequency | Yes | To build |
-| Number lines and Venn diagrams | Yes | To build |
-| Triangles, four-sided shapes, polygons, circles, circle theorems | Yes | To build (classes have simple line drawings) |
-| Bearings, heights, constructions | Yes | To build |
-| Solids: cylinder, cone, sphere, prism | To build | To build |
-| Tree diagrams for probability | To build | To build |
-| The Earth, for longitude and latitude | To build | To build |
+| Other graphs | Yes | Lessons yes, classes to build |
+| Bar charts, pie charts, histograms, cumulative frequency | Yes | Lessons yes, classes to build |
+| Number lines and Venn diagrams | Yes | Lessons yes, classes to build |
+| Triangles, four-sided shapes, polygons, circles, circle theorems | Yes | Lessons yes, classes have simple line drawings |
+| Bearings, heights, constructions | Yes | Lessons yes, classes to build |
+| Solids: cylinder, cone, sphere, prism | To build | Lessons yes, classes to build |
+| Tree diagrams for probability | To build | Lessons yes, classes to build |
+| The Earth, for longitude and latitude | To build | Lessons yes, classes to build |
 
 A pack that needs a picture the app cannot draw yet says so, and waits. It never makes do with a poor one.
 

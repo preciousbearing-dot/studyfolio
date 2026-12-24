@@ -10,8 +10,8 @@ Mended means: tested here, not yet run by CI, not on any phone.
 | 2 | **"To 2 significant figures" is not used in marking.** The question is read (`sf` in `engine/marking.js`), then nothing uses it; decimal places work. | Fractions, decimals | in the code | mended (`figures` in `engine/marking.js`) |
 | 3 | **≈ beside a percentage** is held too tightly: `0.046/3.846`, then `≈1.2%`, is called not equal. | Fractions, decimals | yes | mended |
 | 4 | **A length found from s² + s² = 10²:** `s = √50` is called a lost answer, though the same is passed after `c² = 3² + 3²`. | Surds | yes | mended |
-| 5 | **Pictures in a lesson are told in words, not drawn** (`pic` in the form; LSN-04, LSN-05). No topic uses one yet; the geometry, graph and statistics topics (16 to 31, 34) will need them. | the form | known | open |
-| 6 | **The checker does not see how a topic looks.** Log bases and bar numbers were drawn wrong while it said PASSED. Each topic is drawn by hand until then. | Logarithms | yes | open; each topic is drawn by hand |
+| 5 | **Pictures in a lesson were told in words, not drawn** (`pic` in the form; LSN-04, LSN-05). The geometry, graph and statistics topics (16 to 31, 34) need them. | the form | yes | mended (`engine/pictures.js`): all 20 types are drawn, and the six lesson parts with pictures so far were looked at. Pictures in a question are not built |
+| 6 | **The checker does not see how a topic looks.** Log bases and bar numbers were drawn wrong while it said PASSED. | Logarithms | yes | partly: the checker draws every picture now; words and working are still drawn by hand, topic by topic |
 | 7 | **An answer in naira cannot be marked**, nor one with a space for thousands: `₦900`, `54 600`. In the money topic the app marks only 29 of 137 answers. With 1, the largest. | Ratio, percentages, profit | yes | mended (`plainly`), with answers such as "420 bottles": 108 of 137 now |
 | 8 | **A ratio of three numbers is misread:** `45:60:75`, then `=3:4:5`, is called not equal; two numbers pass. | the same | yes | mended |
 | 9 | **Six topics have no place in School's list**, so nobody could open them: `money`, `polynomials`, `binary-operations`, `angles-polygons`, `trig-graphs`, `arrangements` (`TOPICS` in `School.tsx`, `AT` in `engine/pack.js`). Belongs with SCH-01..03. | Ratio, percentages, profit | yes | open: with School, talked over first |
@@ -20,6 +20,9 @@ Mended means: tested here, not yet run by CI, not on any phone.
 | 12 | **A root in a formula:** `A/π=r^2`, then `r=√(A/π)`, "does not follow". | Simple equations | yes | mended (`positive`) |
 | 13 | **Sets could not be read at all**, by Check my working or the marking: 51 of 107 answers. | Sets | yes | mended (`engine/setalg.js`): 83 now, the rest are words |
 | 14 | **₦30 000 broken over two lines**, a ′ parted from its bracket, a long formula drawn too small to read. | drawing Sets and Simple equations | yes | mended (`pieces`, `oneline.js`) |
+| 15 | **Finding k is not followed in Variation:** after `y=kx`, `12=3k` is "values are put in", and `y=4×5` is "maybe": no answer of the topic is proved by the app. The pair of values stands in the question. | Variation | as reported | open |
+| 16 | **"A decrease of 20%"** cannot be marked, though "20%" can. | Variation | as reported | open |
+| 17 | **A length after a square** (`d^2=36`, `d=6`) is "an answer was lost" when d is a distance only in the words. | Variation | as reported | open |
 
 ## To look at before a topic is given out
 - `money` states Nigeria's VAT rate (7.5%, from tax firms' pages): check it against the law itself.

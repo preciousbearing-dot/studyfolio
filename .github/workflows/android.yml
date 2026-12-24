@@ -71,6 +71,7 @@ jobs:
           node tests/engine/boards.mjs
           node tests/engine/topic.mjs
           node tests/engine/pack.mjs
+          node tests/engine/pictures.mjs
           node tools/topics.mjs
           node tests/engine/quads.mjs 60
           node tests/engine/stress.mjs

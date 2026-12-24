@@ -11,6 +11,8 @@ One update for everything Claude Duet's topics show, released when all 34 are do
 - **Two equations at once**: the line made by adding or taking away is checked, right or wrong; so is putting one equation into the other.
 - **Changing the subject** with a square or a root: the letters stand for amounts above 0, so the positive root is right.
 - **In lessons** ₦30 000 stays on one line, a ′ stays with its bracket, and a formula too long for the phone goes on under itself instead of shrinking.
+- **Pictures inside lessons** (`engine/picpen.js`, `picdata.js`, `picshapes.js`, `pictures.js`; `shell/src/Picture.tsx`): graphs, charts, number lines, Venn diagrams, trees, mappings, triangles, four-sided shapes, polygons, circles, angles, bearings, heights, constructions, solids, the Earth. The writer gives facts, the app works out the drawing, with no code or picture from the pack. A number on a picture that does not agree with the drawing is refused, by the checker with what it should be, and in the app the words are shown instead. In the dark they have colours of their own (chosen with the colour-blind check).
+- **Dark mode**: the red of a wrong line in a lesson kept its light colour; mended.
 - **"To 2 significant figures"** is held against the sum. **1.2% after ≈** is good to half its last place. **45:60:75 = 3:4:5** is read. **s² + s² = 10²** is seen as a length.
 
 ## 0.29.3 (24 December 2026): logarithms, read and drawn right

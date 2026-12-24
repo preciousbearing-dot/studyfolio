@@ -1,7 +1,7 @@
 """Topics that come as packs (0.29.0, src/js/topics.js): one that came with the app, reading and practising it, its full solutions after marking; a newer
 printing that comes by itself (what he did stays, a corrected answer is marked again); one he asks for; no internet, a damaged file, a newer form.
-Android's side (StudyFolioTopicsPlugin.java) is stood in for; what it hands over is a printing made by tests/engine/smallpack.mjs.
-Run after tools/build_www.sh: python3 tests/test_topics.py [here newer get look]"""
+Every picture of a lesson. Android's side (StudyFolioTopicsPlugin.java) is stood in for; what it hands over is a printing made by tests/engine/smallpack.mjs.
+Run after tools/build_www.sh: python3 tests/test_topics.py [here newer get look pics]"""
 import hashlib, io, json, os, pathlib, subprocess, sys, tempfile
 from PIL import Image
 from playwright.sync_api import sync_playwright
@@ -65,8 +65,25 @@ def look(p):
     f = json.loads(FAR['1']['indices.1.json']); b = f['parts'][2]['b']; b.insert(1, ['pic', {'type': 'pie', 'data': {}, 'say': 'A circle cut into **four** slices, the biggest is $90°$.'}]); b.insert(1, ['table', ['Power', '2^3', 'Meaning'], [['base', '2', 'the number at the bottom'], ['index', '3', 'x^2']]]); f['parts'][2]['goal'] = 'Know what $2^12$ is.'; b.insert(1, ['p', 'Here $log_2(10)$ is small, and so is 2̅.5386.']); b.insert(1, ['ex', 'Find $2^2$', [['2^2', ''], ['=4', 'as $2^30$ is long']], 'Done.']); t = json.dumps(f, ensure_ascii=False); n = json.loads(FAR['1']['index.json']); n['topics'][0]['sha'] = hashlib.sha256(t.encode()).hexdigest()
     A = app(p, {'index.json': json.dumps(n), 'indices.1.json': t}, w=320, h=640); pg = A.pg; A.ev("DATA.mode='dark';SHELL.applyTheme&&SHELL.applyTheme()"); A.school(); A.topic(); A.tap('Get the lesson', 1200); pg.click('.sh-lescard'); A.w(600); pg.locator('.sh-part').nth(2).click(); A.w(700); x = pg.inner_text('.sh-read'); check('a picture the app cannot draw is told in words', 'four slices' in x and 'PICTURE: PIE' in x.upper()); check('a table of words and maths, no marks left', not any(c in x for c in '$^*_'), x[:600]); check('the base of a log stands low, and a bar number has its line over the 2 alone', A.ev("[document.querySelector('.sh-read p sub').textContent,document.querySelector('.sh-over').textContent]") == ['2', '2'], x[:300]); q = A.ev("QCARD.words('2̅.3000 + log(8)/log(2)')"); check('and so in a question', '<span class="exover">2</span>' in q and q.count('class="qf"') == 1, q); check('fits a small phone', A.ev("(()=>{const s=[...document.querySelectorAll('.sh-scroll')].pop();return s.scrollWidth<=s.clientWidth+1})()")); pg.locator('.sh-exbtns >> text=Show all').first.click(); A.w(300); check('maths in the goal and in the small reasons is drawn, a power of two digits whole', A.ev("[document.querySelector('.sh-goal sup')?.textContent,...[...document.querySelectorAll('.sh-read small sup')].slice(0,1).map(e=>e.textContent)].join()") == '12,30', A.ev("document.querySelector('.sh-goal').innerHTML")); A.pic('t7'); A.done('look')
 
+def pics(p):
+    """every picture of tests/fixtures/pictures.mjs, on a small phone, light and dark: drawn, inside its sheet, every word to be seen, no word on another as the browser measures them"""
+    G = json.loads(subprocess.run(['node', '--input-type=module', '-e', "import {GOOD} from './tests/fixtures/pictures.mjs';console.log(JSON.stringify(GOOD))"], cwd=ROOT, check=True, capture_output=True, text=True).stdout)
+    f = json.loads(FAR['1']['indices.1.json']); f['parts'][2]['b'] = [['pic', {'type': t, 'data': d, 'say': f'Picture {i}: $x^2$ is said here.'}] for i, (t, d, *_) in enumerate(G)]
+    t = json.dumps(f, ensure_ascii=False); n = json.loads(FAR['1']['index.json']); e = n['topics'][0]; e["sha"] = hashlib.sha256(t.encode()).hexdigest(); 
+    A = app(p, {'index.json': json.dumps(n), 'indices.1.json': t}, w=320, h=640); pg = A.pg; A.school(); A.topic(); A.tap('Get the lesson', 1200); pg.click('.sh-lescard'); A.w(600); pg.locator('.sh-part').nth(2).click(); A.w(900)
+    check('every picture is drawn, none told in words', [pg.locator('.sh-picture > svg').count(), pg.locator('.sh-pic').count()] == [len(G), 0])
+    bad = A.ev("""()=>[...document.querySelectorAll('.sh-picture')].flatMap((f,i)=>{const s=f.querySelector('svg'),v=s.viewBox.baseVal,k=s.getBoundingClientRect(),o=[],t=[...s.querySelectorAll('text')].map(e=>[e.textContent,e.getBBox()]);
+        if(k.left<0||k.right>innerWidth||k.height<30||f.scrollWidth>f.clientWidth+1)o.push([i,'does not fit']);
+        t.forEach(([w,b],j)=>{const h=b.height*.3;if(b.x<v.x-1||b.x+b.width>v.x+v.width+1||b.y+h<v.y-1||b.y+b.height-h>v.y+v.height+1)o.push([i,w,'out']);t.slice(j+1).forEach(([u,c])=>{if(Math.min(b.x+b.width,c.x+c.width)-Math.max(b.x,c.x)>1&&Math.min(b.y+b.height,c.y+c.height)-Math.max(b.y,c.y)-h*2>1)o.push([i,w,u])})});return o})"""); check('they fit, their words inside and apart', bad == [], bad)
+    check('each is read out in words, without marks', A.ev("[...document.querySelectorAll('.sh-picture>svg')].every(e=>/^Picture \\d+: x.* is said here/.test(e.getAttribute('aria-label'))&&!/[$^]/.test(e.getAttribute('aria-label')))"), A.ev("document.querySelector('.sh-picture>svg').getAttribute('aria-label')"))
+    for m in ('light', 'dark'):
+        A.ev("m=>{DATA.mode=m;SHELL.applyTheme()}", m); A.w(400); w = A.ev("""()=>{const L=c=>{const x=document.createElement('canvas').getContext('2d');x.fillStyle=c;x.fillRect(0,0,1,1);const q=[...x.getImageData(0,0,1,1).data].slice(0,3).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*q[0]+.7152*q[1]+.0722*q[2]},R=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+            return [...document.querySelectorAll('.sh-picture')].flatMap((f,i)=>{const s=f.querySelector('svg'),g=L(getComputedStyle(s).backgroundColor);return [...s.querySelectorAll('text:not(.p-onc)')].map(e=>[i,e.textContent,+R(L(getComputedStyle(e).fill),g).toFixed(1)]).filter(q=>q[2]<4.5)})}"""); check(f'every word stands out from the paper, {m}', w == [], w[:6]); check(f'its colours are those chosen for {m}', A.ev("getComputedStyle(document.querySelector('.sh-picture')).getPropertyValue('--c0').trim()") == ('#3d62a8' if m == 'light' else '#5f8fdc')); A.pic(f'pics-{m}')
+        if PIC: pg.locator('.sh-picture').nth(20).scroll_into_view_if_needed(); A.pic(f'pics-{m}-2'); pg.locator('.sh-picture').nth(44).scroll_into_view_if_needed(); A.pic(f'pics-{m}-3')
+    A.done('pics')
+
 if __name__ == '__main__':
-    P = dict(here=here, newer=newer, get=get, look=look)
+    P = dict(here=here, newer=newer, get=get, look=look, pics=pics)
     with sync_playwright() as p:
         for n in sys.argv[1:] or P: P[n](p)
     print('FAILED ' + ', '.join(fails) if fails else 'ALL PASSED'); sys.exit(bool(fails))
