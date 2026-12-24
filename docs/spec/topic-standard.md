@@ -1,6 +1,6 @@
 # The topic standard
 
-Draft 1, 24 December 2026. It becomes the rule when Precious approves it. It is written for mathematics first.
+Version 1, approved by Precious on 24 December 2026, with his two additions: the topic decides its own size, and the page must be beautiful. It is written for mathematics first.
 
 ## The promise
 
@@ -21,14 +21,26 @@ A learner who finishes a topic can solve any kind of question that WAEC, NECO or
 
 1. **The card.** Name, class, term, and which exams ask for it, each with the syllabus line that says so.
 2. **Before you start.** The earlier topics it leans on, and the exact step where each is needed.
-3. **After this you can.** Three to eight promises that can be tested. "Solve a quadratic equation by factors" is one. "Understand quadratics" is not.
+3. **After this you can.** Promises that can be tested, as many as the topic really makes. "Solve a quadratic equation by factors" is one. "Understand quadratics" is not.
 4. **The question map.** Every kind of question the topic can ask.
-5. **The parts to read.** One idea each, about 5 to 10 minutes.
-6. **My bestie's class.** One short class for each part, 1 to 5 minutes.
+5. **The parts to read.** One idea each, as many parts as the topic needs.
+6. **My bestie's class.** One class for each part, as long as its idea needs.
 7. **The pictures.** Given as numbers and names, and drawn by the app.
 8. **The questions.** Practice for each kind, a mixed test, and full solutions.
 9. **The summary.** One page to revise from the night before.
 10. **The sources.** Where each fact, date and syllabus line was read.
+
+## The topic decides its own size
+
+No topic is given a number of parts to fill. Logarithms may need nine, Quadratic equations thirteen, a small topic four. The size comes from three things:
+
+- **The question map.** Every kind of question needs a place where it is taught.
+- **The ideas underneath.** Every principle, rule and function that the topic stands on is taught, and never only used.
+- **One idea to a part.** Two ideas in one part means two parts. A part that only repeats another is taken out.
+
+**The test of enough:** a student who has only this pack, and the topics it leans on, can solve every kind of question on the map and explain the method. If not, something is missing, however long the pack is. If a page can go and the student loses nothing, it goes.
+
+The same holds for examples, checks and questions. Where this standard gives a number it is the least allowed, never the pattern to repeat.
 
 ## The question map
 
@@ -51,9 +63,9 @@ These must all be there. The writer chooses their order, so that two topics neve
 - **A reason to care:** a real problem, a puzzle, or a surprising fact.
 - **The idea in plain words**, before any rule.
 - **Why it works**, by a picture, a pattern in numbers, or a short proof.
-- **At least three worked examples:** an easy one, a usual one, and one as hard as the exam. Every step that changes something says why.
+- **Worked examples that climb** from easy to as hard as the exam. An idea with more faces gets more of them. Every step that changes something says why.
 - **The mistake many make,** and how to see that it is wrong.
-- **At least two quick checks.** A wrong choice is told what went wrong, never only "wrong".
+- **Quick checks** wherever a reader could be nodding without understanding. A wrong choice is told what went wrong, never only "wrong".
 - **How to check your own answer.**
 - **One sentence to remember.**
 
@@ -111,9 +123,30 @@ Pupils   30    45    15    30
 
 A pack that needs a picture the app cannot draw yet says so, and waits. It never makes do with a poor one.
 
+## How it looks
+
+The page must be beautiful, serious and calm, like a very good book. Beauty is there to help reading, and it never gets in the way.
+
+- **The writer marks what a thing is, and never how it looks:** a title, an idea, a rule, an example, a warning. The app sets the type. So every topic looks as if one hand laid it out.
+- **One order of importance.** The part's title, then a heading, then the words, then a small note. Each can be told from the next at a glance.
+- **Room to breathe.** Lines are 45 to 70 letters long, with clear space around every idea and every line of maths.
+- **Maths is set as maths:** real fractions, roots and powers, with the equals signs standing under each other in a working. A line is never squeezed to fit, or cut.
+- **A rule stands alone**, so that it can be found again in a second.
+- **Crisp on every phone**, small screens and dark mode too, and it can always be read with the settings below.
+
+**What the reader can choose,** once, for every lesson:
+
+| Setting | Choices |
+|---|---|
+| Reading style | Book, a fine print for long reading. Clean, plain computer letters. Easy, wide and open letters for tired eyes. Handwritten |
+| Working | Printed or handwritten |
+| Size | Five steps, small to very large |
+| Spacing | Normal or airy |
+| Page | White, warm or dark |
+
 ## Practice and proof
 
-- **Each kind has at least six questions:** two easy, two usual, two as hard as the exam. Each has its answer and its full working.
+- **Each kind has enough questions to prove it without repeating one:** six at the least, from easy to as hard as the exam, and more where the kind is wide. Each has its answer and its full working.
 - **Mixed practice.** The kinds come shuffled, with no name on them. In the exam nobody says which method to use, so choosing it is part of the skill.
 - **Questions never seen before.** At least five for each topic, where the idea is known and the situation is new.
 - **A topic test** that touches every kind on the map.
@@ -163,5 +196,5 @@ In a private repository of their own, one folder for each topic, under its subje
 - The exact form of the file, settled while Quadratic equations is put into it as the model topic.
 - The checker, and the pictures marked "to build" above.
 - Progress, reminders and notifications, which come after the first packs.
-- **NECO.** Its own syllabus was not found when Quadratic equations was written, so nothing is marked NECO until we have it to read.
+- **NECO.** A copy of its syllabus was found on 24 December on another site, not on NECO's own. For Quadratic equations it asks for the same things as WAEC. A topic is marked NECO from that copy until we have the original to compare.
 - Subjects other than mathematics. The app can check mathematics by itself. Biology or Literature needs trusted books and a different check.

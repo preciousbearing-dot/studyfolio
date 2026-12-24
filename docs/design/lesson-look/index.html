@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>A lesson, the new look</title>
+<meta name="claude:search" content="A sample lesson page, When a product is zero, from Quadratic equations, with reading settings to try: four reading styles, printed or handwritten working, five sizes, spacing, and white, warm or dark page. Looks like a page of a well-made textbook with worked examples and a curve.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;1,400&family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&family=Kalam:wght@400;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#1c2321;--soft:#5b6662;--line:#dfe4e1;--rule:#153c32;--tint:#eef4f1;--warn:#fbf3e6;--warnk:#8a5410;--ok:#0c6b49;--no:#a8341f;--v:#6a3fb0;--btn:#153c32;--onb:#fff;
+--text:Literata,Georgia,serif;--head:Fraunces,Georgia,serif;--fs:18px;--lh:1.62;--gap:1.05em;--math:"STIX Two Text",Georgia,serif;--ms:1.18em}
+[data-page=warm]{--bg:#fbf5e9;--tint:#f1ead8;--line:#e3dac5;--warn:#f6e7cc;--soft:#635f50}
+[data-page=dark]{color-scheme:dark;--bg:#121a17;--ink:#e9ece6;--soft:#a3b0aa;--line:#2b3a34;--rule:#8fd0b5;--tint:#1a2621;--warn:#2a2216;--warnk:#f0be78;--ok:#7fd8ae;--no:#f0967f;--v:#c3a6f5;--btn:#8fd0b5;--onb:#10201a}
+[data-style=clean]{--text:Inter,system-ui,sans-serif;--head:Inter,system-ui,sans-serif}
+[data-style=easy]{--text:"Atkinson Hyperlegible Next",Verdana,sans-serif;--head:"Atkinson Hyperlegible Next",Verdana,sans-serif}
+[data-style=hand]{--text:Kalam,cursive;--head:Kalam,cursive}
+[data-work=hand]{--math:Kalam,cursive;--ms:1.12em}
+[data-space=airy]{--lh:1.85;--gap:1.4em}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs)/var(--lh) var(--text);overflow-x:clip;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+main{max-width:660px;margin:auto;padding:0 22px 110px}
+.where{font:500 14px/1.4 Inter,sans-serif;color:var(--soft);padding-top:30px;margin:0}
+h1{font:600 calc(var(--fs)*2.15)/1.08 var(--head);letter-spacing:-.015em;margin:10px 0 14px;color:var(--rule);text-wrap:balance}
+.goal{font-size:1.12em;line-height:1.5;margin:0 0 1.4em}.goal b{font-weight:600}
+h2{font:600 calc(var(--fs)*1.36)/1.2 var(--head);margin:2em 0 .55em;color:var(--rule);text-wrap:balance}
+p{margin:0 0 var(--gap);text-wrap:pretty;hanging-punctuation:first}strong{font-weight:600}
+.lead::first-letter{font:600 3.15em/.8 var(--head);float:left;padding:.08em .1em 0 0;color:var(--rule)}[data-style=clean] .lead::first-letter,[data-style=easy] .lead::first-letter,[data-style=hand] .lead::first-letter{font:inherit;float:none;padding:0;color:inherit}
+.m{font-family:var(--math);font-size:var(--ms);line-height:1;white-space:nowrap;padding:0 .04em}.m i{font-style:italic;padding-right:.04em}[data-work=hand] .m i{font-style:normal}.m sup{font-size:.68em;line-height:0;vertical-align:.46em}
+.fr{display:inline-grid;vertical-align:middle;text-align:center;font-size:.8em;line-height:1.12;margin:0 .12em}.fr>*{padding:0 .2em}.fr>:first-child{border-bottom:1.4px solid}
+.show{margin:1.3em 0;padding:1.05em 0;border-block:1px solid var(--line);display:grid;gap:.65em;justify-items:center;font-size:1.12em}
+.law{margin:1.7em 0;padding:1.25em 1.2em;background:var(--tint);border-radius:14px;text-align:center}.law p{margin:0}.law .m{font-size:1.5em}.law p+p{margin-top:.75em;font-size:.95em}
+.ex{margin:1.8em 0}.ex>header{display:flex;flex-wrap:wrap;align-items:baseline;gap:.7em;padding-bottom:.6em;border-bottom:2px solid var(--rule)}.ex>header b{font:600 .8em Inter,sans-serif;color:var(--rule);flex:none}.ex>header span{font-weight:600}
+.ex ol{list-style:none;margin:0;padding:0}.ex li{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:4px 20px;align-items:center;padding:.75em 0;border-bottom:1px solid var(--line)}.ex li .m{font-size:1.22em}.ex li small{font-size:.86em;line-height:1.45;color:var(--soft)}
+.eq{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+.ex footer{padding-top:.8em}
+.slip{background:var(--warn);border-radius:14px;padding:1.15em 1.2em .3em;margin:1.8em 0}.slip h3,.ask h3,.keep h3{font:600 .8em Inter,sans-serif;margin:0 0 .6em;color:var(--warnk)}.no{color:var(--no)}.ok{color:var(--ok)}
+.no,.ok{font-weight:600}
+.ask{margin:1.9em 0}.ask h3{color:var(--v)}.ask button{display:block;width:100%;min-height:50px;text-align:start;margin:0 0 9px;padding:.55em 1em;border:1.5px solid var(--line);border-radius:12px;background:transparent;color:inherit;font:inherit;line-height:1.35;cursor:pointer}.ask button:hover{border-color:var(--v)}.ask [aria-pressed=true]{border-color:var(--no)}.ask [aria-pressed=true].r{border-color:var(--ok)}.ask output{display:block;min-height:1.6em}
+.keep{margin:2.4em 0;text-align:center;padding:1.6em .6em;border-block:2px solid var(--rule)}.keep p{font:600 1.28em/1.35 var(--head);margin:0;text-wrap:balance}.keep h3{color:var(--rule)}
+figure{margin:1.8em 0}svg{display:block;width:100%;height:auto}figcaption{font-size:.86em;line-height:1.5;color:var(--soft);padding-top:.7em}
+.gl{stroke:var(--line);stroke-width:1}.ax{stroke:var(--ink);stroke-width:1.4;fill:none}.cv{stroke:var(--v);stroke-width:2.6;fill:none;stroke-linecap:round}svg text{font:13px Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}svg .rt{font-weight:600;fill:var(--ok);font-size:15px}
+.sc{overflow-x:auto}.t{width:100%;border-collapse:collapse;text-align:center;margin:1.2em 0;font-size:.95em}.t th,.t td{padding:.5em .3em;border-bottom:1px solid var(--line);font-weight:400}.t th:first-child{text-align:start}.t .z{color:var(--ok);font-weight:600;background:var(--tint)}
+.bar{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:9px 16px;display:flex;justify-content:center;z-index:3}
+.bar>button{font:600 16px Inter,sans-serif;min-height:46px;padding:0 24px;border:0;border-radius:23px;background:var(--btn);color:var(--onb);cursor:pointer}
+dialog{border:0;padding:20px 18px 26px;margin:auto auto 0;width:min(100%,620px);max-width:none;border-radius:22px 22px 0 0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,sans-serif;box-shadow:0 0 0 1px var(--line),0 -12px 40px #0003}dialog::backdrop{background:#0002}
+dialog header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}dialog h2{font:600 19px Inter,sans-serif;margin:0;color:inherit}dialog header button{min-height:44px;border:0;background:none;color:var(--rule);font:600 16px Inter,sans-serif;cursor:pointer;padding:0 6px}
+fieldset{border:0;margin:0 0 12px;padding:0}legend{padding:0 0 6px;color:var(--soft);font-size:14px}.op{display:flex;flex-wrap:wrap;gap:8px}.op button{flex:1 1 auto;min-height:46px;padding:6px 14px;border:1.5px solid var(--line);border-radius:12px;background:none;color:inherit;font:500 16px Inter,sans-serif;cursor:pointer}.op [aria-pressed=true]{border-color:var(--rule);background:var(--tint);box-shadow:inset 0 0 0 1px var(--rule)}
+button:focus-visible{outline:3px solid var(--v);outline-offset:2px}
+@media(max-width:520px){.ex li{grid-template-columns:minmax(0,1fr)}}
+</style></head><body><main id="doc"></main>
+<div class="bar"><button id="open">Aa &nbsp;Reading settings</button></div>
+<dialog id="set" aria-labelledby="sett"><header><h2 id="sett">Reading settings</h2><button id="close">Done</button></header><div id="ops"></div></dialog>
+<script>{
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+/* the same writing the app's lessons use: x^2, 3/2 in {3/2}, letters slanted */
+const M=s=>('<span class="m">'+esc(s).replace(/ /g,'\u00a0').replace(/-/g,'−').replace(/\{([^{}\/]+)\/([^{}]+)\}/g,'<span class="fr"><span>$1</span><span>$2</span></span>').replace(/\b(or|and)\b/g,'\u0001').replace(/[a-zA-Z](?![^<]*>)/g,'<i>$&</i>').replace(/\u0001/g,'\u0001').replace(/\^(\d)/g,'<sup>$1</sup>')+'</span>').replace(/\u00a0?\u0001\u00a0?/g,'</span> or <span class="m">');
+const T=s=>s.replace(/\$([^$]*)\$/g,(_,m)=>M(m)).replace(/\*\*([^*]*)\*\*/g,'<strong>$1</strong>');
+const EX=(q,l,end)=>`<section class="ex" aria-label="Worked example"><header><b>Example</b><span>${T(q)}</span></header><ol>${l.map(([m,w])=>`<li><div>${M(m)}</div><small>${T(w)}</small></li>`).join('')}</ol><footer>${T(end)}</footer></section>`;
+const asks=[['What are the roots of $(x + 7)(x - 1) = 0$?',[['$x = 7$ or $x = -1$',0,'Put 7 back: $14 × 6 = 84$. The sign flips when you solve $x + 7 = 0$.'],['$x = -7$ or $x = 1$',1,'Each of them makes one bracket zero.'],['$x = -7$ only',0,'The second bracket can be zero too. That gives $x = 1$.']]],
+['What comes first in $(x - 4)(x + 2) = 7$?',[['$x - 4 = 7$ or $x + 2 = 7$',0,'A product of 7 does not tell you what either bracket is. Only zero does.'],['Open the brackets and bring the 7 over',1,'You get $x^2 - 2x - 15 = 0$. Now the right side is zero.'],['Divide both sides by 7',0,'That gives a product of 1, and 1 says nothing about the brackets either.']]]];
+const ASK=n=>`<section class="ask" aria-label="Quick check"><h3>Quick check</h3><p>${T(asks[n][0])}</p>${asks[n][1].map((a,i)=>`<button data-q="${n}" data-i="${i}" aria-pressed="false">${T(a[0])}</button>`).join('')}<output></output></section>`;
+/* the curve y = x² + 3x − 10, every point worked out */
+const X=v=>14+(v+7)*36,Y=v=>20+(9-v)*11.5,f=x=>x*x+3*x-10,pts=[...Array(100)].map((_,i)=>-6+i*.0909).filter(x=>f(x)<=8.4);
+const fig=`<figure><svg viewBox="0 0 388 285" role="img" aria-label="The curve y = x squared plus 3x minus 10. It meets the x-axis at minus 5 and at 2.">${[...Array(11)].map((_,i)=>`<path class="gl" d="M${X(i-7)} 20V273"/>`).join('')}${[5,0,-5,-10].map(v=>`<path class="gl" d="M14 ${Y(v)}H374"/>`).join('')}<path class="ax" d="M6 ${Y(0)}H382M${X(0)} 278V10"/><path class="cv" d="M${pts.map(x=>X(x).toFixed(1)+' '+Y(f(x)).toFixed(1)).join('L')}"/>${[-6,-4,-3,-2,-1,1,3].map(v=>`<text x="${X(v)}" y="${Y(0)+18}" text-anchor="middle">${String(v).replace('-','−')}</text>`).join('')}${[-10,-5,5].map(v=>`<text x="${X(0)+8}" y="${Y(v)+4}">${String(v).replace('-','−')}</text>`).join('')}${[-5,2].map(v=>`<circle cx="${X(v)}" cy="${Y(0)}" r="5" fill="var(--ok)"/>`).join('')}<text class="rt" x="${X(-5)+12}" y="${Y(0)-10}">x = −5</text><text class="rt" x="${X(2)-10}" y="${Y(0)-10}" text-anchor="end">x = 2</text></svg><figcaption>${T('Every value of $x$ gives $(x - 2)(x + 5)$ some height. It is zero at two places only, and those are the two roots.')}</figcaption></figure>`;
+doc.innerHTML=`<p class="where">Quadratic equations, part 2 &nbsp;·&nbsp; SS1 &nbsp;·&nbsp; WAEC, JAMB</p><h1>When a product is zero</h1>
+<p class="goal"><b>After this you can</b> solve any equation that is already in brackets, and say why the method works for zero and for no other number.</p>
+<p class="lead">I am thinking of two numbers. I multiply them and get 0. What can you tell me about them?</p>
+<p>${T('Try to catch me. $2 × 3 = 6$. $5 × 1 = 5$. Go as small as you like: $0.001 × 1000 = 1$. However small a number is, as long as it is not zero, another number that is not zero never brings it down to zero.')}</p>
+<p>So one of my two numbers must be zero already. You know this about them, and I never told you either one.</p>
+<h2>Why it is always true</h2>
+<p>${T('We should not trust a rule only because a few examples agree. So take any two numbers $A$ and $B$ with $AB = 0$.')}</p>
+<p>${T('If $A$ is zero, we are finished. If $A$ is **not** zero, we may divide both sides by it, and $B = {0/A} = 0$. One way or the other, one of them is zero. There is no third case.')}</p>
+<div class="law"><p>${T('If $AB = 0$')}</p><p>${T('then $A = 0$ or $B = 0$')}</p></div>
+<h2>A bracket is a number too</h2>
+<p>${T('Look at $(x - 2)(x + 5) = 0$. It seems longer, but it is the same riddle. The first bracket is one number, the second is another, and their product is zero.')}</p>
+<div class="sc"><table class="t"><tbody>${[['$x$',-5,-1,0,2,3],['$x - 2$',-7,-3,-2,0,1],['$x + 5$',0,4,5,7,8],['product',0,-12,-10,0,8]].map((r,k)=>`<tr>${r.map((c,i)=>i?`<td class="${k===3&&c===0?'z':''}">${String(c).replace('-','−')}</td>`:`<th scope="row">${T(c)}</th>`).join('')}</tr>`).join('')}</tbody></table></div>
+${fig}
+${EX('Solve $(x - 2)(x + 5) = 0$.',[['(x - 2)(x + 5) = 0','Two numbers, and their product is zero.'],['x - 2 = 0 or x + 5 = 0','So one of them is zero.'],['x = 2 or x = -5','Solve each small equation.']],'Notice the signs: $-2$ in the bracket gives the root 2, and $+5$ gives $-5$.')}
+${EX('Solve $(2x - 3)(x + 4) = 0$.',[['2x - 3 = 0 or x + 4 = 0','One of the brackets is zero.'],['2x = 3 or x = -4','Take each number to the other side.'],['x = {3/2} or x = -4','Divide by 2 where there is a 2.']],'The root is not simply the number in the bracket. When $x$ has a number in front, there is one more step.')}
+<h2>A ball that comes down</h2>
+<p>${T('You kick a ball straight up from the ground at 20 metres a second. After $t$ seconds its height is about $5t(4 - t)$ metres. When is it on the ground?')}</p>
+<p>On the ground means that the height is zero.</p>
+${EX('Solve $5t(4 - t) = 0$.',[['5t = 0 or 4 - t = 0','$5t$ is a factor as well, with no bracket around it.'],['t = 0 or t = 4','Both are true answers.']],'At $t = 0$ the ball is just leaving your foot. It comes back down after **4 seconds**. If you had thrown away $t = 0$, you would have lost a real moment of the story.')}
+${ASK(0)}
+<section class="slip"><h3>Watch out: only zero does this</h3><p>${T('Many people see $(x - 2)(x - 3) = 2$ and write $x - 2 = 2$ or $x - 3 = 2$.')}</p><p>${T('That gives 4 and 5. Test them. $x = 4$ gives $2 × 1 = 2$, which is right only by luck. $x = 5$ gives $3 × 2 = 6$, which is <span class="no">wrong</span>. And $x = 1$ gives $(-1) × (-2) = 2$, a true root that this method never found.')}</p><p>${T('A product of 2 can be $1 × 2$, or $4 × {1/2}$, or $(-1) × (-2)$, and so on for ever. So <span class="ok">first open the brackets and bring everything to one side.</span> The next part shows how to go on from there.')}</p></section>
+${ASK(1)}
+<h2>Check it yourself</h2>
+<p>${T('Put each root back into the brackets. One bracket must become zero. For $(2x - 3)(x + 4)$ and $x = {3/2}$, the first bracket is $3 - 3 = 0$. It takes ten seconds, and it catches nearly every slip with a sign.')}</p>
+<section class="keep"><h3>Remember this</h3><p>Zero is the only product that tells you about its numbers.</p></section>`;
+document.addEventListener('click',e=>{const b=e.target.closest('.ask button');if(!b)return;const [,ok,say]=asks[b.dataset.q][1][b.dataset.i],s=b.closest('.ask');s.querySelectorAll('button').forEach(x=>{x.setAttribute('aria-pressed',x===b);x.classList.toggle('r',x===b&&!!ok)});s.querySelector('output').innerHTML=`<span class="${ok?'ok':'no'}">${ok?'Right.':'Not this one.'}</span> ${T(say)}`});
+const O={style:['Reading style',[['book','Book','Literata'],['clean','Clean','Inter'],['easy','Easy','Atkinson Hyperlegible Next'],['hand','Handwritten','Kalam']]],work:['Working',[['print','Printed','STIX Two Text'],['hand','Handwritten','Kalam']]],size:['Size',[['16','A'],['18','A'],['20','A'],['23','A'],['27','A']]],space:['Spacing',[['normal','Normal'],['airy','Airy']]],page:['Page',[['white','White'],['warm','Warm'],['dark','Dark']]]};
+let S={style:'book',work:'print',size:'18',space:'normal',page:matchMedia('(prefers-color-scheme:dark)').matches?'dark':'white'};try{const o=JSON.parse(localStorage.look||'{}');for(const k in S)if(O[k][1].some(x=>x[0]===o[k]))S[k]=o[k]}catch{}
+ops.innerHTML=Object.entries(O).map(([k,[t,l]])=>`<fieldset><legend>${t}</legend><div class="op">${l.map(([v,n,ff],i)=>`<button id="${k}-${v}" data-k="${k}" data-v="${v}" ${k==='size'?`aria-label="Size ${i+1} of 5"`:''} style="${ff?`font-family:'${ff}'`:k==='size'?`font-size:${+v-2}px`:''}">${n}</button>`).join('')}</div></fieldset>`).join('');
+const apply=()=>{const r=document.documentElement;for(const k in S)if(k!=='size')r.dataset[k]=S[k];r.style.setProperty('--fs',S.size+'px');ops.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',S[b.dataset.k]===b.dataset.v))};
+ops.onclick=e=>{const b=e.target.closest('button');if(!b)return;S[b.dataset.k]=b.dataset.v;apply();try{localStorage.look=JSON.stringify(S)}catch{}};
+const dlg=document.getElementById('set');document.getElementById('open').onclick=()=>dlg.showModal();document.getElementById('close').onclick=()=>dlg.close();dlg.onclick=e=>{if(e.target===dlg)dlg.close()};apply();
+}</script></body></html>
