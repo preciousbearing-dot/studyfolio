@@ -35,10 +35,12 @@ export function pen() {
     /* a word with its middle at x, y; sure: it stands there whatever is under it */
     word(t, x, y, look = '', s = FS, anchor = 'middle') { const w = wide(t, s), a = anchor === 'middle' ? x - w / 2 : anchor === 'end' ? x - w : x; boxes.push([a, y - s * .55, w, s * 1.1]); see(y - s * .65); see(y + s * .65); items.push(['text', n1(x), n1(y + s * .36), String(t), anchor, look, s]); return me; },
     /* a word at the best of these places, given as middles; the first that is free wins */
-    place(t, spots, look = '', s = FS) {
+    place(t, spots, look = '', s = FS) { const best = me.spot(t, spots, s); if (best.hit > 2) tight.push(String(t)); return me.word(t, best.x, best.y, look, s); },
+    /* where it would stand; hit over 2 says that it is not free there */
+    spot(t, spots, s = FS) {
       const w = wide(t, s) + 2, h = s * 1.12; let best = null;
       spots.forEach(([x, y], i) => { x = Math.max(w / 2 + 2, Math.min(W - w / 2 - 2, x)); const b = [x - w / 2, y - h / 2, w, h]; const hit = boxes.reduce((n, q) => n + over(b, q), 0) / 12 + segs.reduce((n, q) => n + through(q[0], q[1], b), 0) / 4, c = hit * 100 + i; if (!best || c < best.c) best = { c, x, y, hit }; });
-      if (best.hit > 2) tight.push(String(t)); return me.word(t, best.x, best.y, look, s);
+      return best;
     },
     /* a/b as a fraction standing at the middle x, y; anything else as a word */
     frac(t, x, y, look = '', s = 12) { const m = /^\s*(\S+)\/(\S+)\s*$/.exec(t); if (!m) return me.word(t, x, y, look, s); const w = Math.max(wide(m[1], s), wide(m[2], s)); me.word(m[1], x, y - s * .66, look, s).word(m[2], x, y + s * .66, look, s); items.push(['path', lineOf([[x - w / 2 - 1, y], [x + w / 2 + 1, y]]), 'bar']); return me; },

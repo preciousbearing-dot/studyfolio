@@ -97,6 +97,12 @@ eq('what is asked', [asks('Solve the equation x^2=9'), asks('Find x when y=3')].
   eq('typed with the sign ^ too', mk({ t: 'Find the area.', a: '24.1 cm²' }, 'The end', '24.1 cm^2'), 'r');
   { const E = (a, ...l) => mk({ t: 'Find the two possible angles.', a }, ...l); eq('two values that are both possible', [E('30° or 150°', '30° or 150°'), E('30° or 150°', 'θ=30° or θ=150°'), E('30° or 150°', 'B=30° or 150°'), E('30° or 150°', 'B=150°', 'B=30°'), E('30° or 150°', '30 and 150'), E('30° or 150°', 'B=30°'), E('30° or 150°', '30° or 140°'), E('12.4 cm or 2.90 cm', 'c=12.4 cm or c=2.9 cm')], ['r', 'r', 'r', 'r', 'r', 'u', 'w', 'r']); }
   eq('another unit is for him to see', [A('24.1 cm²', '24.1 cm'), A('24.1 cm²', '24.1 cm^3'), A('30 cm²', '3000 mm^2'), A('30 cm²', '30 m^2')], ['u', 'u', 'u', 'u']); }
+{ const N = (t, a, l, steps) => mk({ t, a, steps }, l), sf = 'Find the area, to 3 significant figures.';
+  eq('a whole number that was rounded: more figures are not wrong', [N(sf, '101 cm²', '101.1 cm^2'), N(sf, '101 cm²', '101 cm^2'), N(sf, '101 cm²', '12.72×7.9485=101.105'), N('Find its area, to the nearest square metre.', '520 m²', '519.6 m^2'), N('How long is it?', '137 m', '136.7 m', [['BC≈137', 'x']]), N('Find x.', 'x = 106', 'x=106.23', [['h≈106', 'x']])], ['u', 'r', 'u', 'u', 'r', 'r']);
+  eq('... but another number is', [N(sf, '101 cm²', '101.7 cm^2'), N('How long is it?', '137 m', '135.7 m', [['BC≈137', 'x']]), N('Find the side.', '12 cm', '12.3 cm', [['x=12', 'x']])], ['w', 'w', 'w']);
+  eq('an angle in degrees and minutes, as the printed tables have it', [N('Find θ.', '36.9°', "θ=36°52'"), N('Find θ.', '36.9°', '36°54′'), N('Find θ.', '36.9°', '36°12′'), N('Find θ.', '120°', '120°0′')], ['r', 'r', 'w', 'r']);
+  eq('rounded further than the answer is for him to look at', [N('Find θ.', '36.9°', '37°'), N('Find θ.', '36.9°', '40°'), N('Find θ.', '36.9°', '36.87°')], ['u', 'w', 'r']);
+}
 eq('a number inside a sentence is not a question number', X.split('1. One root of x^2 + kx - 12 = 0 is 2. Find k. 2. Solve x = 3').qs.length, 2);
 eq('... and numbers in a row still are', X.split('1. x + 2 = 5 2. x + 3 = 9 3. x = 4').qs.length, 3);
 finish();

@@ -77,7 +77,29 @@ const A0 = t => asks(t) || {};
 /* an area or a volume, "24.1 cm²": the number is marked without its unit, and the unit by itself */
 const SIZE = /^([^,;=]*[\dπ)])\s*(mm|cm|km|m)\s*(?:\^?([23])|([²³]))$/, power = m => m[3] || (m[4] === '³' ? '3' : '2');
 const unitAt = r0 => { let r = r0, low = ''; if (r.length > 2 && isC(r[r.length - 2], '^') && /^[23]$/.test(r[r.length - 1].v || '')) { low = r[r.length - 1].v === '2' ? '²' : '³'; r = r.slice(0, -2); } const m = /(?:^|[\s\dπ)])(mm|cm|km|m)([²³]?)$/.exec(toText(r).trim()); if (m && low) m[2] = low; if (!m) return null; let k = r.length; while (k && gap(r[k - 1])) k--; if (isC(r[k - 1], '²') || isC(r[k - 1], '³')) k--; k -= m[1].length; const l = trim(r.slice(0, k)); return l.length && r.slice(k, k + m[1].length).map(n => n.v).join('') === m[1] ? { row: l, unit: m[1], pow: m[2] === '²' ? '2' : m[2] === '³' ? '3' : '1' } : null; };
+/* an answer that is a rounded number, held against what he has when it is not the same number: 101.1 where the answer is 101 to 3 significant
+   figures is not wrong, only not rounded as it was asked; 137 or 136.7 are both right when nothing was said about rounding; 37 for 36.9 is too far */
+const NUMB = /^(?:[^=≈]*[=≈])?\s*₦?\s*([−-]?\d[\d ]*(?:\.\d+)?)\s*(°|%|(?:mm|cm|km|m)(?:\^?[23]|[²³])?)?\s*\.?$/;
+function nearly(q, end) {
+  const a = NUMB.exec((q.a || '').trim()), t = toText(end).split(/[=≈]/).pop().trim(), h = NUMB.exec(t); if (!a || !h) return null; const u = x => (x || '').replace('^', '').replace('²', '2').replace('³', '3'); if (h[2] && u(h[2]) !== u(a[2])) return null;
+  const n = x => x.replace(/ /g, '').replace('−', '-'), A = n(a[1]), H = n(h[1]), after = x => (x.split('.')[1] || '').length, d = +H - +A, text = `${q.lead || ''} ${q.t}`; if (!d) return null;
+  if (after(A) && after(H) < after(A)) { const f = H.replace(/^-/, '').replace('.', '').replace(/^0+/, '').length; return f > 1 && Math.abs(d) <= .5 * 10 ** -after(H) + 1e-9 ? NOTSURE('It is close to the answer, but not the same. Look at how far you rounded.') : null; }
+  if (after(A) || !after(H)) return null;
+  const sf = /\b(\d|one|two|three|four)\s*(?:s\.?f\b|significant figures?)/i.exec(text), to = /nearest\s+(?:whole number|10{0,5}\b|(?:square |cubic )?[a-z]+)/i.exec(text), digits = A.replace(/^-/, '').length, k = sf ? { one: 1, two: 2, three: 3, four: 4 }[sf[1].toLowerCase()] || +sf[1] : 0;
+  const step = sf ? 10 ** Math.max(0, digits - k) : to ? +(/\d+/.exec(to[0]) || [1])[0] : list(q.steps).some(s => toText(row(String(s[0])) || []).replace(/ /g, '').split('≈').slice(1).some(x => x.replace(/[^\d.].*$/, '') === A)) ? 1 : 0;
+  if (!step || Math.abs(d) > step / 2 + 1e-9) return null; return !sf && !to ? { is: 'r' } : NOTSURE(sf ? `It asks for ${k} significant figure${k === 1 ? '' : 's'}. Look at your answer again.` : `It asks for the answer ${to[0].replace(/^nearest/i, 'to the nearest')}. Look at your answer again.`);
+}
+const list = l => (Array.isArray(l) ? l : []);
+/* 36°52′ is what the printed tables give for 36.9° */
+function minutes(q, end) {
+  const a = /^(?:[^\d=]*=\s*)?(\d+(?:\.(\d+))?)\s*°$/.exec((q.a || '').trim()), h = a && /(?:^|[=≈]\s*)(\d+)\s*°\s*([0-5]?\d(?:\.\d+)?)\s*(?:′|'|’)\s*\.?$/.exec(toText(end).trim()); if (!h) return null;
+  return Math.abs(+h[1] + h[2] / 60 - a[1]) <= (a[2] ? .5 * 10 ** -a[2].length : 0) + .5 / 60 + 1e-9 ? { is: 'r' } : { is: 'w', say: 'This is not the answer.' };
+}
 export function mark(q, docs) {
+  { const l = hisLines(docs), e = [...l].reverse().find(x => x.boxed) || l[l.length - 1], m = e && minutes(q, e.row); if (m) return m; }
+  const v = markAll(q, docs); if (v.is !== 'w' || !q.a) return v; const lines = hisLines(docs), end = [...lines].reverse().find(l => l.boxed) || lines[lines.length - 1]; return end && nearly(q, strip(plainly(end.row))) || v;
+}
+function markAll(q, docs) {
   const lines = hisLines(docs).map(l => ({ ...l, row: strip(plainly(l.row)) })); if (!lines.length) return NOTSURE('There is no working on this page.');
   const size = q.a && SIZE.exec(q.a.trim()); if (!size || /[a-z]/i.test(size[1].replace(/sqrt/g, ''))) return markLines(q, lines);
   const end = [...lines].reverse().find(l => l.boxed) || lines[lines.length - 1], u = unitAt(end.row), v = markLines({ ...q, a: size[1] }, lines.map(l => { const w = unitAt(l.row); return w ? { ...l, row: w.row } : l; }));

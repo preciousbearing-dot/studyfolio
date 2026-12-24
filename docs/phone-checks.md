@@ -195,3 +195,4 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Question card: "Solve 2x + y = 8 and x + 3y = 9." Start with 2x+6y=18, then 5y=10, y=2, x=3: every step follows.
 - [ ] An exercise with the answer 24.1 cm²: submit A≈24.1 cm²: marked right. Then 24.1 cm: it says what an area is in.
 - [ ] Answer a money question with ₦54 600, and a number bases question with 44₅.
+- [ ] An exercise with the answer 36.9°: submit 36°52′ (the ′ is held under the degree key): marked right.

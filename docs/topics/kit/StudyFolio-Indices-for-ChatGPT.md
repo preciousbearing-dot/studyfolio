@@ -395,7 +395,7 @@ Shapes. A triangle is drawn with its first corner on top and the other two on th
 ["pic", { "type": "polygon", "data": { "names": "ABCDE", "angles": { "A": "120°", "B": "95°", "C": "x", "D": "110°", "E": "130°" }, "true": { "C": 85 } }, "say": "The five angles make 540°." }]
 ```
 
-Circles and angles. `on` and `rays` say where a point or a line stands, in degrees round from the right, anticlockwise: choose them so that the angles come out as you write them (the angle at the centre is the difference of the two). `outside` is where two tangents meet, `sector` and `segment` are shaded, `arcs` names an arc.
+Circles and angles. `on` and `rays` say where a point or a line stands, in degrees round from the right, anticlockwise: choose them so that the angles come out as you write them (the angle at the centre is the difference of the two). `outside` is where two tangents meet, `sector` and `segment` are shaded (from the first point anticlockwise to the second, also more than half the circle: `"angles": { "AOB": "216°" }`), `arcs` names an arc.
 
 ```
 ["pic", { "type": "circle", "data": { "on": { "A": 210, "B": 330, "C": 80 }, "lines": ["OA", "OB", "CA", "CB"], "angles": { "AOB": "120°", "ACB": "x" } }, "say": "x is half of 120°." }]

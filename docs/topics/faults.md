@@ -35,6 +35,11 @@ Mended means: tested here, not yet run by CI, not on any phone.
 | 27 | **Two values that are both possible** ("30° or 150°") could not be marked. | Sine and cosine rules | yes | mended (`EITHER` in `engine/several.js`); one of the two alone is told that it is a part |
 | 28 | **A marked point off its curve** passed the checker: `[45, 0.9]` on y = cos x. | Graphs of sine and cosine | yes | mended (`engine/picdata.js`), for graphs with curves; graphs of lines may show a point beside them |
 | 29 | **A full stop after a power went up into it:** `x^2.` | found while mending 26 | yes | mended (`operand` in `engine/mathify.js`) |
+| 30 | **The height of a cone, a pyramid or a frustum** lay on its own dashed line, or on an edge, when the solid was narrow; on every pyramid. | Surface areas and volumes | yes | mended (`tallOf` in `engine/picshapes.js`): it moves outside on a measure of its own when there is no room |
+| 31 | **A sector of more than half the circle** (0° to 216°) was read as the angle outside it, 144°. | Surface areas and volumes | yes | mended (`circle` in `picshapes.js`) |
+| 32 | **A whole number that was rounded:** 101.1 cm² was called wrong where the answer is 101, "to 3 significant figures"; 136.7 m where it is 137. | found while checking Trigonometric ratios | yes | mended (`nearly` in `engine/marking.js`): the first is told to look at the rounding, the second is right. 37° for 36.9° is told that it is rounded too far |
+| 33 | **Degrees and minutes**, 36°52′, as the printed tables have them, could not be marked against 36.9°. | Duet's report on Trigonometric ratios | yes | mended (`minutes` in `marking.js`) |
+| 34 | `cos(α)=2000×6×7/281600`, then `cos(α)≈0.2983`, called wrong. | Longitude and latitude | no | passes now, with the question's words and without; not seen again |
 
 ## To look at before a topic is given out
 - `money` states Nigeria's VAT rate (7.5%, from tax firms' pages): check it against the law itself.
@@ -52,3 +57,4 @@ Mended means: tested here, not yet run by CI, not on any phone.
 | Simple equations, change of subject | every one | all | yes |
 | Simultaneous equations | every one | all | yes |
 | Variation, Inequalities, Polynomials, Sequences, Binary operations, Matrices, Angles and polygons, Circle geometry | every one | all (three small corrections in Matrices and Angles) | yes; eight parts looked at closely (none of Sequences), all measured for lines too wide |
+| Trigonometric ratios, Bearings, Sine and cosine rules, Graphs of sine and cosine, Lengths and areas, Surface areas and volumes, Longitude and latitude | every one, the numbers by a script | all, no fault of maths | yes, all measured for lines too wide; six parts looked at closely (none of the last two topics) |
