@@ -1,6 +1,6 @@
 # School, Classroom, Notebook and Amani: the plan (23 Dec 2026, order approved)
 
-What he said on 23 Dec is under **He said**. What Claude adds is under **Proposed**. He approved the order below on 23 Dec, after the old plan (shapes and tools) is finished; the plan is a benchmark and may grow. The reference video: `design/classroom-video.md`.
+What he said on 23 Dec is under **He said**. What Claude adds is under **Proposed**. **What is agreed and not built yet is in `open-list.md`.** He approved the order below on 23 Dec, after the old plan (shapes and tools) is finished; the plan is a benchmark and may grow. The reference video: `design/classroom-video.md`.
 
 ## He said
 **The idea.** The AI is the small gear, the app the big one: Conduit fetches a small structured lesson pack, the app does the writing, drawing, speaking and timing. Calm, confident, step by step. No drawn teacher: Amani is a voice, the writing hand (InkHand) and a small living icon.
@@ -35,7 +35,7 @@ Department first: Science. Exams to serve: JAMB, WAEC and NECO; JAMB maths (UTME
 1. Conduit in the app: a screen for keys (kept on the phone only), limits remembered, a test against each real provider. **Built: 0.20.0.** The test against the real services is his own Save and test.
 2. The exercise space in the notebook, marking and progress (needs no AI). **Built: 0.21.0 to 0.23.0.**
 3. Quadratic equations in School, whole. **Built: 0.24.0.** The rules for a lesson are in `engine/lessons.js`.
-4. Classroom, direct mode, on that topic: the board player and the voice. **Built: 0.25.0**, with the phone's own voice; still to come: the Gemini voice, and lessons an AI makes for a topic that has none.
+4. Classroom, direct mode, on that topic: the board player and the voice. **Built: 0.25.0**, with the phone's own voice; the Gemini voice since 0.26.0; still to come: lessons an AI makes for a topic that has none.
 5. Interactive mode and Amani's icon.
 6. Then topic after topic, in the order the exam rewards.
 
@@ -51,7 +51,7 @@ Goal: he never loses the history of what he studied, and nothing is confused or 
 - **History.** Everything lies in the order he did it, and he swipes through it. Ours: Contents, a list in each notebook of topics with their notes, practice and exercises (with scores); a touch goes to the page. The topic in School shows the same.
 - The same topic in two classes (Quadratic equations in SS1 and SS2) is one topic, so its notes stay together.
 
-## What he said on 23 December, evening (talked over, nothing of it built yet)
+## What he said on 23 December, evening (the opening and the bestie are built since, 0.26.0; the rest is in `open-list.md`)
 - **A wrong line in interactive mode, decided:** first a small hint and another try. Wrong again: Amani shows exactly where it went wrong and why, carries on teaching, and later gives another one like it, to be sure he has understood.
 - **How the rest of interactive mode works** he leaves to our proposal.
 - **Characters for Amani**, to choose from: a smart girl, an encouraging teacher, a strict tutor, a mentor who encourages and pushes, a friend (male), a bestie (female). Each with a choice of accent: Nigerian, or neutral, UK or US. He wants to hear samples explaining something, and our idea of where the setting goes and how it fits free keys.
@@ -73,7 +73,7 @@ Goal: he never loses the history of what he studied, and nothing is confused or 
 - The sample is https://claude.ai/artifact/2tgV1Ywm7jgUzHKLPXhSde (private to him); its words and the scripts that made the voice are in `docs/design/bestie-sample/`. Seen while making it: a square on the board (`r` with equal sides named alike) must be drawn square (`rect` in `src/js/board.js`), not yet changed in the app.
 
 ### His word on the sample (23 December, late): the bestie and the live hand
-Not built; he is still correcting the picture. Nothing is made before he says yes.
+Built since: the live sample, then 0.26.0.
 - **Voice:** B is the nearest; A and C sound 28 to 30. She is 20 or 21, a Nigerian student, sweet-voiced, intelligent, sound English with the accent pushed a little on purpose, never foreign. They are friends who study together and she explains to him.
 - **Thoughtful means strategic, not pausing to think.** She knows the topic fully and works to put it into his head: she chooses the order, the example and the way in so that he is convinced. No hesitating in the script or the voice.
 - **It must feel live**, as if she were in the phone with a hand and a pen. Every step she writes is tied to its words, rough work and diagrams too. She mostly writes as she talks; she may stop talking for a moment to finish writing, then explain.
@@ -104,7 +104,7 @@ Scripts and answers in `docs/design/lesson-maker/`. Three topics (factors, a lin
 All twelve parts of Quadratic equations in Voice 1 with the live pen, recorded here with `tools/voice` and kept inside the app. Five voice requests made the whole topic (34 minutes). Next, on his word: step 2, the lesson maker for free models; step 3, interactive mode.
 
 ### His word after listening on his phone (24 December): it works, and what he wants next
-He installed 0.26.0 and listened to the lessons: "it plays, it's fine, right now it works"; he may want changes later. He asked how the lesson maker works and wants this; **explained to him, nothing agreed or built yet**:
+He installed 0.26.0 and listened to the lessons: "it plays, it's fine, right now it works"; he may want changes later. He asked how the lesson maker works and wants this; **explained to him; the basics are built since (0.27.0), the lesson maker is not**:
 - **What is taught must be very true and comprehensive.** He asks whether the maker makes its own teaching or uses the topic as School teaches it.
 - **Prior knowledge.** Where a step leans on a basic (his example: minus 2 times 3 is minus 6; signs, BODMAS), she should know that it is tricky and say quickly why it is so, without leaving the topic, and name the topic that teaches it, as a good teacher does.
 - **At those points, buttons:** ask about it, go and learn that topic, or have the bestie explain it better.
@@ -115,7 +115,7 @@ What we propose:
 4. **Ask my bestie** (his own question, needs internet and a key) comes with interactive mode.
 
 ### His word on the basics and prior topics (24 December, after our proposal): yes to a Basics section, and how she uses it
-Not built; how it is to work was sent back to him with our changes, and waits for his word to begin.
+Built since: 0.27.0.
 - **Every topic knows the topics it needs.** He asks which should find them, the app or the model.
 - **In the opening**, after the meaning and the start, she names them: "for you to understand this topic very well, you must remember your laws of indices".
 - **Level:** nothing below junior secondary (never 2 + 1). JSS or, mostly, SS1.
@@ -145,4 +145,4 @@ As agreed above. Small choices made while building: BODMAS is one of the basics;
 
 ### Quadratic equations as the model topic: step 1 done, step 2 begun (24 December)
 - The card, promises and question map: `docs/topics/mathematics/quadratic-equations/plan.md`. It shows what our lesson lacks: two parts (equations with fractions; reading more from the graph, with the tangent that WAEC and NECO ask for), a few reasons, and practice for seven kinds.
-- One part written to the standard, in the proposed look with reading settings (four styles, working printed or handwritten, five sizes, spacing, three pages): `docs/design/lesson-look/index.html`, for him to judge before the other parts are written and before the look goes into the app.
+- One part written to the standard, in the proposed look with reading settings (four styles, working printed or handwritten, five sizes, spacing, three pages): `docs/design/lesson-look/index.html`, for him to judge. **Since:** he left the look as it is for now, and the whole topic is written and recorded (0.28.0).
