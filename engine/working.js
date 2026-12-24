@@ -25,15 +25,35 @@ const half = t => .5 * 10 ** -t.split('.')[1].length, sig = t => t.replace('.', 
 /* 5 2/3 is five and two thirds here (the calculator reads a product) */
 const whole = r => r.length > 0 && r.every(n => n.type === 'char' && /^\d$/.test(n.v) && !n.sup && !n.sub), val = r => +r.map(n => n.v).join('');
 const mix = r => { const out = []; r = r.map(n => { const m = { ...n }; for (const k in m) if (Array.isArray(m[k])) m[k] = mix(m[k]); return m; }); for (let i = 0; i < r.length; i++) { const n = r[i]; if (n.type === 'frac' && !n.sup && whole(n.num || []) && whole(n.den || []) && val(n.num) < val(n.den)) { let j = out.length; while (j && gap(out[j - 1])) j--; let k = j; while (k && out[k - 1].type === 'char' && /^\d$/.test(out[k - 1].v) && !out[k - 1].sup && !out[k - 1].sub) k--; if (k < j && !(k && isC(out[k - 1], '.'))) { out.push({ type: 'paren', open: '(', close: ')', body: [...out.splice(k), C('+'), n] }); continue; } } out.push(n); } return out; };
+/* how a school writes a number, put as the calculator reads it: ₦900 is 900, 54 600 is 54600, 1011_2 is 11, 0.11_2 is 3/4 and 23_x is 2x + 3 */
+const D = n => !!n && n.type === 'char' && /^\d$/.test(n.v), bare = n => !n.sup && !n.sub;
+export function plainly(r) {   /* the naira sign and the spaces between thousands */
+  const s = r.filter(n => !isC(n, '₦')).map(n => { const m = { ...n }; for (const k in m) if (Array.isArray(m[k])) m[k] = plainly(m[k]); return m; }), out = [];
+  for (let i = 0; i < s.length; i++) { if (gap(s[i]) && [1, 2, 3].every(k => D(s[i + k])) && !D(s[i + 4]) && s.slice(i + 1, i + 3).every(bare)) { let k = out.length; while (k && D(out[k - 1]) && bare(out[k - 1])) k--; const w = out.length - k; if (w > 0 && w < 4 && !isC(out[k - 1], '.')) { let j = k; while (j && D(out[j - 1])) j--; out.push(s[i + 1], s[i + 2], s[i + 3]); i += 3; while (gap(s[i + 1] || {}) && [2, 3, 4].every(q => D(s[i + q])) && !D(s[i + 5])) { out.push(s[i + 2], s[i + 3], s[i + 4]); i += 4; } continue; } } out.push(s[i]); }
+  return out;
+}
+/* the numbers with a base in a row: [{ from, to, digits, base }]; base is a number, or a letter that is looked for */
+export function based(r) {
+  const out = []; r.forEach((n, i) => { if (!D(n) || !n.sub || !n.sub.length || !n.sub.every(q => q.type === 'char')) return; const b = n.sub.map(q => q.v).join(''), base = /^([2-9]|10)$/.test(b) ? +b : /^\p{L}$/u.test(b) ? b : null; if (!base) return;
+    let k = i; while (k && (D(r[k - 1]) || isC(r[k - 1], '.')) && bare(r[k - 1])) k--; const digits = r.slice(k, i + 1).map(q => q.v).join(''); if (!/^\d+(\.\d+)?$/.test(digits) || typeof base === 'number' && [...digits].some(c => c !== '.' && +c >= base) || typeof base === 'string' && digits.includes('.')) return; out.push({ from: k, to: i + 1, digits, base }); }); return out;
+}
+const chars = t => [...String(t)].map(C), unbase = r => {
+  const s = r.map(n => { const m = { ...n }; for (const k in m) if (Array.isArray(m[k]) && k !== 'sub') m[k] = unbase(m[k]); return m; }), l = based(s); if (!l.length) return s; const out = []; let at = 0;
+  for (const q of l) { out.push(...s.slice(at, q.from)); at = q.to; const end = s[q.to - 1], [a, f = ''] = q.digits.split('.'); let body;
+    if (typeof q.base === 'string') body = [...a].flatMap((c, i) => { const p = a.length - 1 - i, x = { ...C(q.base), ...(p > 1 ? { sup: chars(p) } : {}) }; return [...(i ? [C('+')] : []), C(c), ...(p ? [C('×'), x] : [])]; });
+    else { const v = [...a + f].reduce((t, c) => t * BigInt(q.base) + BigInt(c), 0n), d = BigInt(q.base) ** BigInt(f.length); body = f ? [{ type: 'frac', num: chars(v), den: chars(d) }] : chars(v); }
+    out.push({ type: 'paren', open: '(', close: ')', body, ...(end.sup ? { sup: end.sup } : {}) }); }
+  return [...out, ...s.slice(at)];
+};
 /* y₂ and x̄ are letters of their own: each is given one that nobody types */
 const SPARE = [...'бвгдёзийклмнпртуфцчшщъыьэюя'];
 const named = (r, book) => { const own = (k, n) => { if (!book.has(k)) { if (book.size >= SPARE.length) return n; book.set(k, SPARE[book.size]); } const m = { ...n, type: 'char', v: book.get(k), mode: 'math' }; delete m.sub; return m; }; const out = []; r.forEach((n, i) => { const l = n.type === 'char' && /^\p{L}$/u.test(n.v), log = l && n.v === 'g' && isC(r[i - 1], 'o') && isC(r[i - 2], 'l'); if (l && !log && n.sub && n.sub.length && n.sub.every(q => q.type === 'char')) return out.push(own(n.v + '_' + n.sub.map(q => q.v).join(''), n)); if (n.type === 'accent' && !isBar(n) && (n.body || []).length === 1 && n.body[0].type === 'char') return out.push(own(n.body[0].v + '~' + (n.kind || n.mark || n.form || ''), { sup: n.sup })); if (isC(n, '\u0304') && out.length) return out.push(own(out[out.length - 1].v + '~bar', out.pop())); const m = { ...n }; for (const k in m) if (Array.isArray(m[k]) && k !== 'sub') m[k] = named(m[k], book); out.push(m); }); return out.map(n => { if (n.sup === undefined) delete n.sup; return n; }); };
 
 export function check(rows, o = {}) {
-  const book = new Map(); rows = rows.map(r => mix(named(r, book))); let r; const it = lineByLine(rows, o); do r = it.next(); while (!r.done); return r.value;
+  const book = new Map(); rows = rows.map(r => mix(named(unbase(plainly(r)), book))); let r; const it = lineByLine(rows, o); do r = it.next(); while (!r.done); return r.value;
 }
 /* the same a line at a time, for the page: it stops after each so that his keys are never held up */
-export function* steps(rows, o = {}) { const book = new Map(); return yield* lineByLine(rows.map(r => mix(named(r, book))), o); }
+export function* steps(rows, o = {}) { const book = new Map(); return yield* lineByLine(rows.map(r => mix(named(unbase(plainly(r)), book))), o); }
 function* lineByLine(rows, o) {
   let PI = 0, seen = new WeakMap(); const piRow = r => { if (!PI) return r; let q = seen.get(r); if (!q) { q = swap(r, n => (isC(n, 'π') ? { ...n, v: 'ж' } : n)); seen.set(r, q); } return q; };
   const deg = o.deg !== false, run = (r, vals) => calcRow(piRow(r), { deg, quick: true, vars: Object.fromEntries(Object.entries(PI ? { ...vals, ж: PI } : vals).map(([k, n]) => [k, V(n)])) }), num = (r, vals) => { const q = run(r, vals); return q.error || !Number.isFinite(q.value.n) ? NaN : q.value.n; };
@@ -61,6 +81,7 @@ function* lineByLine(rows, o) {
         const q = sg ? swap(p, n => (isC(n, '±') ? { ...n, v: sg } : n)) : p; round = round || q.some(n => isC(n, '≈')); let s = cut(q, n => n.type === 'char' && EQ.includes(n.v)); const ap = [false, ...q.filter(n => n.type === 'char' && EQ.includes(n.v)).map(n => n.v === '≈' || T.about)]; if (s.length === 1 && name) s = [name, s[0]];
         if (s.length > 1 && !s[0].length && alts.length === 0) { cont = true; s = s.slice(1); ap.shift(); } if (s.some(x => !x.length)) return { skip: 'This line is not finished.' };
         const un = s.map(unit); s = un.map(q => q.u && s.length ? q.row : q.row); const got = s.map(lettersOf); if (got.some(g => !g)) return { skip: 'This line has something that cannot be read as maths.' }; if (got.some(g => g.un)) return { skip: 'This line is not finished.' };
+        if (s.length > 1 && got.some(g => g.l.length) && s.some(x => cut(x, n => isC(n, ':')).length > 2)) return { skip: 'A ratio of three with letters in it is not read yet.' };
         if (s.length > 1) name = s[0]; alts.push({ s: s.map((row_, i) => ({ row: row_, l: got[i].l, ap: !!ap[i + ap.length - s.length] })), u: [...new Set(un.map(q => q.u).filter(Boolean))].join() });
       }
     }
@@ -70,8 +91,9 @@ function* lineByLine(rows, o) {
   /* How closely a number can be held to. A decimal not given at the start is a rounding, good to half its last place; one inside a sum needs three
      figures or two places, or 0.3 could stand for a quarter. After ≈, or "(3 s.f.)", a whole number is good to half its last place that is not 0. */
   const exact = new Set(), plain = r => { const q = r.length && isC(r[r.length - 1], '°') ? r.slice(0, -1) : r, t = q.map(n => (n.type === 'char' && !n.sup && !n.sub ? n.v : gap(n) ? '' : '?')).join(''); return /^[−-]?\d*\.?\d+$/.test(t) ? t.replace(/^[−-]/, '') : null; };
-  const own = x => { const t = plain(x.row); if (t === null) return 0; if (t.includes('.')) return half(t) * 1.0001; if (!x.ap) return 0; const z = /0*$/.exec(t)[0].length; return .5 * 10 ** (z === t.length ? 0 : z) * 1.0001; };
-  const loose = x => { if (plain(x.row) !== null) return []; const n = []; lits(x.row, t => { n.push(!exact.has(t) && (sig(t) > 2 || t.split('.')[1].length > 1) ? t : null); return null; }); const out = []; n.forEach((t, i) => { if (t) for (const d of [half(t), -half(t)]) { let k = 0; out.push(lits(x.row, () => (k++ === i ? Math.max(0, +t + d).toFixed(t.split('.')[1].length + 1) : null))); } }); return out; };
+  const cent = r => r.length > 1 && isC(r[r.length - 1], '%');
+  const own = x => { if (cent(x.row)) return own({ ...x, row: trim(x.row.slice(0, -1)) }) / 100; const t = plain(x.row); if (t === null) return 0; if (t.includes('.')) return half(t) * 1.0001; if (!x.ap) return 0; const z = /0*$/.exec(t)[0].length; return .5 * 10 ** (z === t.length ? 0 : z) * 1.0001; };
+  const loose = x => { if (plain(cent(x.row) ? trim(x.row.slice(0, -1)) : x.row) !== null) return []; const n = []; lits(x.row, t => { n.push(!exact.has(t) && (sig(t) > 2 || t.split('.')[1].length > 1) ? t : null); return null; }); const out = []; n.forEach((t, i) => { if (t) for (const d of [half(t), -half(t)]) { let k = 0; out.push(lits(x.row, () => (k++ === i ? Math.max(0, +t + d).toFixed(t.split('.')[1].length + 1) : null))); } }); return out; };
   const slack = (x, vals = {}, tol = {}) => { let t = own(x); const at = loose(x), soft = x.l.filter(l => tol[l]); if (!at.length && !soft.length) return t; const v = num(x.row, vals); at.forEach(r => { t += Math.abs(num(r, vals) - v) / 2 || 0; }); soft.forEach(l => { t += Math.max(...[1, -1].map(d => Math.abs(num(x.row, { ...vals, [l]: vals[l] + d * tol[l] }) - v) || 0)); }); return t * 1.02; };
   const near = (a, b, t = 0) => Math.abs(a - b) <= Math.max(t, 1e-7 * Math.max(1, Math.abs(a), Math.abs(b)));
 
@@ -125,9 +147,11 @@ function* lineByLine(rows, o) {
   function above(a, b, env) {
     if (!underRoot(a.row) && !underRoot(b.row)) return false; const l = [...new Set([...a.l, ...b.l])].filter(x => !(x in env)); let n = 0, same = 0, size = 0; for (let k = 0; k < 24 && n < 10; k++) { const vals = { ...env }; for (const q of l) vals[q] = +(rnd() * (k % 2 ? 9 : 60) + .3).toFixed(3); const x = num(a.row, vals), y = num(b.row, vals); if (!Number.isFinite(x) || !Number.isFinite(y)) continue; n++; if (near(x, y)) same++; if (near(Math.abs(x), Math.abs(y))) size++; } return n > 4 && (same === n || size === n && same > 0);
   }
+  const parts = r => cut(r, n => isC(n, ':'));
   /* two sums over the same letters: equal for whatever the letters are? */
   function equal(a, b, env) { const q = same(a, b, env); return q && !q.ok && above(a, b, env) ? { ok: true, say: 'True when what is under the root stands for a number above 0.' } : q; }
   function same(a, b, env) {
+    const p = parts(a.row), q = parts(b.row); if (p.length > 2 || q.length > 2) { if (p.length !== q.length || a.l.length || b.l.length) return null; const k = p.map((x, i) => num(x, {}) / num(q[i], {})); return k.every(Number.isFinite) ? { ok: k.every(x => near(x, k[0])), round: false } : null; }   /* 45:60:75 = 3:4:5 */
     const l = [...new Set([...a.l, ...b.l])].filter(x => !(x in env)); let n = 0, round = false; for (let k = 0; k < 14 && n < 5; k++) { const vals = { ...env }; for (const q of l) vals[q] = +(rnd() * (k % 2 ? 9 : 60) + .3).toFixed(3) * (k % 5 === 4 ? -1 : 1); const x = num(a.row, vals), y = num(b.row, vals); if (!Number.isFinite(x) || !Number.isFinite(y)) continue; n++; if (!near(x, y) && !near(x, y, slack(a, vals, env === envAll ? tols : {}) + slack(b, vals, env === envAll ? tols : {}))) return { ok: false }; if (!near(x, y)) round = true; if (!l.length) break; } return n ? { ok: true, round } : null;
   }
   /* equations of the first power in two or more letters: does S come from adding and taking away the ones before? */
@@ -142,8 +166,8 @@ function* lineByLine(rows, o) {
     let q = 0, many = 0; const digit = n => n.type === 'char' && /^\d$/.test(n.v); swap(row, n => { if (digit(n)) many++; return n; }); for (let t = 0; t < Math.min(many, 10); t++) for (let d = 0; d < 10; d++) { q = 0; const m = swap(row, n => (digit(n) && q++ === t ? { ...n, v: String(d) } : n)); if (good(m)) return 'Look at the numbers: one of them is not right.'; } return '';
   };
   /* c² = 6² + 8², c = 10; r² = 49 out of πr²: a length, so the answer below 0 is left out rightly */
-  function length(P, S, v) { const A = set(P, v, {}), B = set(S, v, {}); if (!Array.isArray(A) || !Array.isArray(B) || A.length !== 2 || B.length !== 1 || B[0] <= 0 || !near(A[0], -A[1])) return false; return before.some(p => { if (hasPi(p.row)) return true; let n = 0; deep(p.row, q => { if (q.sup && q.sup.length === 1 && isC(q.sup[0], '2') && !isC(q, v)) n++; return false; }); return n > 1; }); }
-  const none = S => { for (const a of S.alts) if (a.s.length === 2 && !a.s[0].l.length && !a.s[1].l.length) { const x = num(a.s[0].row, {}), y = num(a.s[1].row, {}); if (Number.isFinite(x) && Number.isFinite(y) && !near(x, y, slack(a.s[0]) + slack(a.s[1]))) return true; } return false; };   /* 2 + 3 = 6 */
+  function length(P, S, v) { const A = set(P, v, {}), B = set(S, v, {}); if (!Array.isArray(A) || !Array.isArray(B) || A.length !== 2 || B.length !== 1 || B[0] <= 0 || !near(A[0], -A[1])) return false; return before.some(p => { if (hasPi(p.row)) return true; let n = 0, m = 0; deep(p.row, q => { if (q.sup && q.sup.length === 1 && isC(q.sup[0], '2')) { if (isC(q, v)) m++; else n++; } return false; }); return n > 1 || n === 1 && m > 1; }); }   /* or s² + s² = 10² */
+  const none = S => { for (const a of S.alts) if (a.s.length === 2 && !a.s[0].l.length && !a.s[1].l.length) { if (a.s.some(x => parts(x.row).length > 2)) { const q = equal(a.s[0], a.s[1], {}); if (q && !q.ok) return true; continue; } const x = num(a.s[0].row, {}), y = num(a.s[1].row, {}); if (Number.isFinite(x) && Number.isFinite(y) && !near(x, y, slack(a.s[0]) + slack(a.s[1]))) return true; } return false; };   /* 2 + 3 = 6 */
   function judge(S, row) {
     const last = before[before.length - 1]; if (S.u.includes(',') || last && last.u && S.u && last.u !== S.u) return { is: 'skip', say: 'The unit changes here, so this line was not checked.' };
     if (S.alts.some(a => a.s.length > 2 || a.s.length === 2 && S.cont)) for (const a of S.alts) for (let i = S.cont ? 1 : 2; i < a.s.length; i++) { const q = equal(a.s[i - 1], a.s[i], env); if (q && !q.ok) return { is: 'wrong', say: 'The two sides of an = sign here are not equal.' }; }

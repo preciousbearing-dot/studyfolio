@@ -1,27 +1,28 @@
 # Faults of the app found by the topics
 
-His word, 24 December 2026: Claude Duet writes all 34 topics first. Whatever is found wrong in the app on the way is **only collected here**, and mended in one go, as one update, when the last topic is done. Then School and Amani are talked over. No topic goes into the app before that.
+His word, 24 December 2026: Claude Duet writes all 34 topics first. What is found wrong in the app on the way is listed here and **mended as it is found**, on the working branch, each with a test, but **not released**: pushes say `[skip ci]`. When the last topic is done, every suite runs and all of it goes out as one update, 0.30.0. Then School and Amani are talked over. No topic goes into the app before that.
 
-Each entry: what goes wrong, found in which topic, and whether it was seen happening. What 0.29.3 mended is not here (its CHANGELOG entry).
+Mended means: tested here, not yet run by CI, not on any phone.
 
-| # | What goes wrong | Found in | Seen |
-|---|---|---|---|
-| 1 | **Numbers with a base cannot be read.** `213_4 = 103_6` and `1011_2` are skipped by Check my working, and an answer like `44_5` cannot be marked: only 30 of the 115 answers of Number bases mark themselves. The largest one so far. | Number bases | yes |
-| 2 | **"To 2 significant figures" is not used in marking.** The question is read (`sf` in `engine/marking.js`), then nothing uses it; decimal places work. | Fractions, decimals | in the code |
-| 3 | **≈ beside a percentage** is held too tightly: `0.046/3.846`, then `≈1.2%`, is called not equal. | Fractions, decimals | yes |
-| 4 | **A length found from s² + s² = 10²:** `s = √50` is called a lost answer, though the same is passed after `c² = 3² + 3²`. | Surds | yes |
-| 5 | **Pictures in a lesson are told in words, not drawn** (`pic` in the form; LSN-04, LSN-05). No topic uses one yet; the geometry, graph and statistics topics (16 to 31, 34) will need them. | the form | known |
-| 6 | **The checker does not see how a topic looks.** Log bases and bar numbers were drawn wrong while it said PASSED. Each topic is drawn by hand until then. | Logarithms | yes |
-| 7 | **An answer in naira cannot be marked**, nor one with a space for thousands: `₦900`, `54 600`. In the money topic the app marks only 29 of 137 answers. With 1, the largest. | Ratio, percentages, profit | yes |
-| 8 | **A ratio of three numbers is misread:** `45:60:75`, then `=3:4:5`, is called not equal; two numbers pass. | the same | yes |
-| 9 | **Six topics have no place in School's list**, so nobody could open them: `money`, `polynomials`, `binary-operations`, `angles-polygons`, `trig-graphs`, `arrangements` (`TOPICS` in `School.tsx`, `AT` in `engine/pack.js`). Belongs with SCH-01..03. | Ratio, percentages, profit | yes |
+| # | What goes wrong | Found in | Seen | State |
+|---|---|---|---|---|
+| 1 | **Numbers with a base cannot be read.** `213_4 = 103_6` and `1011_2` are skipped by Check my working, and an answer like `44_5` cannot be marked: only 30 of the 115 answers of Number bases mark themselves. The largest one so far. | Number bases | yes | mended (`unbase`, `based` in `engine/working.js`): 101 of 115 now |
+| 2 | **"To 2 significant figures" is not used in marking.** The question is read (`sf` in `engine/marking.js`), then nothing uses it; decimal places work. | Fractions, decimals | in the code | mended (`figures` in `engine/marking.js`) |
+| 3 | **≈ beside a percentage** is held too tightly: `0.046/3.846`, then `≈1.2%`, is called not equal. | Fractions, decimals | yes | mended |
+| 4 | **A length found from s² + s² = 10²:** `s = √50` is called a lost answer, though the same is passed after `c² = 3² + 3²`. | Surds | yes | mended |
+| 5 | **Pictures in a lesson are told in words, not drawn** (`pic` in the form; LSN-04, LSN-05). No topic uses one yet; the geometry, graph and statistics topics (16 to 31, 34) will need them. | the form | known | open |
+| 6 | **The checker does not see how a topic looks.** Log bases and bar numbers were drawn wrong while it said PASSED. Each topic is drawn by hand until then. | Logarithms | yes | open; each topic is drawn by hand |
+| 7 | **An answer in naira cannot be marked**, nor one with a space for thousands: `₦900`, `54 600`. In the money topic the app marks only 29 of 137 answers. With 1, the largest. | Ratio, percentages, profit | yes | mended (`plainly`), with answers such as "420 bottles": 108 of 137 now |
+| 8 | **A ratio of three numbers is misread:** `45:60:75`, then `=3:4:5`, is called not equal; two numbers pass. | the same | yes | mended |
+| 9 | **Six topics have no place in School's list**, so nobody could open them: `money`, `polynomials`, `binary-operations`, `angles-polygons`, `trig-graphs`, `arrangements` (`TOPICS` in `School.tsx`, `AT` in `engine/pack.js`). Belongs with SCH-01..03. | Ratio, percentages, profit | yes | open: with School, talked over first |
+| 10 | **An answer of several numbers** ("₦300 and ₦900", "Kemi 45, Joy 27") is left to him to mark. Right, but it could be read. | Ratio, percentages, profit | yes | open |
 
 ## To look at before a topic is given out
 - `money` states Nigeria's VAT rate (7.5%, from tax firms' pages): check it against the law itself.
 
 ## What Claude Code has checked (24 December, 15:36 UTC)
 | Topic | Answers | Lesson words | Drawn at phone width |
-|---|---|---|---|
+|---|---|---|---|---|
 | Indices | every one | all | yes |
 | Logarithms | every one | what, tables, bars, calcs, change | yes |
 | Surds | every one | not yet | yes |

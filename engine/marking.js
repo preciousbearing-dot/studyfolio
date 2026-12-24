@@ -2,13 +2,14 @@
    with the question, or, when none did, against the question itself: an equation is solved, a sum is worked out, and compared (engine/working.js).
      mark(q, docs) → { is: 'r' right | 'w' wrong | 'u' not sure, say }
    It says wrong only when it can prove it. Anything else is 'u', and he marks that one himself. */
-import { check } from './working.js';
+import { check, plainly, based } from './working.js';
+import { calcRow } from './calc.js';
 import { pageLines } from './pagesum.js';
 import { mathify } from './mathify.js';
 import { toText } from './clip.js';
 import { tidy } from './exercise.js';
 
-const ch = v => ({ type: 'char', v, mode: 'math' }), row = t => { const s = t.trim().replace(/\s+/g, ' '); if (!s) return null; try { return mathify(s) || [...s.replace(/-/g, '−')].map(v => (v === ' ' ? { type: 'space' } : ch(v))); } catch (e) { return null; } };
+const ch = v => ({ type: 'char', v, mode: 'math' }), row = t => { const s = t.trim().replace(/\s+/g, ' '); if (!s) return null; try { return plainly(mathify(s) || [...s.replace(/-/g, '−')].map(v => (v === ' ' ? { type: 'space' } : ch(v)))); } catch (e) { return null; } };
 const gap = n => n.type === 'space' || n.type === 'char' && n.v === ' ', isC = (n, v) => !!n && n.type === 'char' && n.v === v;
 const trim = r => { let a = 0, b = r.length; while (a < b && gap(r[a])) a++; while (b > a && gap(r[b - 1])) b--; return r.slice(a, b); };
 const NOTSURE = (say = 'The app cannot be sure of this one. Compare it with the answer, then mark it yourself.') => ({ is: 'u', say });
@@ -20,7 +21,7 @@ export function asks(text) {
   let s = tidy(text).replace(/\n/g, ' '); if (/\([a-e]\)|\bi{1,3}\)/i.test(s) && !/^\([a-e]\)[^()]*$/i.test(s) || /(^|\s)A[.)]\s.*\sB[.)]\s/.test(s)) return null;
   let dp = null, sf = null; s = s.replace(/[,;]?\s*(?:\b(?:correct|giving|give|leaving)\b[^.]*?)?(?:\bto\b)?\s*\(?\b(\d+|one|two|three|four)\s*(d\.?p\.?|decimal places?|s\.?f\.?|significant figures?)\)?/gi, (m, n, k) => { const v = { one: 1, two: 2, three: 3, four: 4 }[String(n).toLowerCase()] || +n; if (/^d/i.test(k)) dp = v; else sf = v; return ' '; });
   if (/\b(if|given|when|where|hence|and find|sum of|product of|difference)\b/i.test(s)) return null;
-  const m = [...s.matchAll(VERB)], last = m[m.length - 1], verb = last ? last[0].toLowerCase() : ''; let body = noise(last ? s.slice(last.index + last[0].length) : s).replace(/[:.?]+\s*$/, '').replace(/^\s*[.:]\s+/, '').replace(/^[\s:,]+/, '').replace(/^x\s*(?:if|in|:)\s*/i, '').trim();
+  const m = [...s.matchAll(VERB)], last = m[m.length - 1], verb = last ? last[0].toLowerCase() : ''; let body = noise(last ? s.slice(last.index + last[0].length) : s).replace(/[:.?]+\s*$/, '').replace(/^\s*[.:]\s+/, '').replace(/^[\s:,]+/, '').replace(/^x\s*(?:if|in|:)\s*/i, '').replace(/^([a-z])\s+(?=[^=]*\d_\1[^=]*=|[^=]*=[^=]*\d_\1)/, '').trim();   /* "Find x 21_x = 9": the first x only names it */
   if (!body || /[a-z]{4,}/i.test(body.replace(/cosec|sqrt|cbrt/gi, '')) || /[<>≤≥≠]/.test(body)) return null;
   const eqs = body.split(/\s*[,;]\s*|\s+and\s+/).filter(Boolean), kind = /^factor/.test(verb) ? 'factorise' : verb === 'expand' ? 'expand' : verb === 'simplify' ? 'simplify' : 'value';
   if (eqs.every(e => (e.match(/=/g) || []).length === 1)) { const rows = eqs.map(row); return rows.every(Boolean) && eqs.length < 4 ? { kind: 'solve', rows, dp, sf } : null; } if (body.includes('=')) return null;
@@ -39,13 +40,23 @@ const verdict = rows => { try { const v = check(rows, {}); return v[v.length - 1
 const places = r => { const m = [...toText(r).matchAll(/\d*\.(\d+)/g)]; return m.length ? Math.max(...m.map(x => x[1].length)) : 0; };
 const strip = r => { const e = r.length && isC(r[r.length - 1], '.') ? r.slice(0, -1) : r; return trim(e); };
 
+const COUNT = /^(₦?[−-]?\d[\d.]*(?: \d{3})*(?: \d+\/\d+|\/\d+)?%?) ([a-z][a-z²³/ ]*)$/i;
 const A0 = t => asks(t) || {};
 export function mark(q, docs) {
-  const lines = hisLines(docs).map(l => ({ ...l, row: strip(l.row) })); if (!lines.length) return NOTSURE('There is no working on this page.');
+  const lines = hisLines(docs).map(l => ({ ...l, row: strip(plainly(l.row)) })); if (!lines.length) return NOTSURE('There is no working on this page.');
   const text = (q.lead ? q.lead + ' ' : '') + q.t, opt = /^\(?([A-E])[.)]?$/i.exec((q.a || '').trim());
   if (opt) { const l = [...lines].reverse().map(x => /^(?:ans(?:wer)?\s*[:=]?\s*)?\(?([A-E])[.)]?$/i.exec(toText(x.row).trim())).find(Boolean); return !l ? NOTSURE('Write the letter of your answer on a line of its own.') : l[1].toUpperCase() === opt[1].toUpperCase() ? { is: 'r' } : { is: 'w', say: 'That is not the right option.' }; }
   const boxed = lines.filter(l => l.boxed && !wordy(l.row)), maths = lines.filter(l => !wordy(l.row)), pool = boxed.length ? boxed : maths;
   if (q.a && !boxed.length && !/\n/.test(q.a) && !/[a-z]{4,}/i.test(q.a.replace(/sqrt/gi, ''))) { const k = row(q.a.trim()); const end = lines[lines.length - 1], n = k && !hasEq(k) && wordy(end.row) ? said(end.row) : null; if (n !== null) { const v = verdict([k, [ch('='), ...row(n)]]).is; if (v === 'ok') return { is: 'r' }; if (v === 'wrong') { const h = maths.length ? hold([k], 'value', maths, A0(text), null) : null; return (!h || h.is === 'w') && /(?:\b(?:is|are)|=)\s*[−-]?\d/.test(toText(end.row)) ? { is: 'w', say: 'This is not the answer.' } : NOTSURE(); } } }
+  /* "420 bottles", "₦36 000 each", "13 1/3 days": a number and what it counts. His number is held against it, with his own words or none */
+  const T = q.a && !/\n/.test(q.a) && COUNT.exec(q.a.trim());
+  if (T && /[a-z]{3,}/i.test(T[2])) {
+    const e = lines[lines.length - 1].row, t = toText(plainly(e)).trim(), m = /^(?:.*[=≈])?\s*([−-]?\d[\d.]*(?:\s+\d+\/\d+|\/\d+)?%?)\s*([a-z²³/ ]*?)$/i.exec(t.replace(/\((\d+)\)\/\((\d+)\)/g, '$1/$2')), k = row(T[1]), his = hasEq(e) ? rhs(e) : e, cutAt = his.findIndex(n => n.type === 'char' && /^\p{L}$/u.test(n.v)), n = trim(cutAt < 0 ? his : his.slice(0, cutAt));
+    if (!m || !n.length) { if (wordy(e) || !k) return NOTSURE(); } else {
+      const v = verdict([k, [ch('='), ...n]]).is, w = m[2].trim().toLowerCase(), one = s => s.toLowerCase().trim().replace(/s\b/g, ''), other = w && one(w) !== one(T[2]);
+      if (other || v !== 'ok' && v !== 'wrong') return NOTSURE(); if (v === 'ok') return { is: 'r' }; if (/^\d+$/.test(T[1]) && /\./.test(toText(n)) && Math.abs(+toText(n) - +T[1]) < 1) return NOTSURE('You are nearly there: the answer counts something, so it is a whole number.'); return /second|minute|hour|day|week|month|year/i.test(T[2]) ? NOTSURE() : { is: 'w', say: 'This is not the answer.' };
+    }
+  }
   if (!pool.length) return NOTSURE();
   const A = asks(text);
   /* an equation is asked for (from its roots, or put in order): his last equation must say the same as the one that came with it */
@@ -59,6 +70,13 @@ function equation(key, pool, text) {
 }
 /* an answer said in words, "the width is 5 cm" or "speed = 30 km/h": its number, when it has only one */
 const said = r => { const m = toText(r).match(/[−-]?\d+(?:\.\d+)?/g) || []; return m.length === 1 ? m[0] : null; };
+/* "to 2 significant figures", held against the sum itself */
+function figures(sum, end, sf) {
+  const val = r => { try { const v = calcRow(r, { deg: true, quick: true }); return v.error ? NaN : v.value.n; } catch (e) { return NaN; } }, x = val(sum), y = val(end), near = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(Math.abs(a), Math.abs(b));
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return NOTSURE(); const say = NOTSURE(`It asks for ${sf} significant figure${sf === 1 ? '' : 's'}. Look at your answer again.`);
+  if (near(y, +x.toPrecision(sf))) return near(x, y) && toText(end).replace(/\s/g, '') === toText(sum).replace(/\s/g, '') ? NOTSURE() : /[+×÷]/.test(toText(end).replace(/×\s*10/, '')) ? NOTSURE('It is equal, but it is not worked out yet.') : { is: 'r' };
+  for (let k = 1; k < 12; k++) if (near(y, +x.toPrecision(k))) return say; return near(x, y) ? say : { is: 'w', say: 'This is not equal to the question.' };
+}
 function hold(rows, kind, pool, A, asked) {
   const last = pool[pool.length - 1].row, fine = r => { const p = places(r); if (A.dp !== null && A.dp !== undefined && p && p !== A.dp) return NOTSURE(`It asks for ${A.dp} decimal place${A.dp === 1 ? '' : 's'}. Look at your answer again.`); return { is: 'r' }; };
   if (kind === 'solve') {
@@ -75,9 +93,14 @@ function hold(rows, kind, pool, A, asked) {
       return NOTSURE('It needs a value for every letter in the question.');
     }
     let v = null; for (let k = 1; k <= ends.length; k++) { const t = verdict([rows[0], join(ends.slice(-k))]); if (t.is === 'ok') return fine(last); if (!v || v.is === 'lost') v = t; }
+    if (v.is === 'lost' && ends.length === 1 && based(rows[0]).some(q => typeof q.base === 'string') && !/[−-]/.test(toText(ends[0]))) return fine(last);   /* a base is above 0: the other root is left out rightly */
     if (v.is === 'lost') return { is: 'w', say: 'One of the answers is missing.' }; if (v.is === 'extra') return { is: 'w', say: 'There is one answer too many.' }; if (v.is === 'wrong') return { is: 'w', say: 'This answer does not fit the question.' }; return NOTSURE();
   }
-  const end = hasEq(last) ? rhs(last) : last; if (!end.length) return NOTSURE(); const v = verdict([rows[0], [ch('='), ...end]]);
+  const end = hasEq(last) ? rhs(last) : last; if (!end.length) return NOTSURE(); if (A.sf && asked !== null) return figures(rows[0], end, A.sf);
+  /* a number with a base: his answer has to stand in the same base, as one number */
+  const own = l => l.length === 1 && !l[0].from && l[0], K = based(rows[0]), H = based(end), one = own(H) && H[0].to === end.length;
+  const ten = l => l.every(q => q.base === 10); if ((K.length || H.length) && !(ten(K) && ten(H)) && verdict([rows[0], [ch('='), ...end]]).is === 'ok' && !(K.length && one && K.every(q => q.base === H[0].base))) return NOTSURE(K.length ? 'It is equal, but look at the base the question asks for.' : 'It is equal, but the answer is asked for in base ten.');
+  const v = verdict([rows[0], [ch('='), ...end]]);
   if (v.is === 'wrong') return { is: 'w', say: 'This is not equal to the question.' }; if (v.is !== 'ok') return NOTSURE(); if (asked === null) return fine(end);
   /* it is equal: but is it what was asked for? */
   const same = toText(end).replace(/\s/g, '') === toText(rows[0]).replace(/\s/g, ''); if (same) return NOTSURE('That is the question itself. Take it a step further.');

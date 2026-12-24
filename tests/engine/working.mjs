@@ -28,7 +28,8 @@ const RIGHT = [
   /* logs: an answer very near 0 or far out, a log over a number, rounded numbers up in a power (found by the topic Logarithms) */
   ['log(x)=-2', 'x=10^-2', 'x=0.01'], ['log(x)=-3', 'x=0.001'], ['log(x)=5', 'x=100000'], ['log(x)=7', 'x=10000000'], ['x=0.283^4', 'log(x)=4×log(0.283)'], ['log_2(x)/2=3', 'log_2(x)=6', 'x=64'], ['log(8)/log(2)', '=3log(2)/log(2)', '=3'],
   ['log(0.03456)', '=2̅.5386'], ['2̅.5386×3', '=5̅.6158'], ['log(x)=2̅.5490', 'x=0.0354'], ['x=2̅.3010-1̅.6990', 'x=2̅.6020'],
-  ['4.76×2.83', '=10^0.6776×10^0.4518', '=10^1.1294', '=13.47'], ['√x=100', 'x=10000'], ['6/√3', '=(6√3)/3', '=2√3'],
+  ['4.76×2.83', '=10^0.6776×10^0.4518', '=10^1.1294', '=13.47'], ['√x=100', 'x=10000'], ['213_4', '=2×4^2+1×4+3', '=39', '=103_6'], ['1101101_2+1011_2', '=1111000_2', '=120'], ['0.101_2', '=1/2+1/8', '=0.625'], ['110101_2', '=110_2×8+101_2', '=65_8'], ['23_x=13', '2x+3=13', 'x=5'], ['121_x=49', 'x^2+2x+1=49'], ['₦54 600×2', '=₦109 200'], ['₦1 200 000÷4', '=300 000'], ['45:60:75', '=3:4:5'], ['s^2+s^2=10^2', '2s^2=100', 's^2=50', 's=√50'],
+ ['0.046/3.846', '≈1.2%'], ['6/√3', '=(6√3)/3', '=2√3'],
   /* letters under a root stand for numbers above 0 */
   ['√(9a^2)', '=3a'], ['(16x^4)^(3/4)', '=8x^3'], ['(x^2)^(1/2)', '=x'], ['√(50x^2)', '=√(25x^2×2)', '=5x√2'], ['√(x^2-6x+9)', '=√((x-3)^2)', '=x-3'], ['√(a^2)+b', '=a+b'], ['(81m^4)^(1/4)', '=3m'],
   /* powers that shrink to nothing far to the left have no answer there */
@@ -61,6 +62,8 @@ if (on('cases')) {
 { let n = 0, bad = []; for (const l of RIGHT) judge(l.map(R)).forEach((x, i) => { if (x.is !== 'ok') return; const t = l[i]; [...t].forEach((c, k) => { if (!/\d/.test(c)) return; const m = t.slice(0, k) + ((+c + 1 + (i % 7)) % 10) + t.slice(k + 1); if (/\/0|÷0/.test(m)) return; n++; if (judge([...l.slice(0, i), m].map(R))[i].is === 'ok') bad.push(l[i - 1] + ' → ' + m); }); }); check(`one wrong digit in them, ${n} ways: all but ${bad.length} noticed`, bad.length <= 2, bad.join('; ')); }
 eq('sums with no = sign say nothing of each other', is(['20+1', '30+1']), 'first maybe');
 for (const [l, w] of T) eq(l.join('  |  '), is(l), w);
+eq('numbers with a base', [is(['1011_2', '=12']), is(['213_4', '=104_6']), is(['45_4', '=21']), is(['32_x=17', '3x+2=18'])].join(' | '), 'first wrong | first wrong | skip skip | first wrong');
+eq('three-part ratios, spaced thousands and a rounded percentage that is wrong', [is(['45:60:75', '=3:4:6']), is(['45:60:75=3:4:6']), is(['45:60:75=3:4:5']), is(['54 600', '=54601']), is(['0.046/3.846', '≈1.4%']), is(['x^2=9', 'x=3'])].join(' | '), 'first wrong | wrong | first | first wrong | first wrong | first lost');
 eq('one slip is told once, where it is', is(['5(x-2)=3x+4', '5x-10=3x+4', '2x=6', 'x=3']), 'first ok wrong ok');
 eq('the kind of slip, not the answer', judge(['5(x-2)=20', '5x+10=20'].map(R))[1].hint, 'Look at the signs.');
 check('no verdict tells an answer', T.every(([l]) => judge(l.map(R)).every(v => !/\d/.test((v.say || '').replace(/0° to 360°/, '') + (v.hint || '')))));

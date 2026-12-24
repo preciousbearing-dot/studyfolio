@@ -2,6 +2,13 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.30.0 (being gathered, not released): what the topics showed
+One update for everything Claude Duet's topics show, released when all 34 are done. The list is `docs/topics/faults.md`.
+- **Numbers with a base** are read by Check my working and by the marking: `213_4 = 103_6`, `0.101_2 = 0.625`, `23_x = 13`. An answer in the wrong base is not called right; a digit too big for its base is not read. The calculator itself still does not take them.
+- **Naira and spaced thousands**: `₦54 600` is 54600, in his line and in the answer.
+- **A number and what it counts**: "420 bottles", "13 1/3 days", "5% per year" are marked; a decimal where a whole number is counted, or another unit of time, is left to him.
+- **"To 2 significant figures"** is held against the sum. **1.2% after ≈** is good to half its last place. **45:60:75 = 3:4:5** is read. **s² + s² = 10²** is seen as a length.
+
 ## 0.29.3 (24 December 2026): logarithms, read and drawn right
 - Found by Claude Duet while writing Logarithms (its `NOTES.md`), and by drawing that topic in the app. Test app only.
 - **The calculator said "too big" for 10^0.549** and many powers with three decimal places: it went by way of 10⁵⁴⁹. The number is worked out directly now; an exact answer is still found where there is one (32^0.2 = 2).
