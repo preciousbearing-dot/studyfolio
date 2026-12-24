@@ -12,6 +12,19 @@ Each entry: what goes wrong, found in which topic, and whether it was seen happe
 | 4 | **A length found from s² + s² = 10²:** `s = √50` is called a lost answer, though the same is passed after `c² = 3² + 3²`. | Surds | yes |
 | 5 | **Pictures in a lesson are told in words, not drawn** (`pic` in the form; LSN-04, LSN-05). No topic uses one yet; the geometry, graph and statistics topics (16 to 31, 34) will need them. | the form | known |
 | 6 | **The checker does not see how a topic looks.** Log bases and bar numbers were drawn wrong while it said PASSED. Each topic is drawn by hand until then. | Logarithms | yes |
+| 7 | **An answer in naira cannot be marked**, nor one with a space for thousands: `₦900`, `54 600`. In the money topic the app marks only 29 of 137 answers. With 1, the largest. | Ratio, percentages, profit | yes |
+| 8 | **A ratio of three numbers is misread:** `45:60:75`, then `=3:4:5`, is called not equal; two numbers pass. | the same | yes |
+| 9 | **Six topics have no place in School's list**, so nobody could open them: `money`, `polynomials`, `binary-operations`, `angles-polygons`, `trig-graphs`, `arrangements` (`TOPICS` in `School.tsx`, `AT` in `engine/pack.js`). Belongs with SCH-01..03. | Ratio, percentages, profit | yes |
 
-## Still to read, word for word
-The lessons of Logarithms (but for what, tables, bars, calcs, change), Surds, Number bases, and Fractions and decimals. Read in full: Indices.
+## To look at before a topic is given out
+- `money` states Nigeria's VAT rate (7.5%, from tax firms' pages): check it against the law itself.
+
+## What Claude Code has checked (24 December, 15:36 UTC)
+| Topic | Answers | Lesson words | Drawn at phone width |
+|---|---|---|---|
+| Indices | every one | all | yes |
+| Logarithms | every one | what, tables, bars, calcs, change | yes |
+| Surds | every one | not yet | yes |
+| Number bases | every one, by a script of its own | all | yes |
+| Fractions, decimals | every one, and the steps by a script | all but the examples' wording and the tables | yes |
+| Ratio, percentages, profit | the steps by a script; read but for the last questions of shares, and VAT | all but the examples' wording and the tables | not yet: no place in School (9) |
