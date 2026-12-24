@@ -102,3 +102,14 @@ Scripts and answers in `docs/design/lesson-maker/`. Three topics (factors, a lin
 
 ### Step 1 built (0.26.0, 23 December): "put my bestie in the app"
 All twelve parts of Quadratic equations in Voice 1 with the live pen, recorded here with `tools/voice` and kept inside the app. Five voice requests made the whole topic (34 minutes). Next, on his word: step 2, the lesson maker for free models; step 3, interactive mode.
+
+### His word after listening on his phone (24 December): it works, and what he wants next
+He installed 0.26.0 and listened to the lessons: "it plays, it's fine, right now it works"; he may want changes later. He asked how the lesson maker works and wants this; **explained to him, nothing agreed or built yet**:
+- **What is taught must be very true and comprehensive.** He asks whether the maker makes its own teaching or uses the topic as School teaches it.
+- **Prior knowledge.** Where a step leans on a basic (his example: minus 2 times 3 is minus 6; signs, BODMAS), she should know that it is tricky and say quickly why it is so, without leaving the topic, and name the topic that teaches it, as a good teacher does.
+- **At those points, buttons:** ask about it, go and learn that topic, or have the bestie explain it better.
+What we propose:
+1. **One checked lesson for a topic is the source of everything.** The page to read and her board both come from it; the maker turns it into her talk and never makes up the teaching. A topic with no lesson yet may get a draft from a model, marked as not checked. (Today only Quadratic equations has a lesson; its reading and its boards were written separately.)
+2. **Basics**: short revisions, each made and recorded once and used by every topic. A step in a lesson names the basic it leans on.
+3. **Three depths**: one sentence in her talk the first time it matters; a button that pauses her, plays the short revision and returns to the same second; from there the whole topic, with Back to the lesson. The buttons can go on the present recordings; her extra sentences need those parts recorded again.
+4. **Ask my bestie** (his own question, needs internet and a key) comes with interactive mode.
