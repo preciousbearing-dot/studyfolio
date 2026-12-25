@@ -76,6 +76,9 @@ def i_gear():
     for i in range(8): a = i * pi / 4; box(1.0 * cos(a), 1.0 * sin(a), .2, .42, .34, .4, BK, .05, a)
 def i_chart(): [box(-.9 + i * .6, 0, h / 2, .46, .46, h, RED if i == 3 else (WH, BL)[i % 2], .05) for i, h in enumerate((.6, 1.0, 1.4, 2.1))]
 def i_find(): ring(0, 0, 1.4, .82, .16, BK, (pi / 2, 0, 0)); rod((0, .02, 1.4), (0, .08, 1.4), .78, SKY, glass=.6); rod((.62, 0, .78), (1.35, 0, .05), .19, RED, .04)
+def i_calc(): box(0, 0, .2, 1.9, 2.6, .4, BK, .12, .25); T_ = lambda x, y: (x * cos(.25) - y * sin(.25), x * sin(.25) + y * cos(.25)); [box(*T_(0, .8), .43, 1.5, .55, .06, SKY, .03, .25)] + [box(*T_(-.52 + .52 * i, .2 - .45 * j), .47, .38, .32, .16, RED if i == 2 and j == 2 else BL if i == 2 else WH, .05, .25) for i in range(3) for j in range(3)]
+def i_talk():
+    P = [(1.45 * cos(2 * pi * i / 90), 1.5 + .95 * sin(2 * pi * i / 90)) for i in range(90)]; Q = [P[i] for i in range(90) if not 74 <= i <= 80]; Q.insert(74, (1.05, .12)); stand([(x + .12, z - .12) for x, z in Q], .22, .3, BL, .05); stand(Q, 0, .34, WH, .06); [ball(-.6 + .6 * i, -.24, 1.5, .17, RED if i == 1 else BK) for i in range(3)]
 if __name__ == '__main__':
     out, k, smp = sys.argv[1], float(sys.argv[2]), int(sys.argv[3]); want = sys.argv[4:]; G = dict(globals()); px = lambda n: int(n * k); ok = lambda n: not want or n in want
     for n, bg in (('tour1', '#2C40CF'), ('tour2', '#EBA58F'), ('tour3', '#C6D6E6')):

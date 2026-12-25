@@ -16,7 +16,7 @@ The clean sweep of 24 December 2026, on his word: everything Precious asked for 
 | ID | What | State |
 |---|---|---|
 | SCH-04 | The other topics. 31 topics are listed, 1 has a lesson. | begun: Claude Duet's Indices was chosen in the blind comparison (24 December); written so far: Indices, Logarithms, Surds, Number bases (24 December). His word: they are stored and checked, and none goes into the app until all are done; the order is in `topics/kit/ORDER.md` |
-| SCH-05 | The look of the whole app. | he loves the second design (25 December); it now holds every screen, `docs/design/new-look-2/`; he judges the rest, then it is built on his word |
+| SCH-05 | The look of the whole app. | "we've discovered our brand" (25 December): `docs/design/brand.md`; third round made, four themes and the real notebook in two looks, `docs/design/new-look-2/`; built in the app on his word |
 | SCH-06 | Reading settings in lessons: style of letters, size, spacing, page. | with SCH-05 |
 | SCH-09 | The app as a monitor, with notifications. | later, his word of 24 December |
 | LSN-03 | The lesson maker, for any free model: checked by the app and by a second AI, one long or several short. | *his word* |

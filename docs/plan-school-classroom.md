@@ -184,3 +184,14 @@ The second design is in `docs/design/new-look-2/`: ink on neutral paper, one blu
 **Made** (same link, `docs/design/new-look-2/`; `more.js`, `more.css`, `motion.py`): 32 views, all listed in Settings > The app > Every screen. We added, for him to judge: the day's three steps behind one button; a collection of clay sculptures that take their colour as a topic is solved; a question to sleep on, answered the next day; a Sunday letter; Find that also works out sums and equations; a page named from what is on it.
 **Settled by us:** at most one message a day and none after ten at night; no streak that is lost, no guilt; the pale ending on his page only finishes a line whose steps he has already done (`x = −2` offers `or x = −3`), it never does his maths for him; what the phone worked out says so under the answer.
 **Not real in it:** the numbers, the names of the models and the free chat (it answers from the phone only). Not tried on a real phone.
+
+### The brand is found; the third round of the design (25 December 2026, night)
+**He said:** "I think we've discovered our brand." Ninety per cent is right. The brand is written down in `docs/design/brand.md`. What he asked for:
+- Home's sky must follow the real time: early morning, afternoon, evening, night, midnight. No seasons.
+- Her call-out was too big. Two shapes from pictures he sent, a comic's thought and a comic's speech, both in Settings. Compact, readable, the buttons easy to touch; he loves the buttons.
+- No setting of the present app may be lost; better ones are welcome.
+- The notebook in two looks with a setting between them, the new one and the one of today. Every key, tab, dot, undo and redo in its place; page width, size of writing, adding and deleting pages as in the app. Rough paper from the side. The redesigned Slip; the Night Dial stays.
+- The white theme stays; its dark is to be black, brilliant, crisp. Three more themes, each with its own dark. More typefaces.
+**Made** (same link): Paper, Adire, Harmattan, Zobo; six pairs of typefaces, five greetings, six reading faces; the sky by the clock; the two bubbles; the app's real notebook inside the design, in both looks; Settings in ten parts with every setting of 0.30.0 in it.
+**Settled by us:** a bubble folds into three dots after 11 seconds; the strong colour is the theme's own unless he picks another; pictures take the theme's colours; "With the day" (dark from seven at night); in the design the notebook's working is a sample, but the keys, checking, calculator, shapes and pages are the app's own code.
+**Not tried on a real phone.** Still a design: it goes into the app on his word.
