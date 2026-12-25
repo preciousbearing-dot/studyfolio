@@ -12,6 +12,8 @@
 
 /* everything that floats is glass */
 [data-skin=new] :is(.top.over,.dkbar,.pgtools.dock,.pnav,#nbbar,#selbar,#zpill,#fpop,#nbask){background:var(--gl)!important;color:var(--fg);backdrop-filter:blur(26px) saturate(1.8);-webkit-backdrop-filter:blur(26px) saturate(1.8);box-shadow:var(--gs)!important;border:0}
+/* what stands over the page while he writes is all but solid: a blur would be worked out again at every key. Glass is for what opens now and then */
+[data-skin=new] :is(.top.over,.dkbar,.pgtools.dock,#zpill){background:color-mix(in srgb,var(--card) 95%,transparent)!important;backdrop-filter:none;-webkit-backdrop-filter:none}
 /* the top bar floats, rounded, off the edges */
 [data-skin=new] .top.over{left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));min-height:52px;padding:4px 6px;border-radius:26px;gap:2px;animation:sktop .5s var(--sp)}
 @keyframes sktop{from{transform:translateY(-130%) scale(.94)}}

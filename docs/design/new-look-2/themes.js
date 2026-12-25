@@ -45,9 +45,10 @@ function skyAt(h){let i=1;while(SKY[i][0]<h)i++;const a=SKY[i-1],b=SKY[i],k=(h-a
   x:h>=5&&h<=19?(h-5)/14:((h+24-19)%24)/10}}
 
 /* ---- the two bubbles, drawn to the size of what she says ---- */
-function bubble(kind,w,h,left){
-  const I='var(--bi)',F='var(--bf)',flip=left?`transform="translate(${w+46} 0) scale(-1 1)"`:'';
-  if(kind==='speech'){const r=h/2,t=w-r*1.15,W=w+46,H=h+38,pill=(x,y,ww,hh)=>`<rect x="${x}" y="${y}" width="${ww}" height="${hh}" rx="${hh/2}"/>`;
-    return`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><g ${flip}><g fill="${I}">${pill(10,3.5,w-1,h-3.5)}<path d="M${t+4} ${h-6}q5 25 34 38q-12-14-9-38z"/></g><g fill="${F}" stroke="${I}" stroke-width="2.4" stroke-linejoin="round">${pill(1.4,1.4,w,h)}<path d="M${t-6} ${h+1}q8 22 38 34q-15-15-14-34"/></g><path d="M${t-5} ${h-3}h22v5h-22z" fill="${F}"/><path d="M${w-r-6} 8.500a${r-7} ${r-7} 0 0 1 ${r-3} ${r-4}" fill="none" stroke="${I}" stroke-width="2.2" stroke-linecap="round"/></g></svg>`}
-  const W=w+46,H=h+38,c=[[w/2+2,h/2+2,w/2,h/2],[w*.79,h*.9,h*.145,h*.145]],tr=[[w+8,h+7,14.5],[w+33,h+22,8.5]],E=(l,dx,dy,g=0)=>l.map(e=>`<ellipse cx="${e[0]+dx}" cy="${e[1]+dy}" rx="${e[2]+g}" ry="${(e[3]??e[2])+g}"/>`).join('');
-  return`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><g ${flip}><g fill="${I}">${E(c,2.200,4.500)}${E(tr,2.600,3.600)}${E(c,0,0,1.200)}</g><g fill="${F}">${E(c,0,0,-1.200)}</g><g fill="${F}" stroke="${I}" stroke-width="2.300">${E(tr,0,0)}</g></g></svg>`}
+function bubble(kind,w,h,left,under){
+  const I='var(--bi)',F='var(--bf)',T=12,W=w+4,H=h+T,flip=`transform="${left?`translate(${w} 0) scale(-1 1)`:''} ${under?`translate(0 ${H}) scale(1 -1)`:''}"`,n=w-25;
+  if(kind==='speech'){const r=Math.min(h/2,32),pill=(x,y,ww,hh)=>`<rect x="${x}" y="${y}" width="${ww}" height="${hh}" rx="${r}"/>`;
+    return`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><g ${flip}><g fill="${I}">${pill(4,3.5,w-2.6,h-3)}</g><g fill="${F}" stroke="${I}" stroke-width="2.2" stroke-linejoin="round">${pill(1.2,1.2,w-2.4,h-2.4)}<path d="M${n-17} ${h-1.4}q3 9 17 ${T-1}q-5-6-4-${T-1}"/></g><path d="M${n-17.5} ${h-4}h15v3.6h-15z" fill="${F}"/><path d="M${w-r-3} 7.500a${r-7} ${r-7} 0 0 1 ${r-4} ${r-5}" fill="none" stroke="${I}" stroke-width="2" stroke-linecap="round"/></g></svg>`}
+  const egg=(dx,dy,g)=>{let d='';for(let i=0;i<48;i++){const a=i*Math.PI/24,s=v=>Math.sign(v)*Math.abs(v)**.78;d+=(i?'L':'M')+(w/2+dx+(w/2-1.4+g)*s(Math.cos(a))).toFixed(1)+' '+(h/2+dy+(h/2-1.4+g)*s(Math.sin(a))).toFixed(1)}return`<path d="${d}z"/>`};
+  const c=[[w*.8,h*.87,h*.13,h*.12]],tr=[[n-1,h+1.6,5.4],[n+7,h+9,2.7]],E=(l,dx,dy,g=0)=>l.map(e=>`<ellipse cx="${e[0]+dx}" cy="${e[1]+dy}" rx="${e[2]+g}" ry="${(e[3]??e[2])+g}"/>`).join('');
+  return`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><g ${flip}><g fill="${I}">${egg(1.6,3,0)}${egg(0,0,1.1)}${E(c,1.600,3)}${E(c,0,0,1.100)}</g><g fill="${F}">${egg(0,0,-1.1)}${E(c,0,0,-1.100)}</g><g fill="${F}" stroke="${I}" stroke-width="1.900">${E(tr,0,0)}</g></g></svg>`}

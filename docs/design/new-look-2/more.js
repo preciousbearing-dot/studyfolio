@@ -34,10 +34,11 @@ function nbLook(){if(!nbOK)return;const n=isNight(),t=TH(),own=P.accent==='own',
 const nbSet=(k,v)=>{N[k]=v&&typeof v==='object'?{...N[k],...v}:v;save('nbset',JSON.stringify(N));nbSay({nbdo:'set',k,v})};
 addEventListener('message',e=>{const m=e.data;if(!m||!m.nb||!nb||e.source!==nb.contentWindow)return;
   if(m.t==='ready'){nbOK=1;setTimeout(()=>nbh.classList.add('ok'),260);nbLook();for(const k in N)nb.contentWindow.postMessage({nbdo:'set',k,v:N[k]},'*');nbQ.splice(0).forEach(q=>nb.contentWindow.postMessage(q,'*'))}
+  else if(m.t==='touch'){if(at==='page'&&out){hushed();stepIn()}}
   else if(m.t==='closed'){if(at==='page')go('<')}
   else if(m.t==='state'){const was=NBS;NBS=m;BOOKS.forEach(b=>{const q=m.pages.find(x=>x[0]===b[0]);if(q)b[3]=q[1]});Object.assign(N,m.set);save('nbset',JSON.stringify(N));if(at==='page')nbSeat(was)}});
 /* her icon keeps clear of the keys, the calculator and whatever is open */
-function nbSeat(was={}){const H=app.clientHeight,k=NBS.kb,want=NBS.calc?.13:k?Math.max(.12,(H-k-74)/H):.795;if(NBS.over||NBS.wide){hushed();fab.classList.add('away')}else if(!up)fab.classList.remove('away');if(!was.t||was.kb!==k||was.calc!==NBS.calc){hushed();fy=want;tuck=0;seat()}}
+function nbSeat(was={}){const H=app.clientHeight,k=NBS.kb,want=NBS.calc?.13:k?Math.max(.12,(H-k-62)/H):.8;if(NBS.over||NBS.wide){if(!waiting)hushed();fab.classList.add('away')}else if(!up)fab.classList.remove('away');if(!was.t||was.kb!==k||was.calc!==NBS.calc){const w=waiting;if(spoken||w)hushed();fy=want;out0();tuck=home0();seat();if(w)speak(...w)}}
 const bookOpen=(i,pg)=>{const b=BOOKS[i]||BOOKS[0];if(b.fresh){nbSay({nbdo:'make',title:b[0],paper:b.fresh});b.fresh=0}nbSay({nbdo:'open',title:b[0],pg});NBS={...NBS,title:b[0],pg:pg??NBS.pg}};
 const WALL={walnut:['Walnut','radial-gradient(95% 78% at 50% -4%,rgba(255,232,190,.62),rgba(255,214,150,.12) 55%,transparent 75%),linear-gradient(rgba(38,22,10,.3),rgba(20,10,4,.5)),var(--tx-walnut) center/480px'],linen:['Plaster','linear-gradient(#e6e2da,#cfc9be)'],navy:['Navy leather','radial-gradient(95% 78% at 50% -4%,rgba(255,232,190,.35),transparent 70%),var(--tx-navy) center/260px'],suede:['Cocoa suede','radial-gradient(95% 78% at 50% -4%,rgba(255,232,190,.35),transparent 70%),var(--tx-suede) center/260px'],oxblood:['Oxblood','radial-gradient(95% 78% at 50% -4%,rgba(255,232,190,.3),transparent 70%),var(--tx-oxblood) center/260px'],adire:['Adire','radial-gradient(95% 78% at 50% -4%,rgba(255,232,190,.3),transparent 70%),var(--tx-adire) center/220px'],night:['Night','linear-gradient(#23252e,#14151a)']};
 const WOOD={walnut:['Walnut','linear-gradient(rgba(255,226,180,.62),rgba(255,214,160,.16) 14%,rgba(0,0,0,.28)),var(--tx-walnut) center/300px'],oak:['Light oak','linear-gradient(#f0d6ad,#c9a06a 40%,#a98049)'],ebony:['Ebony','linear-gradient(#5a4a40,#30251f 40%,#1e1612)'],white:['White','linear-gradient(#fff,#e2e2de 40%,#c4c4bf)']};
@@ -78,14 +79,15 @@ progress:[1700,()=>['Signs cost you five. Two minutes mends it.',[['Mend it',()=
 page:[2600,()=>NBS.title==='Algebra'&&NBS.pg===3?['Line 5 does not follow from line 4.',[['Point at it',pointAt],['Let me look']]]:0],
 settings:[2400,()=>P.mode==='day'?0:['You study after seven. Go dark by itself then?',[['Yes, please',()=>{put('mode','day');toast('Dark from seven at night, light in the morning')}],['No']]]],
 room:[1900,()=>['80 seconds left of your last class.',[['Finish it',()=>go('board')],['Not now']]]]};
-let foldT=0,spoken=null;
-hushed=()=>{clearTimeout(callT);clearTimeout(foldT);spoken=null;if(call.classList.contains('on')){call.classList.remove('on','mini');if(Amani.is==='hint'&&!up)Amani.be('idle')}};
+let foldT=0,spoken=null,waiting=null;
+hushed=()=>{clearTimeout(callT);clearTimeout(foldT);spoken=waiting=null;fab.classList.remove('has');if(call.classList.contains('on')){call.classList.remove('on','mini');if(Amani.is==='hint'&&!up)Amani.be('idle')}};
 /* what she says stands in a bubble drawn to its size: a thought or a speech, as he chose. It never takes more than a corner, and after a while it folds into three dots */
-function drawBubble(txt,ans,kind=P.bub){const M=Math.min(228,app.clientWidth-150),t=document.createElement('div');t.className='bx '+kind;t.innerHTML=`<p>${txt.split(' ').map((w,i)=>`<span style="--i:${i}">${w} </span>`).join('')}</p><div>${ans.map((a,i)=>`<button data-c="${i}" class="${i?'':'y'}">${a[0]}</button>`).join('')}</div>`;t.style.width=M+'px';return t}
-function speak(txt,ans){if(up||lowUp||popped||fab.classList.contains('away'))return;tuck=0;seat();spoken=[txt,ans];show0();Amani.be('hint');navigator.vibrate?.(8);clearTimeout(foldT);foldT=setTimeout(()=>{if(spoken&&call.classList.contains('on')){call.classList.add('mini');put0(46,34,'')}},11000)}
-function put0(w,h,html){const left=!fx,y=Math.max(70,Math.min(app.clientHeight-152,fy*app.clientHeight));call.innerHTML=bubble(P.bub,w,h,left)+html;call.style.bottom=app.clientHeight-y-16+'px'}
-function show0(){const[txt,ans]=spoken,b=drawBubble(txt,ans);call.className=(fx?'r ':'l ')+P.bub;call.innerHTML='';call.append(b);const pad=P.bub==='think'?[.17,.2]:[.1,.13],w=b.offsetWidth,h=b.offsetHeight;put0(w,h,'');b.classList.add('in');call.append(b);call.offsetHeight;call.classList.add('on')}
-call.onclick=e=>{if(call.classList.contains('mini')){if(!spoken)return;call.classList.remove('mini');show0();return}const b=e.target.closest('[data-c]');if(!b||!spoken)return;const f=spoken[1][+b.dataset.c][1];hushed();f&&f()};
+function drawBubble(txt,ans,kind=P.bub){const t=document.createElement('div');t.className='bx '+kind;t.innerHTML=`<p>${txt.split(' ').map((w,i)=>`<span style="--i:${i}">${w} </span>`).join('')}</p><div>${ans.map((a,i)=>`<button data-c="${i}" class="${i?'':'y'}">${a[0]}</button>`).join('')}</div>`;return t}
+/* over the notebook she never speaks by herself: half of her lights up at the edge, and she says it when she is touched (asked) */
+function speak(txt,ans,asked){if(up||lowUp||popped||fab.classList.contains('away'))return;if(at==='page'){if(!asked){waiting=[txt,ans];fab.classList.add('has');return}hushed();if(!out)stepOut();clearTimeout(inT)}tuck=0;seat();spoken=[txt,ans];show0();Amani.be('hint');navigator.vibrate?.(8);clearTimeout(foldT);foldT=setTimeout(()=>{if(spoken&&call.classList.contains('on')){if(at==='page'){hushed();stepIn();return}call.classList.add('mini');put0(44,28,'')}},11000)}
+function put0(w,h,html){const left=!fx,y=fabY(),under=y-h<70;call.classList.toggle('under',under);call.innerHTML=bubble(P.bub,w,h,left,under)+html;call.style.bottom=under?'':app.clientHeight-y+2+'px';call.style.top=under?y+FZ+2+'px':''}
+function show0(){const[txt,ans]=spoken,b=drawBubble(txt,ans);call.className=(fx?'r ':'l ')+P.bub;call.innerHTML='';call.append(b);const w=b.offsetWidth,h=b.offsetHeight;put0(w,h,'');b.classList.add('in');if(call.classList.contains('under'))b.style.top='12px';call.append(b);call.offsetHeight;call.classList.add('on')}
+call.onclick=e=>{if(call.classList.contains('mini')){if(!spoken)return;call.classList.remove('mini');show0();return}const b=e.target.closest('[data-c]');if(!b||!spoken)return;const f=spoken[1][+b.dataset.c][1];hushed();if(at==='page')stepIn();f&&f()};
 function callOut(){hushed();const c=CALLS[at];if(!c||P.often==='never'||said[at])return;callT=setTimeout(()=>{const v=c[1]();if(v&&!said[at]){said[at]=1;speak(...v)}},c[0])}
 {let y0=0;view.addEventListener('scroll',()=>{if(call.classList.contains('on')&&Math.abs(view.scrollTop-y0)>60)hushed();else if(!call.classList.contains('on'))y0=view.scrollTop},{passive:true});fab.addEventListener('pointermove',e=>{if(e.buttons)hushed()})}
 /* the tap that lands on the page while she speaks only quiets her */
@@ -192,7 +194,7 @@ function openPop(k,from){hushed();const was=popped;closePop(1);if(was===k)return
   if(!calm)d.animate([{opacity:0,transform:'scale(.2)',filter:'blur(14px)'},{opacity:1,filter:'blur(0)',offset:.45},{opacity:1,transform:'none'}],{duration:560,easing:'cubic-bezier(.2,1.25,.32,1)'})}
 pop.addEventListener('click',e=>{if(e.target===pop)closePop()});
 /* she points: the notebook's own checking marks each line, and she asks one thing */
-function pointAt(){nbSay({nbdo:'check'});setTimeout(()=>{if(at==='page')speak('x + 2 is 0. So what must x be?',[['I will fix it',()=>nbSay({nbdo:'keys',on:1})],['A hint',()=>{open(.66);run('hint')}]])},1900)}
+function pointAt(){nbSay({nbdo:'check'});setTimeout(()=>{if(at==='page')speak('x + 2 is 0. So what must x be?',[['I will fix it',()=>nbSay({nbdo:'keys',on:1})],['A hint',()=>{open(.66);run('hint')}]],1)},1900)}
 const askPage=(q,then)=>{bookOpen(0);nbSay({nbdo:'ask',q});then?.()};
 
 /* ---- find anything ---- */
@@ -241,7 +243,7 @@ view.addEventListener('pointerup',()=>{if(!d)return;if(d.to>=0){const[b]=BOOKS.s
 view.addEventListener('click',e=>{if(arr&&e.target.closest('.alc'))e.stopPropagation(),e.preventDefault()},true)}
 /* the splash gives way by itself */
 let spT;
-after=()=>{closePop(1);arr=0;clearTimeout(spT);nbh.classList.toggle('on',at==='page');view.classList.toggle('still',!!still);if(at!=='page'&&fy!==.795){fy=.795;seat()}if(at==='splash')spT=setTimeout(()=>{if(at==='splash'){trail=[];go('home')}},3600);drawFlow();callOut();if(at==='page'){tuck=0;if(!nb||!nbOK&&!nbQ.length)bookOpen(0,3);nbSeat()}if(at==='home'||at==='first')sky();if(at!=='home'&&play){cancelAnimationFrame(play);play=0;hour=clock();dress()}
+after=()=>{closePop(1);arr=0;clearTimeout(spT);nbh.classList.toggle('on',at==='page');view.classList.toggle('still',!!still);if(at!=='page'&&fy!==.8)fy=.8;out0();tuck=home0();seat();if(at==='splash')spT=setTimeout(()=>{if(at==='splash'){trail=[];go('home')}},3600);drawFlow();callOut();if(at==='page'){if(!nb||!nbOK&&!nbQ.length)bookOpen(0,3);nbSeat()}if(at==='home'||at==='first')sky();if(at!=='home'&&play){cancelAnimationFrame(play);play=0;hour=clock();dress()}
   if(at==='topic'||at==='subject'){const t=at==='subject'?{p:'maths'}:topicOf(topic),i=$('.hero .pic',view);if(i&&[...MOVES,'maths'].includes(t.p)&&!calm){const m=new Image();m.src=`art/m_${t.p}.webp?${Date.now()}`;m.onload=()=>{if(i.isConnected)setTimeout(()=>{i.src=m.src},650)}}}
   if(at==='ex'&&exi===EX.length){fab.classList.add('away')}if(at==='ex'&&ended)setTimeout(()=>$('.big0')?.style.setProperty('--g','100%'),700)};
 dress();showModel();

@@ -195,3 +195,11 @@ The second design is in `docs/design/new-look-2/`: ink on neutral paper, one blu
 **Made** (same link): Paper, Adire, Harmattan, Zobo; six pairs of typefaces, five greetings, six reading faces; the sky by the clock; the two bubbles; the app's real notebook inside the design, in both looks; Settings in ten parts with every setting of 0.30.0 in it.
 **Settled by us:** a bubble folds into three dots after 11 seconds; the strong colour is the theme's own unless he picks another; pictures take the theme's colours; "With the day" (dark from seven at night); in the design the notebook's working is a sample, but the keys, checking, calculator, shapes and pages are the app's own code.
 **Not tried on a real phone.** Still a design: it goes into the app on his word.
+
+### He said yes to the look (25 December 2026, later)
+"This might be the best Christmas gift I've got so far." **He wants it built in the app, after he has seen the call-outs once more.**
+- The bubble was too far from her and too drawn out, its trace too long: now right over her head with a tiny trace, in both styles; both styles stay. Her icon was too big: 60 to 50 px.
+- In the notebook she got in the way: now half hidden at the edge until touched (`brand.md`, The notebook).
+- The notebook's two looks both stay, switched in Settings.
+- The design page felt slow while typing. Speed must not be given up for the look: the rules are in `brand.md`.
+- The old app is kept whole for his portfolio, LinkedIn, launch film and mock-ups: `docs/archive/`.

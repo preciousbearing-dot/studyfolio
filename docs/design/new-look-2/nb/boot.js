@@ -31,3 +31,5 @@ window.SHELL={back:()=>false,applyTheme:paperLook,refresh:()=>say0(),loaded(){},
 nbReady().then(()=>{hookUp();tell({t:'ready'})});
 /* the torn edge thrown to the right puts the rough paper away, as a drawer would */
 {let s=null;addEventListener('pointerdown',e=>{s=e.target.closest?.('.rg-edge')?{x:e.clientX,t:e.timeStamp}:null},true);addEventListener('pointerup',e=>{if(!s)return;const d=e.clientX-s.x,v=d/(e.timeStamp-s.t);s=null;if(d>50&&v>.75){const w=DATA.rgw;setTimeout(()=>{DATA.rgw=Math.max(w,.5);NB2.roughClose()},0)}},true)}
+/* a touch on the notebook sends Amani back behind the edge */
+addEventListener('pointerdown',()=>tell({t:'touch'}),{capture:true,passive:true});

@@ -145,12 +145,17 @@ function board(){const bd=$('.bd');bd.dataset.skin=P.board;const W="Okay, look a
   paint.t=setInterval(()=>{const n=performance.now();if(on){t=Math.min(D,t+(n-l)/1000);if(t>=D){set(0);boardEnd?.()}}l=n;show()},33);show()}
 
 /* ---- Amani's button: it can be dragged, and settles at a side ---- */
-fab.innerHTML=Amani.face(who,60);let fx=1,fy=.795,ts;
-let tuck=0;const seat=()=>{fab.classList.add('go');fab.style.transform=`translate(${fx?app.clientWidth-(tuck?30:74):tuck?-30:14}px,${Math.max(70,Math.min(app.clientHeight-152,fy*app.clientHeight))}px)`};
+const FZ=50;fab.innerHTML=Amani.face(who,FZ);let fx=1,fy=.8,ts,out=0;
+/* in the notebook she keeps half behind the edge until she is touched (out); elsewhere only while the page moves */
+const home0=()=>at==='page'&&!out?1:0,fabY=()=>Math.max(70,Math.min(app.clientHeight-142,fy*app.clientHeight)),fabX=()=>{const o=tuck?-FZ/2:12;return fx?app.clientWidth-FZ-o:o};
+let tuck=0;const seat=()=>{fab.classList.add('go');fab.classList.toggle('half',!!tuck);Amani.rest(tuck&&at==='page');fab.style.transform=`translate(${fabX()}px,${fabY()}px)`};
+let inT=0;const stepOut=()=>{out=1;tuck=0;seat();clearTimeout(inT);inT=setTimeout(stepIn,6000)},stepIn=()=>{clearTimeout(inT);if(up||!out)return;out=0;tuck=home0();seat()};
+const out0=()=>{out=0;clearTimeout(inT)};
+const touched=()=>{if(at!=='page')return open(.66);if(!out){stepOut();if(waiting)speak(...waiting,1);return}clearTimeout(inT);open(.66)};
 {let s=null;fab.onpointerdown=e=>{const r=fab.getBoundingClientRect(),a=app.getBoundingClientRect();s={x:e.clientX-r.left+a.left,y:e.clientY-r.top+a.top,m:0,X:e.clientX,Y:e.clientY};fab.setPointerCapture(e.pointerId)};
 fab.onpointermove=e=>{if(!s)return;if(Math.hypot(e.clientX-s.X,e.clientY-s.Y)>8)s.m=1;if(s.m){fab.classList.remove('go');fab.style.transform=`translate(${e.clientX-s.x}px,${e.clientY-s.y}px) scale(1.08)`}};
-fab.onpointerup=e=>{if(s?.m){const a=app.getBoundingClientRect();fx=e.clientX-a.left>a.width/2?1:0;fy=(e.clientY-a.top-30)/a.height;seat();s.done=1}const m=s?.m;s=null;if(!m)open(.66)};fab.onpointercancel=()=>{s=null;seat()};fab.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open(.66)}}}
-view.addEventListener('scroll',()=>{if(!tuck){tuck=1;seat()}clearTimeout(ts);ts=setTimeout(()=>{tuck=0;seat()},900)},{passive:true});
+fab.onpointerup=e=>{if(s?.m){const a=app.getBoundingClientRect();fx=e.clientX-a.left>a.width/2?1:0;fy=(e.clientY-a.top-FZ/2)/a.height;tuck=home0();seat();s.done=1}const m=s?.m;s=null;if(!m)touched()};fab.onpointercancel=()=>{s=null;seat()};fab.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();touched()}}}
+view.addEventListener('scroll',()=>{if(!tuck){tuck=1;seat()}clearTimeout(ts);ts=setTimeout(()=>{tuck=home0();seat()},900)},{passive:true});
 addEventListener('resize',()=>{seat();pill();if(up)place(up)});
 
 /* ---- the workspace ---- */
@@ -168,12 +173,12 @@ const bloom=$('#bloom'),R=e=>{const a=app.getBoundingClientRect(),b=e.getBoundin
 const ownC=t=>getComputedStyle(app).getPropertyValue(t).trim();let morph=0;
 function fold(out,k,done){const me=++morph,H=app.clientHeight,room={x:0,y:(1-k)*H,w:app.clientWidth,h:H*k+40},rad=k>.97?0:30,seat0=out?R(fab):null;
   sheet.classList.remove('go');sheet.style.visibility='visible';
-  if(out)place(k,1);const head=$('.grab .face',sheet).parentNode,h=R(head);if(!out){tuck=0;seat()}
-  const from=out?seat0:(()=>{const x=fx?app.clientWidth-74:14,y=Math.max(70,Math.min(H-152,fy*H));return{x,y,w:60,h:60}})(),o=out?1:-1,T=out?620:480,E='cubic-bezier(.3,1.12,.36,1)';
-  const fly=document.createElement('span');fly.className='flyf';fly.innerHTML=Amani.face(who,60);app.append(fly);fab.style.visibility='hidden';head.style.visibility='hidden';
-  const a={clipPath:cut(from,30),background:'#17181f'},b={clipPath:cut(room,rad),background:ownC('--paper')},opt={duration:T,easing:out?E:'cubic-bezier(.4,0,.12,1)',fill:'both'};
+  if(out)place(k,1);const head=$('.grab .face',sheet).parentNode,h=R(head);if(!out){out0();tuck=home0();seat()}
+  const from=out?seat0:{x:fabX(),y:fabY(),w:FZ,h:FZ},o=out?1:-1,T=out?620:480,E='cubic-bezier(.3,1.12,.36,1)';
+  const fly=document.createElement('span');fly.className='flyf';fly.innerHTML=Amani.face(who,FZ);app.append(fly);fab.style.visibility='hidden';head.style.visibility='hidden';
+  const a={clipPath:cut(from,FZ/2),background:'#17181f'},b={clipPath:cut(room,rad),background:ownC('--paper')},opt={duration:T,easing:out?E:'cubic-bezier(.4,0,.12,1)',fill:'both'};
   bloom.style.visibility='visible';bloom.animate(out?[a,{background:'#22242e',offset:.22},b]:[b,{background:'#22242e',offset:.62},a],opt);
-  const A={transform:`translate(${from.x}px,${from.y}px)`},B={transform:`translate(${h.x}px,${h.y}px) scale(${44/60})`};
+  const A={transform:`translate(${from.x}px,${from.y}px)`},B={transform:`translate(${h.x}px,${h.y}px) scale(${44/FZ})`};
   fly.animate(out?[A,B]:[B,A],{...opt,easing:out?'cubic-bezier(.22,1,.36,1)':opt.easing});
   sheet.animate(out?[{opacity:0},{opacity:0,offset:.4},{opacity:1,offset:.72},{opacity:1}]:[{opacity:1},{opacity:0,offset:.17},{opacity:0}],{duration:T,fill:'both'});
   if(out)$$('.ctx,#talk>*,.ask',sheet).forEach((x,i)=>x.animate([{opacity:0,transform:'translateY(26px)'},{opacity:1,transform:'none'}],{duration:520,delay:170+i*45,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'}));
