@@ -160,3 +160,13 @@ As agreed above. Small choices made while building: BODMAS is one of the basics;
 **Found:** the text of all 34 topics is about 2.6 MB together; a topic's recorded class is about 11 MB. So the text of a topic and its class are two downloads, and the voice classes of Quadratic equations (11 MB) should leave the app too. Downloaded topics stay on the phone through an update.
 **We propose besides:** a question Amani solved earns no score; wrong answers come back some days later; she always shows what she is looking at; nothing is written on his page without his touch; the days left to JAMB on Home.
 **Waiting on him:** the look, her form, and his yes to putting the 34 topics where the app can fetch them (that place is public).
+
+### What he said of the first design (25 December 2026, later)
+- **Kitten is dropped**, the big one too: flat, no laugh to be heard, too slow. Gemini stays.
+- **"Royal" was the mistake**: he does not want everything green and gold. The app's own Home is better than the one drawn.
+- He takes from it: the bottom bar, Amani's **signet**, the library's depth (books that stand in the shelf, **with the covers the app has, still to be chosen**), and the chat, "still okay a bit".
+- A chart of his progress, yes; tied to what he does in the app, **not to JAMB** or any exam.
+- Topics listed with a picture beside each, better than the line emblems.
+- Now: **modern, premium, intelligent, editorial**, every screen, the chat too. Design only, nothing built. If it is still not right, design waits until he brings a reference and work on the system goes on.
+
+The second design is in `docs/design/new-look-2/`: ink on neutral paper, one blue, large Schibsted Grotesk, Newsreader for reading, hairlines instead of cards. Each topic has a small sculpture rendered with Blender by `scenes.py` (ours, no licence to mind; 640 px, about 15 KB each). To see it, put beside it `shell/src/covers.css`, `src/img/art/` as `tex/`, and `../new-look/inkhand.woff2`.
