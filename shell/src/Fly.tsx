@@ -104,7 +104,7 @@ export function FlyingBook({ id, phase, from, done }: { id: number; phase: 'open
         <div className={'sh-fly-paper paper-' + paper} />
         <div className="sh-fly-lid">
           <div className="sh-fly-board">
-            <Cover kind={b.cover} title={b.title} sub={subline(b.meta, b.title)} />
+            <Cover kind={b.cover} title={b.title} sub={subline(b.meta)} flat />
           </div>
         </div>
       </div>

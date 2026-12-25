@@ -8,7 +8,7 @@ import { openBook } from './Fly';
 import { Icon } from './icons';
 import { Line, Words } from './Lesson';
 import { amani, data, leaveBook, pageNow, save, snapBack, type Act, type AmaniApi, type Told, type Look, type ModelLine, type Msg, type Reply, type Say, type Where } from './legacy';
-import { TOPICS } from './School';
+import { TOPICS } from './topics';
 import { get, push, set, useShell, type Layer, type LayerKind, type View } from './state';
 import { choose, isDark, choice } from './theme';
 
@@ -16,7 +16,7 @@ const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-mo
 const SIZE = 50, HALF = 0.66;
 const NAMES: Record<string, string> = { idle: 'Resting', reading: 'Reading', thinking: 'Thinking', answering: 'Answering', hint: 'A hint for you' };
 /** Where she would only be in the way: over sheets, and where something is being made or shown. */
-const AWAY: readonly LayerKind[] = ['plus', 'newbook', 'menu', 'rename', 'cover', 'move', 'delete', 'arrange', 'libstyle', 'board', 'quick', 'homebook', 'size', 'questions', 'soon', 'name', 'aikey'];
+const AWAY: readonly LayerKind[] = ['plus', 'newbook', 'menu', 'rename', 'cover', 'move', 'delete', 'arrange', 'libstyle', 'board', 'quick', 'homebook', 'size', 'questions', 'soon', 'name', 'aikey', 'find', 'guess', 'letter'];
 
 let marks = 0;
 export function Face({ n = SIZE }: { n?: number }) {
@@ -214,6 +214,9 @@ export function closeChat(then?: () => void): void {
   if (calm || at.gone) { s.classList.add('go'); s.style.transform = 'translateY(105%)'; setTimeout(end, 600); } else fold(false, k, end);
   setTimeout(() => { const f = later; later = null; f?.(); }, calm ? 0 : 300);
 }
+/** A question from somewhere else in the app (Find anything): the chat opens with it already asked. */
+const send0 = (a: AmaniApi, t: string, pic?: string) => a.send(t, { ...(pic ? { pic } : {}), topics: Object.values(TOPICS).flatMap(c => c.flatMap(x => x[1])) }).then(b => { if (b) setTimeout(() => run(b, t), calm ? 0 : 650); });
+export function ask(t: string): void { openChat(); void loadAmani().then(a => send0(a, t)); }
 let backIn: () => boolean = () => false;
 /** Android's back: what lies over her chat, then the chat. A bubble only goes quiet. */
 export function amaniBack(): boolean {
@@ -403,7 +406,7 @@ function Chat({ up }: { up: number }) {
     said.current = { r: box.current!.getBoundingClientRect(), n };
     const pic = photo;
     setText(''); setPhoto(''); setPan(''); setPick('');
-    void api.send(t, { ...(pic ? { pic } : {}), topics: Object.values(TOPICS).flatMap(c => c.flatMap(x => x[1])) }).then(a => { if (a) setTimeout(() => run(a, t), calm ? 0 : 650); });
+    void send0(api, t, pic);
   };
   const camera = (c: boolean) => {
     setPick('');

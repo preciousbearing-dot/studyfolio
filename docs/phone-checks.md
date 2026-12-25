@@ -199,6 +199,21 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Answer a money question with ₦54 600, and a number bases question with 44₅.
 - [ ] An exercise with the answer 36.9°: submit 36°52′ (the ′ is held under the degree key): marked right.
 
+## 0.33.0 Every screen as designed
+- [ ] The books, on Home and in the Library: the edge of the pages shows, the small print stays inside its label, nothing is cut.
+- [ ] Home beside the picture you chose: anything that still differs?
+- [ ] For today: touch Begin; come back; the first step is struck through and the button leads to the second.
+- [ ] Your progress: pages, questions and time agree with what you did. Time does not run while the phone lies there.
+- [ ] Your collection: a topic whose questions you have solved has colour from its foot up. All 34 scroll smoothly.
+- [ ] After 17:00: the question to sleep on; write what you think; in the morning the answer is there.
+- [ ] Sunday evening: the letter. Is anything in it untrue?
+- [ ] The magnifier: find a topic, a notebook, "dark"; type x² − 7x + 12 = 0.
+- [ ] Hold a notebook, Contents: the first line of each page; touch one, that page opens.
+- [ ] ＋, New notebook without a name: it takes its subject's name.
+- [ ] Settings, The app, Watch the welcome again: the new pictures, and Amani asks your name.
+- [ ] School, Mathematics and a topic: the sculpture moves once, the bar stays at the foot.
+- [ ] Opening and closing a notebook is still as smooth as in 0.32.0, and typing as fast.
+
 ## 0.32.0 Amani
 - [ ] Her icon on Home: it moves softly, and the phone does not get warm or slow. Carry her to the other side: she stays there, also after closing the app.
 - [ ] Touch her: she opens into the chat smoothly. Pull the chat up: it fills the screen; pull it down: it folds into her. Back does the same.

@@ -8,7 +8,7 @@ import { Icon } from './icons';
 import { pop } from './state';
 import { Panel } from './ui';
 
-const PER = 4, X0 = 18, GAP = 14, NICHE_TOP = 14, PLATE = 44;
+const PER = 4, X0 = 18, GAP = 14, NICHE_TOP = 26, PLATE = 26;
 
 interface Drag {
   id: number;
@@ -118,16 +118,16 @@ export function Arrange() {
                 </div>
               ))}
               {naming === s.id ? (
-                <span className="sh-platename" style={{ top: tops[si] + lines * rowH + 6 }}>
+                <span className="sh-platename" style={{ top: tops[si] + lines * rowH - 24 }}>
                   <input aria-label="Shelf name" value={name} autoFocus maxLength={30} onChange={e => setName(e.target.value)} onBlur={() => { renameShelf(s.id, name); setNaming(null); }} onKeyDown={e => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
                 </span>
               ) : (
-                <button className="sh-brass abs" style={{ top: tops[si] + lines * rowH + 8 }} onClick={() => { setNaming(s.id); setName(s.name); }}>
-                  {s.name}, {count}
+                <button className="sh-brass abs" style={{ top: tops[si] + lines * rowH - 21 }} aria-label={`${s.name}, rename`} onClick={() => { setNaming(s.id); setName(s.name); }}>
+                  {s.name}
                 </button>
               )}
               {count === 0 && !drag && (
-                <button className="sh-removeshelf" style={{ top: tops[si] + lines * rowH + 6 }} onClick={() => removeShelf(s.id)}>
+                <button className="sh-removeshelf" style={{ top: tops[si] + (NICHE_TOP + h) / 2 - 16 }} onClick={() => removeShelf(s.id)}>
                   Remove shelf
                 </button>
               )}
@@ -150,7 +150,7 @@ export function Arrange() {
                 onPointerDown={e => down(id, e)}
               >
                 <div className="sh-bob" style={{ animationDelay: `${(-(n++ * 0.37) % 2.4).toFixed(2)}s` }}>
-                  <Cover kind={b.cover} title={b.title} sub={subline(b.meta, b.title)} />
+                  <Cover kind={b.cover} title={b.title} sub={subline(b.meta)} />
                 </div>
               </div>
             );

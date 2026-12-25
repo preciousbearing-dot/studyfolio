@@ -54,17 +54,32 @@ def app_page(port, tries=30):
 
 apk, app, out = sys.argv[1], sys.argv[2], pathlib.Path(sys.argv[3])
 out.mkdir(parents=True, exist_ok=True)
-adb = lambda *a, **k: subprocess.run(['adb', *a], check=k.get('check', True), capture_output=True, text=not k.get('raw')).stdout
+GONE = []   # the emulator itself has stopped answering: nothing more is asked of it
+def adb(*a, check=True, raw=False, wait=90):
+    """one adb command, never waited for longer than `wait` seconds (runs of 0.32.0: the emulator went away and adb hung until the 30-minute limit)"""
+    try: return subprocess.run(['adb', *a], check=check, capture_output=True, text=not raw, timeout=wait).stdout
+    except subprocess.TimeoutExpired:
+        GONE.append(a)
+        if check: raise RuntimeError(f'the emulator does not answer: adb {" ".join(a)[:80]}') from None
+        return b'' if raw else ''
 lines, fails = [], []
 def check(name, ok):
     lines.append(('ok   ' if ok else 'FAIL ') + name); print(lines[-1])
     if not ok: fails.append(name)
 def shot(name):
-    (out / f'{name}.png').write_bytes(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True).stdout)
+    (out / f'{name}.png').write_bytes(adb('exec-out', 'screencap', '-p', check=False, raw=True, wait=40))
 
 def died(kind, err, tb):
     """The run broke off (the app or its page went away): keep what Android says about it."""
     traceback.print_exception(kind, err, tb)
+    # is the emulator still there, and what does the machine it runs on say of it?
+    say = lambda *c: subprocess.run(c, capture_output=True, text=True, timeout=20).stdout.strip()
+    try: host = f"adb: {say('timeout', '15', 'adb', 'devices')}\nemulator: {say('pgrep', '-af', 'qemu')[:200] or 'its process is gone'}\n{say('free', '-m')}\n{say('sh', '-c', 'sudo dmesg 2>/dev/null | tail -25')}"
+    except Exception as e: host = f'(nothing: {e})'
+    (out / 'host.txt').write_text(host); print(host)
+    if GONE or 'emulator-' not in host.split('emulator:')[0] or 'offline' in host.split('emulator:')[0]:
+        lines.append(f'FAIL the emulator itself went away, not the app: {kind.__name__}: {err}'); print(lines[-1])
+        (out / 'summary.txt').write_text('\n'.join(lines) + '\n'); sys.stdout.flush(); os._exit(1)
     pid = (adb('shell', 'pidof', app, check=False) or '').strip()
     log = adb('logcat', '-d', '-b', 'all', check=False) or ''
     (out / 'logcat.txt').write_text(log)

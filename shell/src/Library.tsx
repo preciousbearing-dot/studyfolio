@@ -1,5 +1,5 @@
-/* Library: notebooks stand cover-out on wooden shelves. "Recently used" arranges itself; the other shelves are his
-   (one per subject at first; renamed, added and arranged in Arrange shelves). Tap a book to open it, hold it for more.
+/* Library: notebooks stand cover-out on lit wooden shelves. "Reading now" arranges itself, and what stands there is not shown a second time;
+   the other shelves are his (one per subject at first; arranged from Library style or a notebook's menu). Tap a book to open it, hold it for more.
    The wall, the wood, the name plates and the spacing are chosen in Library style. */
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { ART } from './art';
@@ -10,16 +10,15 @@ import { bookById, look, recent, useData } from './data';
 import { push, useShell } from './state';
 import { BookButton } from './ui';
 
-export function ShelfRow({ name, books, count, plate, per, wall, wood, fly, onOpen, onHold, extra }: {
-  name: string; books: Book[]; count?: number; plate: string; per: number; wall: string; wood: string; fly?: number;
+export function ShelfRow({ name, books, plate, per, wall, wood, fly, onOpen, onHold, extra }: {
+  name: string; books: Book[]; plate: string; per: number; wall: string; wood: string; fly?: number;
   onOpen?: (b: Book, el: Element) => void; onHold?: (b: Book) => void; extra?: ReactNode;
 }) {
   const rows: Book[][] = [];
   for (let i = 0; i < books.length; i += per) rows.push(books.slice(i, i + per));
   if (!rows.length || (extra && rows[rows.length - 1].length === per)) rows.push([]);
-  const label = `${name}, ${count ?? books.length}`;
   return (
-    <section className="sh-shelf" aria-label={label}>
+    <section className="sh-shelf" aria-label={`${name}, ${books.length}`}>
       {rows.map((r, i) => (
         <div key={i} className="sh-shelfrow sh-alcove">
           <div className="sh-niche" style={{ background: wall }}>
@@ -31,7 +30,7 @@ export function ShelfRow({ name, books, count, plate, per, wall, wood, fly, onOp
             </div>
           </div>
           <div className="sh-plank" style={{ background: wood }}>
-            {i === rows.length - 1 && plate !== 'hidden' && <span className={plate === 'carved' ? 'sh-carved' : 'sh-brass'}>{label}</span>}
+            {i === rows.length - 1 && plate !== 'hidden' && <span className={plate === 'carved' ? 'sh-carved' : 'sh-brass'}>{name}</span>}
           </div>
         </div>
       ))}
@@ -47,7 +46,8 @@ export function Library() {
   const open = (b: Book, el: Element) => openBook(b.id, el);
   const hold = (b: Book) => push({ kind: 'menu', id: b.id });
   const rec = recent(L.per);
-  const shelves = d.shelves.map(sh => ({ ...sh, books: sh.ids.map(id => bookById(id)).filter((b): b is Book => !!b) })).filter(sh => sh.books.length);
+  const here = new Set(rec.map(b => b.id));
+  const shelves = d.shelves.map(sh => ({ ...sh, books: sh.ids.map(id => bookById(id)).filter((b): b is Book => !!b && !here.has(b.id)) })).filter(sh => sh.books.length);
   const newSlot = (
     <button className="sh-newslot" onClick={() => push({ kind: 'newbook' })} aria-label="New notebook">
       <Icon name="plus" size={22} />
@@ -59,11 +59,6 @@ export function Library() {
       <div className="sh-top">
         <span>{d.books.length ? `${d.books.length} notebook${d.books.length === 1 ? '' : 's'}` : 'No notebooks yet'}</span>
         <div className="sh-lib-tools">
-          {d.books.length > 1 && (
-            <button className="sh-round" aria-label="Arrange shelves" onClick={() => push({ kind: 'arrange' })}>
-              <Icon name="arrange" />
-            </button>
-          )}
           <button className="sh-round" aria-label="Library style" onClick={() => push({ kind: 'libstyle' })}>
             <Icon name="brush" size={20} />
           </button>
@@ -77,21 +72,21 @@ export function Library() {
       {tab === 'files' ? (
         <div className="sh-empty">
           <img src={ART('i_file')} alt="" />
-          <b>Files are coming</b>
-          <p>PDFs, past questions and photos of notes will live here, next to your notebooks.</p>
+          <b>Nothing here yet</b>
+          <p>Past papers and photos of notes will have their place here, next to your notebooks. This part is still to come.</p>
         </div>
       ) : !d.books.length ? (
         <div className="sh-shelves">
-          <ShelfRow name="Your first shelf" books={[]} plate={L.plate} per={L.per} wall={L.wall.css} wood={L.wood.css} extra={newSlot} count={0} />
+          <ShelfRow name="Your first shelf" books={[]} plate={L.plate} per={L.per} wall={L.wall.css} wood={L.wood.css} extra={newSlot} />
           <p className="sh-note center">Your shelf is empty. Tap + to make your first notebook.</p>
         </div>
       ) : (
         <div className="sh-shelves">
-          {rec.length > 0 && <ShelfRow name="Recently used" books={rec} plate={L.plate} per={L.per} wall={L.wall.css} wood={L.wood.css} fly={s.fly?.id} onOpen={open} onHold={hold} />}
-          {shelves.map((sh, i) => (
-            <ShelfRow key={sh.id} name={sh.name} books={sh.books} plate={L.plate} per={L.per} wall={L.wall.css} wood={L.wood.css} fly={s.fly?.id} onOpen={open} onHold={hold} extra={i === shelves.length - 1 ? newSlot : undefined} />
+          {rec.length > 0 && <ShelfRow name="Reading now" books={rec} plate={L.plate} per={L.per} wall={L.wall.css} wood={L.wood.css} fly={s.fly?.id} onOpen={open} onHold={hold} />}
+          {shelves.map(sh => (
+            <ShelfRow key={sh.id} name={sh.name} books={sh.books} plate={L.plate} per={L.per} wall={L.wall.css} wood={L.wood.css} fly={s.fly?.id} onOpen={open} onHold={hold} />
           ))}
-          <p className="sh-note center">Hold a notebook to rename it, change its cover or move it.</p>
+          <p className="sh-note center">Hold a notebook for its menu.</p>
         </div>
       )}
     </main>

@@ -209,7 +209,7 @@ export function Quick({ id }: { id: string }) {
 export function Watch({ topic, id, title, sub }: { topic: string; id: string; title: string; sub?: string }) {
   return (
     <button className="sh-watch" onClick={() => push({ kind: 'board', what: topic, k: id })}>
-      <i className="sh-play"><Icon name="play" size={24} width={2.2} /></i>
+      <i className="sh-play"><Icon name="play" size={24} fill="currentColor" /></i>
       <span><b>{title}</b>{sub && <small>{sub}</small>}</span>
     </button>
   );
@@ -235,7 +235,7 @@ export function Lessons({ topic, first, children }: { topic: string; first?: boo
       {first && next && (
         <button className={'sh-watch board ' + boardNow()} onClick={() => push({ kind: 'board', what: stopped ? lt || topic : topic, k: next.id })}>
           <span className="sh-chalk" aria-hidden="true"><i>{inkText('x² + 5x + 6 = 0')}</i><i>{inkText('2 × 3 = 6')}</i><i>{inkText('2 + 3 = 5')}</i></span>
-          <span className="sh-playrow"><i className="sh-play"><Icon name="play" size={24} width={2.2} /></i><span><b>{next.t}</b><small>{stopped ? 'Carry on where you stopped' : r.seen && Object.keys(r.seen).length ? 'Your next class' : 'Your first class'}</small></span></span>
+          <span className="sh-playrow"><i className="sh-play"><Icon name="play" size={24} fill="currentColor" /></i><span><b>{next.t}</b><small>{stopped ? 'Carry on where you stopped' : r.seen && Object.keys(r.seen).length ? 'Your next class' : 'Your first class'}</small></span></span>
         </button>
       )}
       {children}

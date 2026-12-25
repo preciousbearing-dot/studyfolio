@@ -43,7 +43,7 @@ export function LibStyle() {
               </div>
             </div>
             <div className="sh-plank" style={{ background: L.wood.css }}>
-              {L.plate !== 'hidden' && <span className={L.plate === 'carved' ? 'sh-carved' : 'sh-brass'}>{r ? 'Sciences, 4' : 'Mathematics, 4'}</span>}
+              {L.plate !== 'hidden' && <span className={L.plate === 'carved' ? 'sh-carved' : 'sh-brass'}>{r ? 'Sciences' : 'Mathematics'}</span>}
             </div>
           </div>
         ))}

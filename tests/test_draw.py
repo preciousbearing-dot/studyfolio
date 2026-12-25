@@ -191,7 +191,7 @@ def keep(p):
     """kept through a save, a reopen, a copy; on rough paper; in the dark; on a page that is read only"""
     A = App(p); ev = A.ev; A.write(); A.draw(); s = A.path([(90, 170), (130, 260), (170, 170), (210, 260), (250, 170)]); A.path([(100, 420), (240, 380)]); was = A.figs(); st = A.strokes(0); ev("goBack()"); A.w(300); ev("goBack()"); A.w(1500)
     check('... Back from drawing, then out of the notebook', ev("S.screen!=='book2'"))
-    ev("(async()=>{await (window.flush?flush():0)})()"); A.w(800); A.pg.reload(); A.w(500); T.enter(A.pg); A.w(300); A.pg.click('#shell .sh-continue-text'); A.w(1500); until(A.pg, OPEN); now = A.figs(); check('NFR a drawing and a line come back after a restart, to the last digit', json.dumps(now, sort_keys=True) == json.dumps(was, sort_keys=True), (was, now))
+    ev("(async()=>{await (window.flush?flush():0)})()"); A.w(800); A.pg.reload(); A.w(500); T.enter(A.pg); A.w(300); A.pg.click('#shell .sh-continue-book'); A.w(1500); until(A.pg, OPEN); now = A.figs(); check('NFR a drawing and a line come back after a restart, to the last digit', json.dumps(now, sort_keys=True) == json.dumps(was, sort_keys=True), (was, now))
     r = A.strokes(0); check('... drawn as they were', all(abs(a[0] - b[0]) < 0.1 for x, y in zip(st, r) for a, b in zip(x, y)))
     clean = ev("(()=>{const d=NB2.state.ed.ed.doc,c=NB2.cleanDoc(JSON.parse(JSON.stringify(d))).doc;return JSON.stringify(c.blocks)===JSON.stringify(d.blocks)})()"); check('... and pass the check a saved copy goes through unchanged', clean)
     # dark paper: his ink is light

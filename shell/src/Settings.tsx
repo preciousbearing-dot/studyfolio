@@ -218,7 +218,7 @@ function AmaniPage() {
 
 /** One card of Settings: its name, its sculpture, a word about it, its page (or the layer it opens), and what can be found in it. */
 interface Section { id: string; t: string; pic: string; s: string; page?: () => ReactNode; go?: 'packs'; find: string }
-const SETS: readonly Section[] = [
+export const SETS: readonly Section[] = [
   { id: 'look', t: 'Look', pic: 'i_look', s: 'Themes, light, colour', page: () => <LookPage />, find: 'Theme|Light or dark|Strong colour|The sky on Home' },
   { id: 'letters', t: 'Letters', pic: 'i_page', s: 'Faces for titles and reading', page: () => <LettersPage />, find: 'The app speaks in|The greeting on Home|Reading a lesson' },
   { id: 'writing', t: 'Handwriting', pic: 'i_pen', s: 'Your hand on the page', page: () => <Writing />, find: 'InkHand|Kalam, Patrick Hand, Caveat|Size of the writing|The hand that writes|Left or right hand|Speed and pace|How InkHand is drawn' },
@@ -230,7 +230,7 @@ const SETS: readonly Section[] = [
   { id: 'packs', t: 'On this phone', pic: 'i_down', s: 'Lessons you can open offline', go: 'packs', find: 'Lessons on this phone|Look for newer lessons' },
   { id: 'app', t: 'The app', pic: 'i_gear', s: 'Updates, the welcome tour', page: () => <App />, find: 'Updates|Version|Watch the welcome tour again|For testing' },
 ];
-const openSet = (x: Section) => push(x.go ? { kind: x.go } : { kind: 'set', what: x.id });
+export const openSet = (x: Section) => push(x.go ? { kind: x.go } : { kind: 'set', what: x.id });
 
 export function SetPage({ id }: { id: string }) {
   const x = SETS.find(s => s.id === id && s.page) ?? SETS[0];

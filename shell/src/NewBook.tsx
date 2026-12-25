@@ -5,6 +5,7 @@ import { COVERS, Cover, coverInfo } from './covers';
 import { CLASSES, PAPERS, SUBJECTS, createBook } from './data';
 import { openBook, placeOf } from './Fly';
 import { Icon } from './icons';
+import { data } from './legacy';
 import { pop, set } from './state';
 import { ART } from './art';
 import { Chips, Op } from './ui';
@@ -15,18 +16,13 @@ const SUBPIC: Record<string, string> = { Mathematics: 'maths', 'Further Maths': 
 export function NewBook() {
   const [cover, setCover] = useState('forest');
   const [sub, setSub] = useState<string>(SUBJECTS[0]);
-  const [name, setName] = useState<string>(SUBJECTS[0]);
-  const [touched, setTouched] = useState(false);
-  const [cls, setCls] = useState<string>('SS1');
+  const [name, setName] = useState('');
+  const [cls, setCls] = useState<string>(() => (data() as unknown as { cls?: string }).cls ?? 'SS1');
   const [paper, setPaper] = useState('ruled');
   const [leaves, setLeaves] = useState(40);
-  const pickSub = (v: string) => {
-    setSub(v);
-    if (!touched) setName(v);
-  };
   const make = () => {
     const from = placeOf(document.querySelector('#shell .sh-nb-big .bk'));
-    const b = createBook({ title: name || sub, cover, sub, cls, paper, leaves });
+    const b = createBook({ title: name.trim() || sub, cover, sub, cls, paper, leaves });
     set({ layers: [] });
     openBook(b.id, from);
   };
@@ -41,15 +37,15 @@ export function NewBook() {
           <span style={{ width: 44 }} />
         </div>
         <div className="sh-nb-big" key={cover}>
-          <Cover kind={cover} title={name || sub} sub={[cls, sub !== name ? sub : ''].filter(Boolean).join(', ')} />
+          <Cover kind={cover} title={name || 'Name it'} sub={/^None/.test(cls) ? '' : cls} />
         </div>
       </div>
       <div className="sh-nb-form">
-        <input className="sh-nb-name" aria-label="Name of the notebook" placeholder="Name" value={name} maxLength={80} autoComplete="off" onChange={e => { setName(e.target.value); setTouched(true); }} />
+        <input className="sh-nb-name" aria-label="Name of the notebook" placeholder={sub} value={name} maxLength={80} autoComplete="off" onChange={e => { setName(e.target.value); }} />
         <div className="sh-op bare"><b>Subject</b>
           <div className="sh-tiles" role="radiogroup" aria-label="Subject">
             {SUBJECTS.map(x => (
-              <button key={x} role="radio" aria-checked={x === sub} className={'sh-tile' + (x === sub ? ' on' : '')} onClick={() => pickSub(x)}><img src={ART(SUBPIC[x] ?? 'revise')} alt="" loading="lazy" />{x}</button>
+              <button key={x} role="radio" aria-checked={x === sub} className={'sh-tile' + (x === sub ? ' on' : '')} onClick={() => setSub(x)}><img src={ART(SUBPIC[x] ?? 'revise')} alt="" loading="lazy" />{x}</button>
             ))}
           </div>
         </div>
@@ -79,7 +75,7 @@ export function NewBook() {
       </div>
       <div className="sh-nb-go">
         <button className="sh-cta big" onClick={make}>
-          Place on the {sub} shelf <Icon name="arrow" size={18} width={2.2} />
+          Place on the shelf
         </button>
       </div>
     </div>

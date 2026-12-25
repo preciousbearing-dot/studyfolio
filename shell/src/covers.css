@@ -7,11 +7,17 @@
 .bk .t{position:absolute;z-index:2;font-family:Fraunces,Georgia,serif;font-weight:600;letter-spacing:-.01em;line-height:1.08}
 .bk .s{position:absolute;z-index:2;font-family:Inter,sans-serif;font-weight:600;letter-spacing:.16em;text-transform:uppercase}
 .bk .x{position:absolute;z-index:2}
+/* the block of pages under the cover, and the shadow of the whole notebook. Its pages show at the right and at the foot: where notebooks stand
+   side by side, leave them 4% of their width */
+.vb{position:relative;display:block;width:100%;text-align:left}
+.vb>.bk{width:100%;box-shadow:0 0 0 .5px rgba(0,0,0,.25),inset -1px 0 0 rgba(255,255,255,.18),inset 0 1px 0 rgba(255,255,255,.2)}
+.vb::before{content:"";position:absolute;inset:2.2% -3.5% -1.6% 3%;border-radius:2px 7px 7px 2px;background:repeating-linear-gradient(90deg,#fffdf6 0 1px,#d6cfbf 1px 2px);box-shadow:1px 1px 0 rgba(70,55,30,.6),0 14px 18px -8px rgba(10,8,4,.65),0 4px 6px -2px rgba(10,8,4,.4)}
+.bk .t[data-long]{overflow-wrap:break-word;hyphens:auto}
 /* 1 Forest linen: brass corners, gold double rule */
 .cv-forest{background:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(0,0,0,.06) 0 1px,transparent 1px 3px),#1B4A3D}
 .cv-forest .x.rule{left:14cqw;right:8cqw;top:30cqw;height:34cqw;border:.7cqw solid #CDAE6E;box-shadow:inset 0 0 0 1.6cqw #1B4A3D,inset 0 0 0 2.1cqw rgba(205,174,110,.7)}
-.cv-forest .t{left:14cqw;right:8cqw;top:38cqw;text-align:center;font-size:12cqw;color:#E9D3A0}
-.cv-forest .s{left:14cqw;right:8cqw;top:55cqw;text-align:center;font-size:4.2cqw;color:#CDAE6E}
+.cv-forest .t{left:14cqw;right:8cqw;top:35cqw;text-align:center;font-size:12cqw;color:#E9D3A0}
+.cv-forest .s{left:14cqw;right:8cqw;top:50cqw;text-align:center;font-size:4.2cqw;color:#CDAE6E}
 .cv-forest .x.c1,.cv-forest .x.c2{width:16cqw;height:16cqw;background:linear-gradient(135deg,#F2DDA4,#B88F45 55%,#8A6A2E)}
 .cv-forest .x.c1{right:0;top:0;clip-path:polygon(0 0,100% 0,100% 100%)}.cv-forest .x.c2{right:0;bottom:0;clip-path:polygon(100% 0,100% 100%,0 100%)}
 /* 2 Midnight leather: tooled gold border */
@@ -23,8 +29,8 @@
 /* 3 Cocoa suede: copper band */
 .cv-cocoa{background:linear-gradient(180deg,#6A3F2B,#4A2A1E)}
 .cv-cocoa .x.band{left:0;right:0;top:22cqw;height:30cqw;background:linear-gradient(180deg,#C98A5E,#A85F33);box-shadow:0 .8cqw 0 rgba(0,0,0,.2)}
-.cv-cocoa .t{left:14cqw;right:8cqw;top:27cqw;font-size:11.5cqw;color:#FFF3E6}
-.cv-cocoa .s{left:14cqw;right:8cqw;top:43cqw;font-size:4cqw;color:#FBE0C9}
+.cv-cocoa .t{left:14cqw;right:8cqw;top:25cqw;font-size:11.5cqw;color:#FFF3E6}
+.cv-cocoa .s{left:14cqw;right:8cqw;top:40cqw;font-size:4cqw;color:#FBE0C9}
 /* 4 Ivory cloth: forest spine band */
 .cv-ivory{background:repeating-linear-gradient(0deg,rgba(0,0,0,.025) 0 1px,transparent 1px 3px),#EFE7D6}
 .cv-ivory .x.band{left:0;top:0;bottom:0;width:26cqw;background:#1F4B3E}
@@ -49,11 +55,11 @@
   repeating-linear-gradient(45deg,transparent 0 5cqw,rgba(232,238,250,.18) 5cqw 5.6cqw),repeating-linear-gradient(-45deg,transparent 0 5cqw,rgba(232,238,250,.18) 5cqw 5.6cqw),#1E2F66}
 .cv-adire .x.plate{left:14cqw;right:8cqw;top:32cqw;height:46cqw;background:#1A2858;border:.6cqw solid rgba(232,238,250,.8);border-radius:2cqw}
 .cv-adire .t{left:16cqw;right:10cqw;top:37cqw;text-align:center;font-size:11.5cqw;color:#F2F5FC}
-.cv-adire .s{left:16cqw;right:10cqw;top:68cqw;text-align:center;font-size:4cqw;color:#B9C6E8}
+.cv-adire .s{left:16cqw;right:10cqw;top:63cqw;text-align:center;font-size:4cqw;color:#B9C6E8}
 /* 8 Exercise book: the school exercise book, made beautiful */
 .cv-exercise{background:linear-gradient(180deg,#2E58B8,#24479A)}
-.cv-exercise .x.head{left:12cqw;right:6cqw;top:9cqw;text-align:center;font:600 5cqw Inter,sans-serif;letter-spacing:.22em;color:#F6F1E7}
-.cv-exercise .x.label{left:14cqw;right:8cqw;top:28cqw;height:46cqw;background:#FFFDF8;border-radius:2cqw;border:.8cqw solid #E8B93C}
+.cv-exercise .x.head{white-space:nowrap;left:12cqw;right:6cqw;top:9cqw;text-align:center;font:600 5cqw Inter,sans-serif;letter-spacing:.22em;color:#F6F1E7}
+.cv-exercise .x.card0{left:14cqw;right:8cqw;top:28cqw;height:46cqw;background:#FFFDF8;border-radius:2cqw;border:.8cqw solid #E8B93C}
 .cv-exercise .x.ln{left:20cqw;right:14cqw;height:.4cqw;background:#9FB0D6}
 .cv-exercise .t{left:20cqw;right:14cqw;top:37cqw;font-family:Kalam,cursive;font-weight:400;font-size:9.5cqw;color:#1F3B73}
 .cv-exercise .s{left:20cqw;right:14cqw;top:52cqw;font:400 6cqw Kalam,cursive;letter-spacing:0;text-transform:none;color:#1F3B73}
@@ -61,7 +67,7 @@
 .cv-pure{background:#F7F7F5}
 .cv-pure .x.band{left:0;top:0;bottom:0;width:14cqw;background:#111}
 .cv-pure .t{left:24cqw;right:8cqw;bottom:22cqw;font-size:12cqw;color:#111}
-.cv-pure .s{left:24cqw;right:8cqw;bottom:14cqw;font-size:4cqw;color:#62625D}
+.cv-pure .s{left:24cqw;right:8cqw;bottom:12cqw;font-size:4cqw;color:#62625D}
 .cv-pure .x.dot{left:24cqw;top:14cqw;width:5cqw;height:5cqw;border-radius:50%;background:#111}
 .cv-linen,.cv-calf,.cv-pebble,.cv-adirecloth{background-size:cover;background-position:center}
 .cv-linen::after,.cv-calf::after,.cv-pebble::after,.cv-marbled::after,.cv-adirecloth::after{opacity:.45}
@@ -85,16 +91,18 @@
 .cv-marbled .x.spine{left:0;top:0;bottom:0;width:22cqw;background:var(--tx-oxblood) center/120cqw;box-shadow:.4cqw 0 .8cqw rgba(0,0,0,.35)}
 .cv-marbled .x.c1,.cv-marbled .x.c2{right:0;width:22cqw;height:22cqw;background:var(--tx-oxblood) center/120cqw}
 .cv-marbled .x.c1{top:0;clip-path:polygon(0 0,100% 0,100% 100%)}.cv-marbled .x.c2{bottom:0;clip-path:polygon(100% 0,100% 100%,0 100%)}
-.cv-marbled .x.plate{left:32cqw;right:10cqw;top:36cqw;height:30cqw;background:#F5EEDD;border:.6cqw solid #5A1D22;border-radius:1.4cqw;box-shadow:0 .6cqw 1.2cqw rgba(0,0,0,.3)}
+.cv-marbled .x.plate{left:32cqw;right:10cqw;top:36cqw;height:32cqw;background:#F5EEDD;border:.6cqw solid #5A1D22;border-radius:1.4cqw;box-shadow:0 .6cqw 1.2cqw rgba(0,0,0,.3)}
 .cv-marbled .t{left:35cqw;right:13cqw;top:40cqw;text-align:center;font-size:9.5cqw;color:#2A1A10}
-.cv-marbled .s{left:35cqw;right:13cqw;top:56cqw;text-align:center;font-size:3.4cqw;color:#6B5040}
+.cv-marbled .s{left:35cqw;right:13cqw;top:54cqw;text-align:center;font-size:3.4cqw;color:#6B5040}
 .cv-adirecloth{background:var(--tx-adire) center/150cqw}
 .cv-adirecloth .x.plate{left:14cqw;right:8cqw;top:32cqw;height:46cqw;background:#18244F;border:.6cqw solid rgba(232,238,250,.85);border-radius:2cqw;box-shadow:0 .8cqw 1.6cqw rgba(0,0,0,.4)}
 .cv-adirecloth .t{left:16cqw;right:10cqw;top:37cqw;text-align:center;font-size:11.5cqw;color:#F2F5FC}
-.cv-adirecloth .s{left:16cqw;right:10cqw;top:68cqw;text-align:center;font-size:4cqw;color:#B9C6E8}
+.cv-adirecloth .s{left:16cqw;right:10cqw;top:63cqw;text-align:center;font-size:4cqw;color:#B9C6E8}
 .cv-suede{background:var(--tx-suede) center/130cqw}
 .cv-suede::after{opacity:.35}
 .cv-suede .x.stitch{left:11cqw;right:5cqw;top:5cqw;bottom:5cqw;border:.55cqw dashed rgba(246,226,198,.75);border-radius:2.2cqw}
-.cv-suede .x.tag{left:11cqw;right:-1cqw;top:30cqw;height:28cqw;background:linear-gradient(180deg,#C9895B,#A0592E);border-radius:1.2cqw 0 0 1.2cqw;box-shadow:0 .8cqw 1.4cqw rgba(0,0,0,.35),inset 0 .3cqw 0 rgba(255,255,255,.2)}
+.cv-suede .x.cband{left:11cqw;right:-1cqw;top:43.5cqw;height:28cqw;background:linear-gradient(180deg,#C9895B,#A0592E);border-radius:1.2cqw 0 0 1.2cqw;box-shadow:0 .8cqw 1.4cqw rgba(0,0,0,.35),inset 0 .3cqw 0 rgba(255,255,255,.2)}
 .cv-suede .t{left:17cqw;right:6cqw;top:46cqw;font-size:11.5cqw;color:#FFF3E6;text-shadow:0 .25cqw .3cqw rgba(0,0,0,.35)}
 .cv-suede .s{left:17cqw;right:6cqw;top:61cqw;font-size:4cqw;color:#FBE0C9}
+/* a book as small as four on a shelf: this print would be 3 px high, so only the name stands on it */
+@container (max-width: 74px) { .bk .s, .bk .x.head { display: none; } }

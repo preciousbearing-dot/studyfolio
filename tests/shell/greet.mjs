@@ -26,6 +26,10 @@ check('without a name, no line with a gap for the name is used', nameless);
 const named = greet({ now: at(2026, 12, 15, 8), name: 'Tobi', random: seq(0, 0, 0.9) });
 check('with a name, it is put in its own part (drawn in gold)', named.n === 'Tobi' && text(named) === 'Good morning, Tobi.');
 
+let his = true;
+for (let h = 0; h < 24; h++) for (let i = 0; i < 40; i++) if (greet({ now: at(2026, 12, 15, h), name: 'Tobi', random: Math.random }).n !== 'Tobi') his = false;
+check('when his name is known, every greeting has it', his);
+
 // never the same headline twice in a row
 const first = greet({ now: at(2026, 12, 15, 19), name: 'Tobi', random: seq(0, 0, 0.9) });
 const again = greet({ now: at(2026, 12, 15, 19), name: 'Tobi', previous: first.key, random: seq(0, 0, 0.9) });

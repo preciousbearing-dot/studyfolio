@@ -33,7 +33,7 @@ with sync_playwright() as p:
     pg.goto(URL); w(500); enter(pg)
     # ---- the screens around the notebook
     all_said('Home', '#shell', True)
-    for t in ('Library', 'School', 'Classroom'):
+    for t in ('Library', 'School', 'Class'):
         pg.click(f'#shell nav >> text={t}'); w(400); all_said(t, '#shell', True)
     pg.click('#shell nav >> text=Home'); w(300)
     pg.click('#shell .sh-plus'); w(400); all_said('The + sheet', '#shell', True)

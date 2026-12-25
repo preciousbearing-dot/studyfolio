@@ -10,6 +10,8 @@ import { check as follow } from '../../engine/working.js';
 import { mark } from '../../engine/marking.js';
 import { mathify } from '../../engine/mathify.js';
 import { split } from '../../engine/exercise.js';
+import { PARTS as LISTED } from '../../engine/parts.js';
+import { readFileSync } from 'node:fs';
 import { check, eq as same, finish } from './dsl.mjs';
 import { rng } from './fuzz.mjs';
 const eq = (n, a, b) => same(n, JSON.stringify(a), JSON.stringify(b));
@@ -110,4 +112,5 @@ eq('a number and a ′ are not broken at the end of a line', [pieces('It is ₦3
 { const p = pieces('Find $(2 -5; 1/2 3x)$. Then $|3 1; 2 4| = 10$ and $a * b = 2a$, not $(x + 1)$.'), m = p.filter(x => x.mat);
   eq('a matrix in a sentence has its rows and columns', m.map(x => [x.open, x.end || '', x.mat.map(r => r.map(k => k.map(y => y.t).join('')).join(' ')).join('; ')]), [['(', '.', '2 −5; 1/2 3x'], ['|', '', '3 1; 2 4']]);
   eq('... said row by row, and * may stand between $', plain('$(2 5; 1 3)$ and $a * b$').replace(/ +/g, ' ').trim(), 'matrix, row 1: 2, 5; row 2: 1, 3, and a ∗ b'); }
+for (const l of [LESSON, BASIC]) eq(`the list Home reads is the lesson itself (${l.id})`, LISTED[l.id], l.parts.map(p => [p.id, p.t, Math.max(1, Math.round(JSON.parse(readFileSync(new URL(`../../src/voice/${l.id}/${p.id}.json`, import.meta.url))).end / 60))]));
 finish();

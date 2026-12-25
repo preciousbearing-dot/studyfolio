@@ -62,9 +62,9 @@ function Details({ kind }: { kind: string }) {
     case 'marble': case 'marbled': return <><X c="spine" /><X c="c1" /><X c="c2" /><X c="plate" /></>;
     case 'adire': case 'adirecloth': return <X c="plate" />;
     case 'exercise':
-      return <><div className="x head">EXERCISE BOOK</div><X c="label" /><X c="ln" style={{ top: '47cqw' }} /><X c="ln" style={{ top: '64cqw' }} /></>;
+      return <><div className="x head">EXERCISE BOOK</div><X c="card0" /><X c="ln" style={{ top: '47cqw' }} /><X c="ln" style={{ top: '64cqw' }} /></>;
     case 'linen': return <><X c="panel" /><X c="br1" /><X c="br2" /></>;
-    case 'suede': return <><X c="stitch" /><X c="tag" /></>;
+    case 'suede': return <><X c="stitch" /><X c="cband" /></>;
     default: return null;
   }
 }
@@ -72,7 +72,7 @@ function Details({ kind }: { kind: string }) {
 /* On these covers the title has room for one line only (the small line stands right under it): a longer one is set smaller, and only a very
    long one is cut. [width of the title's place, its full size], in hundredths of the cover's width. */
 const ONE: Record<string, [number, number]> = {
-  forest: [76, 12], cocoa: [76, 11.5], ivory: [56, 12], marble: [50, 9.5], marbled: [50, 9.5], exercise: [66, 9.5], linen: [74, 11.5], pebble: [80, 12], suede: [75, 11.5],
+  forest: [66, 12], cocoa: [76, 11.5], ivory: [56, 12], marble: [46, 9.5], marbled: [46, 9.5], exercise: [66, 9.5], linen: [68, 11.5], pebble: [80, 12], suede: [75, 11.5],
 };
 function oneLine(k: string, title: string): CSSProperties | undefined {
   const o = ONE[k];
@@ -81,19 +81,18 @@ function oneLine(k: string, title: string): CSSProperties | undefined {
   return { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: `${size.toFixed(2)}cqw`, lineHeight: `${(o[1] * 1.08).toFixed(2)}cqw` };
 }
 
-export function Cover({ kind, title = '', sub = '', className = '', style }: { kind: string; title?: string; sub?: string; className?: string; style?: CSSProperties }) {
+/** A notebook: its cover, on the block of its pages. `flat`: the cover alone (it is on its way to being open). */
+export function Cover({ kind, title = '', sub = '', flat }: { kind: string; title?: string; sub?: string; flat?: boolean }) {
   const k = coverInfo(kind).id;
-  return (
-    <div className={`bk cv-${k} ${className}`} style={style} aria-hidden="true">
+  const cover = (
+    <div className={`bk cv-${k}`} aria-hidden="true">
       <Details kind={k} />
-      {title && <div className="t" style={oneLine(k, title)}>{title}</div>}
+      {title && <div className="t" style={oneLine(k, title)} data-long={title.split(' ').some(w => w.length > 10) || undefined}>{title}</div>}
       {sub && <div className="s">{sub}</div>}
     </div>
   );
+  return flat ? cover : <span className="vb">{cover}</span>;
 }
 
-/** The small line under the title: class and subject, as on the canvas ("SS1 · Algebra"). */
-export function subline(meta: { sub: string; cls: string }, title: string): string {
-  const parts = [meta.cls, meta.sub !== title ? meta.sub : ''].filter(Boolean);
-  return parts.join(' · ');
-}
+/** The small line under the title: the class. (The subject stands on the shelf's plate; both together did not fit a label.) */
+export const subline = (meta: { cls: string }): string => meta.cls;

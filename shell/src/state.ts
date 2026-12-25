@@ -6,7 +6,7 @@ export type View = 'home' | 'library' | 'school' | 'classroom';
 /** Things drawn over a view. Back closes the top one first. */
 export type LayerKind =
   | 'plus' | 'newbook' | 'menu' | 'rename' | 'cover' | 'move' | 'delete'
-  | 'arrange' | 'libstyle' | 'settings' | 'appearance' | 'backups' | 'trash' | 'old' | 'soon' | 'questions' | 'topic' | 'homebook' | 'lesson' | 'part' | 'board' | 'quick' | 'size' | 'ai' | 'aikey' | 'packs' | 'set' | 'name' | 'subject';
+  | 'arrange' | 'libstyle' | 'settings' | 'appearance' | 'backups' | 'trash' | 'old' | 'soon' | 'questions' | 'topic' | 'homebook' | 'lesson' | 'part' | 'board' | 'quick' | 'size' | 'ai' | 'aikey' | 'packs' | 'set' | 'name' | 'subject' | 'progress' | 'collection' | 'letter' | 'guess' | 'find' | 'contents';
 export interface Layer {
   kind: LayerKind;
   /** The notebook it is about (menu, rename, cover, move, delete). */
@@ -34,7 +34,7 @@ export interface Fly {
 
 export interface ShellState {
   phase: Phase;
-  /** Welcome tour slide, 0 to 2. */
+  /** Welcome tour slide, 0 to 3. */
   step: number;
   /** The splash and the tour are being watched again, asked for in Settings: afterwards he is back where he asked. */
   replay: boolean;

@@ -9,7 +9,7 @@ from test_shapes import check, fails, until, OPEN
 PIC = os.environ.get('PIC')
 INIT = "window.__awake=null;window.Capacitor={Plugins:{StudyFolioVoice:{addListener:async()=>{},speak:async()=>{window.__phone=1},stop:async()=>{},awake:async o=>{window.__awake=o.on}}}}"
 class Bo(Le):
-    def room(self, w=600): self.ev('goBack()'); self.w(300); self.ev("S.screen==='book2'&&goBack()"); self.w(1700); self.pg.click('#shell >> text=Classroom'); self.w(900)
+    def room(self, w=600): self.ev('goBack()'); self.w(300); self.ev("S.screen==='book2'&&goBack()"); self.w(1700); self.pg.click('#shell .sh-tab >> text=Class'); self.w(900)
     def st(self): return self.ev('BOARD.state()')
     def wait(self, js, ms=20000): until(self.pg, js, ms)
     def ink(self):

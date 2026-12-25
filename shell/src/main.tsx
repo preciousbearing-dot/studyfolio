@@ -11,7 +11,7 @@ import './screens.css';
 import './amani.css';
 import { Amani, amaniBack } from './Amani';
 import { Arrange } from './Arrange';
-import { BOOK, DESK, HAND, SHELF, preload } from './art';
+import { BOOK, ART, preload } from './art';
 import { BookMenu, CoverSheet, DeleteSheet, MoveSheet, RenameSheet } from './BookMenu';
 import { setTextures } from './covers';
 import { placeAll } from './data';
@@ -22,12 +22,16 @@ import { LibStyle } from './LibStyle';
 import { Board, Quick } from './Board';
 import { Lesson, Part, Packs } from './Lesson';
 import { Library } from './Library';
+import { Collection, Guess, LetterPage, ProgressPage } from './Progress';
+import { Find } from './Find';
+import { Contents } from './Contents';
+import { keepTime } from './days';
 import { NewBook } from './NewBook';
 import { Classroom, School, Subject } from './School';
 import { AiKey, AiKeys } from './AiKeys';
 import { Backups, NameSheet, OldBooks, SetPage, Settings, Trash } from './Settings';
 import { Splash } from './Splash';
-import { bump, get, pop, push, set, useShell, type Layer, type Panel, type Phase } from './state';
+import { bump, get, pop, push, set, top, useShell, type Layer, type Panel, type Phase } from './state';
 import { apply } from './theme';
 import { HomeBook, SizeSheet, Topic } from './Topic';
 import { Welcome } from './Welcome';
@@ -83,6 +87,12 @@ function LayerView({ l }: { l: Layer }) {
     case 'old': return <OldBooks />;
     case 'packs': return <Packs />;
     case 'subject': return <Subject />;
+    case 'progress': return <ProgressPage />;
+    case 'collection': return <Collection />;
+    case 'letter': return <LetterPage />;
+    case 'guess': return <Guess />;
+    case 'find': return <Find />;
+    case 'contents': return <Contents id={l.id!} />;
     case 'topic': return <Topic name={l.what ?? ''} />;
     case 'lesson': return <Lesson topic={l.what ?? ''} />;
     case 'part': return <Part key={l.k} topic={l.what ?? ''} id={l.k ?? ''} />;
@@ -122,7 +132,7 @@ function App() {
   /* watched again: the splash stays as long as when the app starts, then the tour */
   useEffect(() => {
     if (!s.replay) return;
-    preload([DESK, HAND, SHELF]);
+    preload([1, 2, 3].map(i => ART(`tour${i}`)));
     const t = setTimeout(endSplash, SPLASH_MS);
     return () => clearTimeout(t);
   }, [s.replay]);
@@ -212,12 +222,15 @@ const shell: Shell = {
     apply();
     placeAll();
     bump();
-    if (settings().tour !== 1) preload([DESK, HAND, SHELF]);
+    if (settings().tour !== 1) preload([1, 2, 3].map(i => ART(`tour${i}`)));
     endSplash();
   },
   whenApp: () => inApp,
 };
 (window as unknown as { SHELL: Shell }).SHELL = shell;
+
+/* his time at it, for his progress; a class or a revision goes on without a touch */
+keepTime(() => ['board', 'quick'].includes(top()?.kind ?? ''), saveSettings);
 
 const host = document.getElementById('shell');
 setTextures();

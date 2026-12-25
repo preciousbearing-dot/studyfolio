@@ -11,27 +11,9 @@ import { Icon } from './icons';
 import { data, exer, lessons } from './legacy';
 import { push } from './state';
 import { inkText } from './ink';
+import { TOPICS } from './topics';
 import { toNotebook } from './Topic';
 import { Panel, Row, Seg } from './ui';
-
-type Term = [string, string[]];
-export const TOPICS: Record<string, Term[]> = {
-  SS1: [
-    ['First term', ['Number bases', 'Modular arithmetic', 'Indices', 'Logarithms', 'Sets', 'Simple equations and variation']],
-    ['Second term', ['Quadratic equations', 'Logical reasoning', 'Construction', 'Proofs of simple theorems']],
-    ['Third term', ['Trigonometric ratios', 'Mensuration: lengths and areas', 'Statistics: presenting data', 'Probability']],
-  ],
-  SS2: [
-    ['First term', ['Approximation and errors', 'Sequences and series', 'Quadratic equations', 'Simultaneous equations']],
-    ['Second term', ['Linear inequalities', 'Logic', 'Circle geometry', 'Bearings and distances']],
-    ['Third term', ['Sine and cosine rules', 'Mean, median and mode', 'Measures of spread', 'Probability']],
-  ],
-  SS3: [
-    ['First term', ['Surds', 'Matrices and determinants', 'Coordinate geometry of a straight line']],
-    ['Second term', ['Differentiation', 'Integration', 'Longitude and latitude', 'Surface areas and volumes']],
-    ['Third term', ['WAEC revision: algebra', 'WAEC revision: geometry and trigonometry', 'WAEC revision: statistics']],
-  ],
-};
 
 interface SchoolData {
   topics?: Record<string, number>;
@@ -180,7 +162,7 @@ function Basics() {
     <section>
       <div className="sh-hd"><h2>{BASICS}</h2></div>
       <div className="sh-group">
-        <Row className="sh-topicgo sh-basicgo" pic={topicArt(BASICS)} title="Things you must remember" sub={got.l.parts.map(p => p.t).join(', ')} onClick={() => push({ kind: 'lesson', what: BASICS })} />
+        <Row className="sh-topicgo sh-basicgo" pic={topicArt(BASICS)} title="Things you must remember" sub="Signs, brackets, factors, fractions, roots" onClick={() => push({ kind: 'lesson', what: BASICS })} />
       </div>
     </section>
   );

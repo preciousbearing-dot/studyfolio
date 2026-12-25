@@ -50,7 +50,7 @@ with sync_playwright() as p:
     for face in () if PART == 'rest' else ('paper', 'adire', 'harmattan', 'zobo'):
         for md in ('light', 'dark'):
             ev("([f,m])=>{DATA.look={face:f};DATA.mode=m;render()}", [face, md]); w(330); bad = {}
-            for tab in ('Home', 'Library', 'School', 'Classroom'):
+            for tab in ('Home', 'Library', 'School', 'Class'):
                 pg.click(f'#shell .sh-tab >> text={tab}'); w(330); bad[tab] = ev(CON, '#shell *')
             ev("SHELL.back()"); w(100); pg.click('#shell .sh-tab >> text=Home'); w(80); pg.click('#shell [aria-label="Settings"]'); w(330); bad['Settings'] = ev(CON, '#shell .sh-panel *')
             pg.click('#shell .sh-sets >> text=Look'); w(330); bad['Look'] = ev(CON, '#shell .sh-panel:last-child *'); ev("SHELL.back()"); w(60)

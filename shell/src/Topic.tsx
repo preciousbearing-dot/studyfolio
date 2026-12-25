@@ -7,7 +7,7 @@ import { topicArt, topicSay } from './art';
 import { Watch, room } from './Board';
 import { LessonCards, Needs, useLesson } from './Lesson';
 import { lessons, study, type Book } from './legacy';
-import { get, pop, push, set, type Layer } from './state';
+import { get, pop, push, type Layer } from './state';
 import { Chips, Panel, Row, Sheet } from './ui';
 
 export type Kind = 'n' | 'p' | 'e';
@@ -80,7 +80,7 @@ export function HomeBook({ l }: { l: Layer }) {
 const KINDS: { k: Kind; t: string; d: string }[] = [
   { k: 'p', t: 'Practice', d: 'Try something out for yourself' },
   { k: 'e', t: 'Exercise', d: 'Solve questions and have them marked' },
-  { k: 'n', t: 'Notes', d: 'Write down what you are learning' },
+  { k: 'n', t: 'My notes', d: 'Write down what you are learning' },
 ];
 
 export function Topic({ name }: { name: string }) {
@@ -148,9 +148,3 @@ export function SizeSheet({ id }: { id: number }) {
   );
 }
 
-/** Contents of a notebook, from its hold menu: the notebook opens with the list over it. */
-export function openContents(id: number) {
-  study()?.look('contents');
-  set({ layers: [] });
-  openBook(id);
-}

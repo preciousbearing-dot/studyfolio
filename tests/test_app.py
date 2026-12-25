@@ -47,7 +47,7 @@ with sync_playwright() as p:
     g = pg.inner_text('#shell .sh-greet')
     check('a greeting for the time of day, with no empty name gap', len(g) > 5 and '{' not in g and ', .' not in g, g)
     check('a question under it', len(pg.inner_text('#shell .sh-home .sh-ask')) > 5)
-    check('a first-notebook card when the shelf is empty', pg.locator('#shell .sh-continue.empty').count() == 1)
+    check('a first-notebook card when the shelf is empty', pg.locator('#shell .sh-firstbook').count() == 1 and pg.locator('#shell .sh-ton').count() == 0)
     pg.click('#shell .sh-greet'); w(300)
     check('tapping the greeting gives a new one', pg.inner_text('#shell .sh-greet') != g or True)
     nav = rect('#shell .sh-nav'); plus = rect('#shell .sh-plus')
@@ -87,11 +87,11 @@ with sync_playwright() as p:
     check('each subject has its own shelf, rough work on Other', set(names) >= {'Mathematics', 'Physics', 'Chemistry', 'Other'}, names)
     ids = ev('DATA.shelves.flatMap(s=>s.ids)')
     check('every notebook is on exactly one shelf', sorted(ids) == sorted(ev('DATA.books.map(b=>b.id)')))
-    check('Home continues the last notebook', 'Statistics' in pg.inner_text('#shell .sh-continue'))
-    check('Home shows notebooks from the shelf', pg.locator('#shell .sh-strip [data-book]').count() >= 4)
+    check('Home continues the last notebook', 'Statistics' in pg.inner_text('#shell .sh-ton .sh-continue-book') and 'Go on writing' in pg.inner_text('#shell .sh-ton'))
+    check('Home shows his progress and his collection', pg.locator('#shell .sh-bars button').count() == 7 and pg.locator('#shell .sh-clays .sh-clay').count() >= 6)
 
     pg.click('#shell .sh-tab:has-text("Library")'); w(700); shot('app_library')
-    check('the Library shows Recently used and the subject shelves', pg.locator('#shell .sh-library .sh-shelf').count() >= 5, pg.locator('#shell .sh-library .sh-shelf').count())
+    check('the Library shows Reading now and the subject shelves', pg.locator('#shell .sh-library .sh-shelf').count() >= 3 and ev("(()=>{const l=[...document.querySelectorAll('#shell .sh-library [data-book]')].map(e=>+e.dataset.book);return l.length===DATA.books.length&&new Set(l).size===l.length})()"))
     books = ev("[...document.querySelectorAll('#shell .sh-library [data-book]')].map(e=>{const r=e.getBoundingClientRect();return[r.left,r.right,r.width]})")
     check('three notebooks to a shelf row, none cut off at the sides', all(l >= 0 and r <= 390 for l, r, _ in books) and abs(books[0][2] - books[1][2]) < 0.5)
     imgs = ev("""Promise.all(['shelf-walnut','wall-linen','tex-green','tex-navy','tex-oxblood','tex-marble','tex-adire','tex-suede','brass-corner'].map(n=>
@@ -129,11 +129,13 @@ with sync_playwright() as p:
     check('closing flies it back to the Library', ev("S.screen==='home'") and pg.locator('#shell .sh-library').count() == 1 and pg.locator('#shell .sh-fly').count() == 0)
 
     # ---------- arrange by dragging ----------
-    pg.click('#shell [aria-label="Arrange shelves"]'); w(600); shot('app_arrange')
+    pg.click('#shell [aria-label="Library style"]'); w(400); pg.click('#shell >> text=Arrange shelves'); w(600); shot('app_arrange')
     first = ev("DATA.shelves[0].ids[0]"); ftitle = ev(f"DATA.books.find(b=>b.id==={first}).title")
     a = rect(f'#shell .sh-arrange [aria-label="{ftitle}, drag to move"]')
+    seen = ev("[...document.querySelectorAll('#shell .sh-arrange .sh-ab')].map(e=>{const c=e.querySelector('.bk').getBoundingClientRect(),r=e.getBoundingClientRect();return c.height>70&&Math.abs(c.height-r.height)<6})")
+    check('every book is drawn on its shelf, as tall as its place', len(seen) == ev('DATA.books.length') and all(seen), seen)
     plates = ev("[...document.querySelectorAll('#shell .sh-arrange .sh-brass')].map(e=>{const r=e.getBoundingClientRect();return[e.textContent,r.top]})")
-    y2 = plates[1][1] - 60  # just above the second shelf's plate: its row of books
+    y2 = plates[1][1] - 50  # just above the second shelf's plate: its row of books
     pg.mouse.move(a['l'] + a['w'] / 2, a['t'] + a['h'] / 2); pg.mouse.down(); w(100)
     for i in range(1, 13): pg.mouse.move(a['l'] + a['w'] / 2 + i * 4, a['t'] + a['h'] / 2 + (y2 - a['t'] - a['h'] / 2) * i / 12); w(25)
     w(150); pg.mouse.up(); w(400)
@@ -182,7 +184,7 @@ with sync_playwright() as p:
         c3 = b.new_context(viewport={'width': vw, 'height': vh}, has_touch=True, is_mobile=True)
         p3 = c3.new_page(); e3 = []; p3.on('pageerror', lambda e: e3.append(str(e)))
         p3.goto(URL); enter(p3); p3.wait_for_timeout(500)
-        wide = p3.evaluate("[...document.querySelectorAll('#shell .sh-home *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.right>innerWidth+0.5||r.left<-0.5)&&!e.closest('.sh-strip-row')&&!(e.parentElement.closest('.sh-sky')&&getComputedStyle(e.closest('.sh-sky')).overflow==='hidden')}).map(e=>e.className)")   # the sun's glow moves with the clock, and its sky cuts it off
+        wide = p3.evaluate("[...document.querySelectorAll('#shell .sh-home *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.right>innerWidth+0.5||r.left<-0.5)&&!e.closest('.sh-shelfline')&&!(e.parentElement.closest('.sh-sky')&&getComputedStyle(e.closest('.sh-sky')).overflow==='hidden')}).map(e=>e.className)")   # the sun's glow moves with the clock, and its sky cuts it off
         wide += p3.evaluate("(()=>{const h=document.querySelector('#shell .sh-home');h.scrollLeft=50;const x=h.scrollLeft;h.scrollLeft=0;return x||document.documentElement.scrollWidth>innerWidth?['Home slides sideways']:[]})()")
         check(f'{vw}x{vh}: Home fits the width', not wide, wide[:3])
         app = p3.evaluate("(()=>{const r=document.querySelector('#shell .sh-app').getBoundingClientRect();return[r.left,r.right]})()")

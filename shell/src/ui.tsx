@@ -1,14 +1,14 @@
 /* Small parts shared by the screens: a bottom sheet, a panel with a back arrow, a held/tapped notebook, choice chips. */
-import { useRef, type CSSProperties, type ReactNode, type PointerEvent as RPointerEvent } from 'react';
-import { ART } from './art';
+import { useState, useRef, type CSSProperties, type ReactNode, type PointerEvent as RPointerEvent } from 'react';
+import { ART, moving } from './art';
 import { Cover, subline } from './covers';
 import { Icon } from './icons';
 import type { Book } from './legacy';
 import { pop } from './state';
 
-export function Sheet({ title, children, label }: { title?: string; label?: string; children: ReactNode }) {
+export function Sheet({ title, children, label }: { title?: ReactNode; label?: string; children: ReactNode }) {
   return (
-    <div className="sh-sheetwrap" role="dialog" aria-modal="true" aria-label={label ?? title}>
+    <div className="sh-sheetwrap" role="dialog" aria-modal="true" aria-label={label ?? (typeof title === 'string' ? title : undefined)}>
       <div className="sh-scrim" onClick={pop} />
       <div className="sh-bsheet">
         <div className="sh-grip" aria-hidden="true" />
@@ -19,6 +19,11 @@ export function Sheet({ title, children, label }: { title?: string; label?: stri
   );
 }
 
+/** The same sculpture, moving once as its page opens. It lies over the still one, so nothing is missing if it cannot be shown. */
+function Moves({ src }: { src: string }) {
+  const m = moving(src), [t] = useState(() => Date.now()), [ok, setOk] = useState(true);
+  return m && ok && !matchMedia('(prefers-reduced-motion: reduce)').matches ? <img className="mv" src={`${m}?${t}`} alt="" onError={() => setOk(false)} /> : null;
+}
 /** A page of its own over a tab: a round way back, a big title (with its sculpture, or under a picture), and what it holds. */
 export function Panel({ title, children, right, id, onBack = pop, pic, hero, over, mid, foot }: {
   title: string; children: ReactNode; right?: ReactNode; id: string; onBack?: () => void;
@@ -47,7 +52,7 @@ export function Panel({ title, children, right, id, onBack = pop, pic, hero, ove
         </header>
         {hero ? (
           <>
-            <div className="sh-heropic"><img src={hero} alt="" />{foot && head}</div>
+            <div className="sh-heropic"><img src={hero} alt="" /><Moves src={hero} />{foot && head}</div>
             <div className="sh-overpic">{!foot && head}{children}</div>
           </>
         ) : <>{head}{children}</>}
@@ -131,7 +136,7 @@ export function BookButton({ b, onOpen, onHold, away, style, className = '' }: {
         onOpen(e.currentTarget);
       }}
     >
-      <Cover kind={b.cover} title={b.title} sub={subline(b.meta, b.title)} />
+      <Cover kind={b.cover} title={b.title} sub={subline(b.meta)} />
     </button>
   );
 }

@@ -28,8 +28,18 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(StudyFolioVoicePlugin.class);
         registerPlugin(StudyFolioTopicsPlugin.class);
         super.onCreate(savedInstanceState);
+        smallPrint();
         edgeToEdge();
         hideBars();
+    }
+
+    /** Android draws no letter in a web view smaller than 8 px unless told otherwise. The small print on a notebook's cover is
+     *  smaller than that on a shelf: swollen to 8 px it ran out of its label (seen on his phone in 0.32.0). */
+    private void smallPrint() {
+        WebView wv = getBridge().getWebView();
+        if (wv == null) return;
+        wv.getSettings().setMinimumFontSize(1);
+        wv.getSettings().setMinimumLogicalFontSize(1);
     }
 
     /** Draw under the camera cut-out and behind the bars (no black band); keep the page clear of the on-screen keyboard. */

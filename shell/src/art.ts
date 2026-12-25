@@ -1,8 +1,5 @@
 /* Artwork, made by Precious for StudyFolio (see docs/design/ART.md). Paths are relative to index.html. */
 export const BOOK = 'img/art/book.webp';
-export const DESK = 'img/art/desk.webp';
-export const HAND = 'img/art/hand.webp';
-export const SHELF = 'img/art/books.webp';
 
 /** Starts loading pictures early, so they are ready when their screen opens. */
 export function preload(paths: readonly string[]): void {
@@ -15,6 +12,9 @@ export function preload(paths: readonly string[]): void {
 
 /** The brand's sculptures (made with Blender: docs/design/new-look-2). The theme colours them with `filter: var(--pf)`. */
 export const ART = (name: string): string => `img/brand/${name}.webp`;
+/** The sculptures that move once when their page opens (their first picture is the still one). */
+const MOVING = ['maths', 'quad', 'fractions', 'indices'];
+export const moving = (src: string): string | null => { const n = /([a-z]+)\.webp$/.exec(src)?.[1]; return n && MOVING.includes(n) ? ART('m_' + n) : null; };
 
 /** Which sculpture stands for a topic, and what the topic is, in a sentence. */
 const TOPIC_ART: [RegExp, string, string][] = [

@@ -1,21 +1,26 @@
-/* Home: the greeting, the notebook to carry on with, School and the tutor, and a strip of the shelf.
-   Also the bottom bar (Home · Library · + · School · Classroom) and the + sheet. */
+/* Home, as the brand has it (docs/design/new-look-2): the greeting under this hour's sky, three steps for today, his progress, his
+   collection, a question to sleep on and the Sunday letter; on the first day, only where to begin. Also the bottom bar and the + sheet. */
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { openBook } from './Fly';
 import { greet } from './greet';
 import { Icon, PATHS, type IconName } from './icons';
 import { data, exer, safeApi, update, showTheUpdate } from './legacy';
-import { createBook, quickPage, recent, useData, written } from './data';
-import { get, push, set, useShell, type View } from './state';
+import { bookById, createBook, quickPage, recent, useData } from './data';
+import { lastBook, letter } from './days';
+import { done, goStep, usePlan } from './plan';
+import { Chart, CollectionRow, SleepOn } from './Progress';
+import { get, pop, push, set, useShell, type Layer, type LayerKind, type View } from './state';
 import { ART } from './art';
 import { useSky } from './sky';
-import { BookButton, Sheet } from './ui';
+import { BookButton, Row, Sheet } from './ui';
 
 const LAST_GREETING = 'sf-greeting';
 /** One greeting per opening of the app: it stays put while Home is showing. */
+let greetedAs = '';
 let greeting: ReturnType<typeof greet> | null = null;
 function todaysGreeting() {
-  if (greeting) return greeting;
+  if (greeting && greetedAs === firstName()) return greeting;
+  greetedAs = firstName();
   const last = recent(1)[0];
   let previous: string | undefined;
   try {
@@ -38,27 +43,18 @@ function another() {
   set({ rev: get().rev + 1 });
 }
 
-const ago = (t?: number): string => {
-  if (!t) return '';
-  const m = Math.round((Date.now() - t) / 60000);
-  if (m < 1) return 'just now';
-  if (m < 60) return `${m} min ago`;
-  const h = Math.round(m / 60);
-  if (h < 24) return `${h} h ago`;
-  const d = Math.round(h / 24);
-  return d === 1 ? 'yesterday' : `${d} days ago`;
-};
+/** The nights and the early morning belong to the evening. */
+const evening = () => { const h = new Date().getHours(); return h >= 17 || h < 4; };
 
 export function Home() {
   const d = useData();
   const s = useShell();
   const g = useMemo(todaysGreeting, [s.rev]);
-  const last = recent(1)[0];
-  const strip = recent(4);
-  const shelf = strip.length ? strip : d.books.slice(0, 4);
   const api = safeApi();
   const up = update();
   const sky = useSky(g.date);
+  const first = !d.books.length, name = firstName();
+  const l = letter();
   return (
     <main className="sh-view sh-home" aria-label="Home">
       <div className="sh-today" ref={sky.hero}>
@@ -66,97 +62,109 @@ export function Home() {
         <div className="sh-home-top">
           <button className="sh-date" onClick={sky.play} aria-label={`${g.date}. Touch to see the whole day pass`}>
             <img src={ART(sky.icon)} alt="" />
-            <span ref={sky.date}>{g.date}</span>
+            <span ref={sky.date}>{first ? 'Your first day' : g.date}</span>
+          </button>
+          <button className="sh-round" aria-label="Find anything" onClick={() => push({ kind: 'find' })}>
+            <Icon name="find" width={1.8} />
           </button>
           <button className="sh-round" aria-label="Settings" onClick={() => push({ kind: 'settings' })}>
-            <Icon name="gear" />
+            <Icon name="tune" width={1.8} />
           </button>
         </div>
-        <h1 className="sh-greet" key={g.key} onClick={another}>
-          {g.a}
-          {g.n && <i>{g.n}</i>}
-          {g.b}
-        </h1>
-        <p className="sh-ask" key={g.key + '-q'}>{g.q}</p>
+        {first ? <h1 className="sh-greet">Welcome{name && <>, <i>{name}</i></>}.</h1> : (
+          <h1 className="sh-greet" key={g.key} onClick={another}>
+            {g.a}
+            {g.n && <i>{g.n}</i>}
+            {g.b}
+          </h1>
+        )}
+        <p className="sh-ask" key={g.key + '-q'}>{first ? 'Nothing here yet, and that is the best page of all.' : g.q}</p>
       </div>
 
       {up.info && (
         <div className="sh-notice">
-          <span>StudyFolio {up.info.version} is ready.</span>
+          <img src={ART('i_down')} alt="" />
+          <span><b>StudyFolio {up.info.version} is ready</b></span>
           <button className="sh-pill" onClick={showTheUpdate}>See update</button>
         </div>
       )}
+      {first ? <FirstDay /> : <Tonight />}
       {api?.remindBackup() && (
         <div className="sh-notice gold">
-          <span>Your notebooks live only on this phone. Save a copy to Google Drive or WhatsApp to keep them safe.</span>
+          <img src={ART('i_safe')} alt="" />
+          <span><b>Keep a copy somewhere else</b><small>Your notebooks live only on this phone.</small></span>
           <span className="sh-notice-acts">
             <button className="sh-pill" onClick={() => api.exportAll()}>Save a copy</button>
-            <button className="sh-link" onClick={() => api.remindLater()}>Later</button>
+            <button className="sh-pill soft" onClick={() => api.remindLater()}>Later</button>
           </span>
         </div>
       )}
-
-      <div className="sh-hd">
-        <h2>{last ? 'Go on writing' : 'Start here'}</h2>
-      </div>
-      {last ? (
-        <div className="sh-continue">
-          <BookButton b={last} away={s.fly?.id === last.id} onOpen={el => openBook(last.id, el)} className="sh-continue-book" />
-          <button className="sh-continue-text" onClick={e => openBook(last.id, e.currentTarget.parentElement?.querySelector('[data-book]'))}>
-            <b>{last.title}</b>
-            <span>
-              {[last.meta.sub !== last.title ? last.meta.sub : '', `page ${Math.min(last.last, last.pages.length - 1) + 1}`, ago(last.used)].filter(Boolean).join(', ')}
-            </span>
-            <em>
-              Open page <Icon name="arrow" size={15} width={2.2} />
-            </em>
-          </button>
-        </div>
-      ) : (
-        <button className="sh-continue empty" onClick={() => push({ kind: 'newbook' })}>
-          <img src={ART('tour1')} alt="" />
-          <span className="sh-continue-text">
-            <b>Your first notebook</b>
-            <span>Pick a cover, a subject and paper.</span>
-            <em>Make it <Icon name="arrow" size={15} width={2.2} /></em>
-          </span>
-        </button>
+      {!first && (
+        <>
+          <section className="sh-homeprog">
+            <div className="sh-hd"><h2>Your progress</h2><button className="sh-link" onClick={() => push({ kind: 'progress' })}>See all</button></div>
+            <Chart />
+          </section>
+          <section>
+            <div className="sh-hd"><h2>Your collection</h2><button className="sh-link" onClick={() => push({ kind: 'collection' })}>See all</button></div>
+            <p className="sh-stand sh-under">Every topic is a sculpture. It stays clay until you solve your way through it.</p>
+            <CollectionRow />
+          </section>
+          <SleepOn />
+          <section className="sh-group sh-lettered">
+            {l ? <Row pic={ART('i_page')} title="Your week, in a letter" sub={`From Amani, ${l.date}`} onClick={() => push({ kind: 'letter' })} />
+              : <div className="sh-row still"><img src={ART('i_page')} alt="" /><span className="sh-row-text"><b>Your week, in a letter</b><small>From Amani, on Sunday evening</small></span></div>}
+          </section>
+        </>
       )}
-
-      {shelf.length > 0 && (
-        <section className="sh-strip">
-          <div className="sh-hd">
-            <h2>From your shelf</h2>
-            <button className="sh-link" onClick={() => set({ view: 'library' })}>See all</button>
-          </div>
-          <div className="sh-strip-row">
-            {shelf.map(b => (
-              <div key={b.id} className="sh-strip-item">
-                <BookButton b={b} away={s.fly?.id === b.id} onOpen={el => openBook(b.id, el)} onHold={() => push({ kind: 'menu', id: b.id })} />
-                <span>{b.title}</span>
-                <small>{written(b) ? `${written(b)} page${written(b) > 1 ? 's' : ''}` : 'Empty'}</small>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <div className="sh-hd">
-        <h2>Learn something</h2>
-      </div>
-      <div className="sh-pair">
-        <button className="sh-card" onClick={() => set({ view: 'school' })}>
-          <img src={ART('quad')} alt="" />
-          <b>School</b>
-          <span>Topics for SS1 to SS3, term by term</span>
-        </button>
-        <button className="sh-card" onClick={() => set({ view: 'classroom' })}>
-          <img src={ART('maths')} alt="" />
-          <b>Classroom</b>
-          <span>Amani teaches at the board</span>
-        </button>
-      </div>
     </main>
+  );
+}
+
+/** Three small steps for this evening (or this day): his own page, a class, some questions. */
+function Tonight() {
+  const s = useShell();
+  const { steps, at } = usePlan(s);
+  const book = useRef<HTMLDivElement>(null);
+  const b = bookById(steps.find(x => x.k === 'page')?.id) ?? lastBook() ?? data().books[0];
+  const is = steps.map(x => at !== Infinity && done(x, at)), next = is.indexOf(false), started = at !== Infinity, left = steps.reduce((n, x, i) => n + (is[i] ? 0 : x.m), 0);
+  const cover = () => book.current?.querySelector('[data-book]');
+  const all = started && next < 0;
+  return (
+    <section className="sh-ton">
+      <div className="sh-hd">
+        <h2>{all ? (evening() ? 'Done for tonight' : 'Done for today') : started ? 'Go on' : evening() ? 'For tonight' : 'For today'}</h2>
+        {left > 0 && <span>About {left} minutes</span>}
+      </div>
+      <div className="sh-tg">
+        <div ref={book}>{b && <BookButton b={b} away={s.fly?.id === b.id} onOpen={el => openBook(b.id, el)} onHold={() => push({ kind: 'menu', id: b.id })} className="sh-continue-book" />}</div>
+        <ol>
+          {steps.map((x, i) => (
+            <li key={x.k + (x.key ?? x.sid ?? x.pid)} className={is[i] ? 'done' : ''}>
+              <button onClick={() => goStep(steps, i, x.k === 'page' ? cover() : null)}><b>{x.t}</b><small>{x.s}, {x.m} min</small></button>
+            </li>
+          ))}
+        </ol>
+      </div>
+      {all ? <p className="sh-stand">That was everything. Whatever you add now is extra.</p>
+        : steps.length > 0 && <button className="sh-cta big sh-begin" onClick={() => goStep(steps, Math.max(0, next), steps[Math.max(0, next)].k === 'page' ? cover() : null)}>{started && next > 0 ? `Go on with step ${next + 1}` : 'Begin'}</button>}
+    </section>
+  );
+}
+
+/** Before there is a notebook. */
+function FirstDay() {
+  return (
+    <>
+      <button className="sh-mathtile sh-firstbook" onClick={() => push({ kind: 'newbook' })}>
+        <img src={ART('tour1')} alt="" />
+        <span><b>Your first notebook</b><small>Give it a name and a cover</small></span>
+      </button>
+      <section className="sh-group sh-firstrows">
+        <Row pic={ART('bases')} title="Or begin with a topic" sub="SS1 opens with Number bases" onClick={() => set({ view: 'school' })} />
+        <Row pic={ART('i_cam')} title="Or bring your homework" sub="Snap, paste or type its questions" onClick={() => push({ kind: 'questions' })} />
+      </section>
+    </>
   );
 }
 
@@ -164,9 +172,16 @@ const TABS: { id: View; name: string; icon: IconName }[] = [
   { id: 'home', name: 'Home', icon: 'home' },
   { id: 'library', name: 'Library', icon: 'library' },
   { id: 'school', name: 'School', icon: 'school' },
-  { id: 'classroom', name: 'Classroom', icon: 'classroom' },
+  { id: 'classroom', name: 'Class', icon: 'classroom' },
 ];
 
+/** The pages of a tab that keep the bar: it lies over them. Sheets come over the bar; a lesson, a class and the like have the screen alone. */
+const UNDER = new Set<LayerKind>(['settings', 'set', 'appearance', 'backups', 'trash', 'old', 'ai', 'packs', 'subject', 'topic', 'lesson', 'progress', 'collection', 'contents']);
+const SHEETS = new Set<LayerKind>(['plus', 'menu', 'rename', 'cover', 'move', 'delete', 'size', 'name', 'homebook', 'soon', 'questions', 'guess', 'find']);
+export function navOver(l: Layer[]): boolean {
+  const pages = l.filter(x => !SHEETS.has(x.kind));
+  return pages.length > 0 && UNDER.has(pages[pages.length - 1].kind);
+}
 export function Nav() {
   const s = useShell();
   const plusOpen = s.layers.some(l => l.kind === 'plus');
@@ -194,7 +209,7 @@ export function Nav() {
     </button>
   );
   return (
-    <nav className="sh-nav" aria-label="Main" ref={bar}>
+    <nav className={'sh-nav' + (navOver(s.layers) ? ' over' : '')} aria-label="Main" ref={bar}>
       <span className="sh-navpill" ref={pill} aria-hidden="true" />
       {tab(TABS[0])}
       {tab(TABS[1])}
@@ -202,9 +217,9 @@ export function Nav() {
         className={'sh-plus' + (plusOpen ? ' open' : '')}
         aria-label="Add: new notebook, quick page, file or question"
         aria-expanded={plusOpen}
-        onClick={() => (plusOpen ? set({ layers: [] }) : set({ layers: [{ kind: 'plus' }] }))}
+        onClick={() => (plusOpen ? pop() : push({ kind: 'plus' }))}
       >
-        <Icon name="plus" size={26} width={2.4} />
+        <Icon name="plus" size={24} width={2} />
       </button>
       {tab(TABS[2])}
       {tab(TABS[3])}
