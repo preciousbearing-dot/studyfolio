@@ -40,6 +40,14 @@ Mended means: tested here, not yet run by CI, not on any phone.
 | 32 | **A whole number that was rounded:** 101.1 cm² was called wrong where the answer is 101, "to 3 significant figures"; 136.7 m where it is 137. | found while checking Trigonometric ratios | yes | mended (`nearly` in `engine/marking.js`): the first is told to look at the rounding, the second is right. 37° for 36.9° is told that it is rounded too far |
 | 33 | **Degrees and minutes**, 36°52′, as the printed tables have them, could not be marked against 36.9°. | Duet's report on Trigonometric ratios | yes | mended (`minutes` in `marking.js`) |
 | 34 | `cos(α)=2000×6×7/281600`, then `cos(α)≈0.2983`, called wrong. | Longitude and latitude | no | passes now, with the question's words and without; not seen again |
+| 35 | **Derivatives were not followed**: dy/dx after y, the chain rule, a value put in, dy/dx = 0, tangents, rates joined. | Differentiation, Rates of change | yes | mended (`engine/calculus.js`): a right one passes, a wrong one is told; the answers can be marked |
+| 36 | **Integrals were not followed**, with limits or without. | Integration | yes | mended (the same file); without limits, a missing + c is pointed out |
+| 37 | **sin(π/2) was read in degrees**, so sin(π/2) − sin 0 = 1 was called wrong. | Integration | yes | mended (`turns` in `engine/calc.js`): an angle written with π and no ° is in radians. The calculator itself is unchanged |
+| 38 | **A second `x=(2+4)/2`, for another point, was called wrong.** | Straight line | yes | mended: pointed out only |
+| 39 | **Answers that could not be marked:** "M(5, 5)", "AB = 5, BC = 5", two points, "minimum (1, −2)", "Maximum", "36π cm²/s". | Straight line, Rates of change | yes | mended (`engine/several.js`, `engine/marking.js`) |
+| 40 | **x² typed with a raised 2** was not read as a power; 10 m/s² was wrong against 10 m/s^2. | found while mending 35 | yes | mended (`lift` in `engine/working.js`) |
+| 41 | **"y = x^2" stood as typed** under a picture. | drawing Differentiation | yes | mended (`engine/picdata.js`) |
+| 42 | **`[x^2]_1^3`**, the square bracket with limits, is not read. | Integration | yes | open: the values are written out instead |
 
 ## To look at before a topic is given out
 - `money` states Nigeria's VAT rate (7.5%, from tax firms' pages): check it against the law itself.
@@ -58,3 +66,4 @@ Mended means: tested here, not yet run by CI, not on any phone.
 | Simultaneous equations | every one | all | yes |
 | Variation, Inequalities, Polynomials, Sequences, Binary operations, Matrices, Angles and polygons, Circle geometry | every one | all (three small corrections in Matrices and Angles) | yes; eight parts looked at closely (none of Sequences), all measured for lines too wide |
 | Trigonometric ratios, Bearings, Sine and cosine rules, Graphs of sine and cosine, Lengths and areas, Surface areas and volumes, Longitude and latitude | every one, the numbers by a script | all, no fault of maths | yes, all measured for lines too wide; six parts looked at closely (none of the last two topics) |
+| Straight line, Differentiation, Rates of change, Integration | every one | all (four small corrections of words) | yes, all measured for lines too wide; four parts looked at closely |

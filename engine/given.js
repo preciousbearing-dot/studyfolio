@@ -11,7 +11,7 @@ const SIZE = /\b(?:distances?|lengths?|sides?|radius|radii|diameters?|heights?|w
 const TWO = 'is|of|at|in|on|to|by|an|as|or|if|it|do|be|we|he|so|no|up|do|cm|km|kg|mm|my|me|us|go';
 const SPLIT = new RegExp(`[,;?:\\n]|\\.(?=\\s|$)|(?<![A-Za-z^_])(?!(?:sin|cos|tan|log|det)(?![a-z]))(?:[A-Za-z]{3,}|(?:${TWO})(?![A-Za-z]))`);
 export function stated(text) {
-  let t = String(text || '').slice(0, 2000).replace(/[₦$]/g, '').replace(/(\d)[  ,](?=\d{3}(?!\d))/g, '$1').replace(/²/g, '^2').replace(/³/g, '^3').replace(/[–−]/g, '−'); const none = { list: [], plain: false };
+  let t = String(text || '').slice(0, 2000).replace(/[₦$]/g, '').replace(/(\d)[  ,](?=\d{3}(?!\d))/g, '$1').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, s => { const t = [...s].map(c => (c === '⁻' ? '−' : '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c))).join(''); return t.length > 1 ? `^(${t})` : '^' + t; }).replace(/[–−]/g, '−'); const none = { list: [], plain: false };
   if (/(?:^|\s)\((?:[a-e]|i{1,3})\)\s/.test(t) || /(^|\s)A[.)]\s.*\sB[.)]\s/.test(t)) return none; const kept = [], c = [...t], out = [];
   for (let i = 0; i < c.length; i++) { const m = '([|'.includes(c[i]) && kept.length < 40 ? matrixAt(c, i) : null; if (m) { out.push(String.fromCharCode(0xE000 + kept.length)); kept.push(c.slice(i, m.end).join('')); i = m.end - 1; } else out.push(c[i]); } t = out.join('');
   const cond = /\b(?:when|if|where|given|passes)\b/i.test(t), list = [], back = s => s.replace(/[\uE000-\uE0FF]/g, x => kept[x.charCodeAt(0) - 0xE000]), bal = s => { let d = 0; for (const x of s) { if (x === '(') d++; if (x === ')' && --d < 0) return false; } return !d; };

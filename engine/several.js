@@ -13,7 +13,7 @@ const cutUp = (t, order) => t.split(order ? /\s*[,;<>]\s*(?:and\s+)?|\s+and\s+/ 
 const unitOf = (naira, sign, tail) => (naira ? '₦' : sign || ((/^(km\/h|m\/s|[cmk]?m[²³]?|k?g|mg|ml|N|s|h)(?![A-Za-z])/.exec(tail) || /^(hour|minute|second|day|week|month|year|metre|litre)/i.exec(tail) || [])[1] || '').toLowerCase());
 
 function key(a, val) {
-  const t = clean(a).replace(/\.$/, ''), p = /^\((.+),(.+)\)$/.exec(t); if (p) { const v = [p[1], p[2]].map(x => (new RegExp(`^\\s*${N}\\s*$`).test(x) ? val(x.trim()) : NaN)); return v.every(Number.isFinite) ? { point: v } : null; }
+  const t = clean(a).replace(/\.$/, '').replace(/^[A-Z](?=\()/, ''), p = /^\((.+),(.+)\)$/.exec(t); if (p) { const v = [p[1], p[2]].map(x => (new RegExp(`^\\s*${N}\\s*$`).test(x) ? val(x.trim()) : NaN)); return v.every(Number.isFinite) ? { point: v } : null; }
   if (BAN.test(t)) return null; const l = cutUp(t).map(s => { const m = ITEM.exec(s.replace(/\s*[=:]\s*/, ' ')); if (!m || /\d/.test(m[1]) || m[1].length > 32 || m[5].length > 24) return null; const v = val(m[3]); return Number.isFinite(v) ? { name: label(m[1]), v, u: unitOf(m[2], m[4], m[5]) } : null; });
   return l.length > 1 && l.length < 7 && l.every(Boolean) ? { l } : null;
 }
@@ -35,6 +35,9 @@ const soft = (k, h) => h.dec && Math.abs(k.v - h.v) <= .01 * Math.abs(k.v) || !u
 const EITHER = new RegExp(String.raw`^${N}\s*(?:%|°|[cmk]?m)?(?: or ${N}\s*(?:%|°|[cmk]?m)?)+$`), both = t => clean(t).replace(/(^|[\s,=≈])(?:[A-Za-z]|[α-ωΑ-Ω]|∠\s*[A-Z]{1,3})\s*[=≈]\s*(?=[−√\d-])/g, '$1').replace(/,?\s+or\s+/g, ' and ');
 export function several(a, question, texts, val) {
   if (EITHER.test(clean(a))) return several(both(a), question, texts.map(both), val);
+  const kind = /^(max|min)(?:imum)?(?: point)?(?: at| is|:)? (?=[A-Z]?\()/i.exec(clean(a)); if (kind) { const v = several(clean(a).slice(kind[0].length), question, texts, val), l = texts.join(' '), is = /\bmax/i.test(l), no = /\bmin/i.test(l), w = /^max/i.test(kind[0]); return !v || v.is !== 'r' ? v : is === no ? U(`The point is right. Say whether it is a maximum or a minimum.`) : is === w ? R : W('The point is right. Look again whether it is a maximum or a minimum.'); }
+  const PTS = /[A-Z]?\(([^(),]+),([^(),]+)\)/g, pts = t => { const l = [...clean(t).matchAll(PTS)].map(m => [val(m[1].trim()), val(m[2].trim())]); return l.length && l.every(p => p.every(Number.isFinite)) && !clean(t).replace(PTS, '').replace(/\b(?:and|or|the|points?|are|is|at)\b|[,;.:&=\s]/gi, '') ? l : null; }, many = pts(a);
+  if (many && many.length > 1) { if (!texts.length) return null; const o = []; for (let i = texts.length - 1; i >= 0 && o.length < many.length; i--) { const l = pts(texts[i]); if (!l) break; o.unshift(...l); } if (!o.length) return U('It asks for points. Write each one as (x, y).'); const has = (l, p) => l.some(x => near(x[0], p[0]) && near(x[1], p[1])); if (o.length < many.length) return o.every(p => has(many, p)) ? U(`The answer has ${many.length} points. Give every one of them.`) : W('This is not the answer.'); return o.length === many.length && many.every(p => has(o, p)) ? R : W(many.some(p => has(o, p)) ? 'Not every point here is right.' : 'This is not the answer.'); }
   const K = key(a, val); if (!K || !texts.length) return null; const end = texts[texts.length - 1];
   if (K.point) {
     const p = [...texts].reverse().map(t => /^(?:.*[^\d)])?\(([^(),]+),([^(),]+)\)\.?$/.exec(clean(t))).find(Boolean), g = p && [p[1], p[2]].map(x => val(x.trim())), xy = {}; for (const t of texts) for (const q of his(t, val) || []) if (/^[xy]$/i.test(q.raw)) xy[q.raw.toLowerCase()] = q;

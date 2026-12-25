@@ -13,6 +13,7 @@ import { given, stated } from './given.js';
 import { mathify } from './mathify.js';
 import { matrixLines, dets } from './matrices.js';
 import { ineqLines, ineq, lineKey } from './ineq.js';
+import { calcLines, calculus, rateIn } from './calculus.js';
 import { worded, namesFor, saidIn, unitLetters, changeOf } from './worded.js';
 
 const LET = [...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZθαβγλμφбвгдёзийклмнпртуфцчшщъыьэюя'], isC = (n, v) => !!n && n.type === 'char' && n.v === v, gap = n => n.type === 'space' || isC(n, ' '), C = v => ({ type: 'char', v, mode: 'math' });
@@ -33,8 +34,11 @@ const whole = r => r.length > 0 && r.every(n => n.type === 'char' && /^\d$/.test
 const mix = r => { const out = []; r = r.map(n => { const m = { ...n }; for (const k in m) if (Array.isArray(m[k])) m[k] = mix(m[k]); return m; }); for (let i = 0; i < r.length; i++) { const n = r[i]; if (n.type === 'frac' && !n.sup && whole(n.num || []) && whole(n.den || []) && val(n.num) < val(n.den)) { let j = out.length; while (j && gap(out[j - 1])) j--; let k = j; while (k && out[k - 1].type === 'char' && /^\d$/.test(out[k - 1].v) && !out[k - 1].sup && !out[k - 1].sub) k--; if (k < j && !(k && isC(out[k - 1], '.'))) { out.push({ type: 'paren', open: '(', close: ')', body: [...out.splice(k), C('+'), n] }); continue; } } out.push(n); } return out; };
 /* how a school writes a number, put as the calculator reads it: ₦900 is 900, 54 600 is 54600, 1011_2 is 11, 0.11_2 is 3/4 and 23_x is 2x + 3 */
 const D = n => !!n && n.type === 'char' && /^\d$/.test(n.v), bare = n => !n.sup && !n.sub;
-export function plainly(r) {   /* the naira sign and the spaces between thousands */
-  const s = r.filter(n => !isC(n, '₦')).map(n => { const m = { ...n }; for (const k in m) if (Array.isArray(m[k])) m[k] = plainly(m[k]); return m; }), out = [];
+const RAISED = '⁰¹²³⁴⁵⁶⁷⁸⁹', raised = n => !!n && n.type === 'char' && (n.v === '⁻' || RAISED.includes(n.v) && n.v.length === 1);
+/* x² typed with a raised figure is x with a power; after 3/x or m/s made into a fraction it belongs to what is below the line */
+const lift = r => { if (!r.some(raised)) return r; const out = []; for (let i = 0; i < r.length; i++) { const b = out[out.length - 1]; if (!raised(r[i]) || !b || b.sup || b.type === 'space' || b.type === 'char' && !/^[\p{L}\d]$/u.test(b.v)) { out.push(r[i]); continue; } const sup = []; while (raised(r[i])) { sup.push(C(r[i].v === '⁻' ? '−' : String(RAISED.indexOf(r[i].v)))); i++; } i--; const d = b.type === 'frac' && b.den, e = d && d[d.length - 1]; out[out.length - 1] = e && e.type === 'char' && !e.sup ? { ...b, den: [...d.slice(0, -1), { ...e, sup }] } : { ...b, sup }; } return out; };
+export function plainly(r0) {   /* the naira sign, the spaces between thousands, and raised figures */
+  const r = lift(r0), s = r.filter(n => !isC(n, '₦')).map(n => { const m = { ...n }; for (const k in m) if (Array.isArray(m[k])) m[k] = plainly(m[k]); return m; }), out = [];
   for (let i = 0; i < s.length; i++) { if (gap(s[i]) && [1, 2, 3].every(k => D(s[i + k])) && !D(s[i + 4]) && s.slice(i + 1, i + 3).every(bare)) { let k = out.length; while (k && D(out[k - 1]) && bare(out[k - 1])) k--; const w = out.length - k; if (w > 0 && w < 4 && !isC(out[k - 1], '.')) { let j = k; while (j && D(out[j - 1])) j--; out.push(s[i + 1], s[i + 2], s[i + 3]); i += 3; while (gap(s[i + 1] || {}) && [2, 3, 4].every(q => D(s[i + q])) && !D(s[i + 5])) { out.push(s[i + 2], s[i + 3], s[i + 4]); i += 4; } continue; } } out.push(s[i]); }
   return out;
 }
@@ -61,12 +65,13 @@ export function check(rows, o = {}) {
 /* the same a line at a time, for the page: it stops after each so that his keys are never held up */
 export function* steps(rows, o = {}) {
   const book = new Map(), put = r => mix(named(unbase(plainly(r)), book)), st = o.ask ? stated(o.ask) : { list: [] };   /* what stands in the question itself: its equations, inequalities, matrices */
-  const asked = st.list.map(x => { try { return { kind: x.kind, plain: st.plain, row: put(mathify(x.t) || [...x.t].map(v => (v === ' ' ? { type: 'space' } : C(v)))) }; } catch (e) { return null; } }).filter(Boolean);
-  return yield* lineByLine(rows.map(put), o, asked);
+  const asked = st.list.map(x => { try { return { kind: x.kind, plain: st.plain, row: put(mathify(x.t) || [...x.t].map(v => (v === ' ' ? { type: 'space' } : C(v)))) }; } catch (e) { return null; } }).filter(x => x && !(x.kind === 'e' && calculus(x.row)));
+  const rt = o.ask ? rateIn(o.ask) : null; let given_ = null; try { given_ = rt && put(mathify(rt)); } catch (e) { given_ = null; }
+  return yield* lineByLine(rows.map(put), { ...o, rate: given_ }, asked);
 }
 function* lineByLine(rows, o, asked = []) {
   let PI = 0, seen = new WeakMap(); const piRow = r => { if (!PI) return r; let q = seen.get(r); if (!q) { q = swap(r, n => (isC(n, 'π') ? { ...n, v: 'ж' } : n)); seen.set(r, q); } return q; };
-  const deg = o.deg !== false, run = (r, vals) => calcRow(piRow(r), { deg, quick: true, vars: Object.fromEntries(Object.entries(PI ? { ...vals, ж: PI } : vals).map(([k, n]) => [k, V(n)])) }), num = (r, vals) => { const q = run(r, vals); return q.error || !Number.isFinite(q.value.n) ? NaN : q.value.n; };
+  let deg = o.deg !== false; const run = (r, vals) => calcRow(piRow(r), { deg, turns: true, quick: true, vars: Object.fromEntries(Object.entries(PI ? { ...vals, ж: PI } : vals).map(([k, n]) => [k, V(n)])) }), num = (r, vals) => { const q = run(r, vals); return q.error || !Number.isFinite(q.value.n) ? NaN : q.value.n; };
   /* a unit at the end of a side (5 cm, 12 m²) is set apart: it is not letters */
   const UNITS = ['cm', 'mm', 'km', 'kg', 'mg', 'ml', 'm', 'g', 's', 'h', 'N'];
   function unit(r) { for (const u of UNITS) { const k = r.length - u.length; if (k < 1 || ![...u].every((c, i) => isC(r[k + i], c) && !r[k + i].sub && (i === u.length - 1 || !r[k + i].sup))) continue; const b = r[k - 1]; if (!(gap(b) || u.length > 1 && b.type === 'char' && /\d/.test(b.v))) continue; const q = r[r.length - 1].sup, e = q ? q.map(n => n.v).join('') : ''; if (q && !/^[23]$/.test(e)) continue; const rest = trim(r.slice(0, k)); if (rest.length && !(rest[rest.length - 1].type === 'char' && '+−-×÷='.includes(rest[rest.length - 1].v))) return { row: rest, u: u + e }; } return { row: r, u: '' }; }
@@ -280,25 +285,33 @@ function* lineByLine(rows, o, asked = []) {
   }
   function verdict1(S, row) {
     const go = () => { try { return judge(S, row); } catch (e) { return { is: 'skip', say: 'This line could not be read.' }; } }; let j = go();
-    if (told(j) && hint !== null && (hasPi(row) ? before.length && !hasPi(before[before.length - 1].row) : before.some(p => hasPi(p.row)))) for (const q of PIS) { PI = q; const m = go(); PI = 0; if (!told(m) && m.is !== 'skip') return { ...m, round: true, pi: true }; } return j;
+    if (told(j) && hint !== null && (hasPi(row) ? before.length && !hasPi(before[before.length - 1].row) : before.some(p => hasPi(p.row)))) for (const q of PIS) { PI = q; const m = go(); PI = 0; if (!told(m) && m.is !== 'skip') return { ...m, round: true, pi: true }; }
+    /* sin x where x is in radians, as it is in all of calculus: the line is looked at both ways before it is called wrong */
+    if (told(j) && hint !== null && (CX.here() || [row, ...before.map(p => p.row)].some(hasPi)) && [row, ...before.map(p => p.row)].some(TRIG)) { deg = !deg; const m = go(); deg = !deg; if (!told(m) && m.is !== 'skip') return m; }
+    if (told(j) && again(S)) return { is: 'maybe', say: `There is another value of ${S.alts[0].s[0].l[0]} above. If this is another point, that is fine.` }; return j;
   }
+  /* x = (2 + 4)/2 when x is known already and other lines stand between: the next of two points */
+  const again = S => { const s = S.alts.length === 1 && S.alts[0].s, k = s && s.length > 1 && lone(s[0].row) && s[0].l.length === 1 && s[0].l[0], b = before[before.length - 1]; return !!k && k in env && !!b && !b.l.includes(k) && s.slice(1).every(x => !x.l.length) && plain(s[1].row) === null; };
   function take(S, row, j) {   /* kept for the lines below. What comes after a slip is held against the slip, so one slip is told once */
     S.row = row; before.push(S); if (!j.round) lits(row, t => { exact.add(t); return null; });
     const a = S.alts.length === 1 && S.alts[0].s, last = a && a[a.length - 1]; if (a && a.length > 1 && !S.cont && lone(a[0].row) && a[0].l.length === 1 && !last.l.length) { const k = a[0].l[0]; env[k] = num(last.row, {}); if (j.round) tols[k] = own(last); else delete tols[k]; }
   }
-  const fresh = () => { before.length = 0; IQ.fresh(); exact.clear(); for (const k in env) delete env[k]; for (const k in tols) delete tols[k]; };
+  const fresh = () => { before.length = 0; IQ.fresh(); CX.fresh(); exact.clear(); for (const k in env) delete env[k]; for (const k in tols) delete tols[k]; };
   const sets = setLines(), inside = r => { const t = tail(trim(r)).r, s = t.length && t[0].type === 'char' && LEAD.includes(t[0].v) ? trim(t.slice(1)) : t; return !s.length || words(s) ? null : s; };
   const MX = matrixLines({ num }, asked.filter(a => a.kind === 'm').map(a => a.row)), rnd2 = () => rnd(), IQ = ineqLines({ num, roots, lettersOf, compare, own, rnd: rnd2, clean: inside }, o.ask || '', asked.filter(a => a.kind === 'q'));
+  const CX = calcLines({ value: (r, vals) => { const q = calcRow(piRow(r), { deg: false, quick: true, vars: Object.fromEntries(Object.entries(vals).map(([k, n]) => [k, V(n)])) }); return q.error || !Number.isFinite(q.value.n) ? NaN : q.value.n; }, lettersOf: r => { const q = lettersOf(r); return q && q.l ? q.l : null; }, rnd: () => rnd(), own: r => plain(r) !== null, hintFor, words, compare: (a, b) => compare(a, b, {}) }, o.ask || '', asked.filter(a => a.kind === 'e').map(a => a.row), o.rate || null);
   const A = []; A.plain = asked.length > 0 && asked[0].plain && asked.every(a => a.kind === 'e'); for (const a of asked) { if (a.kind === 'q') continue; let S = null; const r = dets(a.row, MX.names); try { S = read(r); } catch (e) { continue; } if (S.skip || S.each || S.expr || S.cont || !S.l.length || S.alts.length !== 1 || S.alts[0].s.length !== 2) continue; S.row = r; A.push(S); const [p, q] = S.alts[0].s; MX.give(v => num(p.row, v) - num(q.row, v), S.l); }
   A.sol = Object.fromEntries([...new Set(A.flatMap(p => p.l))].map(x => [x, A.length > 1 ? pair(A.map(asEq), x) : null]));
   for (const [at, raw] of rows.entries()) {
-    MX.inv(raw); const row = dets(raw, MX.names, MX.sole), start = !before.length && !IQ.here && !MX.any;
+    MX.inv(raw); let row = dets(raw, MX.names, MX.sole); const start = !before.length && !IQ.here && !MX.any; let area = null;
+    { const r = inside(row), k = r && (CX.take(r, start && !out.some(x => x.is !== 'skip'), env, x => (plain(x) && plain(x).includes('.') ? half(plain(x)) * 1.0001 : r.some(n => isC(n, '≈')) ? own({ row: x, ap: true }) : 0)) || (deep(r, n => isC(n, '∫')) && CX.whole(r, start))); if (k) { out.push(o.soft && o.soft.has(at) && told(k) ? { is: 'maybe' } : k); yield; continue; } const q = r && deep(r, n => isC(n, '∫')) ? CX.clear(r) : null; if (q) { area = CX.known(r); row = q; } }
     const m = sets(setText(row)); if (m) { out.push(m); yield; continue; }
     const k = MX.take(row, start); if (k) { out.push(k); yield; continue; } MX.rest(); if (ineq(row)) { const q = { ...IQ.take(row) }; if (q.round) q.say = 'Rounded.'; delete q.round; out.push(q); yield; continue; }
     let S = read(row), j; if (S.skip) { out.push({ is: 'skip', say: S.skip }); continue; }
     if (S.each) { const l = S.each.map(p => { const q = read(p); if (q.skip || q.each) return { is: 'skip', say: q.skip || 'This line is not read yet.' }; const v = verdict(q, p); take(q, p, v); return v; }); j = l.sort((a, b) => RANK.indexOf(a.is) - RANK.indexOf(b.is))[0]; if (start && !told(j) && !j.q) j = { is: 'first' }; }
-    else { const soft = o.soft && o.soft.has(at) && before.length > 0, have = soft && new Set(before.flatMap(p => p.l)); j = soft && S.l.some(x => !have.has(x)) ? { is: 'maybe' } : verdict(S, row, soft); if (soft && j.is !== 'ok') { fresh(); j = verdict(S, row); }   /* it may begin something new, so only what follows is joined on */
-      if (S.label && told(j)) { const w = read(row, true), v = !w.skip && !w.each && verdict(w, row); if (v && v.is === 'ok') { S = w; j = v; } } take(S, row, j); }
+    else { const soft = o.soft && o.soft.has(at) && before.length > 0, have = soft && new Set(before.flatMap(p => p.l)); j = soft && S.l.some(x => !have.has(x)) ? { is: 'maybe' } : CX.plain(S, verdict(S, row, soft), env); if (soft && j.is !== 'ok') { fresh(); j = verdict(S, row); }   /* it may begin something new, so only what follows is joined on */
+      if (S.label && told(j)) { const w = read(row, true), v = !w.skip && !w.each && verdict(w, row); if (v && v.is === 'ok') { S = w; j = v; } } take(S, row, j); CX.note(S); }
+    if (area !== null && (j.is === 'skip' || j.is === 'maybe')) j = area ? { is: 'ok' } : { is: 'maybe', say: 'The app does not see where this integral comes from. Look at what is under it, and at the limits.' };
     j = { ...j }; if (j.round) j.say = j.pi ? 'With π rounded.' : 'Rounded.'; delete j.round; delete j.pi; delete j.q; if (!j.hint) delete j.hint; out.push(j); yield;
   }
   return out;

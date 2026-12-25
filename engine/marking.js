@@ -3,6 +3,7 @@
      mark(q, docs) → { is: 'r' right | 'w' wrong | 'u' not sure, say }
    It says wrong only when it can prove it. Anything else is 'u', and he marks that one himself. */
 import { check, plainly, based } from './working.js';
+import { slopeLine } from './calculus.js';
 import { calcRow } from './calc.js';
 import { markSets, setty } from './setalg.js';
 import { pageLines } from './pagesum.js';
@@ -59,6 +60,8 @@ const done = r => { const p = parts(r); return !!p && p.flat().every(q => { cons
 function special(a, text, lines) {
   if (!a || /\n/.test(a)) return null; const end = lines[lines.length - 1], t = toText(end.row).trim(), yn = /^(yes|no)\.?$/i.exec(a.trim());
   if (yn) { const l = [...lines].reverse().map(x => /^(yes|no)\b/i.exec(toText(x.row).trim())).find(Boolean); return !l ? NOTSURE('It asks for yes or no. Write it on a line of its own.') : l[1].toLowerCase() === yn[1].toLowerCase() ? { is: 'r' } : { is: 'w', say: 'It is the other one. Look at your working again.' }; }
+  const mm = /^(?:an? |it is an? )?(max|min)(?:imum)?(?: point)?\.?$/i.exec(a.trim());
+  if (mm) { const l = [...lines].reverse().map(x => toText(x.row)).find(s => /\b(?:max|min)/i.test(s)), hi = l && /\bmax/i.test(l), lo = l && /\bmin/i.test(l); return !l || hi === lo || /\bnot\b/i.test(l) ? NOTSURE('It asks whether it is a maximum or a minimum. Write one of the two on a line of its own.') : hi === /^max/i.test(mm[1]) ? { is: 'r' } : { is: 'w', say: 'It is the other one. Look at the sign of the second derivative again.' }; }
   const by = /^(\d+) ?[×x] ?(\d+)$/; if (by.test(a.trim()) && /\border\b/i.test(text)) { const k = by.exec(a.trim()), m = [...lines].reverse().map(x => /(?:^|[=\s])(\d+)\s*(?:[×x]|by)\s*(\d+)\.?$/.exec(toText(x.row).trim())).find(Boolean); return !m ? NOTSURE('Write the order as rows × columns.') : m[1] === k[1] && m[2] === k[2] ? { is: 'r' } : { is: 'w', say: m[1] === k[2] && m[2] === k[1] ? 'The rows come first, then the columns.' : 'This is not the order.' }; }
   if (/[a-z]{4,}/i.test(a.replace(/sqrt/gi, ''))) return null; const k = row(a.trim()); if (!k) return null;
   if (ineq(k)) {
@@ -101,6 +104,12 @@ export function mark(q, docs) {
 }
 function markAll(q, docs) {
   const lines = hisLines(docs).map(l => ({ ...l, row: strip(plainly(l.row)) })); if (!lines.length) return NOTSURE('There is no working on this page.');
+  /* a rate, "36π cm²/s": the number without its unit; the unit, when he wrote one, has to be the same */
+  const flat = s => s.replace(/\^?2|²/g, '²').replace(/\^?3|³/g, '³').replace(/\s/g, ''), RATE = /\s*((?:mm|cm|km|m)(?:\^?[23]|[²³])?\s*\/\s*(?:sec|s|min|h)(?:\^?2|²)?)\.?$/, rt = q.a && RATE.exec(q.a.trim());
+  if (rt && (/π/.test(q.a) || /[23²³]\s*\//.test(rt[1]))) {
+    let other = false; const l = lines.map((x, i) => { let k = x.row.length - 1; while (k > 0 && !RATE.test(' ' + toText(x.row.slice(k)))) k--; if (k <= 0) return x; while (k > 0 && x.row[k - 1].type === 'char' && /^[ckm]$/.test(x.row[k - 1].v) && /^\s*[ckm]?m/.test(toText(x.row.slice(k - 1)))) k--; const u = RATE.exec(' ' + toText(x.row.slice(k))); if (!u) return x; if (i === lines.length - 1 && flat(u[1]) !== flat(rt[1])) other = true; return { ...x, row: trim(x.row.slice(0, k)) }; });
+    if (l.some(x => !x.row.length)) return NOTSURE(); const v = markLines({ ...q, a: q.a.trim().slice(0, rt.index) }, l); return other && v.is === 'r' ? NOTSURE('The number is right. Look at your unit again.') : other ? NOTSURE() : v.is === 'w' ? { is: 'w', say: 'This is not the answer.' } : v;
+  }
   const size = q.a && SIZE.exec(q.a.trim()); if (!size || /[a-z]/i.test(size[1].replace(/sqrt/g, ''))) return markLines(q, lines);
   const end = [...lines].reverse().find(l => l.boxed) || lines[lines.length - 1], u = unitAt(end.row), v = markLines({ ...q, a: size[1] }, lines.map(l => { const w = unitAt(l.row); return w ? { ...l, row: w.row } : l; }));
   if (v.is === 'w') v.say = 'This is not the answer.';
@@ -113,7 +122,7 @@ function markLines(q, lines) {
   if (q.a && (setty(q.a) || opt && setty(text))) { const v = markSets(q.a, text, lines.map(l => toText(l.row))); if (v) return v.say || v.is !== 'u' ? v : NOTSURE(); }
   if (!q.a && setty(text)) return NOTSURE();
   if (opt) { const l = [...lines].reverse().map(x => /^(?:ans(?:wer)?\s*[:=]?\s*)?\(?([A-E])[.)]?$/i.exec(toText(x.row).trim())).find(Boolean); return !l ? NOTSURE('Write the letter of your answer on a line of its own.') : l[1].toUpperCase() === opt[1].toUpperCase() ? { is: 'r' } : { is: 'w', say: 'That is not the right option.' }; }
-  if (q.a && !/\n/.test(q.a) && (/[a-z]{3,}/i.test(q.a) || !q.a.includes('='))) { const v = several(q.a, text, lines.map(l => toText(l.row)), t => { try { const c = calcRow(row(t), { deg: true, quick: true }); return c.error ? NaN : c.value.n; } catch (e) { return NaN; } }); if (v) return v; }
+  if (q.a && !/\n/.test(q.a) && (/[a-z]{3,}/i.test(q.a) || !q.a.includes('=') || /^[A-Z]{2}\s*=.*,/.test(q.a.trim()))) { const v = several(q.a, text, lines.map(l => toText(l.row)), t => { try { const c = calcRow(row(t), { deg: true, quick: true }); return c.error ? NaN : c.value.n; } catch (e) { return NaN; } }); if (v) return v; }
   const boxed = lines.filter(l => l.boxed && !wordy(l.row)), maths = lines.filter(l => !wordy(l.row)), pool = boxed.length ? boxed : maths;
   if (q.a && !boxed.length && !/\n/.test(q.a) && !/[a-z]{4,}/i.test(q.a.replace(/sqrt/gi, ''))) { const k = row(q.a.trim()); const end = lines[lines.length - 1], n = k && !hasEq(k) && wordy(end.row) ? said(end.row) : null; if (n !== null) { const v = verdict([k, [ch('='), ...row(n)]]).is; if (v === 'ok') return { is: 'r' }; if (v === 'wrong') { const h = maths.length ? hold([k], 'value', maths, A0(text), null) : null; return (!h || h.is === 'w') && /(?:\b(?:is|are)|=)\s*[−-]?\d/.test(toText(end.row)) ? { is: 'w', say: 'This is not the answer.' } : NOTSURE(); } } }
   /* "420 bottles", "₦36 000 each", "13 1/3 days": a number and what it counts. His number is held against it, with his own words or none */
@@ -135,6 +144,8 @@ function markLines(q, lines) {
   if (!A) return NOTSURE(); return hold(A.rows, A.kind, pool, A, text);
 }
 function equation(key, pool, text) {
+  /* dy/dx is asked for: he may write dy/dx, y′ or f′(x) before it, or only what it is */
+  if (slopeLine(key)) { const h = pool[pool.length - 1].row; if (slopeLine(h) || !hasEq(h)) { const v = verdict([rhs(key), [ch('='), ...rhs(h)]]); return v.is === 'ok' ? { is: 'r' } : v.is === 'wrong' ? { is: 'w', say: 'This is not the answer.' } : NOTSURE(); } }
   const l = [...pool].reverse().find(x => hasEq(x.row)); if (!l) return NOTSURE('It asks for an equation.'); const v = verdict([key, l.row]); if (v.is === 'wrong' || v.is === 'lost' || v.is === 'extra') return { is: 'w', say: 'This is not the same equation.' };
   if (v.is !== 'ok') return NOTSURE(); const end = rhs(l.row); if (/in the form a?x\^2/i.test(text) && (toText(end).trim() !== '0' || l.row.some(n => n.type === 'paren' || isC(n, '(')))) return NOTSURE('It is right so far. Open every bracket and bring everything to one side.'); return { is: 'r' };
 }

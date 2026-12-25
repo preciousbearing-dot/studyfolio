@@ -5,7 +5,8 @@
                                               same: the decimal is the whole answer, not a rounding; decimal: show it first
      { error, unfinished }                    a plain sentence; unfinished: he is still typing
    opts: deg (default true), dp (decimal places, 3), ans (a value), vars ({ a: value }), names ({ AB: value, '∠B': value }: parts of
-   a figure, CALC-06; an angle's value is in degrees and has a: 1).
+   a figure, CALC-06; an angle's value is in degrees and has a: 1),
+         turns (an angle written with π and no ° is in radians, whatever deg says: working.js reads sin(π/2) so, the calculator does not).
    A value (engine/exact.js) may have a unit, u: { d: 'length' | 'mass', s: 'cm', p: 2 }; units go through every step and are shown on the answer.
    A value is { n, x }: n the ordinary number, x the exact one or null. x is a sum of terms (p/q)·√r·π^k, kept as a map from
    "r,k" to [p, q]. What cannot be proved exact has x null, and is only ever shown as a rounding. */
@@ -47,7 +48,7 @@ export const isBar = n => !!n && n.type === 'accent' && n.mark === 'seg' && !n.s
 const plainInt = row => row.length > 0 && row.every(n => digit(n) && !n.sup && !n.sub);
 
 export function calcRow(row, o = {}) {
-  const ctx = { deg: o.deg !== false, ans: o.ans || null, vars: o.vars || {}, names: o.names || {}, used: new Set(), decimal: false, notes: [], count: 0 };
+  const ctx = { deg: o.deg !== false, ans: o.ans || null, vars: o.vars || {}, names: o.names || {}, used: new Set(), turns: !!o.turns, pis: 0, degs: 0, decimal: false, notes: [], count: 0 };
   try {
     const v = evalRow(row, ctx, 0); if (o.quick) return { value: v, used: [...ctx.used] };   /* only its value: asked for thousands of times (working.js) */
     const shown = show(v, o.dp ?? 3);
@@ -86,18 +87,18 @@ function evalRow(row, ctx, depth) {
     const t = T[i++], next = T[i]; if (!next) unfinished();
     let inv = false, up = null;
     if (t.sup) { const s = evalRow(t.sup, ctx, depth + 1), c = asQ(s); if (c && c[0] === -1n && c[1] === 1n && ARCS.includes(t.v)) inv = true; else if (c && c[1] === 1n && c[0] > 0n) up = s; else bad(t.v + ' cannot take that power'); }
-    let a, after = null;
+    let a, after = null; const pis = ctx.pis, degs = ctx.degs;
     if (next.k === 'val' && next.paren) { i++; a = next.v(); after = next.sup; }        /* sin(30)² is (sin 30)² */
     else if (next.k === 'op' && MINUS.has(next.v)) { i++; a = uNeg(product(true)); }
     else a = product(true);
-    numberOnly(a, t.v + ' takes');
-    let v = t.v === 'ln' ? log(a, null) : t.v === 'log' ? log(a, t.sub ? evalRow(t.sub, ctx, depth + 1) : whole(10)) : inv ? arc(t.v, a, ctx.deg) : trig(t.v, a, ctx.deg);
+    numberOnly(a, t.v + ' takes'); const deg = ctx.deg && !(ctx.turns && ctx.pis > pis && ctx.degs === degs);
+    let v = t.v === 'ln' ? log(a, null) : t.v === 'log' ? log(a, t.sub ? evalRow(t.sub, ctx, depth + 1) : whole(10)) : inv ? arc(t.v, a, ctx.deg) : trig(t.v, a, deg);
     if (up) v = pow(v, up);
     return raise(v, after);
   }
   function post() {
     let v = primary();
-    while (is('post')) { const p = T[i++].v; if (p.unit) { if (v.u) bad('There are two units together'); v = withU(v, p.unit); continue; } v = p === '!' ? factorial(numberOnly(v, 'n! needs')) : p === '%' ? uTimes(v, whole(100), true) : ctx.deg ? numberOnly(v, '° needs') : mul(v, term(1n, 180n, 1n, 1)); }
+    while (is('post')) { const p = T[i++].v; if (p.unit) { if (v.u) bad('There are two units together'); v = withU(v, p.unit); continue; } v = p === '!' ? factorial(numberOnly(v, 'n! needs')) : p === '°' && ++ctx.degs < 0 ? v : p === '%' ? uTimes(v, whole(100), true) : ctx.deg ? numberOnly(v, '° needs') : mul(v, term(1n, 180n, 1n, 1)); }
     return v;
   }
   function comb() { let v = post(); while (is('comb')) { const k = T[i++].v; v = choose(numberOnly(v, 'n' + k + 'r needs'), numberOnly(post(), 'n' + k + 'r needs'), k); } return v; }
@@ -174,9 +175,9 @@ function tokens(row, ctx, depth) {
       const f = FNS.find(x => w.startsWith(x));
       if (f) { const e = row[i + f.length - 1]; if (e.sub && f !== 'log') noSub(e); push(e, 'fn', f, { sub: e.sub }); i += f.length - 1; continue; }
       const name = n.v + (n.sub && plainInt(n.sub) ? n.sub.map(c => c.v).join('') : '');
-      if (Object.hasOwn(ctx.vars, name)) { ctx.used.add(name); push(n, 'val', () => ctx.vars[name]); continue; }
+      if (Object.hasOwn(ctx.vars, name)) { ctx.used.add(name); push(n, 'val', () => { if (name === 'ж') ctx.pis++; return ctx.vars[name]; }); continue; }
       noSub(n);
-      if (n.v === 'π') { push(n, 'val', () => term(1n, 1n, 1n, 1)); continue; }
+      if (n.v === 'π') { push(n, 'val', () => { ctx.pis++; return term(1n, 1n, 1n, 1); }); continue; }
       if (n.v === 'e') { push(n, 'val', () => num(Math.E, { e: [1n, 1n] })); continue; }
       if ((n.v === 'C' || n.v === 'P') && !n.sup && T.length && ['num', 'val', 'post'].includes(T[T.length - 1].k)) { T.push({ k: 'comb', v: n.v }); continue; }
       bad('The calculator does not know the value of ' + n.v);

@@ -58,7 +58,7 @@ export function plane(d) {
   pts.forEach(q => p.dot([x(q[0]), y(q[1])], q[3] === 'open' ? 'open' : 'dot'));
   for (const q of pts) { const t = q[2] === '' ? '' : q[2] !== undefined ? text(q[2], 24) : `(${tidy(q[0])}, ${tidy(q[1])})`; if (t) p.place(t, spots(x(q[0]), y(q[1]), wide(t, 12)), 'strong', 12); }
   p.word(text(d.xn, 18) || 'x', W - 5, y0 - 10, 'var', 13, 'end'); p.word(text(d.yn, 18) || 'y', x0 + (x0 > W - 90 ? -7 : 7), -4, 'var', 13, x0 > W - 90 ? 'end' : 'start');
-  return p.done({ key: names.map(c => [text(c.eq, 60), LOOKS[all.indexOf(c) % 6], !!c.dash]), alone: !many });
+  return p.done({ key: names.map(c => [text(c.eq, 60).replace(/\^(?:\((−?\d+)\)|(−?\d+))/g, (m, a, b) => [...(a || b)].map(x => (x === '−' ? '⁻' : '⁰¹²³⁴⁵⁶⁷⁸⁹'[x])).join('')), LOOKS[all.indexOf(c) % 6], !!c.dash]), alone: !many });
 }
 /* a straight line goes on across the paper; a curve stops where its table stops unless it is told */
 const i0 = (c, all, d) => c.i < list(d.lines, 6).length && c.r && c.from !== undefined && !fin(list(d.lines, 6)[c.i].from) && !fin(list(d.lines, 6)[c.i].to);

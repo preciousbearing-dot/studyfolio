@@ -8,6 +8,7 @@ One update for everything Claude Duet's topics show, released when all 34 are do
 - **Naira and spaced thousands**: `₦54 600` is 54600, in his line and in the answer.
 - **A number and what it counts**: "420 bottles", "13 1/3 days", "5% per year" are marked; a decimal where a whole number is counted, or another unit of time, is left to him.
 - **Sets** (`engine/setalg.js`): the laws are checked line by line by trying an element in and out of every set; his lists are held against each other when the sets are on the page; answers such as `A ∪ B = {1, 3}` are marked in any order.
+- **Derivatives and integrals** (`engine/calculus.js`): Check my working follows dy/dx, d²y/dx², f′(x), the chain rule, tangents, stationary points, rates joined, and integrals with limits and without; a slip is told. An angle written with π and no ° is in radians there; the calculator stays as it was. Answers that are points with names, two points, "Maximum", two lengths, or a rate in cm²/s are marked.
 - **Two equations at once**: the line made by adding or taking away is checked, right or wrong; so is putting one equation into the other.
 - **Changing the subject** with a square or a root: the letters stand for amounts above 0, so the positive root is right.
 - **In lessons** ₦30 000 stays on one line, a ′ stays with its bracket, and a formula too long for the phone goes on under itself instead of shrinking.

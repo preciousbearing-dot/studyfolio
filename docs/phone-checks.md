@@ -184,6 +184,7 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] After marking: See the full solution. Is every line clear?
 
 ## 0.30.0 Gathered from the topics (not out yet)
+- [ ] Check my working: y=x^3-12x, then dy/dx=3x^2-12 (dy/dx as a fraction), then x^2=4: every line follows. Change 3x^2 to 2x^2: it says so.
 - [ ] Check my working: x+y=10, x-y=4 on one line, then 2x=14, then x=7. Then change 14 to 15: it says so.
 - [ ] Check my working: (A∩B)∪(A∩B′), then =A∩(B∪B′), then =A. Every line is right.
 - [ ] Put "y varies directly as x, and y = 12 when x = 3. Find y when x = 5." on the question card, write y=kx, 12=3k, k=4, y=4×5, y=20, and check: every step follows. Change 12=3k to 12=5k: it says the values are not the ones in the question.
