@@ -310,7 +310,7 @@ with sync_playwright() as p:
     count = len(ev('DATA.books.find(b=>b.engine===2).pages[0].order'))
     ev('flush()'); w(300); pg.reload(); w(800)
     enter(pg)
-    pg.click('#shell >> text=Open page'); w(1700)
+    pg.click('#shell .sh-continue-book'); w(1700)
     check('after a restart the notebook reopens from Home with its notes', ev("S.screen==='book2'") and pg.locator('#page .blk').count() == count)
     check('the note keeps its look after a restart', ev("book().pages[0].blocks['%s']?.look?.under===true" % sid))
     check('each page is its own record in the store', ev('''new Promise(ok=>{const o=indexedDB.open('studyfolio2');o.onsuccess=()=>{const r=o.result.transaction('pages').objectStore('pages').getAllKeys();r.onsuccess=()=>{o.result.close();ok(r.result.length)}}})''') == ev('book().pages.length'))
@@ -318,7 +318,7 @@ with sync_playwright() as p:
     # ---- a damaged page is repaired, the original kept
     ev("closeBook()"); w(1400)
     ev("const bk=DATA.books.find(b=>b.engine===2);bk.pages[0]={nextId:2,order:['b1','zz'],blocks:{b1:{id:'b1',x:'far',y:128,row:[{id:'n9',type:'char',v:'5',mode:'math'},{type:'weird'}]}}};bk.last=0;render()")
-    pg.click('#shell >> text=Open page'); w(1700)
+    pg.click('#shell .sh-continue-book'); w(1700)
     bk = ev('book()')
     check('a damaged page opens repaired, with a message', pg.locator('#nbnote').count() == 1 and len(bk['pages'][0]['order']) == 1 and isinstance(bk['pages'][0]['blocks'][bk['pages'][0]['order'][0]]['x'], (int, float)))
     check('the damaged original is kept with the notebook', len(bk.get('quarantine', [])) == 1)
