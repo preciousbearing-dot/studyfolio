@@ -170,3 +170,17 @@ As agreed above. Small choices made while building: BODMAS is one of the basics;
 - Now: **modern, premium, intelligent, editorial**, every screen, the chat too. Design only, nothing built. If it is still not right, design waits until he brings a reference and work on the system goes on.
 
 The second design is in `docs/design/new-look-2/`: ink on neutral paper, one blue, large Schibsted Grotesk, Newsreader for reading, hairlines instead of cards. Each topic has a small sculpture rendered with Blender by `scenes.py` (ours, no licence to mind; 640 px, about 15 KB each). To see it, put beside it `shell/src/covers.css`, `src/img/art/` as `tex/`, and `../new-look/inkhand.woff2`.
+
+### He loves the second design; it now holds every screen (25 December 2026, evening)
+**He said:** he loves it, the Blender part and the motion most of all. Still design only: "Don't build anything yet", and every other job waits. What he asked for:
+- Keep the transitions, the topic pictures, Amani's signet and its half-hiding while the page moves. Blender is part of how we work from now on.
+- Amani's icon **opens out into the chat and folds back into the icon**. She speaks up by herself in a comic's call-out, knowing the screen and what he has been doing.
+- In her message box he sees **which model is answering and chooses the model**, as in ChatGPT and Claude.
+- **The app is clever by itself**: what it can do on the phone it does there, with no call to an AI service. He makes one step and it takes the remaining ones.
+- A finer, smaller greeting with the sun or the moon; one brand on every screen; the notebook page only polished, its tools and keys as glass that moves smoothly.
+- The splash stays as it is. The welcome tour gets Blender pictures. The Classroom works as it does; he chooses the blackboard or a notebook board. Many options in Settings.
+- It should feel alive and make him want to come back the next day; "if you know some other things that could come in, please do."
+
+**Made** (same link, `docs/design/new-look-2/`; `more.js`, `more.css`, `motion.py`): 32 views, all listed in Settings > The app > Every screen. We added, for him to judge: the day's three steps behind one button; a collection of clay sculptures that take their colour as a topic is solved; a question to sleep on, answered the next day; a Sunday letter; Find that also works out sums and equations; a page named from what is on it.
+**Settled by us:** at most one message a day and none after ten at night; no streak that is lost, no guilt; the pale ending on his page only finishes a line whose steps he has already done (`x = −2` offers `or x = −3`), it never does his maths for him; what the phone worked out says so under the answer.
+**Not real in it:** the numbers, the names of the models and the free chat (it answers from the phone only). Not tried on a real phone.

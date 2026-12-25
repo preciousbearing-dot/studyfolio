@@ -1,0 +1,180 @@
+/* The splash exactly as it is in the app (shell/src/shell.css): he keeps it. */
+.sh-splash {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(120% 70% at 50% 38%, #17402f 0%, #0d241d 55%, #081812 100%);
+  color: #f6f1e7;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sh-splash.out {
+  animation: sh-fade-out 0.38s ease-in forwards;
+  pointer-events: none;
+}
+.sh-splash-glow {
+  position: absolute;
+  left: 50%;
+  top: calc(25.5% + 61px);
+  width: 280px;
+  height: 250px;
+  margin: -125px 0 0 -140px;
+  border-radius: 140px;
+  background: radial-gradient(closest-side, rgba(240, 205, 120, 0.34), rgba(214, 180, 114, 0));
+  animation: sh-glow 1.6s ease-out both;
+}
+.sh-splash-mid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 25.5%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.sh-splash-book {
+  position: relative;
+  width: 220px;
+  height: 149px;
+  animation: sh-book 1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.sh-splash-book img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.55));
+}
+.sh-splash-shine {
+  position: absolute;
+  inset: 0;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  background: linear-gradient(105deg, rgba(255, 248, 220, 0) 42%, rgba(255, 248, 220, 0.7) 50%, rgba(255, 248, 220, 0) 58%) 0 0 / 300% 100%;
+  mix-blend-mode: soft-light;
+  animation: sh-shine 1.4s cubic-bezier(0.5, 0, 0.3, 1) 0.7s both;
+}
+.sh-splash-name {
+  margin: 26px 0 0;
+  display: flex;
+  font: 600 48px/1 Fraunces, Georgia, serif;
+  letter-spacing: -0.025em;
+}
+.sh-splash-name span {
+  display: inline-block;
+  color: #f6f1e7;
+  animation: sh-letter 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.sh-splash-name span.gold {
+  color: #d6b472;
+  font-style: italic;
+  font-weight: 400;
+}
+.sh-splash-rule {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+.sh-splash-rule i {
+  width: 44px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(214, 180, 114, 0), #d6b472);
+  transform-origin: right;
+  animation: sh-rule 0.7s cubic-bezier(0.6, 0.05, 0.25, 1) 1s both;
+}
+.sh-splash-rule i:last-child {
+  background: linear-gradient(90deg, #d6b472, rgba(214, 180, 114, 0));
+  transform-origin: left;
+}
+.sh-splash-rule b {
+  width: 6px;
+  height: 6px;
+  background: #d6b472;
+  transform: rotate(45deg);
+}
+.sh-splash-tag {
+  margin: 16px 0 0;
+  font: italic 400 18px Fraunces, Georgia, serif;
+  color: #dcd2be;
+  animation: sh-fade 0.8s ease-out 1.2s both;
+}
+.sh-splash-foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  animation: sh-fade 0.8s ease-out 0.4s both;
+}
+.sh-splash-bar {
+  width: 132px;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(246, 241, 231, 0.12);
+  overflow: hidden;
+}
+.sh-splash-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #a9803a, #f0d99a);
+  transform-origin: left;
+  animation: sh-bar 1.8s cubic-bezier(0.6, 0.05, 0.25, 1) 0.3s both;
+}
+.sh-splash-foot span {
+  font-size: 11px;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: #b9b09c;
+}
+@keyframes sh-glow {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+@keyframes sh-letter {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+    filter: blur(6px);
+  }
+}
+@keyframes sh-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes sh-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sh-book {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.94);
+  }
+}
+@keyframes sh-bar {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes sh-shine {
+  from {
+    background-position: 100% 0;
+  }
+}
+@keyframes sh-rule {
+  from {
+    transform: scaleX(0);
+  }
+}

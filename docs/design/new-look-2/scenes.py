@@ -2,7 +2,6 @@
 python scenes.py OUT SIZE SAMPLES [names...]"""
 import bpy, bmesh, math, sys, os
 from mathutils import Vector as V
-out, size, smp = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]); want = sys.argv[4:]
 pi, sin, cos = math.pi, math.sin, math.cos
 lin = lambda h: tuple((c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4) for c in (int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))) + (1,)
 RED, WH, BK, BL, SKY, PLUM, SAND = '#E2452B', '#F4F2EE', '#17181C', '#2B3FD0', '#BFD2F2', '#43264F', '#E3DDD3'
@@ -178,21 +177,38 @@ def chemistry():
     for p in P[1:]: rod(P[0][:3], p[:3], .09, BK)
     for p in P: ball(*p)
 ALL = {'num': [bases, fractions, modular, indices, logs, coins, surds], 'geo': [sets, compass, polygons, proof, lengths, circle, line, globe, solids], 'alg': [balance, variation, quad, logic, sequence, simult, poly, binary, ineq, matrix, deriv, peak, integ], 'tri': [trig, bearing, sinecos, waves], 'sta': [bars, dice, averages, spread, arrange, revise], 'sci': [maths, english, physics, chemistry]}
-for br, L in ALL.items():
-    for fn in L:
-        if want and fn.__name__ not in want: continue
-        bpy.ops.wm.read_factory_settings(use_empty=True); mats.clear(); s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.samples = smp; s.cycles.use_denoising = True; s.cycles.max_bounces = 7; s.render.resolution_x = s.render.resolution_y = size; s.view_settings.view_transform = 'Standard'; s.render.image_settings.file_format = 'WEBP'; s.render.image_settings.quality = 84
-        w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.93, .95, 1, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .55
-        fn(); bpy.context.view_layer.update(); lo, hi = V((9, 9, 9)), V((-9, -9, -9))
-        cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); s.collection.objects.link(cam); s.camera = cam; d = V((.42, -1, .62)).normalized(); cam.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler(); bpy.context.view_layer.update(); R = cam.rotation_euler.to_matrix(); ri, up = R @ V((1, 0, 0)), R @ V((0, 1, 0))
+
+def frame(fn, path, bg, size, smp, clear=False, margin=1.42, view=None, up_=0, turn=0, quality=84, dirn=(.42, -1, .62)):
+    """one picture. view: a camera kept from an earlier frame, so that a moving sculpture stays put"""
+    w_, h_ = size if isinstance(size, tuple) else (size, size)
+    bpy.ops.wm.read_factory_settings(use_empty=True); mats.clear(); s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.samples = smp; s.cycles.use_denoising = True; s.cycles.max_bounces = 7; s.render.resolution_x, s.render.resolution_y = w_, h_; s.view_settings.view_transform = 'Standard'; s.render.image_settings.file_format = 'WEBP'; s.render.image_settings.quality = quality
+    if clear: s.render.film_transparent = True; s.render.image_settings.color_mode = 'RGBA'
+    w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.93, .95, 1, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .55
+    fn()
+    if turn:
+        e = bpy.data.objects.new('e', None); s.collection.objects.link(e); e.rotation_euler = (0, 0, 0)
+        for o in list(s.objects):
+            if o is not e and o.parent is None: o.parent = e
+        e.rotation_euler = (0, 0, turn)
+    bpy.context.view_layer.update()
+    cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); s.collection.objects.link(cam); s.camera = cam; d = V(dirn).normalized(); cam.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler(); bpy.context.view_layer.update(); R = cam.rotation_euler.to_matrix(); ri, up = R @ V((1, 0, 0)), R @ V((0, 1, 0))
+    if view is None:
         dg = bpy.context.evaluated_depsgraph_get(); X, Y = [], []
         for o in s.objects:
             if o.type in ('MESH', 'CURVE', 'FONT'):
                 e = o.evaluated_get(dg); me = e.to_mesh(); W = o.matrix_world
                 for q in me.vertices: p = W @ q.co; X.append(p @ ri); Y.append(p @ up)
                 e.to_mesh_clear()
-        mx, my = (min(X) + max(X)) / 2, (min(Y) + max(Y)) / 2; cam.data.type = 'ORTHO'; cam.data.ortho_scale = max(max(X) - min(X), max(Y) - min(Y)) * 1.42; my -= cam.data.ortho_scale * (.13 if fn is maths else 0); cam.location = ri * mx + up * my + d * 20
-        bpy.ops.mesh.primitive_plane_add(size=200); keep(A(), BG.get(fn.__name__, BG[br]), rough=.9, smooth=False)
-        for loc, e, sz in (((-6, -5, 9), 900, 4), ((7, 2, 5), 130, 5)):
-            l = bpy.data.lights.new('l', 'AREA'); l.energy = e; l.size = sz; o = bpy.data.objects.new('l', l); s.collection.objects.link(o); o.location = loc; o.rotation_euler = (-V(loc) + V((0, 0, .8))).to_track_quat('-Z', 'Y').to_euler()
-        s.render.filepath = os.path.join(out, fn.__name__ + '.webp'); bpy.ops.render.render(write_still=True); print('MADE', fn.__name__, flush=True)
+        mx, my = (min(X) + max(X)) / 2, (min(Y) + max(Y)) / 2; k = max((max(X) - min(X)) / min(1, w_ / h_), (max(Y) - min(Y)) / min(1, h_ / w_)) * margin; view = (mx, my - k * up_, k)
+    mx, my, k = view; cam.data.type = 'ORTHO'; cam.data.ortho_scale = k; cam.location = ri * mx + up * my + d * 30; cam.data.clip_end = 200
+    bpy.ops.mesh.primitive_plane_add(size=200); f = keep(A(), bg, rough=.9, smooth=False)
+    if clear: f.is_shadow_catcher = True
+    for loc, e, sz in (((-6, -5, 9), 900, 4), ((7, 2, 5), 130, 5)):
+        l = bpy.data.lights.new('l', 'AREA'); l.energy = e; l.size = sz; o = bpy.data.objects.new('l', l); s.collection.objects.link(o); o.location = loc; o.rotation_euler = (-V(loc) + V((0, 0, .8))).to_track_quat('-Z', 'Y').to_euler()
+    s.render.filepath = path; bpy.ops.render.render(write_still=True); return view
+if __name__ == '__main__':
+    out, size, smp = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]); want = sys.argv[4:]
+    for br, L in ALL.items():
+        for fn in L:
+            if want and fn.__name__ not in want: continue
+            frame(fn, os.path.join(out, fn.__name__ + '.webp'), BG.get(fn.__name__, BG[br]), size, smp, up_=.13 if fn is maths else 0); print('MADE', fn.__name__, flush=True)
