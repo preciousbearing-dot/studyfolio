@@ -121,7 +121,7 @@ with sync_playwright() as p:
     light = lambda r, g, z: r > 170 and g > 170 and z > 170
     for v in WAYS:
         way(v); ev("DATA.pagelook='dark';SHELL.applyTheme();render()"); w(400); im = shot('dark_' + v); n = ink(im, area(0), light)
-        ev("DATA.pagelook='light';SHELL.applyTheme();render()"); w(400); m = ink(shot(), area(0), lambda r, g, z: r < 90 and g < 100 and z < 140)
+        ev("DATA.pagelook='light';SHELL.applyTheme();render()"); w(400); m = ink(shot(), area(0), lambda r, g, z: r < 90 and g < 100 and z < 165)
         check(f'{v}: a dark page is written in light ink, and dark again on a light page', n > 80 and m > 80, (n, m))
 
     # ---- zoom: sharp again a moment after
@@ -142,14 +142,14 @@ with sync_playwright() as p:
         pg.click('#page', position={'x': 60, 'y': 600}); w(900); k('8'); w(150)
         hs = ev("(()=>{const h=document.querySelector('#inkhand');return h?[h.style.opacity,h.style.visibility]:null})()")
         r = ev("(()=>{const b=[...document.querySelectorAll('#page .blk')].pop().getBoundingClientRect();return [b.left-2,b.top-2,b.right+2,b.bottom+2].map(x=>Math.round(x*2))})()")
-        ev("document.querySelector('#inkhand img').style.opacity=0"); half = ink(shot(), r, lambda a, g, z: a < 110 and g < 110 and z < 150); w(1700)
-        ev("document.querySelector('#inkhand img').style.opacity=''"); full = ink(shot('live_' + v), r, lambda a, g, z: a < 110 and g < 110 and z < 150)
+        ev("document.querySelector('#inkhand img').style.opacity=0"); half = ink(shot(), r, lambda a, g, z: a < 110 and g < 110 and z < 175); w(1700)
+        ev("document.querySelector('#inkhand img').style.opacity=''"); full = ink(shot('live_' + v), r, lambda a, g, z: a < 110 and g < 110 and z < 175)
         hid = ev("document.querySelector('#inkhand').style.visibility")
         check(f'{v}: the hand writes the 8 stroke by stroke, then leaves it whole', hs == ['1', 'visible'] and 0 < half < full * .95 and full > 40 and hid == 'hidden' and lay()[3] == 0, (hs, half, full, hid, lay()))
         if v != 'strokes': check(f'{v}: no SVG strokes on the page while or after writing', lay()[0] == 0)
         ev("DATA.ink={...DATA.ink,rate:1}")
         for ch in '1234567890': k(ch)
-        w(250); shown = ink(shot('fast_' + v), [r[0], r[1], r[2] + 330, r[3]], lambda a, g, z: a < 110 and g < 110 and z < 150)
+        w(250); shown = ink(shot('fast_' + v), [r[0], r[1], r[2] + 330, r[3]], lambda a, g, z: a < 110 and g < 110 and z < 175)
         check(f'{v}: ten fast keys are all there a quarter of a second later (INK-03)', shown > full * 6 and ev("NB2.texts().pop()") == '81234567890', (shown, full))
         w(1500)
         if v != 'strokes':
@@ -159,7 +159,7 @@ with sync_playwright() as p:
             if ev('NB2.state.ed.ed.doc.order.length') > n: ev('NB2.undo()'); w(30)
         check(f'{v}: Undo takes the writing and its ink away', len(boxes()) == 6 and sum(lay()[:3]) == 6, lay())
         ev("DATA.ink={...DATA.ink,speed:'off'}"); pg.click('#page', position={'x': 60, 'y': 600}); w(900); k('7'); w(60)
-        check(f'{v}: with the speed Off a character is simply there', lay()[3] == 0 and ink(shot(), r, lambda a, g, z: a < 110 and g < 110 and z < 150) > 15)
+        check(f'{v}: with the speed Off a character is simply there', lay()[3] == 0 and ink(shot(), r, lambda a, g, z: a < 110 and g < 110 and z < 175) > 15)
         ev("NB2.undo();DATA.ink={...DATA.ink,speed:'normal'};S.kb=false;render()"); w(200)
 
     # ---- the page curl shows copies of the page: the ink is on them too

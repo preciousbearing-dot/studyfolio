@@ -1,0 +1,106 @@
+/* The notebook in the brand's new look (docs/design/brand.md). Only the dress: no key, tab, dot or button is added, taken away or moved, and
+   nothing here touches the size of the writing or the width of the page. All of it hangs on data-skin="new" (shell/src/theme.ts): without it
+   the notebook is as it was. While he writes nothing here blurs what is behind it: a blur would be worked out again at every key. */
+[data-skin=new]{--ui:var(--uif,"Schibsted Grotesk"),system-ui,sans-serif;--disp:var(--ui);--serif:var(--readf,Newsreader),Georgia,serif;--ez:cubic-bezier(.22,1,.36,1);--sp:cubic-bezier(.2,1.22,.32,1);--hair:color-mix(in srgb,var(--fg) 13%,transparent);
+  --gl:color-mix(in srgb,var(--card) 56%,transparent);--gs:inset 0 1px 0 rgba(255,255,255,.75),inset 0 0 0 .75px rgba(255,255,255,.4),0 0 0 .75px color-mix(in srgb,var(--fg) 15%,transparent),0 24px 50px -20px rgba(10,11,16,.5)}
+[data-skin=new][data-dark]{--gl:color-mix(in srgb,var(--card) 66%,transparent);--gs:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 .75px rgba(255,255,255,.11),0 24px 50px -18px #000}
+[data-skin=new] body{font-family:var(--ui)}
+[data-skin=new] :is(button,input):focus-visible{outline-color:var(--forest)}
+[data-skin=new] :is(.eng .caret,#caret,.cx-eng .caret){background:var(--forest)!important}
+/* the pen's colours: the app's four, a little clearer; on a dark page the light ones */
+[data-skin=new] :is(.sw,.dot).ink-blue{background:#1d3a94}[data-skin=new] :is(.sw,.dot).ink-red{background:#cb2f1c}[data-skin=new] :is(.sw,.dot).ink-green{background:#157a4a}[data-skin=new][data-dark] :is(.sw,.dot).ink-blue{background:#8ea2ff}[data-skin=new][data-dark] :is(.sw,.dot).ink-black{background:#f4f4f6}[data-skin=new][data-dark] :is(.sw,.dot).ink-red{background:#ff7159}[data-skin=new][data-dark] :is(.sw,.dot).ink-green{background:#4fd394}
+
+/* everything that floats is glass */
+[data-skin=new] :is(.top.over,.dkbar,.pgtools.dock,.pnav,#nbbar,#selbar,#zpill,#fpop,#nbask){background:var(--gl)!important;color:var(--fg);backdrop-filter:blur(26px) saturate(1.8);-webkit-backdrop-filter:blur(26px) saturate(1.8);box-shadow:var(--gs)!important;border:0}
+/* what stands over the page while he writes is all but solid: a blur would be worked out again at every key. Glass is for what opens now and then */
+[data-skin=new] :is(.top.over,.dkbar,#zpill){background:color-mix(in srgb,var(--card) 95%,transparent)!important;backdrop-filter:none;-webkit-backdrop-filter:none}
+/* the top bar floats, rounded, off the edges */
+[data-skin=new] .top.over{left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));min-height:52px;padding:4px 6px;border-radius:26px;gap:2px;animation:sktop .5s var(--sp)}
+@keyframes sktop{from{transform:translateY(-130%) scale(.94)}}
+[data-skin=new] .top h2{font:640 16.5px/1.15 var(--ui);letter-spacing:-.025em}[data-skin=new] .top small{font:500 12px var(--ui);color:var(--mute);letter-spacing:0}
+[data-skin=new] .top .ib{min-width:40px;height:44px;border-radius:22px}[data-skin=new] .top .pgn{background:var(--act);color:var(--onact);min-height:32px;padding:3px 13px}[data-skin=new] .top .pgn[aria-expanded=true]{background:var(--forest);color:var(--onp)}
+[data-skin=new] .top .sdot{background:var(--good);margin-right:2px;width:7px;height:7px}[data-skin=new] .top .sdot[data-st=saving]{background:none;border-color:var(--mute)}
+[data-skin=new] .pgpill{backdrop-filter:none;-webkit-backdrop-filter:none;font-weight:600;background:color-mix(in srgb,var(--fg) 7%,transparent);color:var(--fg)}[data-skin=new] .pgpill .sdot{background:var(--good)}
+[data-skin=new] #zpill{padding:9px 16px}[data-skin=new] #zpill b{border-color:var(--hair)}
+
+/* the row of tools and the keys are one piece of glass over the page */
+[data-skin=new] .tools{background:var(--card);border-top:0;padding:4px 8px 2px;border-radius:24px 24px 0 0;position:relative;z-index:3;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 0 .75px color-mix(in srgb,var(--fg) 13%,transparent),0 -18px 40px -26px rgba(10,11,16,.55)}
+[data-skin=new][data-dark] .tools{box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 0 .75px rgba(255,255,255,.1),0 -18px 40px -20px #000}
+[data-skin=new] .tools:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1.5px;background:inherit}
+[data-skin=new] .tools>.tb{border-radius:22px;transition:transform .28s var(--ez),background .2s}[data-skin=new] .tools>.tb:active{transform:scale(.88)}
+[data-skin=new] .tools>.kbx{background:color-mix(in srgb,var(--fg) 7%,transparent);border-radius:22px}[data-skin=new] .tools>.aa{font:650 17px var(--ui);letter-spacing:-.05em}
+[data-skin=new] .tools button[data-do=lk][aria-pressed=true]{background:var(--forest);color:var(--onp);box-shadow:none}[data-skin=new] .tools .hlb[aria-pressed=true]{background:#f6dc5a!important;color:#1b1a10;box-shadow:inset 0 0 0 2px #1b1a10!important}
+[data-skin=new] .tools .dots .dot{width:23px;height:23px;border-radius:50%;box-shadow:inset 0 0 0 .75px rgba(255,255,255,.35);transition:transform .35s var(--sp),box-shadow .2s;border:0}[data-skin=new] .tools .dot[aria-pressed=true]{transform:scale(.86);box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--fg)}
+[data-skin=new] #kb{background:var(--card);padding:0 7px calc(9px + env(safe-area-inset-bottom,0px));z-index:3}
+[data-skin=new][data-keys=glass] :is(#kb,.tools){background:color-mix(in srgb,var(--card) 58%,var(--sunk))}
+[data-skin=new] #tabs{padding:3px 0 1px;align-items:center}
+[data-skin=new] #tabs .tscroll{gap:3px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 26px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 26px),transparent);padding-right:22px}
+[data-skin=new] #tabs button{height:34px;padding:0 13px;border-radius:17px;border:0;font:600 13.5px var(--ui);letter-spacing:-.01em;color:var(--mute);transition:background .3s,color .3s}
+[data-skin=new] #tabs button.on{background:var(--act);color:var(--onact);border-radius:17px}
+[data-skin=new] #kb .row{gap:5px;margin-top:5px}
+[data-skin=new] .k{border-radius:14px;background:color-mix(in srgb,var(--card) 92%,transparent);font-weight:500;color:var(--fg);box-shadow:0 0 0 .75px color-mix(in srgb,var(--fg) 9%,transparent),0 1.5px 0 color-mix(in srgb,var(--fg) 13%,transparent);transition:transform .16s var(--ez),background .25s}
+[data-skin=new][data-dark] .k{background:color-mix(in srgb,#fff 9%,var(--card));box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+[data-skin=new] .k.f{background:color-mix(in srgb,var(--forest) 13%,var(--card))}[data-skin=new][data-dark] .k.f{background:color-mix(in srgb,var(--forest) 24%,var(--card))}
+[data-skin=new] .k:active{transform:translateY(-3px) scale(1.07);filter:none;background:var(--forest);color:var(--onp);transition-duration:.04s}
+[data-skin=new] #kb .row.nav .k[data-k="↵ next line"]{background:var(--forest);color:var(--onp);box-shadow:none}
+[data-skin=new] #fpop{border-radius:22px;padding:8px;animation:skpop .12s ease-out}@keyframes skpop{from{opacity:0}}[data-skin=new] #fpop .k.on,[data-skin=new] #fpop .k.hot{background:var(--forest);color:var(--onp)}
+[data-skin=new] #kb .phint button{background:var(--forest);color:var(--onp)}
+
+/* Aa and Pages: glass sheets where the keys sit */
+[data-skin=new] :is(.pgtools.dock,.pnav){border-radius:30px 30px 0 0;animation:skdock .26s var(--ez)}@keyframes skdock{from{transform:translateY(40%);opacity:0}}
+[data-skin=new] .aawrap>.pgtools.dock{border-radius:0}[data-skin=new] .aawrap>.tools:after{display:none}
+[data-skin=new] .pgtools.dock h4{font:600 15px var(--ui);text-transform:none;letter-spacing:-.01em;color:var(--fg);margin:16px 0 8px}
+[data-skin=new] :is(.pgtools,.sheet,.menu,#nbask,.dks,.sttop) .chip{border:0;border-radius:22px;min-height:44px;padding:0 17px;font:600 14.5px var(--ui);background:color-mix(in srgb,var(--fg) 7%,transparent);box-shadow:none}
+[data-skin=new] .pgtools .chip.pap{padding-left:11px}[data-skin=new] :is(.pgtools,.sheet,.sttop) .chip.on{background:var(--act)!important;color:var(--onact)}
+[data-skin=new] .pgtools.dock .szrow button,[data-skin=new] .pgtools.dock .pgreset button{border:0;border-radius:21px;min-height:42px;min-width:52px;background:color-mix(in srgb,var(--fg) 7%,transparent)}[data-skin=new] .szrow b{font-size:19px;letter-spacing:-.03em}
+[data-skin=new] .pnhead b{font:640 21px var(--ui);letter-spacing:-.035em}[data-skin=new] .pnhead button,[data-skin=new] .pnacts button{border-radius:22px}[data-skin=new] .pnpaper{border-radius:12px;outline-color:var(--hair);transition:transform .4s var(--ez)}
+[data-skin=new] .pnt.cur .pnpaper{outline:2.5px solid var(--forest)!important}[data-skin=new] .pnt.cur .pnn{background:var(--forest)!important;color:var(--onp)!important}
+
+/* the tools: the handle and its bar, two abreast as he liked it; the same ten, in the same order, held for settings as before */
+[data-skin=new] .dkh i{background:var(--fg)!important;opacity:.34;width:6px;height:46px;box-shadow:none}[data-skin=new] .dkh.held i{background:var(--forest)!important}
+[data-skin=new] .dkbar{border-radius:32px;padding:10px;margin:0 10px;animation:skbar .18s var(--ez)}@keyframes skbar{from{opacity:0;transform:scale(.9)}}
+[data-skin=new] .dkscrim{background:color-mix(in srgb,var(--paper) 30%,transparent)}
+[data-skin=new] .dkbar button{border-radius:22px;font:600 12.5px var(--ui);letter-spacing:-.01em}[data-skin=new] .dkbar button[aria-pressed=true]{background:var(--forest);color:var(--onp)}[data-skin=new] .dkbar small{color:var(--mute);max-width:none}
+[data-skin=new]:not([data-wide]) .dkbar .dkl{display:grid;grid-template-columns:repeat(3,76px);gap:4px;max-height:none!important;overflow:visible}[data-skin=new]:not([data-wide]) .dkbar .dkm{display:none}[data-skin=new]:not([data-wide]) .dkbar .dkl button{min-height:70px}[data-skin=new]:not([data-wide]) .dkbar.tight{padding:6px 10px}[data-skin=new] .dkbar.tight small{display:none}[data-skin=new]:not([data-wide]) .dkbar.tight .dkl{gap:0 4px;max-height:var(--room)!important;overflow-y:auto}[data-skin=new]:not([data-wide]) .dkbar.tight .dkl button{min-height:56px}
+[data-skin=new]:not([data-wide]) .dkbar .dkl button:nth-last-child(2){grid-column:2}
+[data-skin=new] .dkbar button svg{width:26px;height:26px}
+
+/* sheets, cards and what the bar over a note says */
+[data-skin=new] #app>.sheet{border-radius:32px 32px 0 0;padding:22px 20px calc(20px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--card) 84%,transparent);backdrop-filter:blur(30px) saturate(1.7);-webkit-backdrop-filter:blur(30px) saturate(1.7);box-shadow:var(--gs);animation:skdock .5s var(--ez)}
+[data-skin=new] .sheet h3{font:640 25px/1.1 var(--ui);letter-spacing:-.035em}[data-skin=new] .sheet .hint{font-size:14px;line-height:1.4}[data-skin=new] .shscrim{background:rgba(10,11,16,.26)}
+[data-skin=new] :is(#ptin,.shq,#exin,#exone,#extopic){border:0;border-radius:20px;background:var(--sunk);min-height:52px;padding:12px 18px;font-size:17px}
+[data-skin=new] :is(.dkwords,.exbig){border-radius:24px;background:var(--forest)}[data-skin=new] :is(.dksh button,.fxc,.exn){border-radius:20px;background:color-mix(in srgb,var(--fg) 6%,transparent)}[data-skin=new] .dksh>b,[data-skin=new] .strow>b,[data-skin=new] .dks b{font:600 15px var(--ui);color:var(--fg)}
+[data-skin=new] :is(#nbbar,#selbar){border-radius:26px;padding:5px 7px}[data-skin=new] #nbbar.style{border-radius:26px;padding:10px 12px}[data-skin=new] :is(#nbbar,#selbar) button{color:var(--fg);font-weight:600}[data-skin=new] :is(#nbbar,#selbar) button.danger{color:var(--red)}
+[data-skin=new] #nbask{border-radius:24px;padding:16px}[data-skin=new] #nbask button{border-radius:22px}[data-skin=new] #nbnote{background:var(--act);color:var(--onact);border-radius:22px;padding:12px 18px;font-size:14.5px;font-weight:500}
+[data-skin=new] :is(#qcard,#mkcard){border:0;border-radius:0 0 24px 24px;background:var(--card);box-shadow:0 0 0 .75px var(--hair),0 14px 30px -20px rgba(10,11,16,.5)}[data-skin=new] .qx{font:500 17px/1.45 var(--serif)}
+[data-skin=new] #exbar{background:var(--card);border-bottom:1px solid var(--hair)}
+[data-skin=new] .sfh:after{background:var(--forest)}
+
+/* rough paper: a clean sheet that slides in from the side, over a page that steps back a little */
+[data-skin=new] #rough{--tear:var(--paper);padding-left:0;border-radius:30px 0 0 30px;overflow:hidden;background:var(--paper);box-shadow:0 0 0 .75px color-mix(in srgb,var(--ink) 18%,transparent),-26px 0 60px -18px rgba(10,11,16,.45)}
+[data-skin=new] #rough.in{animation:skside .62s cubic-bezier(.2,1.04,.28,1)}@keyframes skside{from{transform:translateX(103%)}}
+[data-skin=new] .rgout{padding-left:0;border-radius:30px 0 0 30px;overflow:hidden;animation:sksideout .36s cubic-bezier(.5,0,.8,.3) forwards}@keyframes sksideout{to{transform:translateX(104%)}}
+[data-skin=new] .rg-edge{width:22px;background:none;box-shadow:none;z-index:3}[data-skin=new] .rg-edge:after{left:7px;width:5px;height:56px;background:color-mix(in srgb,var(--fg) 30%,transparent);box-shadow:none}[data-skin=new] #rough.pull .rg-edge:after{background:var(--forest)}
+[data-skin=new] .rg-head{height:52px;padding:0 8px 0 18px;background:color-mix(in srgb,var(--paper) 70%,transparent);border-bottom:.75px solid var(--hair);color:var(--fg);font-family:var(--ui)}[data-skin=new] .rg-head b{font:640 16px var(--ui);letter-spacing:-.025em}[data-skin=new] .rg-head button{height:44px;border-radius:22px}[data-skin=new] .rg-head .danger{color:var(--red)}
+[data-skin=new] .work.rgon>.pgst{transition:transform .5s var(--ez)}
+
+/* the calculator that goes with the page. The Night Dial is not touched */
+[data-skin=new] .cx-slip{--cb:var(--card);--cf:var(--fg);--ca:var(--forest);--cof:var(--onp);--ct:color-mix(in srgb,var(--forest) 15%,var(--card));--ctf:var(--forest);--hl:transparent;border-radius:32px;background:var(--card)!important;box-shadow:var(--gs);padding:4px 8px 10px}
+[data-skin=new] .cx-slip.in{animation:skbar .2s var(--ez)}
+[data-skin=new] .cx-slip .cx-tab{color:var(--mute);font-size:13.5px;letter-spacing:-.015em;padding:0 5px}[data-skin=new] .cx-slip .cx-tab span{border:0;padding:6px 9px;border-radius:16px}[data-skin=new] .cx-slip .cx-tab[aria-pressed=true]{color:var(--onact)}[data-skin=new] .cx-slip .cx-tab[aria-pressed=true] span{background:var(--act)}
+[data-skin=new] .cx-slip .cx-paper{margin:2px 0 8px;border-radius:22px;background-color:color-mix(in srgb,var(--paper) 88%,transparent);box-shadow:inset 0 0 0 .75px var(--hair)}[data-skin=new] .cx-slip .cx-big{font-family:var(--ui);font-weight:640;letter-spacing:-.045em}
+[data-skin=new] .cx-slip .cx-pad{display:grid;gap:5px;overflow:visible}[data-skin=new] .cx-slip .cx-k{border:0;border-radius:16px;background:color-mix(in srgb,var(--fg) 8%,transparent);color:var(--fg);height:44px;font-weight:550;transition:transform .16s var(--ez)}[data-skin=new] .cx-slip.cx-basic .cx-k{height:47px;border-radius:18px}
+[data-skin=new] .cx-slip .cx-k.k-n{background:color-mix(in srgb,var(--card) 88%,transparent);box-shadow:0 0 0 .75px color-mix(in srgb,var(--fg) 8%,transparent),0 1.5px 0 color-mix(in srgb,var(--fg) 10%,transparent)}[data-skin=new][data-dark] .cx-slip .cx-k.k-n{background:color-mix(in srgb,#fff 11%,var(--card));box-shadow:none}
+[data-skin=new] .cx-slip .cx-k.k-op{color:var(--forest);background:color-mix(in srgb,var(--forest) 14%,transparent)}[data-skin=new] .cx-slip .cx-k.k-eq{background:var(--forest);color:var(--onp)}[data-skin=new] .cx-slip .cx-k.k-on{background:var(--act);color:var(--onact)}[data-skin=new] .cx-slip .cx-k:active{transform:scale(1.08)}
+[data-skin=new] .cx-slip .cx-pb{border-radius:22px;background:color-mix(in srgb,var(--fg) 7%,transparent);box-shadow:none}[data-skin=new] .cx-slip .cx-pb.cx-main{background:var(--act);color:var(--onact)}[data-skin=new] .cx-slip .cx-foot{border:0}
+[data-skin=new] .cx-slip .cx-pop{border-radius:22px;background:var(--card);box-shadow:var(--gs)}[data-skin=new] .cx-slip.cx-fold{border-radius:28px;padding:2px 4px}[data-skin=new] .cx-slip .cx-ft{border-radius:20px;font-family:var(--ui)}
+@media(prefers-reduced-motion:reduce){[data-skin=new] *{animation:none!important;transition:none!important}}
+
+/* while there is no answer yet, its place says what it is for, and the keys never move */
+[data-skin=new] .cx-slip.cx-basic .cx-puts:empty::after{content:"The answer goes on your page from here";flex:1;align-self:center;text-align:center;font-size:13px;color:var(--mute)}
+/* the phone on its side: the keys stand beside the page, so nothing overlaps upwards */
+:root[data-wide][data-skin=new] .work.side>.tools{margin-top:0;border-radius:0}:root[data-wide][data-skin=new] #kb .row{margin-top:4px}
+[data-skin=new] .cx-slip.cx-side{width:616px;max-width:100%}[data-skin=new] .cx-slip.cx-side .cx-pad{padding:0 18px 9px 3px;min-width:0}[data-skin=new] .cx-slip.cx-side .cx-pad>*{min-width:0}[data-skin=new] .cx-slip.cx-side .cx-k{min-width:0;width:auto}
+
+/* the round corners of the bar of tools show paper behind them. (The bar never lies over the foot of the page: the cursor would hide there.) */
+[data-skin=new] .work{background:var(--paper)}

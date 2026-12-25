@@ -6,24 +6,25 @@
 .sh-parts { list-style: none; margin: 0 0 14px; padding: 0; }
 .sh-parts li + li { border-top: 1px solid var(--rule); }
 .sh-part { width: 100%; min-height: 62px; display: flex; align-items: center; gap: 13px; padding: 10px 14px; text-align: left; }
-.sh-part > i { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 600 13.5px Inter, sans-serif; background: var(--chipbg); color: var(--mute); }
+.sh-part > i { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 600 13.5px var(--ui); background: var(--chipbg); color: var(--mute); }
 .sh-part.done > i { color: var(--forest); }
 .sh-part.next > i { background: var(--forest); color: var(--paper, #fff); }
 .sh-part > span { flex: 1; min-width: 0; }
-.sh-part b { display: block; font: 600 15.5px/1.3 Fraunces, Georgia, serif; }
+.sh-part b { display: block; font: 640 15.5px/1.3 var(--ui); letter-spacing: -0.02em; }
 .sh-part small { font-size: 12px; color: var(--mute); }
-.sh-part em { flex: none; font: 600 12.5px Inter, sans-serif; padding: 4px 9px; border-radius: 99px; background: var(--chipbg); }
+.sh-part em { flex: none; font: 600 12.5px var(--ui); padding: 4px 9px; border-radius: 99px; background: var(--chipbg); }
 .sh-part em.full { background: color-mix(in srgb, var(--forest) 16%, var(--card)); color: var(--forest); }
 .sh-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.sh-read { font-size: 16px; line-height: 1.6; overflow-x: clip; }
+.sh-read { font: 400 18.5px/1.5 var(--reading); overflow-x: clip; }
+.sh-read button, .sh-read small { font-family: var(--ui); }
 .sh-read > p, .sh-read > ul { margin: 14px 2px; }
 .sh-read > ul { padding-left: 20px; }
 .sh-read > ul > li + li { margin-top: 7px; }
-.sh-read h4 { margin: 0 0 6px; font: 600 12.5px Inter, sans-serif; color: var(--forest); }
-.sh-goal { font: 500 19px/1.4 Fraunces, Georgia, serif; }
-.sh-goal small { display: block; margin-bottom: 3px; font: 500 12.5px Inter, sans-serif; color: var(--mute); }
-.sh-mv { font-family: Fraunces, Georgia, serif; font-style: italic; font-size: 1.06em; padding-right: 0.03em; }
+.sh-read h4 { margin: 0 0 6px; font: 600 12.5px var(--ui); color: var(--forest); }
+.sh-goal { font: 500 19px/1.4 var(--reading); }
+.sh-goal small { display: block; margin-bottom: 3px; font: 500 12.5px var(--ui); color: var(--mute); }
+.sh-mv { font-family: var(--serif); font-style: italic; font-size: 1.06em; padding-right: 0.03em; }
 .sh-read sup, .sh-read sub { font-size: 0.7em; line-height: 0; }
 .sh-over { border-top: 0.07em solid currentColor; line-height: 1; display: inline-block; }
 .sh-overb { font-weight: 700; }
@@ -54,19 +55,18 @@
 .sh-exbtns .sh-go { background: var(--forest) !important; color: var(--onp); }
 .sh-exend { margin: 8px 0 0; }
 
-.sh-key { margin: 20px 0; padding: 14px 2px; border-block: 2px solid var(--forest); font: 500 18px/1.45 Fraunces, Georgia, serif; }
-.sh-key small { display: block; margin-bottom: 4px; font: 600 12.5px Inter, sans-serif; color: var(--mute); }
-.sh-slip { background: color-mix(in srgb, var(--brass) 11%, var(--card)); }
+.sh-key { margin: 20px 0; padding: 14px 2px; border-block: 2px solid var(--forest); font: 500 18px/1.45 var(--reading); }
+.sh-key small { display: block; margin-bottom: 4px; font: 600 12.5px var(--ui); color: var(--mute); }
+.sh-slip { background: color-mix(in srgb, var(--red) 7%, var(--card)); }
 .sh-slip p { display: flex; gap: 9px; margin: 5px 0; }
 .sh-slip p > .no, .sh-slip p > .yes { flex: none; margin-top: 4px; color: var(--forest); }
-.sh-slip p > .no { color: #a8341f; }
-:root[data-dark] .sh-slip p > .no { color: #f0967f; }
+.sh-slip p > .no { color: var(--red); }
 .sh-slip small { display: block; margin-top: 8px; font-size: 14px; line-height: 1.5; }
 
 .sh-askq > p { margin: 0 0 10px; }
 .sh-choice { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 14px; margin-bottom: 8px; text-align: left; font-size: 15.5px; line-height: 1.4; border-radius: 14px; border: 1.5px solid var(--rule) !important; }
 .sh-choice.right { border-color: var(--forest) !important; background: color-mix(in srgb, var(--forest) 10%, var(--card)); }
-.sh-choice.wrong { border-color: #b4512d !important; background: color-mix(in srgb, #b4512d 10%, var(--card)); }
+.sh-choice.wrong { border-color: var(--red) !important; background: color-mix(in srgb, var(--red) 10%, var(--card)); }
 .sh-askq > .sh-said { margin: 4px 0 0; font-size: 15px; line-height: 1.5; }
 .sh-askq > .sh-said.none { margin: 0; height: 0; }
 
@@ -76,8 +76,8 @@
 .sh-graph .ga { fill: none; stroke: currentColor; stroke-width: 1.3; }
 .sh-graph .gc { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .sh-graph circle { fill: var(--forest); }
-.sh-graph text { font: 10.5px Inter, sans-serif; fill: currentColor; paint-order: stroke; stroke: var(--card); stroke-width: 3px; }
-.sh-graph .gn { font: italic 13px Fraunces, Georgia, serif; }
+.sh-graph text { font: 10.5px var(--ui); fill: currentColor; paint-order: stroke; stroke: var(--card); stroke-width: 3px; }
+.sh-graph .gn { font: italic 13px var(--serif); }
 .sh-graph figcaption { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; margin-top: 8px; font-size: 14px; }
 .sh-graph figcaption span > i:first-child { display: inline-block; width: 16px; height: 3px; margin-right: 7px; border-radius: 2px; vertical-align: middle; }
 
@@ -90,14 +90,14 @@
 
 .sh-lesend { margin-top: 26px; border-color: color-mix(in srgb, var(--forest) 45%, var(--rule)); }
 .sh-lesend p { margin: 0 0 12px; font-size: 15px; line-height: 1.5; }
-.sh-nextpart { width: 100%; min-height: 54px; margin-top: 12px; padding: 8px 4px; display: flex; align-items: center; justify-content: space-between; text-align: left; font: 600 16px Fraunces, Georgia, serif; }
-.sh-nextpart small { display: block; font: 500 12.5px Inter, sans-serif; color: var(--mute); }
+.sh-nextpart { width: 100%; min-height: 54px; margin-top: 12px; padding: 8px 4px; display: flex; align-items: center; justify-content: space-between; text-align: left; font: 640 16px var(--ui); letter-spacing: -0.02em; }
+.sh-nextpart small { display: block; font: 500 12.5px var(--ui); color: var(--mute); }
 
 /* a lesson that came as a pack (0.29.0): a picture the app cannot draw yet is told in words; what a newer printing put right */
 .sh-pic { margin: 18px 0; padding: 14px 16px; border: 1.5px dashed color-mix(in srgb, var(--fg) 25%, transparent); border-radius: 14px; line-height: 1.5; }
-.sh-pic small { display: block; margin-bottom: 4px; font: 600 12.5px Inter, sans-serif; color: var(--mute); }
+.sh-pic small { display: block; margin-bottom: 4px; font: 600 12.5px var(--ui); color: var(--mute); }
 .sh-news { margin: 0 0 16px; padding: 14px 16px; border-radius: 16px; background: var(--chipbg); font-size: 14.5px; line-height: 1.5; }
-.sh-news h3 { margin: 0 0 6px; font: 600 15px Inter, sans-serif; }
+.sh-news h3 { margin: 0 0 6px; font: 600 15px var(--ui); }
 .sh-news ul { margin: 0 0 8px; padding-left: 20px; }
 .sh-news p { margin: 0 0 10px; }
 .sh-news .sh-chip { min-height: 44px; }
@@ -129,10 +129,10 @@
 .sh-picture .p-pad { fill: var(--card); }
 .sh-picture circle { fill: var(--c, currentColor); stroke: var(--c, currentColor); stroke-width: 1.8; }
 .sh-picture circle.p-open { fill: var(--card); }
-.sh-picture text { font-family: Inter, sans-serif; fill: currentColor; paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
+.sh-picture text { font-family: var(--ui); fill: currentColor; paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
 .sh-picture text.p-strong { font-weight: 600; }
 .sh-picture text.p-num { fill: color-mix(in srgb, currentColor 78%, var(--card)); }
-.sh-picture text:is(.p-name, .p-var, .p-it) { font-family: Fraunces, Georgia, serif; font-style: italic; font-weight: 500; }
+.sh-picture text:is(.p-name, .p-var, .p-it) { font-family: var(--serif); font-style: italic; font-weight: 500; }
 .sh-picture text.p-name { font-style: normal; font-weight: 600; }
 .sh-picture text.p-onc { fill: #fff; stroke: none; font-weight: 600; }
 .sh-picture .p-key { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 5px 16px; font-size: 14px; }

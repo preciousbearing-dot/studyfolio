@@ -3,7 +3,7 @@
 .bk{display:block;position:relative;container-type:inline-size;aspect-ratio:3/4.1;border-radius:1.6cqw 4.5cqw 4.5cqw 1.6cqw;overflow:hidden;box-sizing:border-box;
   box-shadow:0 1.2cqw 0 -.4cqw rgba(0,0,0,.25),0 9cqw 14cqw -7cqw rgba(20,14,6,.65),inset -.6cqw 0 0 rgba(255,255,255,.06)}
 .bk::before{content:"";position:absolute;left:0;top:0;bottom:0;width:7cqw;z-index:3;background:linear-gradient(90deg,rgba(0,0,0,.34),rgba(0,0,0,.08) 60%,rgba(255,255,255,.10) 85%,rgba(0,0,0,.18))}
-.bk::after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.16),rgba(255,255,255,0) 32%,rgba(255,255,255,0) 70%,rgba(255,255,255,.07)),url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");background-size:auto,160px;mix-blend-mode:soft-light;opacity:.9}
+.bk::after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.16),rgba(255,255,255,0) 32%,rgba(255,255,255,0) 70%,rgba(255,255,255,.07)),var(--tx-grain);background-size:auto,160px;mix-blend-mode:soft-light;opacity:.9}
 .bk .t{position:absolute;z-index:2;font-family:Fraunces,Georgia,serif;font-weight:600;letter-spacing:-.01em;line-height:1.08}
 .bk .s{position:absolute;z-index:2;font-family:Inter,sans-serif;font-weight:600;letter-spacing:.16em;text-transform:uppercase}
 .bk .x{position:absolute;z-index:2}
@@ -35,7 +35,7 @@
 .cv-oxblood{background:radial-gradient(110% 80% at 60% 30%,#7E2E33,#5A1D22 65%,#3E1216)}
 .cv-oxblood .x.crest{left:50%;top:22cqw;width:26cqw;height:26cqw;margin-left:-10cqw;border-radius:50%;border:.8cqw solid #D9B56E;display:flex;align-items:center;justify-content:center}
 .cv-oxblood .t{left:12cqw;right:6cqw;top:56cqw;text-align:center;font-size:12cqw;color:#F1DDB0}
-.cv-oxblood .s{left:12cqw;right:6cqw;top:73cqw;text-align:center;font-size:4cqw;color:#D9B56E}
+.cv-oxblood .s{left:12cqw;right:6cqw;top:86cqw;text-align:center;font-size:4cqw;color:#D9B56E}
 /* 6 Marble ledger: marbled paper, leather spine and corners */
 .cv-marble{background:radial-gradient(40% 30% at 20% 30%,#3D6A8C 0 40%,transparent 41%),radial-gradient(35% 25% at 75% 20%,#C9A15E 0 35%,transparent 36%),radial-gradient(45% 35% at 60% 70%,#2D4F6B 0 45%,transparent 46%),radial-gradient(30% 22% at 25% 80%,#E9DFC9 0 40%,transparent 41%),radial-gradient(28% 20% at 85% 55%,#E9DFC9 0 40%,transparent 41%),#5B7FA0}
 .cv-marble .x.spine{left:0;top:0;bottom:0;width:22cqw;background:#3B2418}
@@ -55,7 +55,7 @@
 .cv-exercise .x.head{left:12cqw;right:6cqw;top:9cqw;text-align:center;font:600 5cqw Inter,sans-serif;letter-spacing:.22em;color:#F6F1E7}
 .cv-exercise .x.label{left:14cqw;right:8cqw;top:28cqw;height:46cqw;background:#FFFDF8;border-radius:2cqw;border:.8cqw solid #E8B93C}
 .cv-exercise .x.ln{left:20cqw;right:14cqw;height:.4cqw;background:#9FB0D6}
-.cv-exercise .t{left:20cqw;right:14cqw;top:34cqw;font-family:Kalam,cursive;font-weight:400;font-size:9.5cqw;color:#1F3B73}
+.cv-exercise .t{left:20cqw;right:14cqw;top:37cqw;font-family:Kalam,cursive;font-weight:400;font-size:9.5cqw;color:#1F3B73}
 .cv-exercise .s{left:20cqw;right:14cqw;top:52cqw;font:400 6cqw Kalam,cursive;letter-spacing:0;text-transform:none;color:#1F3B73}
 /* 9 Pure: matte white, black spine */
 .cv-pure{background:#F7F7F5}
@@ -96,5 +96,5 @@
 .cv-suede::after{opacity:.35}
 .cv-suede .x.stitch{left:11cqw;right:5cqw;top:5cqw;bottom:5cqw;border:.55cqw dashed rgba(246,226,198,.75);border-radius:2.2cqw}
 .cv-suede .x.tag{left:11cqw;right:-1cqw;top:30cqw;height:28cqw;background:linear-gradient(180deg,#C9895B,#A0592E);border-radius:1.2cqw 0 0 1.2cqw;box-shadow:0 .8cqw 1.4cqw rgba(0,0,0,.35),inset 0 .3cqw 0 rgba(255,255,255,.2)}
-.cv-suede .t{left:17cqw;right:6cqw;top:34cqw;font-size:11.5cqw;color:#FFF3E6;text-shadow:0 .25cqw .3cqw rgba(0,0,0,.35)}
-.cv-suede .s{left:17cqw;right:6cqw;top:50cqw;font-size:4cqw;color:#FBE0C9}
+.cv-suede .t{left:17cqw;right:6cqw;top:46cqw;font-size:11.5cqw;color:#FFF3E6;text-shadow:0 .25cqw .3cqw rgba(0,0,0,.35)}
+.cv-suede .s{left:17cqw;right:6cqw;top:61cqw;font-size:4cqw;color:#FBE0C9}

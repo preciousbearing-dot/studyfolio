@@ -4,7 +4,8 @@ import { Icon } from './icons';
 import { checkForUpdate, data, safe, safeApi, update, version } from './legacy';
 import { changed, useData } from './data';
 import { push } from './state';
-import { THEMES, choice } from './theme';
+import { faceById } from './brand';
+import { MODES, choice, lookNow } from './theme';
 import { Chips, Panel, Row } from './ui';
 
 const HANDS = [
@@ -41,7 +42,7 @@ export function Settings() {
   const api = safeApi();
   const [name, setName] = useState(d.name);
   const t = choice();
-  const theme = THEMES.find(x => x.id === t.theme)?.name ?? 'Forest';
+  const l = lookNow();
   const oldUntil = api?.oldUntil() ?? 0;
   const up = update();
   useEffect(() => () => api?.clear(), [api]);
@@ -68,7 +69,7 @@ export function Settings() {
 
       <h3 className="sh-h">Look and writing</h3>
       <div className="sh-group">
-        <Row icon="palette" tone="green" title="Appearance" sub={`${theme} · ${t.mode === 'auto' ? 'Auto' : t.mode === 'dark' ? 'Dark' : 'Light'}`} onClick={() => push({ kind: 'appearance' })} />
+        <Row icon="palette" tone="green" title="Appearance" sub={`${faceById(l.face).name} · ${MODES.find(m => m.id === t.mode)?.name} · ${l.nb === 'new' ? 'Notebook in the new look' : 'Notebook as it was'}`} onClick={() => push({ kind: 'appearance' })} />
       </div>
       <p className="sh-sub">Handwriting</p>
       <Chips wrap label="Handwriting" items={HANDS} value={inkOn ? 'ink' : d.hand ?? "'Kalam'"} onPick={hand => { if (hand === 'ink') setInk({ on: 1 }); else { data().hand = hand; setInk({ on: 0 }); } }} />

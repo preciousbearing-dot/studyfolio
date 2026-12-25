@@ -47,6 +47,8 @@ const DESK = {
     h.classList.toggle('l', p.side === 'l'); h.classList.toggle('r', p.side !== 'l');
     h.style.top = r.top - o.top + y - 40 + 'px'; at(h, p.side);
     const b = g$('.dkbar'); if (!b) return;
+    /* the new look shows every tool at once; over open keys on a small phone it draws them lower, and lets them scroll if even that is too tall */
+    b.classList.remove('tight'); b.style.setProperty('--room', r.height - 34 + 'px'); if (b.offsetHeight > r.height - 12) b.classList.add('tight');
     const l = b.querySelector('.dkl'), one = oneTool(l), small = b.querySelector('small'); small.hidden = r.height < 230;
     const room = r.height - 12 - (b.offsetHeight - l.offsetHeight), all = l.scrollHeight; let fit = Math.min(room, SHOWN * one);
     /* a tool cut through its middle shows that the list goes on; never a clean edge that looks like the end */

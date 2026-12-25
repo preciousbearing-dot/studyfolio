@@ -2,6 +2,17 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.31.0 (25 December 2026, test app): the new look, first part, and a notebook that opens smoothly
+His yes of 25 December: "Start building the new look into the test app". The design is `docs/design/new-look-2/`, the rules are `docs/design/brand.md`.
+- **Opening and closing a notebook** (his report: very slow, frames breaking). Three causes, all mended in `Fly.tsx`: the flight moved width, height and place (now only `transform` and `opacity`), the grain on the covers was worked out again at every size (now a small picture, `img/art/grain.webp`), and the page was drawn only after the flight (now while the cover opens). In a browser four times slower than this machine: opening about 1,690 ms before, 590 now, with no gap over 22 ms (one of 230 before); closing 1,090 before, 430 now. Not measured on a real phone. Home no longer slides in when he comes back.
+- **Four themes** (`brand.ts`): Paper, Adire, Harmattan, Zobo, each light and dark, five strong colours, six pairs of letters, five greetings, five letters for reading. `theme.ts` writes them as CSS variables in one `<style>`; the sculptures take the theme's colours through an SVG filter. The choice is `DATA.look`. **With the day** (mode `day`) is dark from 19:00 to 6:00.
+- **Home**: the sky of this hour (`sky.ts`; a touch on the sun lets the day pass, and it can be turned off), the greeting in its letters, the last notebook, four covers from the shelf, School and the Classroom. **The bar at the foot** floats, with a drop of ink that moves to the tab.
+- **The notebook has two looks** (`src/css/skin.css`, `data-skin`): the new one, and "As it was" with its old four themes, chosen on Settings, Appearance. Every key, tab, dot and button is in both, in its place, and the writing has the same size: `tests/test_skin.py` measures it. In the new look the tools open as a grid with nothing hidden; the old look keeps the column that scrolls (DESK-10). Nothing is blurred while he writes.
+- Found by the tests while building and mended: the bar of tools covered the foot of the page, so the cursor could hide; the writing was 1% narrower, which would have moved line ends; the strip over a held key was placed while it was still growing.
+- **Covers**: a long title ran into the small line under it on nine covers; it is now set smaller, on one line.
+- The letters are bundled (SIL Open Font License, licences beside them), about 1 MB.
+- Not yet in the new design: Library's walls, School, topics, lessons, the Classroom, Settings as a whole, Amani, progress. They take the colours and letters already.
+
 ## 0.30.0 (25 December 2026, test app): what the topics showed
 One update for everything Claude Duet's 34 topics showed. The topics themselves are not in it: they wait for his approval. The list is `docs/topics/faults.md`.
 - **Numbers with a base** are read by Check my working and by the marking: `213_4 = 103_6`, `0.101_2 = 0.625`, `23_x = 13`. An answer in the wrong base is not called right; a digit too big for its base is not read. The calculator itself still does not take them.

@@ -1,10 +1,14 @@
-/* Themes: four palettes, each with a light and a dark look, and a mode (light, dark or follow the phone).
-   apply() turns the choice into CSS variables on <html>. The old screens (src/css/app.css) and the new
-   ones (shell.css) both draw with these variables, so one switch recolours the whole app. */
+/* The app's look. The brand's four themes (brand.ts), each light and dark, colour everything. The notebook has two looks with a
+   switch (his word, 25 December 2026): the new one wears the brand, and "as it was" keeps the colours it had before, with its own
+   four themes (Forest, Midnight, Cocoa, Pure), which is what THEMES below is now for.
+   apply() turns the choice into CSS variables. The old names stay (--bg, --card, --forest = the strong colour, --rule = a thin
+   line, --line = the page's ruled lines), because every style sheet of the app draws with them. */
+import { ACCENTS, HELLOS, READS, TYPES, faceById, pictureMatrix, type AccentId, type Face, type FaceId, type HelloId, type ReadId, type TypeId } from './brand';
 import { saveSettings, settings } from './legacy';
 
 export type ThemeId = 'forest' | 'midnight' | 'cocoa' | 'pure';
-export type Mode = 'light' | 'dark' | 'auto';
+/** 'day': dark from seven in the evening to six in the morning. 'auto': as the phone is set. */
+export type Mode = 'light' | 'dark' | 'day' | 'auto';
 /** The page's own light or dark (spec STYLE-07, D-31): 'app' follows the app's mode. */
 export type PageLook = 'app' | 'light' | 'dark';
 
@@ -57,6 +61,7 @@ export const THEMES: readonly Theme[] = [
 export const MODES: readonly { id: Mode; name: string }[] = [
   { id: 'light', name: 'Light' },
   { id: 'dark', name: 'Dark' },
+  { id: 'day', name: 'With the day' },
   { id: 'auto', name: 'Auto' },
 ];
 
@@ -99,8 +104,11 @@ export function pageDark(look: PageLook, appDark: boolean): boolean {
 
 const darkQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
 
+/** Is it dark outside? */
+export const isNight = (d = new Date()): boolean => d.getHours() >= 19 || d.getHours() < 6;
+
 export function isDark(mode: Mode): boolean {
-  return mode === 'dark' || (mode === 'auto' && !!darkQuery?.matches);
+  return mode === 'dark' || (mode === 'day' && isNight()) || (mode === 'auto' && !!darkQuery?.matches);
 }
 
 export function themeById(id: ThemeId): Theme {
@@ -132,27 +140,98 @@ export function variables(theme: Theme, dark: boolean, page: boolean = dark): Re
   };
 }
 
+/* ---- the look he has chosen ---- */
+export interface LookChoice {
+  face: FaceId;
+  accent: AccentId;
+  type: TypeId;
+  hello: HelloId;
+  read: ReadId;
+  /** The notebook: the new look, or as it was. */
+  nb: 'new' | 'old';
+  /** The sky over Home. */
+  sky: boolean;
+}
+const one = <T extends string>(list: readonly { id: T }[], v: unknown): T => (list.find(x => x.id === v) ?? list[0]).id;
+export function lookNow(): LookChoice {
+  const l = settings().look ?? {};
+  return {
+    face: faceById(l.face).id, accent: one(ACCENTS, l.accent), type: one(TYPES, l.type), hello: one(HELLOS, l.hello), read: one(READS, l.read),
+    nb: l.nb === 'old' ? 'old' : 'new', sky: l.sky !== 0,
+  };
+}
+/** Saves a part of it and dresses the app at once. */
+export function setLook(p: Partial<Record<keyof LookChoice, string | number>>): void {
+  const d = settings();
+  d.look = { ...(d.look ?? {}), ...p };
+  apply();
+  saveSettings();
+}
+
+/** The variables of the brand: `dark` for the app, `page` for the page's own light or dark (STYLE-07). */
+export function faceVars(f: Face, dark: boolean, page: boolean, accent: AccentId = 'own'): Record<string, string> {
+  const c = dark ? f.dark : f.light, p = page ? f.dark : f.light;
+  const a = ACCENTS.find(x => x.id === accent), own = !a || !('c' in a);
+  const blue = own ? c.blue : a.c[dark ? 1 : 0], onblue = own ? c.onblue : a.c[dark ? 3 : 2];
+  return {
+    '--bg': c.paper, '--card': c.raise, '--chipbg': c.sunk, '--fg': c.ink, '--mute': c.ink2, '--forest': blue, '--onp': onblue, '--brass': blue, '--rule': c.line,
+    '--bar': c.raise, '--onbar': c.ink, '--key': c.raise, '--keyalt': c.sunk,
+    '--act': c.act, '--onact': c.onact, '--red': c.red, '--good': c.good, '--sunk': c.sunk, '--deep': c.deep,
+    '--paper': p.page, '--ink': p.pen, '--line': p.rule, '--margin': p.margin,
+  };
+}
+function letterVars(l: LookChoice): Record<string, string> {
+  const t = TYPES.find(x => x.id === l.type) ?? TYPES[0], h = HELLOS.find(x => x.id === l.hello) ?? HELLOS[0], r = READS.find(x => x.id === l.read) ?? READS[0];
+  const font = (f: string) => (f === 'ui' ? t.ui : f);
+  return {
+    '--uif': `"${t.ui}"`, '--readf': `"${t.read}"`, '--letters': `"${font(r.font) || t.read}"`,
+    '--hello': `${'hello' in h ? h.hello : t.hello} "${font(h.font) || t.read}", Georgia, serif`, '--hellos': 'sp' in h ? h.sp : t.sp,
+  };
+}
+
+/* what belongs to the open notebook, wherever it stands on the screen: these keep the old colours in the old look */
+const NOTEBOOK = ['#app', '#fpop', '#nbnote', '#snap', '.sh-fly-paper'].join(',');
+const css = (vars: Record<string, string>) => Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(';');
+let sheet: HTMLStyleElement | null = null;
+let matrix: SVGElement | null = null;
 let applied = '';
 
-/** Recolours the app for the saved choice. Cheap when nothing changed, so the old shell calls it on every draw. */
+/** Dresses the app in the saved choice. Cheap when nothing changed, so the app core calls it on every draw. */
 export function apply(): void {
-  const { theme, mode } = choice();
+  const { theme, mode } = choice(), l = lookNow();
   const dark = isDark(mode);
   const page = pageDark(pageLook(), dark);
-  const key = `${theme}/${dark}/${page}`;
+  const key = [theme, dark, page, l.face, l.accent, l.type, l.hello, l.read, l.nb].join('/');
   if (key === applied) return;
   applied = key;
-  const root = document.documentElement;
-  for (const [name, value] of Object.entries(variables(themeById(theme), dark, page))) root.style.setProperty(name, value);
+  const root = document.documentElement, face = faceById(l.face);
+  if (!sheet) {
+    sheet = document.createElement('style');
+    sheet.id = 'sf-look';
+    document.head.append(sheet);
+    /* the sculptures are made once, in cobalt and vermilion; this turns them into the theme's two colours */
+    const box = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    box.setAttribute('aria-hidden', 'true');
+    box.style.cssText = 'position:absolute;width:0;height:0';
+    box.innerHTML = '<filter id="sf-pics" color-interpolation-filters="sRGB"><feColorMatrix type="matrix"/></filter>';
+    document.body.append(box);
+    matrix = box.querySelector('feColorMatrix');
+  }
+  const m = pictureMatrix(face);
+  if (m) matrix?.setAttribute('values', m);
+  const old = l.nb === 'old';
+  sheet.textContent = `:root{${css({ ...faceVars(face, dark, page, l.accent), ...letterVars(l), '--pf': m ? 'url(#sf-pics)' : 'none' })}}`
+    + (old ? `:root :is(${NOTEBOOK}){${css(variables(themeById(theme), dark, page))}}` : '');
   root.style.colorScheme = dark ? 'dark' : 'light';
-  root.dataset.theme = theme;
+  root.dataset.skin = l.nb;
+  root.dataset.theme = old ? theme : 'brand';
   root.toggleAttribute('data-dark', dark);
   /* the page's own dark (STYLE-07): the page's CSS goes by this, the rest of the app by data-dark */
   root.toggleAttribute('data-pdark', page);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? themeById(theme).dark.bg : themeById(theme).light.primary);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', (dark ? face.dark : face.light).paper);
 }
 
-/** Saves a new choice and recolours at once. */
+/** Saves a new theme (of the old look) or mode and recolours at once. */
 export function choose(next: { theme?: ThemeId; mode?: Mode }): void {
   const d = settings();
   const now = choice();
@@ -162,8 +241,7 @@ export function choose(next: { theme?: ThemeId; mode?: Mode }): void {
   saveSettings();
 }
 
-/* When the phone switches between light and dark, Auto follows it. */
-darkQuery?.addEventListener('change', () => {
-  applied = '';
-  apply();
-});
+/* When the phone switches between light and dark, Auto follows it; With the day follows the clock. */
+darkQuery?.addEventListener('change', apply);
+setInterval(() => { if (!document.hidden) apply(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) apply(); });

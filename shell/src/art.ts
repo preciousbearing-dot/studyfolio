@@ -12,3 +12,6 @@ export function preload(paths: readonly string[]): void {
     img.src = p;
   }
 }
+
+/** The brand's sculptures (made with Blender: docs/design/new-look-2). The theme colours them with `filter: var(--pf)`. */
+export const ART = (name: string): string => `img/brand/${name}.webp`;

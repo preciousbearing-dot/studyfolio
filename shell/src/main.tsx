@@ -1,7 +1,7 @@
 /* StudyFolio's shell. It draws every screen in #shell: the splash, the welcome tour, Home, Library, School,
    Classroom, Settings and their sheets, and the motion of a notebook opening and closing. The notebook page itself
    is drawn by the app core (src/js, js/nb2.js) in #app. The core talks to the shell through window.SHELL. */
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import './shell.css';
 import './app.css';
@@ -91,11 +91,16 @@ function LayerView({ l }: { l: Layer }) {
 }
 
 function Screens() {
+  return useShell().book ? null : <Frame />;
+}
+function Frame() {
   const s = useShell();
-  if (s.book) return null;
+  /* back from a notebook the shelf is simply there: a screen that moved in as well would move the place the book flies to */
+  const still = useRef(s.fly?.phase === 'closing' ? s.view : null);
+  if (still.current !== s.view) still.current = null;
   const View = { home: Home, library: Library, school: School, classroom: Classroom }[s.view];
   return (
-    <div className="sh-app" data-view={s.view}>
+    <div className={'sh-app' + (still.current ? ' still' : '')} data-view={s.view}>
       <View key={s.view} />
       <Nav />
       {s.layers.map((l, i) => (
@@ -175,6 +180,7 @@ const shell: Shell = {
     push({ kind: panel });
   },
   refresh() {
+    if (get().fly?.phase === 'opening') return; /* the page is being drawn under a flying book: the shelf behind is about to go */
     placeAll();
     bump();
   },

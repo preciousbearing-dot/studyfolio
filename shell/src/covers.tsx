@@ -33,7 +33,7 @@ export const coverInfo = (id: string): CoverInfo => COVERS.find(c => c.id === id
 /** His pictures, as CSS variables (absolute addresses, so they work from any stylesheet). */
 export const TEXTURES: Record<string, string> = {
   green: 'tex-green', navy: 'tex-navy', oxblood: 'tex-oxblood', marble: 'tex-marble', adire: 'tex-adire', suede: 'tex-suede',
-  brass: 'brass-corner', walnut: 'shelf-walnut', wall: 'wall-linen',
+  brass: 'brass-corner', walnut: 'shelf-walnut', wall: 'wall-linen', grain: 'grain',   /* the cloth's grain, drawn once: worked out by a filter at every size it made each cover dear */
 };
 let texturesSet = false;
 export function setTextures(): void {
@@ -69,12 +69,24 @@ function Details({ kind }: { kind: string }) {
   }
 }
 
+/* On these covers the title has room for one line only (the small line stands right under it): a longer one is set smaller, and only a very
+   long one is cut. [width of the title's place, its full size], in hundredths of the cover's width. */
+const ONE: Record<string, [number, number]> = {
+  forest: [76, 12], cocoa: [76, 11.5], ivory: [56, 12], marble: [50, 9.5], marbled: [50, 9.5], exercise: [66, 9.5], linen: [74, 11.5], pebble: [80, 12], suede: [75, 11.5],
+};
+function oneLine(k: string, title: string): CSSProperties | undefined {
+  const o = ONE[k];
+  if (!o) return undefined;
+  const size = Math.max(6, Math.min(o[1], o[0] / (title.length * 0.56)));
+  return { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: `${size.toFixed(2)}cqw`, lineHeight: `${(o[1] * 1.08).toFixed(2)}cqw` };
+}
+
 export function Cover({ kind, title = '', sub = '', className = '', style }: { kind: string; title?: string; sub?: string; className?: string; style?: CSSProperties }) {
   const k = coverInfo(kind).id;
   return (
     <div className={`bk cv-${k} ${className}`} style={style} aria-hidden="true">
       <Details kind={k} />
-      {title && <div className="t">{title}</div>}
+      {title && <div className="t" style={oneLine(k, title)}>{title}</div>}
       {sub && <div className="s">{sub}</div>}
     </div>
   );

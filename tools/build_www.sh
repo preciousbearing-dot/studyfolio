@@ -16,6 +16,17 @@ for f in inter-latin-{400,500,600}-normal playfair-display-latin-600-normal kala
   pkg="${f%-latin-*}"; src="$NM/@fontsource/$pkg/files/$f.woff2"
   if [ -f "$src" ]; then cp "$src" "$OUT/vendor/fonts/"; elif [ -n "${CI:-}" ]; then echo "missing font $f"; exit 1; fi
 done
+# the brand's letters, one file for all weights of each (SIL Open Font License; each family's licence goes with it)
+VAR="bodoni-moda bricolage-grotesque fraunces funnel-display geist hanken-grotesk instrument-sans literata newsreader playfair schibsted-grotesk source-serif-4"
+for pkg in $VAR instrument-serif gloock; do
+  src="$NM/@fontsource-variable/$pkg"; cut=wght; case $pkg in instrument-serif|gloock) src="$NM/@fontsource/$pkg"; cut=400;; esac
+  if [ -f "$src/files/$pkg-latin-$cut-normal.woff2" ]; then
+    cp "$src/files/$pkg-latin-$cut-normal.woff2" "$OUT/vendor/fonts/"
+    # the slanted ones of the letters for people and reading; the app's own voice has none
+    case $pkg in bodoni-moda|fraunces|literata|newsreader|playfair|source-serif-4|instrument-serif) cp "$src/files/$pkg-latin-$cut-italic.woff2" "$OUT/vendor/fonts/";; esac
+    cp "$src/LICENSE" "$OUT/vendor/fonts/$pkg-LICENSE.txt"
+  elif [ -n "${CI:-}" ]; then echo "missing font $pkg"; exit 1; fi
+done
 # the topics that come with the app: finished packs only (tools/topics.mjs puts them there)
 mkdir -p "$OUT/topics"; cp topics/*.json "$OUT/topics/"
 # the new shell, built by shell/ (npm run build) into build/shell

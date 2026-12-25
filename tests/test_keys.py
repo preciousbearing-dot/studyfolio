@@ -220,12 +220,13 @@ with sync_playwright() as p:
     check(f'STYLE-03 Reset puts the look back (Kalam, size 18, curl, InkHand off) and leaves the writing alone ({ev("[S.hand,DATA.fs,DATA.flip,DATA.ink.on]")})',
           ev("[S.hand,DATA.fs,DATA.flip,DATA.ink.on,DATA.ink.speed]") == ["'Kalam'", 18, 'curl', 0, 'normal'] and json.dumps(doc()) == before)
     ev('S.panel=false;render()'); w(150)
-    on = ev("(()=>{const t=document.querySelector('#kb .tscroll .on'),s=getComputedStyle(t);return [s.fontWeight,s.borderBottomStyle,s.borderBottomWidth]})()")
-    check(f'STYLE-04 KEY-02 the active tab is marked by shape (bold, a line under it) ({on})', int(on[0]) >= 600 and on[1] == 'solid' and on[2] != '0px')
+    on = ev("(()=>{const t=document.querySelector('#kb .tscroll .on'),s=getComputedStyle(t);return [s.fontWeight,s.borderBottomStyle,s.borderBottomWidth,s.backgroundColor,s.color,getComputedStyle(document.querySelector('#kb .tscroll button:not(.on)')).backgroundColor]})()")
+    check(f'STYLE-04 KEY-02 the active tab is marked by shape (bold, in a filled shape; a line under it in the old look) ({on})', int(on[0]) >= 600 and on[3] != on[5] and on[3] != 'rgba(0, 0, 0, 0)')
     ev("NB2.state.ed.setCursor({block:'b1',row:'root',after:'n1',hint:1});NB2.relayout()"); w(150); pg.click('.tools [data-arg="box"]'); w(200)
     check(f"STYLE-04 Box on the note is pressed ({pg.locator('.tools [data-arg=box]').get_attribute('aria-pressed')})", pg.locator('.tools [data-arg="box"]').get_attribute('aria-pressed') == 'true')
-    sh = ev("getComputedStyle(document.querySelector('.tools [data-arg=box]')).boxShadow")
-    check(f'STYLE-04 Box on shows a ring inside the button ({sh})', 'inset' in sh)
+    sh = ev("(n=>[...document.querySelectorAll('.tools [data-arg]')].filter(b=>['box','ul'].includes(b.dataset.arg)||b.dataset.do==='lk').slice(0,2).map(b=>getComputedStyle(b).backgroundColor))()")
+    check(f'STYLE-04 Box on is a filled button, the one beside it is not ({sh})', len(sh) == 2 and sh[0] != sh[1] and sh[0].startswith('rgb') and sh[1] == 'rgba(0, 0, 0, 0)')
+    ev("DATA.look={nb:'old'};render()"); w(100); sh = ev("getComputedStyle(document.querySelector('.tools [data-arg=box]')).boxShadow"); check(f'STYLE-04 in the old look: a ring inside the button ({sh})', 'inset' in sh); ev("DATA.look={};render()"); w(100)
 
     # ================= D-25 (0.8.4): Aa docks in the keyboard's place, frosted, with the page live above it =================
     ev("S.tab='Basic';DATA.tab='Basic'")

@@ -3,7 +3,7 @@
 PERF-03: a 500-note page and a 100-page notebook open and edit without lag (key work at a 4x slower CPU: typical under 16 ms,
 slowest 5% under 50 ms, as the Engine lab's speed test). PERF-04: only the open page is drawn, and memory stays flat over 50
 page turns. Times are printed so each CI run shows them.
-Run: tools/build_www.sh <node_modules> && python3 tests/test_stress.py"""
+Run: tools/build_www.sh <node_modules> && python3 tests/test_stress.py (the new look), then again with `old` (the notebook as it was)"""
 import functools, http.server, json, pathlib, statistics, sys, threading
 from playwright.sync_api import sync_playwright
 from sfenter import enter, until
@@ -42,6 +42,7 @@ with sync_playwright() as p:
         return ev("(async()=>{const t=performance.now();await (" + expr + ");return performance.now()-t})()")
 
     pg.goto(URL); enter(pg); w(300)
+    LOOK = 'old' if 'old' in sys.argv[1:] else 'new'; ev(f"DATA.look={{nb:'{LOOK}'}};render()"); w(100); print('the notebook in the', LOOK, 'look')
     # ---- AT-18 open: the stress notebook is made and opened the way the test app's Settings does it
     made = timed("SAFE_API.loadStressBook()")
     until(pg, OPEN, 30000); w(1200)

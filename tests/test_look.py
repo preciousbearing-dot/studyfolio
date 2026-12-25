@@ -32,7 +32,7 @@ with sync_playwright() as p:
     paper = lambda: ev("getComputedStyle(document.querySelector('#page')).backgroundColor")
     pdark = lambda: ev("document.documentElement.hasAttribute('data-pdark')")
     adark = lambda: ev("document.documentElement.hasAttribute('data-dark')")
-    var = lambda n: ev(f"getComputedStyle(document.documentElement).getPropertyValue('{n}').trim().toLowerCase()")
+    var = lambda n: ev(f"getComputedStyle(document.querySelector('#app')).getPropertyValue('{n}').trim().toLowerCase()")
     ink_of = lambda i: ev(f"(()=>{{const e=document.querySelectorAll('#page .blk')[{i}];const c=e&&e.querySelector('.c');return c?getComputedStyle(c).color:''}})()")
     places = lambda: ev("[...document.querySelectorAll('#page .blk')].map(e=>e.style.left+','+e.style.top+','+e.offsetWidth+','+e.offsetHeight).join(';')")
     def look(theme, mode, page):
@@ -40,6 +40,7 @@ with sync_playwright() as p:
     def aa_open():
         if not ev('S.panel'): ev('DO.tools()'); w(250)
     pg.goto(URL); w(500); enter(pg)
+    ev("DATA.look={nb:'old'};render()"); w(150)   # the notebook as it was: the new look has its own test (test_skin.py)
     pg.click('#shell .sh-plus'); w(400); pg.click('#shell >> text=New notebook'); w(500)
     pg.fill('#shell [aria-label="Name of the notebook"]', 'Look')
     pg.click('#shell >> text=Place on the'); w(1500); until(pg, OPEN); w(150)

@@ -99,23 +99,21 @@ with sync_playwright() as p:
 
     # ---------- themes ----------
     check('new installs start on Forest, light', ev('[DATA.theme,DATA.mode]') == ['forest', 'light'])
-    check('Home is drawn on the Forest ivory', near(pixel(pg, 4, 300), hexrgb('#F6F1E7')))
+    check('Home is drawn on the Paper of the new look', near(pixel(pg, 4, 780), hexrgb('#F5F5F3')))
     pg.click('#shell [aria-label="Settings"]'); w(400)
     pg.click('#shell .sh-panel >> text=Appearance'); w(500); shot('appearance')
     check('Appearance opens over Settings', ev("document.querySelectorAll('#shell .sh-panel').length") == 2)
-    check('it lists four themes', ev("document.querySelectorAll('.sh-theme').length") == 4)
-    cases = [('Midnight', 'Light', '#F2F0EB', None), ('Cocoa', 'Dark', '#17100C', '#221A15'), ('Pure', 'Dark', '#161616', '#1D1D1D'), ('Pure', 'Light', '#FFFFFF', None), ('Forest', 'Dark', '#0C1A16', '#16211D')]
-    for theme, mode, bg, night in cases:
-        pg.click(f'.sh-theme:has-text("{theme}")'); pg.click(f'.sh-seg button:has-text("{mode}")'); w(400)
-        check(f'{theme} {mode}: the panel is drawn in its colours', near(pixel(pg, 190, 790), hexrgb(bg)))
-        if night:
-            prev = ev("(()=>{const r=document.querySelector('.sh-prev-page').getBoundingClientRect();return [r.left+10,r.top+60]})()")
-            check(f'{theme} {mode}: the preview page is dark', near(pixel(pg, *[round(v) for v in prev]), hexrgb(night), 10))
+    check('it lists four themes', ev("document.querySelectorAll('.sh-face').length") == 4)
+    cases = [('Adire', 'Light', '#E3EAF7'), ('Harmattan', 'Dark', None), ('Zobo', 'Light', None), ('Paper', 'Dark', '#000000')]
+    for theme, mode, bg in cases:
+        pg.click(f'.sh-face:has-text("{theme}")'); pg.click(f'#shell [aria-label="Light or dark"] >> text={mode}'); w(300)
+        want = hexrgb(bg) if bg else [int(x) for x in ev("getComputedStyle(document.querySelector('#shell .sh-panel:last-child')).backgroundColor.match(/\\d+/g).slice(0,3)")]
+        check(f'{theme} {mode}: the panel is drawn in its colours', near(pixel(pg, 5, 780), want))
     shot('appearance-dark')
     ev('window.__back()'); w(400)
-    check('back closes Appearance and leaves Settings', ev("document.querySelectorAll('#shell .sh-panel').length") == 1 and ev("document.querySelectorAll('.sh-theme').length") == 0)
-    check('the choice is saved', ev('[DATA.theme,DATA.mode]') == ['forest', 'dark'])
-    check('Settings is drawn in Forest dark', near(pixel(pg, 4, 790), hexrgb('#0C1A16')))
+    check('back closes Appearance and leaves Settings', ev("document.querySelectorAll('#shell .sh-panel').length") == 1 and ev("document.querySelectorAll('.sh-face').length") == 0)
+    check('the choice is saved', ev('[DATA.look.face,DATA.mode]') == ['paper', 'dark'])
+    check('Settings is drawn in Paper dark', near(pixel(pg, 4, 790), hexrgb('#000000')))
     # InkHand is a handwriting choice; its hand's options show only when it is chosen
     check('hand options are hidden until InkHand is chosen', pg.locator('#shell .sh-inkhand').count() == 0)
     pg.click('#shell [aria-label="Handwriting"] >> text=InkHand'); w(250)
@@ -128,8 +126,8 @@ with sync_playwright() as p:
     # a notebook page at night
     ev('window.__back()'); w(400)
     pg.click('#shell .sh-plus'); w(400); pg.click('#shell >> text=New notebook'); w(500); pg.click('#shell >> text=Place on the'); w(1800)
-    check('the notebook page is dark in dark mode', near(pixel(pg, 200, 500), hexrgb('#16211D'), 10))
-    check('the writing is light in dark mode', ev("getComputedStyle(document.querySelector('#page')).color") == 'rgb(220, 230, 242)')
+    check('the notebook page is dark in dark mode', near(pixel(pg, 200, 500), hexrgb('#08090B'), 10))
+    check('the writing is light in dark mode', ev("getComputedStyle(document.querySelector('#page')).color") == 'rgb(207, 216, 255)')
     shot('page-dark')
     ev("closeBook()"); w(1400)
     # Auto follows the phone

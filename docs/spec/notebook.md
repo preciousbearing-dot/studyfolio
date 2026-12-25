@@ -93,6 +93,7 @@ These twelve rules sit above everything else. A change that breaks one is a bug,
 | D-33 | **The tools on the desk begin** (his word on the spec's design, 22 Dec: "I'm impressed ... you can start working on ... the first one ... right now"). `tools.md` holds them, with their own decisions TD-01 onwards. PAGE-15, the rough-work line, is withdrawn: rough paper takes its place (tools.md RGH-01..10), and pages that had the line keep all their writing. | P | 22 Dec |
 | D-34 | **All three ways of drawing InkHand stay for now** (INK-08). He does not choose yet; Picture stays the one a new notebook starts with. He passed every phone check of the test app up to 0.9.8. | P | 22 Dec |
 | D-35 | **0.9.0 to 0.9.8 go to `main`** (his word, 22 Dec, after his phone checks passed: "you can merge 0.9.8 to the main app"). The stable app moves from 0.8.9 to 0.9.8, with S6 and the tools T1 and T2. Shapes (T3) come next, in the test app first. | P | 22 Dec |
+| D-36 | **The app gets the brand's new look, and the notebook keeps both** (his word, 25 Dec: "Yes, start building the new look into the test app"; "switch between both designs, don't throw away them"). A permanent switch, Settings, Appearance: The new look, or As it was. Only the dress differs: keys, tabs, places, colour dots, undo and redo, writing size and page width are the same (`tests/test_skin.py`). In the new look all tools show at once; DESK-10's scrolling column stays in the old one. Test app first. | P | 25 Dec |
 
 ## 3. Conflicts between the drafts, and the rulings
 

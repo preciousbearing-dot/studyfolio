@@ -2,8 +2,8 @@
 .sh-boardwrap { --bd-paper: #fcfbf7; --bd-line: #c5dde8; --bd-ink: #1f2b57; --bd-v: #6a3fb0; --bd-m: #0f7a55; --bd-p: #b4512d; --bd-num: #6a7377; --bd-net: #cfdcd9; --bd-side: #5b6478; --bd-margin: #e4adb5; --bd-glow: #f5c84b; position: fixed; inset: 0; z-index: 41; display: flex; flex-direction: column; background: var(--bd-paper); color: var(--bd-ink); }
 .sh-boardwrap.night { --bd-paper: #101714; --bd-line: #22322e; --bd-ink: #f1eee6; --bd-v: #c4a6ff; --bd-m: #7fe0b4; --bd-p: #ffb08a; --bd-num: #93a09a; --bd-net: #2a3a34; --bd-side: #b4bfc9; --bd-margin: #4a3238; --bd-glow: #c79a20; }
 .sh-boardbar { display: flex; align-items: center; gap: 4px; padding: calc(6px + env(safe-area-inset-top)) 8px 6px; }
-.sh-boardbar h2 { flex: 1; min-width: 0; margin: 0; font: 600 16.5px/1.25 Fraunces, Georgia, serif; }
-.sh-boardbar h2 small { display: block; font: 500 12px Inter, sans-serif; color: var(--bd-num); }
+.sh-boardbar h2 { flex: 1; min-width: 0; margin: 0; font: 640 16.5px/1.25 var(--ui); letter-spacing: -0.02em; }
+.sh-boardbar h2 small { display: block; font: 500 12px var(--ui); color: var(--bd-num); }
 .sh-bdbtn { color: inherit; min-width: 44px; height: 44px; display: grid; place-items: center; border-radius: 22px; }
 .sh-bdprog { display: flex; gap: 5px; padding: 0 16px 8px; }
 .sh-bdprog i { flex: 1; height: 3px; border-radius: 2px; background: var(--bd-net); overflow: hidden; }
@@ -17,20 +17,20 @@
 .bd-hand { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; will-change: transform; pointer-events: none; }
 .bd-hand img { position: absolute; left: 0; top: 0; max-width: none; display: block; }
 .bd-shade { position: absolute; left: -7px; top: -3px; width: 26px; height: 11px; border-radius: 50%; background: radial-gradient(#000 0, transparent 68%); pointer-events: none; }
-.sh-bdsay { margin: 0; min-height: 82px; max-height: 128px; overflow-y: auto; padding: 10px 18px 6px; font: 500 16px/1.45 Inter, sans-serif; border-top: 1px solid var(--bd-net); background: var(--bd-paper); }
+.sh-bdsay { margin: 0; min-height: 82px; max-height: 128px; overflow-y: auto; padding: 10px 18px 6px; font: 500 16px/1.45 var(--ui); border-top: 1px solid var(--bd-net); background: var(--bd-paper); }
 .sh-bdkeys { display: flex; align-items: center; justify-content: space-between; padding: 2px 10px calc(10px + env(safe-area-inset-bottom)); background: var(--bd-paper); }
 .sh-bdkeys .play { width: 60px; height: 60px; border-radius: 30px; background: var(--bd-m); color: var(--bd-paper); }
-.sh-bdkeys .txt { min-width: 62px; font: 600 13px Inter, sans-serif; }
+.sh-bdkeys .txt { min-width: 62px; font: 600 13px var(--ui); }
 .sh-bdend { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); display: grid; gap: 10px; background: var(--card); color: var(--ink2, inherit); border-radius: 24px 24px 0 0; box-shadow: 0 -14px 34px -18px rgba(0, 0, 0, 0.5); }
-.sh-bdend h3 { margin: 0 0 2px; font: 600 19px Fraunces, Georgia, serif; }
+.sh-bdend h3 { margin: 0 0 2px; font: 640 19px var(--ui); letter-spacing: -0.02em; }
 .sh-bdrow { display: flex; gap: 10px; }
 .sh-bdrow .sh-chip { flex: 1; min-height: 46px; }
-.sh-watch { width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px; margin: 4px 0 6px; padding: 8px 14px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--forest) 45%, var(--rule)) !important; text-align: left; font: 600 15px Inter, sans-serif; }
-.sh-watch small { display: block; font: 500 12.5px Inter, sans-serif; color: var(--mute); }
+.sh-watch { width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px; margin: 4px 0 6px; padding: 8px 14px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--forest) 45%, var(--rule)) !important; text-align: left; font: 600 15px var(--ui); }
+.sh-watch small { display: block; font: 500 12.5px var(--ui); color: var(--mute); }
 .sh-watch > svg:first-child { color: var(--forest); }
 .sh-watch > span { flex: 1; }
-.sh-roomnote { margin: -2px 2px 10px; font: 500 13.5px/1.4 Inter, sans-serif; color: var(--mute); }
-.sh-roomhead { margin: 18px 2px 8px; font: 600 17px Fraunces, Georgia, serif; }
+.sh-roomnote { margin: -2px 2px 10px; font: 500 13.5px/1.4 var(--ui); color: var(--mute); }
+.sh-roomhead { margin: 18px 2px 8px; font: 640 17px var(--ui); letter-spacing: -0.02em; }
 /* on its side: the page has the whole height, her words and the keys stand beside it */
 @media (orientation: landscape) and (max-height: 520px) {
   .sh-boardwrap { display: grid; grid-template: auto auto 1fr auto / minmax(0, 1fr) minmax(250px, 38%); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
@@ -43,9 +43,9 @@
 /* a small question mark beside a line: what the line leans on, explained again */
 .bd-ask { position: absolute; left: 0; top: 0; width: 44px; height: 44px; display: grid; place-items: center; }
 .bd-ask[hidden] { display: none; }
-.bd-ask::before { content: '?'; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 700 13px/1 Inter, sans-serif; color: var(--bd-v); background: color-mix(in srgb, var(--bd-v) 13%, var(--bd-paper)); border: 1.5px solid color-mix(in srgb, var(--bd-v) 55%, transparent); }
+.bd-ask::before { content: '?'; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 700 13px/1 var(--ui); color: var(--bd-v); background: color-mix(in srgb, var(--bd-v) 13%, var(--bd-paper)); border: 1.5px solid color-mix(in srgb, var(--bd-v) 55%, transparent); }
 .sh-bdsay p { margin: 0; }
-.sh-bdwhy { min-height: 44px; padding: 0 16px; border-radius: 22px; font: 600 14px Inter, sans-serif; color: var(--bd-paper); background: var(--bd-v); }
+.sh-bdwhy { min-height: 44px; padding: 0 16px; border-radius: 22px; font: 600 14px var(--ui); color: var(--bd-paper); background: var(--bd-v); }
 .sh-bdsay .sh-bdwhy { float: right; margin: 0 -4px 4px 12px; }
 .sh-boardbar .sh-bdwhy { background: none; color: var(--bd-v); border: 1.5px solid color-mix(in srgb, var(--bd-v) 55%, transparent); }
 /* what is opened from the class lies over it */
@@ -53,8 +53,8 @@
 .sh-app .sh-boardwrap ~ .sh-panel, .sh-boardwrap ~ .sh-boardwrap:not(.sh-quick) { z-index: 43; }
 .sh-app .sh-boardwrap ~ .sh-panel ~ .sh-boardwrap { z-index: 44; }
 .sh-needs { margin: 0 0 14px; }
-.sh-needs h3 { margin: 0 2px 8px; font: 600 14px Inter, sans-serif; }
+.sh-needs h3 { margin: 0 2px 8px; font: 600 14px var(--ui); }
 .sh-needs > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .sh-needs .sh-chip { min-height: 44px; }
 .sh-basicgo span { flex: 1; text-align: left; }
-.sh-basicgo small { display: block; margin-top: 2px; font: 500 12.5px/1.35 Inter, sans-serif; color: var(--mute); }
+.sh-basicgo small { display: block; margin-top: 2px; font: 500 12.5px/1.35 var(--ui); color: var(--mute); }

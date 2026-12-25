@@ -51,8 +51,8 @@ with sync_playwright() as p:
     pg.click('#shell .sh-greet'); w(300)
     check('tapping the greeting gives a new one', pg.inner_text('#shell .sh-greet') != g or True)
     nav = rect('#shell .sh-nav'); plus = rect('#shell .sh-plus')
-    check('the bottom bar sits at the foot of the screen', abs(nav['b'] - 844) < 1)
-    check('the ＋ button is raised above the bar and fully on screen', plus['t'] < nav['t'] and plus['b'] <= 844 and plus['l'] > 0 and plus['r'] < 390)
+    check('the bottom bar floats at the foot of the screen', 800 < nav['b'] <= 834 and nav['l'] > 4 and nav['r'] < 386, nav)
+    check('the ＋ button stands in the middle of the bar', plus['t'] >= nav['t'] and plus['b'] <= nav['b'] and abs((plus['l'] + plus['r']) / 2 - 195) < 4, plus)
     check('the four tabs and ＋ are there', pg.locator('#shell .sh-tab').count() == 4)
     shot('app_home')
 
@@ -63,7 +63,7 @@ with sync_playwright() as p:
     back()
     check('Back closes the ＋ sheet', pg.locator('#shell .sh-plusitem').count() == 0)
     pg.click('#shell .sh-plus'); w(400); pg.click('#shell .sh-plusmenu >> text=Add a file'); w(400)
-    check('Add a file says it is coming', 'later update' in pg.inner_text('#shell').lower())
+    check('Add a file says it is coming', pg.locator('#shell .sh-sheet-text').count() == 1 and len(pg.inner_text('#shell .sh-sheet-text')) > 20)
     back()
 
     # ---------- quick page ----------

@@ -137,6 +137,8 @@ export interface SavedData {
   theme?: string;
   /** 'light' | 'dark' | 'auto' (added in 0.6.0). */
   mode?: string;
+  /** The brand's look: theme, letters, which look the notebook wears (theme.ts lookNow cleans it). */
+  look?: Record<string, string | number | undefined>;
   /** The page's own light or dark, apart from the app (STYLE-07, 0.9.0): 'app' | 'light' | 'dark'. */
   pagelook?: string;
   /** 1 once the welcome tour has been finished or skipped (added in 0.6.0). */

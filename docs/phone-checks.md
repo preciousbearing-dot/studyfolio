@@ -198,3 +198,14 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] An exercise with the answer 24.1 cm²: submit A≈24.1 cm²: marked right. Then 24.1 cm: it says what an area is in.
 - [ ] Answer a money question with ₦54 600, and a number bases question with 44₅.
 - [ ] An exercise with the answer 36.9°: submit 36°52′ (the ′ is held under the degree key): marked right.
+
+## 0.31.0 The new look, first part
+- [ ] Tap a notebook on Home, and one in the Library: it opens at once and smoothly, with no broken frames. Close it with Back: the same.
+- [ ] Home at different hours: the sky and the little picture follow the clock. Touch the sun: a whole day passes; touch again: it stops.
+- [ ] Settings, Appearance: try the four themes, light and dark, and With the day. The words can be read everywhere.
+- [ ] Change the letters and the greeting: they change at once and are still there after closing the app.
+- [ ] Write a page in the new look: typing feels as fast as before; every key and colour dot is where you know it.
+- [ ] Appearance, Your notebook, As it was: the notebook looks as before the update. Then back to The new look: your writing has not moved.
+- [ ] Hold a key with a corner mark: its strip comes quickly, in the right place.
+- [ ] The toolbar at the edge: all tools at once, also with the keys open. The calculator, both designs.
+- [ ] A notebook with a long name: the name fits on its cover.

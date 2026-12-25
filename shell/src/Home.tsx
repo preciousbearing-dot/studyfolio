@@ -1,12 +1,14 @@
 /* Home: the greeting, the notebook to carry on with, School and the tutor, and a strip of the shelf.
    Also the bottom bar (Home · Library · + · School · Classroom) and the + sheet. */
-import { useMemo } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import { openBook } from './Fly';
 import { greet } from './greet';
 import { Icon, PATHS, type IconName } from './icons';
 import { data, exer, safeApi, update, showTheUpdate } from './legacy';
 import { createBook, quickPage, recent, useData, written } from './data';
 import { get, push, set, useShell, type View } from './state';
+import { ART } from './art';
+import { useSky } from './sky';
 import { BookButton, Sheet } from './ui';
 
 const LAST_GREETING = 'sf-greeting';
@@ -56,25 +58,27 @@ export function Home() {
   const shelf = strip.length ? strip : d.books.slice(0, 4);
   const api = safeApi();
   const up = update();
+  const sky = useSky(g.date);
   return (
     <main className="sh-view sh-home" aria-label="Home">
-      <div className="sh-home-top">
-        <div className="sh-date">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d={g.icon} />
-          </svg>
-          {g.date}
+      <div className="sh-today" ref={sky.hero}>
+        <div className="sh-sky" aria-hidden="true"><i className="str" /><i className="lit" /></div>
+        <div className="sh-home-top">
+          <button className="sh-date" onClick={sky.play} aria-label={`${g.date}. Touch to see the whole day pass`}>
+            <img src={ART(sky.icon)} alt="" />
+            <span ref={sky.date}>{g.date}</span>
+          </button>
+          <button className="sh-round" aria-label="Settings" onClick={() => push({ kind: 'settings' })}>
+            <Icon name="gear" />
+          </button>
         </div>
-        <button className="sh-round" aria-label="Settings" onClick={() => push({ kind: 'settings' })}>
-          <Icon name="gear" />
-        </button>
+        <h1 className="sh-greet" key={g.key} onClick={another}>
+          {g.a}
+          {g.n && <i>{g.n}</i>}
+          {g.b}
+        </h1>
+        <p className="sh-ask" key={g.key + '-q'}>{g.q}</p>
       </div>
-      <h1 className="sh-greet" key={g.key} onClick={another}>
-        {g.a}
-        {g.n && <i>{g.n}</i>}
-        {g.b}
-      </h1>
-      <p className="sh-ask" key={g.key + '-q'}>{g.q}</p>
 
       {up.info && (
         <div className="sh-notice">
@@ -92,55 +96,36 @@ export function Home() {
         </div>
       )}
 
+      <div className="sh-hd">
+        <h2>{last ? 'Go on writing' : 'Start here'}</h2>
+      </div>
       {last ? (
         <div className="sh-continue">
           <BookButton b={last} away={s.fly?.id === last.id} onOpen={el => openBook(last.id, el)} className="sh-continue-book" />
           <button className="sh-continue-text" onClick={e => openBook(last.id, e.currentTarget.parentElement?.querySelector('[data-book]'))}>
-            <small>Continue writing</small>
             <b>{last.title}</b>
             <span>
               {[last.meta.sub !== last.title ? last.meta.sub : '', `Page ${Math.min(last.last, last.pages.length - 1) + 1}`, ago(last.used)].filter(Boolean).join(' · ')}
             </span>
             <em>
-              Open page <Icon name="arrow" size={14} width={2.4} />
+              Open page <Icon name="arrow" size={15} width={2.2} />
             </em>
           </button>
         </div>
       ) : (
         <button className="sh-continue empty" onClick={() => push({ kind: 'newbook' })}>
-          <span className="sh-continue-plus">
-            <Icon name="plus" size={28} width={2.2} />
-          </span>
+          <img src={ART('tour1')} alt="" />
           <span className="sh-continue-text">
-            <small>Start here</small>
             <b>Your first notebook</b>
             <span>Pick a cover, a subject and paper.</span>
+            <em>Make it <Icon name="arrow" size={15} width={2.2} /></em>
           </span>
         </button>
       )}
 
-      <div className="sh-pair">
-        <button className="sh-card" onClick={() => set({ view: 'school' })}>
-          <span className="sh-card-ic green">
-            <Icon name="school" />
-          </span>
-          <small>School</small>
-          <b>SS1 to SS3 topics</b>
-          <span>The maths you cover each term</span>
-        </button>
-        <button className="sh-card" onClick={() => set({ view: 'classroom' })}>
-          <span className="sh-card-ic gold">
-            <Icon name="pen" />
-          </span>
-          <small>Classroom</small>
-          <b>Ask the tutor</b>
-          <span>Coming in a later update</span>
-        </button>
-      </div>
-
       {shelf.length > 0 && (
         <section className="sh-strip">
-          <div className="sh-strip-head">
+          <div className="sh-hd">
             <h2>From your shelf</h2>
             <button className="sh-link" onClick={() => set({ view: 'library' })}>See all</button>
           </div>
@@ -155,6 +140,22 @@ export function Home() {
           </div>
         </section>
       )}
+
+      <div className="sh-hd">
+        <h2>Learn something</h2>
+      </div>
+      <div className="sh-pair">
+        <button className="sh-card" onClick={() => set({ view: 'school' })}>
+          <img src={ART('quad')} alt="" />
+          <b>School</b>
+          <span>Topics for SS1 to SS3, term by term</span>
+        </button>
+        <button className="sh-card" onClick={() => set({ view: 'classroom' })}>
+          <img src={ART('maths')} alt="" />
+          <b>Classroom</b>
+          <span>Amani teaches at the board</span>
+        </button>
+      </div>
     </main>
   );
 }
@@ -169,10 +170,23 @@ const TABS: { id: View; name: string; icon: IconName }[] = [
 export function Nav() {
   const s = useShell();
   const plusOpen = s.layers.some(l => l.kind === 'plus');
+  /* the drop of ink stands behind the tab he is on, and moves there when he changes */
+  const bar = useRef<HTMLElement>(null), pill = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const place = () => {
+      const on = bar.current?.querySelector<HTMLElement>('.sh-tab.on'), p = pill.current;
+      if (!on || !p) return;
+      p.style.width = `${on.offsetWidth}px`;
+      p.style.transform = `translateX(${on.offsetLeft}px)`;
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [s.view]);
   const tab = (t: (typeof TABS)[number]) => (
     <button key={t.id} className={'sh-tab' + (s.view === t.id ? ' on' : '')} aria-current={s.view === t.id ? 'page' : undefined} onClick={() => set({ view: t.id, layers: [] })}>
       <span>
-        <svg width="23" height="23" viewBox="0 0 24 24" fill={s.view === t.id ? 'var(--tabfill)' : 'none'} stroke="currentColor" strokeWidth={s.view === t.id ? 1.9 : 1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={s.view === t.id ? 1.9 : 1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d={PATHS[t.icon]} />
         </svg>
       </span>
@@ -180,7 +194,8 @@ export function Nav() {
     </button>
   );
   return (
-    <nav className="sh-nav" aria-label="Main">
+    <nav className="sh-nav" aria-label="Main" ref={bar}>
+      <span className="sh-navpill" ref={pill} aria-hidden="true" />
       {tab(TABS[0])}
       {tab(TABS[1])}
       <button

@@ -169,9 +169,9 @@ def run(p, skin):
       const bg=e=>{let st=[];for(let x=e;x;x=x.parentElement){const c=P(getComputedStyle(x).backgroundColor);if(c[3]>0)st.push(c);if(c[3]>=1)break}let o=[255,255,255];for(const c of st.reverse())o=o.map((v,i)=>c[i]*c[3]+v*(1-c[3]));return o};
       const bad=[];for(const e of document.querySelectorAll('#calc button,#calc span,#calc small,#calc p')){if(!e.offsetParent||e.matches('.cx-live,.cx-live *'))continue;const own=[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim());if(!own&&!e.querySelector(':scope>svg'))continue;const f=P(getComputedStyle(e).color),b=bg(e),x=L(f),y=L(b),r=(Math.max(x,y)+.05)/(Math.min(x,y)+.05);if(r<(own?4.5:3)&&!e.disabled&&!e.closest(':disabled'))bad.push((e.getAttribute('aria-label')||e.textContent)+' '+r.toFixed(2))}return bad}"""
     ALLOW = lambda l: [x for x in l if not (skin == 'dial' and any(x.startswith(n) for n in ('divide', 'times ', 'minus', 'plus', 'equals')))]   # white signs on the orange keys, as in the approved design; they are drawn 22 wide
-    for th in ('forest', 'midnight', 'cocoa', 'pure'):
+    for th in ('forest', 'midnight', 'cocoa', 'pure', 'paper', 'adire', 'harmattan', 'zobo'):   # the four of the old look, the four of the new
         for md in ('light', 'dark'):
-            ev("([t,m])=>{DATA.theme=t;DATA.mode=m;render()}", [th, md]); bad = []
+            ev("([t,m,old])=>{if(old)DATA.theme=t;DATA.look=old?{nb:'old'}:{face:t,nb:'new'};DATA.mode=m;render()}", [th, md, th in ('forest', 'midnight', 'cocoa', 'pure')]); bad = []
             for m in ('basic', 'sci'): mode(m); keys('C 1 ÷ 3 ='); bad += ALLOW(ev(CON))
             check(f'DESK-07 {th} {md}: everything can be read', not bad, bad[:6])
     check('no script errors', not errs, errs[:3]); b.close()

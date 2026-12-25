@@ -1,10 +1,17 @@
+/* the two voices (docs/design/brand.md): the app speaks in --ui, people and lessons in --serif and --reading */
+#shell {
+  --ui: var(--uif, Inter), Inter, system-ui, sans-serif;
+  --serif: var(--readf, Fraunces), Georgia, serif;
+  --reading: var(--letters, Fraunces), Georgia, serif;
+}
 /* The new shell's screens. Colours come from the theme variables that theme.ts sets on <html>. */
 #shell {
   position: fixed;
   inset: 0;
   z-index: 50;
   pointer-events: none;
-  font: 14px Inter, system-ui, sans-serif;
+  font: 14.5px var(--ui);
+  letter-spacing: -0.005em;
 }
 #shell > * {
   pointer-events: auto;
@@ -20,7 +27,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 #shell :where(button):focus-visible {
-  outline: 2px solid var(--brass, #c5a46d);
+  outline: 2px solid var(--forest, #c5a46d);
   outline-offset: 2px;
 }
 
@@ -464,12 +471,11 @@
   padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px 6px;
   background: var(--bg);
   color: var(--fg);
-  border-bottom: 1px solid var(--rule);
 }
 .sh-bar h2 {
   margin: 0;
-  font: 600 20px Fraunces, Georgia, serif;
-  letter-spacing: -0.01em;
+  font: 640 21px var(--ui);
+  letter-spacing: -0.03em;
 }
 .sh-back {
   width: 44px;
@@ -485,139 +491,160 @@
   padding: 18px 18px calc(28px + env(safe-area-inset-bottom, 0px));
 }
 .sh-h {
-  margin: 24px 0 10px;
-  font: 600 11.5px Inter, sans-serif;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--mute);
+  margin: 32px 0 12px;
+  font: 640 18px/1.2 var(--ui);
+  letter-spacing: -0.02em;
+}
+.sh-scroll > .sh-h:first-child {
+  margin-top: 8px;
 }
 .sh-note {
   margin: 10px 0 0;
-  font-size: 12.5px;
+  font-size: 13.5px;
   line-height: 1.5;
   color: var(--mute);
 }
-.sh-prev {
-  border-radius: 18px;
-  padding: 14px;
-  background: var(--card);
-  border: 1px solid var(--rule);
-}
-.sh-prev-page {
-  position: relative;
-  height: 120px;
-  border-radius: 8px;
-  padding: 12px 0 0 46px;
-  overflow: hidden;
-  background: var(--paper) linear-gradient(transparent 29px, var(--line) 29px) 0 12px / 100% 30px repeat-y;
-  color: var(--ink);
-  font: 18px Kalam, cursive;
-  box-shadow: 0 6px 16px -10px rgba(0, 0, 0, 0.5);
-}
-.sh-prev-page::before {
-  content: '';
-  position: absolute;
-  left: 36px;
-  top: 0;
-  bottom: 0;
-  width: 1.4px;
-  background: var(--margin);
-}
-.sh-prev-line {
-  height: 30px;
-  line-height: 30px;
-  display: flex;
-  align-items: center;
-  white-space: nowrap;
-}
-.sh-prev .sh-frac {
-  font-size: 13px;
-  margin-right: 0;
-}
-.sh-prev .sh-frac > i {
-  width: 22px;
-  height: 1.5px;
-}
-.sh-prev .sh-frac > span {
-  line-height: 13px;
-}
-.sh-prev-caret {
-  display: inline-block;
-  width: 2px;
-  height: 20px;
-  margin-left: 2px;
-  background: #b0843a;
-  animation: sh-blink 1s steps(1) infinite;
-}
-.sh-themes {
+/* Appearance: the themes, the letters, the two looks of the notebook */
+.sh-faces,
+.sh-types,
+.sh-looks {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 16px 12px;
 }
-.sh-theme {
+.sh-face,
+.sh-type,
+.sh-look {
   text-align: left;
-  border-radius: 16px;
-  padding: 10px 10px 12px;
-  background: var(--card);
-  border: 1.5px solid var(--rule);
-  transition: border-color 0.2s, box-shadow 0.2s;
 }
-.sh-theme.on {
-  border-color: var(--forest);
-  box-shadow: 0 0 0 1px var(--forest);
-}
-.sh-theme b {
-  display: block;
-  margin-top: 9px;
-  font: 600 15px Fraunces, Georgia, serif;
-}
-.sh-theme small {
-  display: block;
-  margin-top: 2px;
-  font-size: 12px;
-  color: var(--mute);
-}
-.sh-swatch {
+.sh-face > span {
+  position: relative;
   display: flex;
   align-items: flex-end;
-  gap: 5px;
-  height: 52px;
-  padding: 8px;
-  border-radius: 10px;
-  border: 1px solid;
+  gap: 6px;
+  height: 92px;
+  padding: 12px;
+  box-sizing: border-box;
+  border-radius: 20px;
+  box-shadow: inset 0 0 0 1px var(--rule);
 }
-.sh-swatch i {
+.sh-face em {
   flex: 1;
-  height: 100%;
-  border-radius: 6px;
+  align-self: flex-start;
+  font: 640 30px/1 var(--ui);
+  letter-spacing: -0.05em;
 }
-.sh-swatch i:nth-child(2) {
-  height: 55%;
+.sh-face i {
+  width: 22px;
+  height: 22px;
+  border-radius: 11px;
 }
-.sh-swatch i:nth-child(3) {
-  height: 75%;
-  border: 1px solid;
+.sh-face.on > span,
+.sh-look.on .sh-mini,
+.sh-type.on {
+  outline: 2.5px solid var(--forest);
+  outline-offset: 2px;
 }
-.sh-seg {
-  display: flex;
-  padding: 4px;
-  gap: 4px;
-  border-radius: 14px;
-  background: var(--chipbg);
+.sh-face b,
+.sh-look b {
+  display: block;
+  margin-top: 9px;
+  font: 640 16px var(--ui);
+  letter-spacing: -0.015em;
 }
-.sh-seg button {
-  flex: 1;
-  height: 40px;
-  border-radius: 10px;
-  font-weight: 500;
+.sh-face.on b::after,
+.sh-look.on b::after {
+  content: ' ✓';
+  color: var(--forest);
+}
+.sh-face small {
+  display: block;
+  margin-top: 1px;
+  font-size: 13px;
+  line-height: 1.3;
   color: var(--mute);
-  transition: background 0.2s, color 0.2s;
 }
-.sh-seg button.on {
+.sh-type {
+  padding: 13px 15px 14px !important;
+  border-radius: 20px;
+  background: var(--card) !important;
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+.sh-type b {
+  display: block;
+  font-size: 15px;
+  font-weight: 640;
+}
+.sh-type span {
+  display: block;
+  margin-top: 5px;
+  font-size: 21px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.sh-mini {
+  position: relative;
+  display: block;
+  height: 168px;
+  overflow: hidden;
+  border-radius: 20px;
+  box-shadow: inset 0 0 0 1px var(--rule);
+  background: linear-gradient(90deg, transparent 15px, var(--margin) 15px 16px, transparent 16px), repeating-linear-gradient(transparent 0 17px, var(--line) 17px 18px), var(--paper);
+}
+.sh-mini .bar {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 6px;
+  height: 21px;
+  border-radius: 11px;
+  background: var(--bar);
+  box-shadow: 0 0 0 0.75px var(--rule), 0 6px 14px -8px rgba(10, 11, 16, 0.5);
+}
+.sh-mini.was .bar {
+  left: 0;
+  right: 0;
+  top: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.sh-mini em {
+  position: absolute;
+  left: 24px;
+  top: 51px;
+  font: 400 15.5px/1 Kalam, cursive;
+  letter-spacing: 0;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.sh-mini .keys {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  padding: 9px 8px;
+  border-radius: 16px 16px 0 0;
   background: var(--card);
-  color: var(--fg);
-  font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 0 0 0.75px var(--rule), 0 -10px 20px -14px rgba(10, 11, 16, 0.5);
+}
+.sh-mini.was .keys {
+  border-radius: 0;
+  background: var(--keyalt);
+}
+.sh-mini .keys i {
+  height: 19px;
+  border-radius: 8px;
+  background: var(--key);
+  box-shadow: 0 0 0 0.75px color-mix(in srgb, var(--fg) 10%, transparent), 0 1px 0 color-mix(in srgb, var(--fg) 13%, transparent);
+}
+.sh-mini.was .keys i {
+  border-radius: 5px;
+}
+.sh-mini .keys i:last-child {
+  background: var(--forest);
 }
 
 /* ---------- motion ---------- */

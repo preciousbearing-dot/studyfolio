@@ -150,7 +150,7 @@ with sync_playwright() as p:
     check('writing at the top of the page: he is told to move it first', ev('S.sheet') is None and 'Move it down' in (ev("(document.querySelector('#nbnote')||{}).textContent") or ''))
     # ---- a dark page
     ev("DATA.pagelook='dark';S.paper='graph';render()"); w(200)
-    check('a dark page draws them in its own soft colours', ev("getComputedStyle(document.querySelector('#page')).backgroundColor") == 'rgb(22, 33, 29)' and cls() == 'graph')
+    check('a dark page draws them in its own soft colours', ev("getComputedStyle(document.querySelector('#page')).backgroundColor") == 'rgb(8, 9, 11)' and cls() == 'graph')
     check('no page errors', not errs, errs)
     b.close()
 print('\n' + ('ALL PASS' if not fails else f'{len(fails)} FAILED: ' + ' | '.join(fails)))

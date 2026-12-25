@@ -86,7 +86,7 @@ with sync_playwright() as p:
     check('... and a change shows on the page beside it', ev("document.querySelector('#page').classList.contains('grid')")); ev("S.paper='ruled';render()")
     turn(360, 760); a = rect('.pgtools'); check('turned with Aa open: Aa stays open, docked at the foot', ev('S.panel') and a and a['l'] == 0 and a['t'] > 300 and a['b'] <= 761, a)
     turn(760, 360); ev('DO.tools()'); w(300); ev('DO.bars()'); w(300)
-    tb, s = rect('.top.over'), rect('#stage'); check('the top bar is over the page only', tb['l'] == 0 and abs(tb['r'] - s['r']) <= 1 and tb['t'] == 0, (tb, s))
+    tb, s = rect('.top.over'), rect('#stage'); check('the top bar is over the page only', 0 <= tb['l'] <= 10 and s['r'] - 10 <= tb['r'] <= s['r'] + 1 and 0 <= tb['t'] <= 10, (tb, s))
     ev('DO.bars()'); ev('NB2.pages.open()'); w(700); n, s = rect('#pnav'), rect('#stage')
     check('Pages stands beside the page', n['l'] >= s['r'] - 1 and n['r'] <= 761 and rect('#pnav .pnt')['b'] <= 360, (n, s))
     turn(360, 760); check('turned with Pages open: it stays open', ev('NB2.pages.isOpen') and rect('#pnav')['l'] == 0); turn(760, 360)

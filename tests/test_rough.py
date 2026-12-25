@@ -65,6 +65,9 @@ with sync_playwright() as p:
     tap(*handle()); ev('goBack()'); w(100); check('DESK-05 Back closes the toolbar first', not ev('S.desk') and ev('S.kb'))
     pg.set_viewport_size({'width': 360, 'height': 640}); w(400); tap(*handle()); bar = rect('.dkbar'); t = rect('.tools')
     check('DESK-02 it fits above open keys at 360 by 640', bar['t'] >= 0 and bar['b'] <= t['t'], (bar, t))
+    n_ = ev("[...document.querySelectorAll('.dkl button:not(.dkm)')].filter(e=>{const r=e.getBoundingClientRect(),b=document.querySelector('.dkbar').getBoundingClientRect();return r.top>=b.top&&r.bottom<=b.bottom&&r.height>=44&&r.width>=44}).length")
+    check('DESK-10 the new look shows every tool at once, there too, each big enough to touch', n_ == ev("document.querySelectorAll('.dkl button:not(.dkm)').length") and n_ >= 10, n_)
+    ev("goBack();DATA.look={nb:'old'};render()"); w(200); tap(*handle())   # the notebook as it was: one column that scrolls
     # the bar grows no longer: the rest of the tools are scrolled to, and an arrow says so (DESK-10)
     look = lambda: ev("(()=>{const l=document.querySelector('.dkl'),q=s=>!document.querySelector('.dkm.'+s).hidden,r=l.getBoundingClientRect();return {up:q('up'),down:q('down'),top:l.scrollTop,seen:r.height/58,more:l.scrollHeight-l.clientHeight,cut:[...l.querySelectorAll('button:not(.dkm)')].some(b=>{const x=b.getBoundingClientRect();return x.top<r.bottom-10&&x.bottom>r.bottom+10})}})()")
     pg.screenshot(path='/tmp/claude-0/s/905283288481/scratchpad/bar.png') if 'pic' in sys.argv else None; a = look(); check('DESK-10 more tools than fit: an arrow down, none up, and a tool cut through its middle', a['down'] and not a['up'] and a['cut'] and a['more'] > 10, a)
@@ -76,6 +79,7 @@ with sync_playwright() as p:
     while a['up'] and n < 6: pg.click('.dkm.up'); w(700); a = look(); n += 1
     check('DESK-10 ... and tap by tap to the first tool, where the arrow goes', not a['up'] and a['top'] <= 4 and n == -(-(top0 - 4) // 116) and ev('S.desk') is True, (top0, n, a))
     ev('goBack()'); w(100); pg.set_viewport_size({'width': 360, 'height': 900}); w(400); tap(*handle()); a = look(); check('DESK-10 on a tall screen too it stops at four tools and a half', 4 <= a['seen'] <= 4.7 and a['down'], a)
+    ev("DATA.look={};render()")
     ev('goBack()'); pg.set_viewport_size({'width': 360, 'height': 740}); w(400)
     ev('S.kb=false;S.cur=false;render()'); w(200)
     for k in range(5):
