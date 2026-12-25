@@ -2,7 +2,7 @@
    another word ("Integration" holds "ratio"). Run: node --experimental-strip-types tests/shell/art.mjs [file with more names, a JSON list] */
 import { existsSync, readFileSync } from 'node:fs';
 import { topicArt, topicSay } from '../../shell/src/art.ts';
-const root = new URL('../../', import.meta.url), src = readFileSync(new URL('shell/src/School.tsx', root), 'utf8'), i = src.indexOf('TOPICS');
+const root = new URL('../../', import.meta.url), src = readFileSync(new URL('shell/src/topics.ts', root), 'utf8'), i = src.indexOf('TOPICS');
 const list = [...src.slice(i, src.indexOf('\n};', i)).matchAll(/'([^']+)'/g)].map(m => m[1]).filter(t => !/ term$/.test(t));
 const more = process.argv[2] ? JSON.parse(readFileSync(process.argv[2], 'utf8')) : [];
 let bad = list.length < 30 ? 1 : 0;
