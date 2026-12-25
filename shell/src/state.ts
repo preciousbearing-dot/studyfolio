@@ -6,12 +6,12 @@ export type View = 'home' | 'library' | 'school' | 'classroom';
 /** Things drawn over a view. Back closes the top one first. */
 export type LayerKind =
   | 'plus' | 'newbook' | 'menu' | 'rename' | 'cover' | 'move' | 'delete'
-  | 'arrange' | 'libstyle' | 'settings' | 'appearance' | 'backups' | 'trash' | 'old' | 'soon' | 'questions' | 'topic' | 'homebook' | 'lesson' | 'part' | 'board' | 'quick' | 'size' | 'ai' | 'aikey' | 'packs';
+  | 'arrange' | 'libstyle' | 'settings' | 'appearance' | 'backups' | 'trash' | 'old' | 'soon' | 'questions' | 'topic' | 'homebook' | 'lesson' | 'part' | 'board' | 'quick' | 'size' | 'ai' | 'aikey' | 'packs' | 'set' | 'name' | 'subject';
 export interface Layer {
   kind: LayerKind;
   /** The notebook it is about (menu, rename, cover, move, delete). */
   id?: number;
-  /** For 'soon': which feature. For 'aikey': which service. */
+  /** For 'soon': which feature. For 'aikey': which service. For 'set': which page of Settings. */
   what?: string;
   /** For 'homebook': what to open then (notes, practice, exercise, or 'do:' and a part of the lesson). For 'part' and 'board': which part. For 'quick': which revision ('basic.signs.3'). */
   k?: string;
@@ -36,6 +36,8 @@ export interface ShellState {
   phase: Phase;
   /** Welcome tour slide, 0 to 2. */
   step: number;
+  /** The splash and the tour are being watched again, asked for in Settings: afterwards he is back where he asked. */
+  replay: boolean;
   /** True while the splash fades away. */
   leaving: boolean;
   view: View;
@@ -49,7 +51,7 @@ export interface ShellState {
   rev: number;
 }
 
-let state: ShellState = { phase: 'splash', step: 0, leaving: false, view: 'home', layers: [], book: false, fly: null, after: null, rev: 0 };
+let state: ShellState = { phase: 'splash', step: 0, replay: false, leaving: false, view: 'home', layers: [], book: false, fly: null, after: null, rev: 0 };
 const listeners = new Set<() => void>();
 
 export function get(): ShellState {
@@ -67,6 +69,7 @@ export const pop = (): void => set({ layers: state.layers.slice(0, -1) });
 /** Replaces the top layer (for example the hold menu becomes Rename). */
 export const swap = (l: Layer): void => set({ layers: [...state.layers.slice(0, -1), l] });
 export const closeAll = (): void => set({ layers: [] });
+export const replay = (): void => set({ phase: 'splash', step: 0, replay: true, leaving: false });
 export const bump = (): void => set({ rev: state.rev + 1 });
 
 function subscribe(l: () => void): () => void {

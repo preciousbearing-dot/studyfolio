@@ -2,6 +2,7 @@
    (one per subject at first; renamed, added and arranged in Arrange shelves). Tap a book to open it, hold it for more.
    The wall, the wood, the name plates and the spacing are chosen in Library style. */
 import { useState, type CSSProperties, type ReactNode } from 'react';
+import { ART } from './art';
 import { openBook } from './Fly';
 import { Icon } from './icons';
 import type { Book } from './legacy';
@@ -16,11 +17,11 @@ export function ShelfRow({ name, books, count, plate, per, wall, wood, fly, onOp
   const rows: Book[][] = [];
   for (let i = 0; i < books.length; i += per) rows.push(books.slice(i, i + per));
   if (!rows.length || (extra && rows[rows.length - 1].length === per)) rows.push([]);
-  const label = `${name} · ${count ?? books.length}`;
+  const label = `${name}, ${count ?? books.length}`;
   return (
     <section className="sh-shelf" aria-label={label}>
       {rows.map((r, i) => (
-        <div key={i} className="sh-shelfrow">
+        <div key={i} className="sh-shelfrow sh-alcove">
           <div className="sh-niche" style={{ background: wall }}>
             <div className="sh-books" style={{ '--per': per } as CSSProperties}>
               {r.map(b => (
@@ -29,11 +30,11 @@ export function ShelfRow({ name, books, count, plate, per, wall, wood, fly, onOp
               {i === rows.length - 1 && extra}
             </div>
           </div>
-          <div className="sh-plank" style={{ background: wood }} />
+          <div className="sh-plank" style={{ background: wood }}>
+            {i === rows.length - 1 && plate !== 'hidden' && <span className={plate === 'carved' ? 'sh-carved' : 'sh-brass'}>{label}</span>}
+          </div>
         </div>
       ))}
-      {plate === 'brass' && <div className="sh-brass">{label}</div>}
-      {plate === 'carved' && <div className="sh-carved">{label}</div>}
     </section>
   );
 }
@@ -55,8 +56,8 @@ export function Library() {
   );
   return (
     <main className={'sh-view sh-library' + (L.wall.dark ? ' darkwall' : '')} aria-label="Library">
-      <div className="sh-lib-head">
-        <h1>Library</h1>
+      <div className="sh-top">
+        <span>{d.books.length ? `${d.books.length} notebook${d.books.length === 1 ? '' : 's'}` : 'No notebooks yet'}</span>
         <div className="sh-lib-tools">
           {d.books.length > 1 && (
             <button className="sh-round" aria-label="Arrange shelves" onClick={() => push({ kind: 'arrange' })}>
@@ -64,17 +65,18 @@ export function Library() {
             </button>
           )}
           <button className="sh-round" aria-label="Library style" onClick={() => push({ kind: 'libstyle' })}>
-            <Icon name="palette" />
+            <Icon name="brush" size={20} />
           </button>
         </div>
       </div>
+      <h1 className="sh-title">Library</h1>
       <div className="sh-tabs" role="tablist" aria-label="Library">
         <button role="tab" aria-selected={tab === 'books'} onClick={() => setTab('books')}>Notebooks</button>
         <button role="tab" aria-selected={tab === 'files'} onClick={() => setTab('files')}>Files</button>
       </div>
       {tab === 'files' ? (
         <div className="sh-empty">
-          <Icon name="folder" size={34} width={1.6} />
+          <img src={ART('i_file')} alt="" />
           <b>Files are coming</b>
           <p>PDFs, past questions and photos of notes will live here, next to your notebooks.</p>
         </div>

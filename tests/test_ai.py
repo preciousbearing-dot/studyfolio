@@ -67,7 +67,7 @@ with sync_playwright() as p:
     def screen():
         pg.goto(URL); enter(pg)
         check('nothing of the AI is loaded with the app', pg.evaluate('typeof window.AI') == 'undefined')
-        pg.click('#shell [aria-label="Settings"]'); pg.click('#shell >> text=AI keys')
+        pg.click('#shell [aria-label="Settings"]'); pg.click('#shell .sh-sets >> text=Amani')
         until(pg, "document.querySelectorAll('#sh-ai-title').length && " + KEYS + ".includes('Tavily')")
     screen()
     t = pg.evaluate(KEYS)
@@ -92,7 +92,7 @@ with sync_playwright() as p:
     check('the page never puts a key on a request', SECRET not in pg.evaluate('JSON.stringify(PHONE.asks)'))
     pic('ai3')
     pg.evaluate('SHELL.back()'); pg.wait_for_timeout(200)
-    check('the list says it works, and what is left today', 'Working · 1 asked today, about 99 left' in pg.evaluate(KEYS))
+    check('the list says it works, and what is left today', 'Working, 1 asked today, about 99 left' in pg.evaluate(KEYS))
 
     last().get_by_text('NVIDIA', exact=True).click(); last().locator('input').fill('nvapi-wrong-wrong'); last().get_by_text('Save and test').click()
     until(pg, KEYS + ".includes('refused')")

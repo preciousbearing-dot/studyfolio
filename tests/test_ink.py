@@ -188,7 +188,7 @@ with sync_playwright() as p:
     check('the choice comes back after a restart', ev('NB2.inkhand.prefs().way') == 'font')
     ev("DATA.ink={...DATA.ink,way:'<b>'}"); check('a name that is not one of the three is read as Picture', ev('NB2.inkhand.prefs().way') == 'picture')
     ev("DATA.ink={...DATA.ink,way:'font'}")
-    pg.click('#shell [aria-label*="Settings"]'); w(600)
+    pg.click('#shell [aria-label*="Settings"]'); w(600); pg.click('#shell .sh-sets >> text=Handwriting'); w(400)
     g = pg.locator('#shell [aria-label="InkHand drawing"]')
     check('Settings shows the three ways under InkHand', g.count() == 1 and g.locator('[role="radio"]').all_inner_texts() == ['1 · Original', '2 · Picture', '3 · Font'] if g.count() else False)
     if g.count(): g.locator('text=Original').click(); w(200); check('a choice in Settings is the choice in Aa', ev('DATA.ink.way') == 'strokes' and ev('inkwayNow()') == 'strokes')

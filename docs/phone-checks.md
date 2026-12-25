@@ -199,13 +199,19 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Answer a money question with ₦54 600, and a number bases question with 44₅.
 - [ ] An exercise with the answer 36.9°: submit 36°52′ (the ′ is held under the degree key): marked right.
 
-## 0.31.0 The new look, first part
+## 0.31.0 The new look
 - [ ] Tap a notebook on Home, and one in the Library: it opens at once and smoothly, with no broken frames. Close it with Back: the same.
 - [ ] Home at different hours: the sky and the little picture follow the clock. Touch the sun: a whole day passes; touch again: it stops.
-- [ ] Settings, Appearance: try the four themes, light and dark, and With the day. The words can be read everywhere.
+- [ ] Settings, Look: try the four themes, light and dark, and With the day. The words can be read everywhere.
 - [ ] Change the letters and the greeting: they change at once and are still there after closing the app.
 - [ ] Write a page in the new look: typing feels as fast as before; every key and colour dot is where you know it.
-- [ ] Appearance, Your notebook, As it was: the notebook looks as before the update. Then back to The new look: your writing has not moved.
+- [ ] Settings, Notebook, As it was: the notebook looks as before the update. Then back to The new look: your writing has not moved.
 - [ ] Hold a key with a corner mark: its strip comes quickly, in the right place.
 - [ ] The toolbar at the edge: all tools at once, also with the keys open. The calculator, both designs.
 - [ ] A notebook with a long name: the name fits on its cover.
+- [ ] Settings: open each of the ten cards, and search for "decimal". Is anything missing that you used before?
+- [ ] Settings, The app, Watch the welcome again: the opening, then the tour; at the end you are back in Settings.
+- [ ] Library: the lit shelves; hold a notebook for its menu; the brush: try another wall, two books on a shelf.
+- [ ] School, Mathematics, SS1 to SS3, a topic, its lesson: scrolling is smooth, the pictures come quickly. Tick a topic.
+- [ ] Classroom: teach on the notebook, the blackboard and the whiteboard; change it during a class with the brush.
+- [ ] ＋, New notebook: choose Physics by its picture; the notebook lands on its shelf.

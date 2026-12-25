@@ -45,9 +45,9 @@ def run(p, skin):
         pg.tap(a); w(120)
     pg.goto(f'http://127.0.0.1:{srv.server_port}/index.html'); w(500); enter(pg)
     # ---- chosen in Settings
-    pg.tap('#shell [aria-label="Settings"]'); w(500)
-    pg.tap(f"#shell >> text={'The Night Dial' if skin == 'dial' else 'The Slip'} >> nth=0"); w(200); check('TD-11 the design is chosen in Settings', ev("DATA.calc.skin") == skin); 
-    ev("SHELL.back()"); w(400)
+    pg.tap('#shell [aria-label="Settings"]'); w(500); pg.tap('#shell .sh-sets >> text=Tools'); w(400)
+    pg.tap(f"#shell [aria-label='Calculator design'] >> text={'The Night Dial' if skin == 'dial' else 'The Slip'}"); w(200); check('TD-11 the design is chosen in Settings', ev("DATA.calc.skin") == skin)
+    ev("SHELL.back()"); w(300); ev("SHELL.back()"); w(400)
     pg.tap('#shell .sh-plus'); w(400); pg.click('#shell >> text=New notebook'); w(500)
     pg.fill('#shell [aria-label="Name of the notebook"]', 'Calc'); pg.click('#shell >> text=Place on the'); w(1500); until(pg, OPEN)
     check('DESK-08 nothing of the calculator is loaded before it is opened', ev("!window.CALC && !document.querySelector('link[href*=calc]') && !performance.getEntriesByType('resource').some(r=>/calc\\.(js|css)/.test(r.name))"))

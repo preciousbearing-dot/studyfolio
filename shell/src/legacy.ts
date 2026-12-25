@@ -126,6 +126,8 @@ export interface LibLook {
   wood: string;
   plate: string;
   space: string;
+  /** 1 once he has chosen something himself. */
+  chosen?: number;
 }
 
 /** The saved settings and library (DATA in src/js/model.js). */
@@ -146,9 +148,16 @@ export interface SavedData {
   /** The writing font, for example "'Kalam'". */
   hand?: string;
   /** InkHand: pen strokes over the writing (src/js/inkpen.js). on 1 = chosen; the rest is the virtual hand. */
-  ink?: { on?: number; skin?: string; hand?: number; size?: number; left?: number; rate?: number; way?: string };
+  ink?: { on?: number; skin?: string; hand?: number; size?: number; left?: number; rate?: number; way?: string; speed?: string };
   /** The calculator (src/js/calc.js); the shell only picks its design (spec tools.md TD-11). */
   calc?: { skin?: string; [k: string]: unknown };
+  /** Rough paper: the paper of a new sheet, and how wide it opens. */
+  rgpaper?: string;
+  rgw?: number;
+  /** How new shapes are drawn. */
+  shapes?: { free?: boolean; unit?: string; size?: string; names?: string; finger?: string; [k: string]: unknown };
+  /** Turning a page: 'curl' | 'off'. */
+  flip?: string;
   fs: number;
   /** The student's first name, for the greetings. */
   name: string;

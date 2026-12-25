@@ -13,7 +13,7 @@ class Le(Ex):
     def school(self, home=True):
         if home: self.ev("STUDY.setHome(DATA.books[0],'Mathematics')")
         self.ev('goBack()'); self.w(300); self.ev("S.screen==='book2'&&goBack()"); self.w(1700)
-        self.ev("SHELL.open('topic')") if False else self.pg.click('#shell .sh-tab >> text=School'); self.w(500)
+        self.ev("SHELL.open('topic')") if False else self.pg.click('#shell .sh-tab >> text=School'); self.w(500); self.pg.click('#shell .sh-mathtile'); self.w(500)
         self.pg.click('#shell .sh-topicgo >> text=Quadratic equations'); self.w(700)
     def tap(self, t, w=500): self.pg.locator(f'#shell >> text={t}').last.click(); self.w(w)
     def back(self): self.ev('goBack()'); self.w(400)

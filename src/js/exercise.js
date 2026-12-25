@@ -157,7 +157,7 @@ const waiting = h => h.set.qs.some(q => q.st === 2 && !q.mk);
 /* ---------- snapping (snap.js) ---------- */
 /* what was read goes into the box after what is there already, and he corrects it */
 const readIn = d => { if (S.sheet !== 'exadd') S.sheet = 'exadd'; E.draft = (E.draft.trim() ? E.draft.trim() + '\n' : '') + d.text; E.snap = ''; render(); const i = g$('#exin'); if (i) i.scrollTop = i.scrollHeight; };
-const snapNote = () => (E.snap ? `<p class="exwhy">${{ key: 'Snapping needs a free key for Gemini or OpenRouter. Home, Settings, AI keys: it takes two minutes, once.', none: 'Snapping works in the app on your phone.' }[E.snap]}</p>` : '');
+const snapNote = () => (E.snap ? `<p class="exwhy">${{ key: 'Snapping needs a free key for Gemini or OpenRouter. Home, Settings, Amani: it takes two minutes, once.', none: 'Snapping works in the app on your phone.' }[E.snap]}</p>` : '');
 async function snap(camera) {
   if (ro()) return; try { await import('./snap.js'); E.snap = await SNAP.start(camera, { done: readIn, after: () => { const r = X.split(E.draft); return r.qs.length ? [r.at + r.qs.length, r.qs[0].lead] : [1, '']; } }); } catch (e) { return NB2.hint('Snapping could not be opened. Close the app and open it again.'); }
   if (E.snap && S.sheet === 'exadd') render();

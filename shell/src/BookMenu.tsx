@@ -1,4 +1,4 @@
-/* Hold a notebook: it lifts out of the shelf, the screen behind blurs, and its actions appear.
+/* Hold a notebook: a low sheet with its cover, Open, and a tile for each thing that can be done with it.
    Rename, Change cover, Move to another shelf and Delete open their own sheets; Delete asks first and keeps the
    notebook in Recently deleted for 30 days. */
 import { useState } from 'react';
@@ -16,24 +16,26 @@ export function BookMenu({ id }: { id: number }) {
   const b = bookById(id);
   if (!b) return null;
   const n = written(b);
+  const openIt = () => { set({ layers: [] }); openBook(id, document.querySelector(`#shell .sh-view [data-book="${id}"]`)); };
   const acts: { t: string; icon: IconName; go: () => void; danger?: boolean }[] = [
-    { t: 'Open', icon: 'open', go: () => { set({ layers: [] }); openBook(id, document.querySelector(`#shell .sh-view [data-book="${id}"]`)); } },
-    { t: 'Contents', icon: 'arrange', go: () => openContents(id) },
-    { t: 'Size', icon: 'book', go: () => swap({ kind: 'size', id }) },
+    { t: 'Contents', icon: 'read', go: () => openContents(id) },
+    { t: 'Cover', icon: 'brush', go: () => swap({ kind: 'cover', id }) },
     { t: 'Rename', icon: 'pen', go: () => swap({ kind: 'rename', id }) },
-    { t: 'Change cover', icon: 'cover', go: () => swap({ kind: 'cover', id }) },
-    { t: 'Move to another shelf', icon: 'move', go: () => swap({ kind: 'move', id }) },
-    { t: 'Arrange shelves', icon: 'arrange', go: () => swap({ kind: 'arrange' }) },
+    { t: 'Size', icon: 'book', go: () => swap({ kind: 'size', id }) },
+    { t: 'Move', icon: 'move', go: () => swap({ kind: 'move', id }) },
+    { t: 'Arrange', icon: 'arrange', go: () => swap({ kind: 'arrange' }) },
     { t: 'Save a copy', icon: 'save', go: () => { safeApi()?.exportOne(id); pop(); } },
     { t: 'Delete', icon: 'trash', go: () => swap({ kind: 'delete', id }), danger: true },
   ];
   return (
-    <div className="sh-menuwrap" role="dialog" aria-modal="true" aria-label={b.title}>
-      <div className="sh-scrim blur" onClick={pop} />
+    <Sheet label={b.title}>
       <div className="sh-lifted">
         <Cover kind={b.cover} title={b.title} sub={subline(b.meta, b.title)} />
-        <b>{b.title}</b>
-        <small>{n ? `${n} page${n > 1 ? 's' : ''} written` : 'No writing yet'} · {b.leaves || 40} leaves</small>
+        <div>
+          <h2>{b.title}</h2>
+          <small>{n ? `${n} page${n > 1 ? 's' : ''} written` : 'No writing yet'}, {b.leaves || 40} leaves</small>
+          <button className="sh-cta" onClick={openIt}>Open</button>
+        </div>
       </div>
       <div className="sh-menu">
         {acts.map(a => (
@@ -43,7 +45,7 @@ export function BookMenu({ id }: { id: number }) {
           </button>
         ))}
       </div>
-    </div>
+    </Sheet>
   );
 }
 

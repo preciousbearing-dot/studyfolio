@@ -325,7 +325,7 @@ with sync_playwright() as p:
 
     # ---- safe copies include new-engine notebooks
     ev("closeBook()"); w(1400)
-    pg.click('#shell [aria-label="Settings"]'); w(500)
+    pg.click('#shell [aria-label="Settings"]'); w(500); pg.click('#shell .sh-sets >> text=Copies'); w(400)
     with pg.expect_download() as dl: pg.click('text=Save a copy of all')
     f = tmp / 'c.json'; dl.value.save_as(f); data = json.loads(f.read_text())
     eb = [x for x in data['books'] if x.get('engine') == 2]
@@ -333,7 +333,7 @@ with sync_playwright() as p:
     with pg.expect_file_chooser() as fc: pg.click('text=Open a saved copy')
     fc.value.set_files(str(f)); w(400)
     check('opening the copy brings it back as a new-engine notebook', ev('DATA.books.filter(b=>b.engine===2).length') == 2)
-    ev("goBack()"); w(400); ev("openBook(DATA.books.filter(b=>b.engine===2)[0].id)"); w(500)
+    ev("goBack()"); w(300); ev("goBack()"); w(400); ev("openBook(DATA.books.filter(b=>b.engine===2)[0].id)"); w(500)
     check('and it opens with its writing', ev("S.screen==='book2'") and pg.locator('#page .blk').count() >= 1)
     check('no page errors', not errs)
     if errs: print(errs)

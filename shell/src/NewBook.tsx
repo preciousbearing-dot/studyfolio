@@ -6,7 +6,11 @@ import { CLASSES, PAPERS, SUBJECTS, createBook } from './data';
 import { openBook, placeOf } from './Fly';
 import { Icon } from './icons';
 import { pop, set } from './state';
-import { Chips } from './ui';
+import { ART } from './art';
+import { Chips, Op } from './ui';
+
+/** The sculpture that stands for a subject. */
+const SUBPIC: Record<string, string> = { Mathematics: 'maths', 'Further Maths': 'integ', Physics: 'physics', Chemistry: 'chemistry', Biology: 'globe', English: 'english' };
 
 export function NewBook() {
   const [cover, setCover] = useState('forest');
@@ -34,41 +38,43 @@ export function NewBook() {
             <Icon name="close" size={18} width={2.2} />
           </button>
           <h2 id="sh-nb-title">New notebook</h2>
-          <span style={{ width: 40 }} />
+          <span style={{ width: 44 }} />
         </div>
         <div className="sh-nb-big" key={cover}>
-          <Cover kind={cover} title={name || sub} sub={[cls, sub !== name ? sub : ''].filter(Boolean).join(' · ')} />
+          <Cover kind={cover} title={name || sub} sub={[cls, sub !== name ? sub : ''].filter(Boolean).join(', ')} />
         </div>
       </div>
       <div className="sh-nb-form">
-        <h3 className="sh-h">Cover · {coverInfo(cover).name}</h3>
+        <input className="sh-nb-name" aria-label="Name of the notebook" placeholder="Name" value={name} maxLength={80} autoComplete="off" onChange={e => { setName(e.target.value); setTouched(true); }} />
+        <div className="sh-op bare"><b>Subject</b>
+          <div className="sh-tiles" role="radiogroup" aria-label="Subject">
+            {SUBJECTS.map(x => (
+              <button key={x} role="radio" aria-checked={x === sub} className={'sh-tile' + (x === sub ? ' on' : '')} onClick={() => pickSub(x)}><img src={ART(SUBPIC[x] ?? 'revise')} alt="" loading="lazy" />{x}</button>
+            ))}
+          </div>
+        </div>
+        <div className="sh-op"><b>Cover</b><small>{coverInfo(cover).name}</small>
         <div className="sh-nb-covers" role="radiogroup" aria-label="Cover">
           {COVERS.map(c => (
             <button key={c.id} role="radio" aria-checked={c.id === cover} aria-label={c.name} className={'sh-covpick' + (c.id === cover ? ' on' : '')} onClick={() => setCover(c.id)}>
               <Cover kind={c.id} />
             </button>
           ))}
-        </div>
-        <h3 className="sh-h">Name</h3>
-        <label className="sh-field">
-          <input aria-label="Name of the notebook" value={name} maxLength={80} onChange={e => { setName(e.target.value); setTouched(true); }} />
-        </label>
-        <h3 className="sh-h">Subject</h3>
-        <Chips label="Subject" items={SUBJECTS.map(x => ({ id: x, name: x }))} value={sub} onPick={pickSub} />
-        <h3 className="sh-h">Class</h3>
-        <Chips label="Class" items={CLASSES.map(x => ({ id: x, name: x }))} value={cls} onPick={setCls} />
-        <h3 className="sh-h">Size</h3>
-        <Chips label="Size" items={[40, 60, 80, 100].map(x => ({ id: String(x), name: `${x} leaves` }))} value={String(leaves)} onPick={v => setLeaves(+v)} />
-        <p className="sh-note">{leaves * 2} pages. When it is full, more leaves can be added.</p>
-        <h3 className="sh-h">Paper</h3>
-        <div className="sh-papers" role="radiogroup" aria-label="Paper">
-          {PAPERS.map(p => (
-            <button key={p.id} role="radio" aria-checked={p.id === paper} className={'sh-paper' + (p.id === paper ? ' on' : '')} onClick={() => setPaper(p.id)}>
-              <i className={'paper-' + p.id} />
-              {p.name}
-            </button>
-          ))}
-        </div>
+        </div></div>
+        <Op t="Paper">
+          <div className="sh-papers" role="radiogroup" aria-label="Paper">
+            {PAPERS.map(p => (
+              <button key={p.id} role="radio" aria-checked={p.id === paper} className={'sh-paper' + (p.id === paper ? ' on' : '')} onClick={() => setPaper(p.id)}>
+                <i className={'paper-' + p.id} />
+                {p.name}
+              </button>
+            ))}
+          </div>
+        </Op>
+        <Op t="Class">
+        <Chips label="Class" items={CLASSES.map(x => ({ id: x, name: x }))} value={cls} onPick={setCls} /></Op>
+        <Op t="Size" s={`${leaves * 2} pages. When it is full, more leaves can be added`}>
+        <Chips label="Size" items={[40, 60, 80, 100].map(x => ({ id: String(x), name: `${x} leaves` }))} value={String(leaves)} onPick={v => setLeaves(+v)} /></Op>
         <div style={{ height: 110 }} />
       </div>
       <div className="sh-nb-go">

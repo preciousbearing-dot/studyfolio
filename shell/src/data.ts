@@ -159,7 +159,11 @@ export interface LookOption {
   css: string;
   dark?: boolean;
 }
+/* light from a lamp above, on the walls of the brand */
+const LAMP = 'radial-gradient(95% 78% at 50% -4%,rgba(255,232,190,.62),rgba(255,214,150,.12) 55%,transparent 75%)';
 export const WALLS: readonly LookOption[] = [
+  { id: 'walnut', name: 'Walnut', css: `${LAMP},linear-gradient(rgba(38,22,10,.3),rgba(20,10,4,.5)),var(--tx-walnut) center/480px`, dark: true },
+  { id: 'plaster', name: 'Plaster', css: 'linear-gradient(#e6e2da,#cfc9be)' },
   { id: 'classic', name: 'Classic', css: 'linear-gradient(180deg,#E9DFCC,#F1E9DA 55%,#EDE3D1)' },
   { id: 'linen', name: 'Linen', css: 'var(--tx-wall) center/cover' },
   { id: 'paper', name: 'Paper', css: '#FBF8F1' },
@@ -172,8 +176,9 @@ export const WALLS: readonly LookOption[] = [
   { id: 'night', name: 'Night', css: 'linear-gradient(180deg,#1A2622,#22302B)', dark: true },
 ];
 export const WOODS: readonly LookOption[] = [
+  { id: 'walnut', name: 'Walnut', css: 'linear-gradient(rgba(255,226,180,.62),rgba(255,214,160,.16) 14%,rgba(0,0,0,.28)),var(--tx-walnut) center/300px' },
   { id: 'classic', name: 'Classic', css: 'linear-gradient(180deg,#B07A4A 0,#8E5C34 30%,#6E4426 100%)' },
-  { id: 'walnut', name: 'Walnut', css: 'var(--tx-walnut) center/520px auto' },
+  { id: 'white', name: 'White', css: 'linear-gradient(#fff,#e2e2de 40%,#c4c4bf)' },
   { id: 'oak', name: 'Light oak', css: 'linear-gradient(180deg,#E6C796,#C9A06A 40%,#A98049)' },
   { id: 'ebony', name: 'Ebony', css: 'linear-gradient(180deg,#54443A,#30251F 40%,#1E1612)', dark: true },
 ];
@@ -183,13 +188,19 @@ export const PLATES = [
   { id: 'hidden', name: 'Hidden' },
 ] as const;
 export const SPACES = [
-  { id: 'roomy', name: 'Roomy · 3', per: 3 },
-  { id: 'cosy', name: 'Cosy · 4', per: 4 },
+  { id: 'wide', name: '2', per: 2 },
+  { id: 'roomy', name: '3', per: 3 },
+  { id: 'cosy', name: '4', per: 4 },
 ] as const;
-export const DEFAULT_LOOK = { wall: 'classic', wood: 'classic', plate: 'brass', space: 'roomy' };
+export const DEFAULT_LOOK = { wall: 'walnut', wood: 'walnut', plate: 'brass', space: 'roomy' };
 
+/** What he chose. Until 0.31 every library was saved with the classic wall and wood, chosen or not: those get the walnut. */
+export function libNow(): typeof DEFAULT_LOOK {
+  const l = { ...DEFAULT_LOOK, ...(data().lib || {}) };
+  return !data().lib?.chosen && l.wall === 'classic' && l.wood === 'classic' ? { ...l, wall: DEFAULT_LOOK.wall, wood: DEFAULT_LOOK.wood } : l;
+}
 export function look(): { wall: LookOption; wood: LookOption; plate: string; per: number } {
-  const L = { ...DEFAULT_LOOK, ...(data().lib || {}) };
+  const L = libNow();
   return {
     wall: WALLS.find(w => w.id === L.wall) ?? WALLS[0],
     wood: WOODS.find(w => w.id === L.wood) ?? WOODS[0],
@@ -199,6 +210,6 @@ export function look(): { wall: LookOption; wood: LookOption; plate: string; per
 }
 export function setLook(next: Partial<typeof DEFAULT_LOOK>): void {
   const d = data();
-  d.lib = { ...DEFAULT_LOOK, ...(d.lib || {}), ...next };
+  d.lib = { ...libNow(), ...next, chosen: 1 };
   changed();
 }

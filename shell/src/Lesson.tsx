@@ -1,6 +1,7 @@
 /* A lesson of School: its parts, and one part to read. The words and the maths are data (engine/lessonquad.js); here they are only shown.
    A worked example comes a line at a time, so that he can think first. Practice goes into his own notebook, in his own handwriting. */
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ART, topicArt } from './art';
 import { changed, useData } from './data';
 import { Icon } from './icons';
 import { data, lessons, study, type Block, type Graph, type LessonApi, Piece, type LessonData, type PackInfo, type PackOffer } from './legacy';
@@ -8,7 +9,7 @@ import { get, pop, push, set } from './state';
 import { BASICS, Watch } from './Board';
 import { Picture } from './Picture';
 import { topicName, toPractice } from './Topic';
-import { Panel } from './ui';
+import { Panel, Row } from './ui';
 
 interface Read { les?: Record<string, Record<string, number>> }
 export const readOf = (id: string) => (data() as unknown as Read).les?.[id] ?? {};
@@ -70,12 +71,12 @@ export function LessonCards({ topic }: { topic: string }) {
   const fetch = async () => { setMsg(''); setMsg(await (await lessons()).topics.get(o.id!)); };
   return (
     <>
-      <button className="sh-plusitem sh-kind sh-lescard" disabled={o.busy} onClick={() => void fetch()}>
-        <span className="sh-plusic"><Icon name="school" size={22} /></span>
-        <span>
+      <button className="sh-row sh-lescard" disabled={o.busy} onClick={() => void fetch()}>
+        <span className="sh-row-text">
           <b>{o.busy ? 'Getting the lesson…' : 'Get the lesson'}</b>
-          <small>{[o.parts ? `${o.parts} short parts` : '', o.bytes ? kb(o.bytes) : '', 'then it opens without internet'].filter(Boolean).join(' · ')}</small>
+          <small>{[o.parts ? `${o.parts} short parts` : '', o.bytes ? kb(o.bytes) : '', 'then it opens without internet'].filter(Boolean).join(', ')}</small>
         </span>
+        <span className="sh-round"><Icon name="down" size={20} width={1.9} /></span>
       </button>
       {msg && <p className="sh-note" role="alert">{msg}</p>}
     </>
@@ -93,16 +94,23 @@ function LessonCard({ topic, many }: { topic: string; many: boolean }) {
   const { l } = got;
   const n = l.parts.filter(p => readAt(l, p)).length;
   return (
-    <button className="sh-plusitem sh-kind sh-lescard" onClick={() => push({ kind: 'lesson', what: topic })}>
-      <span className="sh-plusic"><Icon name="school" size={22} /></span>
-      <span>
-        <b>{many ? l.topic : 'Lesson'}</b>
-        <small>{doneSay(n, l.parts.length)}</small>
-      </span>
-      <Icon name="chevron" size={16} />
-    </button>
+    <Row className="sh-lescard" title={many ? l.topic : 'Lesson'} sub={doneSay(n, l.parts.length)} onClick={() => push({ kind: 'lesson', what: topic })} />
   );
 }
+
+/** What a lesson leans on, a small picture for each. */
+export function Needs({ l }: { l: LessonData }) {
+  return (
+    <section className="sh-needs" aria-label="What you must remember">
+      <div className="sh-hd"><h2>You will need</h2></div>
+      <div className="sh-shelfline">
+        {l.needs.map(x => <button key={x.k ?? x.what} onClick={() => push(x.k ? { kind: 'part', what: BASICS, k: x.k } : { kind: 'lesson', what: x.what })}><img src={x.k ? ART(NEED[x.k] ?? 'balance') : topicArt(x.what ?? '')} alt="" loading="lazy" /><b>{x.t}</b></button>)}
+      </div>
+    </section>
+  );
+}
+/** The sculptures for the parts of the basics. */
+const NEED: Record<string, string> = { signs: 'line', order: 'sequence', brackets: 'poly', factors: 'arrange', move: 'balance', frac: 'fractions', roots: 'surds' };
 
 export function Lesson({ topic }: { topic: string }) {
   useData();
@@ -113,16 +121,10 @@ export function Lesson({ topic }: { topic: string }) {
   const { l, api } = got;
   const next = l.parts.find(p => !readAt(l, p));
   return (
-    <Panel title={l.pack ? l.topic : name} id="sh-les-title">
+    <Panel title={l.pack ? l.topic : name} id="sh-les-title" over={`Lesson, ${doneSay(l.parts.filter(p => readAt(l, p)).length, l.parts.length).toLowerCase()}`}>
       <div className="sh-les">
         <p className="sh-lesintro">{next && next !== l.parts[0] ? 'Carry on where you stopped, or go back to any part.' : 'Read a part, then practise it in your notebook. Any order is fine.'}</p>
         {l.news && (l.news.list.length > 0 || l.news.put > 0) && <News api={api} l={l} />}
-        {l.needs.length > 0 && (
-          <section className="sh-needs" aria-label="What you must remember">
-            <h3>What you must remember</h3>
-            <div>{l.needs.map(x => <button key={x.k ?? x.what} className="sh-chip" onClick={() => push(x.k ? { kind: 'part', what: BASICS, k: x.k } : { kind: 'lesson', what: x.what })}>{x.t}</button>)}</div>
-          </section>
-        )}
         <ol className="sh-group sh-parts">
           {l.parts.map((p, i) => {
             const best = study()?.best(...keysOf(api, l, p)), done = !!readAt(l, p), again = done && l.changed?.includes(p.id);
@@ -132,7 +134,7 @@ export function Lesson({ topic }: { topic: string }) {
                   <i aria-hidden="true">{done ? <Icon name="check" size={15} width={2.6} /> : i + 1}</i>
                   <span>
                     <b>{p.t}</b>
-                    <small>{[p.cls.join(' and '), ...p.ex, ...(again ? ['Changed since you read it'] : [])].join(' · ')}{done ? <span className="sh-vh">, read</span> : null}</small>
+                    <small>{[p.cls.join(' and '), ...p.ex, ...(again ? ['Changed since you read it'] : [])].join(', ')}{done ? <span className="sh-vh">, read</span> : null}</small>
                   </span>
                   {best && <em className={best.n === best.of ? 'full' : ''} aria-label={`Best practice: ${best.n} of ${best.of} right`}>{best.n}/{best.of}</em>}
                 </button>
@@ -140,6 +142,7 @@ export function Lesson({ topic }: { topic: string }) {
             );
           })}
         </ol>
+        {l.needs.length > 0 && <Needs l={l} />}
         {l.parts.some(p => p.ex.length) && <p className="sh-note">WAEC, NECO and JAMB stand where the exam’s syllabus asks for that part.</p>}
       </div>
     </Panel>
@@ -159,12 +162,12 @@ export function Packs() {
   const day = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   const msg = st?.api.topics.msg() ?? '';
   return (
-    <Panel title="Lessons on this phone" id="sh-packs-title">
+    <Panel title="On this phone" id="sh-packs-title" pic="i_down">
       <p className="sh-note">These open without internet. When a lesson is improved or a mistake in it is put right, the newer one comes by itself when you open School. What you have read, solved and scored stays.</p>
-      <div className="sh-group pad sh-packs">
+      <div className="sh-group sh-packs">
         <div className="sh-saferow"><span>The basics <small>Comes with the app</small></span></div>
         <div className="sh-saferow"><span>Quadratic equations <small>Comes with the app, with its classes</small></span></div>
-        {st?.list.map(p => <div key={p.id} className="sh-saferow"><span>{p.topic} <small>Version {p.version} · {kb(p.bytes)} · {day(p.at)}{p.newer ? ' · a newer one needs the newest StudyFolio' : ''}</small></span></div>)}
+        {st?.list.map(p => <div key={p.id} className="sh-saferow"><span>{p.topic} <small>Version {p.version}, {kb(p.bytes)}, {day(p.at)}{p.newer ? ', a newer one needs the newest StudyFolio' : ''}</small></span></div>)}
       </div>
       <button className="sh-cta" disabled={!st} onClick={() => void st?.api.topics.look(true)}>Look for newer lessons</button>
       {msg && <p className="sh-note" role="status">{msg}</p>}
@@ -382,10 +385,10 @@ export function Part({ topic, id }: { topic: string; id: string }) {
   const test = l.pack ? p.test !== undefined : id === 'all', n = p.n ?? (test ? 12 : 6), many = (k: number) => ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'][k] ?? String(k), odd = l.pack ? p.test ?? 0 : 2;
   const on = () => set({ layers: [...get().layers.slice(0, -1), { kind: 'part', what: topic, k: next.id }] });
   return (
-    <Panel title={p.t} id="sh-part-title">
+    <Panel title={p.t} id="sh-part-title" over={`${l.pack ? l.topic : topicName(topic)}, part ${i + 1} of ${l.parts.length}`} mid={<span className="sh-dashes" aria-hidden="true">{l.parts.map((q, k) => <i key={q.id} className={k <= i ? 'on' : ''} />)}</span>}>
       <article className="sh-read">
-        <p className="sh-goal"><small>Part {i + 1} of {l.parts.length}</small><Words api={api} t={p.goal} /></p>
-        {api.board(l.id, id) && <Watch topic={topic} id={id} title="Watch it in the Classroom" />}
+        <p className="sh-stand sh-goal"><Words api={api} t={p.goal} /></p>
+        {api.board(l.id, id) && <Watch topic={topic} id={id} title="Watch it with Amani" sub="A class at the board" />}
         {p.b.map((b, k) => <Show key={k} api={api} b={b} />)}
         <div className="sh-lesend" ref={end}>
           {n > 0 && <><h4>{test ? 'The test' : 'Now you'}</h4>

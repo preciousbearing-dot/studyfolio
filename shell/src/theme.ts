@@ -176,7 +176,7 @@ export function faceVars(f: Face, dark: boolean, page: boolean, accent: AccentId
   return {
     '--bg': c.paper, '--card': c.raise, '--chipbg': c.sunk, '--fg': c.ink, '--mute': c.ink2, '--forest': blue, '--onp': onblue, '--brass': blue, '--rule': c.line,
     '--bar': c.raise, '--onbar': c.ink, '--key': c.raise, '--keyalt': c.sunk,
-    '--act': c.act, '--onact': c.onact, '--red': c.red, '--good': c.good, '--sunk': c.sunk, '--deep': c.deep,
+    '--act': c.act, '--onact': c.onact, '--red': c.red, '--bad': dark ? '#ff8f7d' : '#bf2e1a', '--onbad': dark ? '#2a0a04' : '#fff', '--good': c.good, '--sunk': c.sunk, '--deep': c.deep,
     '--paper': p.page, '--ink': p.pen, '--line': p.rule, '--margin': p.margin,
   };
 }

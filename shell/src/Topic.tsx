@@ -3,11 +3,12 @@
 import { useState } from 'react';
 import { bookById, changed, createBook, useData } from './data';
 import { openBook } from './Fly';
-import { Icon, type IconName } from './icons';
-import { LessonCards } from './Lesson';
+import { topicArt, topicSay } from './art';
+import { Watch, room } from './Board';
+import { LessonCards, Needs, useLesson } from './Lesson';
 import { lessons, study, type Book } from './legacy';
 import { get, pop, push, set, type Layer } from './state';
-import { Chips, Panel, Sheet } from './ui';
+import { Chips, Panel, Row, Sheet } from './ui';
 
 export type Kind = 'n' | 'p' | 'e';
 const SUBJECT = 'Mathematics';
@@ -17,9 +18,9 @@ function enter(b: Book, topic: string, k?: Kind, pg?: number) {
   const api = study();
   if (!api) return;
   const at = api.enter(b, topic, k, SUBJECT);
-  openBook(b.id, null, pg ?? at, get().layers.filter(l => l.kind === 'topic'));
+  openBook(b.id, null, pg ?? at, get().layers.filter(l => l.kind === 'subject' || l.kind === 'topic'));
 }
-const back = () => get().layers.filter(l => l.kind === 'topic' || l.kind === 'lesson' || l.kind === 'part' || l.kind === 'board');
+const back = () => get().layers.filter(l => l.kind === 'subject' || l.kind === 'topic' || l.kind === 'lesson' || l.kind === 'part' || l.kind === 'board');
 /** A lesson's practice: new questions for one of its parts, on real pages of the subject's own notebook. Closing it comes back to the lesson. */
 export async function toPractice(topic: string, part: string) {
   const api = study();
@@ -76,43 +77,43 @@ export function HomeBook({ l }: { l: Layer }) {
   );
 }
 
-const KINDS: { k: Kind; t: string; d: string; icon: IconName }[] = [
-  { k: 'n', t: 'Notes', d: 'Write down what you are learning', icon: 'page' },
-  { k: 'p', t: 'Practice', d: 'Try something out for yourself', icon: 'pen' },
-  { k: 'e', t: 'Exercise', d: 'Solve questions and have them marked', icon: 'exercise' },
+const KINDS: { k: Kind; t: string; d: string }[] = [
+  { k: 'p', t: 'Practice', d: 'Try something out for yourself' },
+  { k: 'e', t: 'Exercise', d: 'Solve questions and have them marked' },
+  { k: 'n', t: 'Notes', d: 'Write down what you are learning' },
 ];
 
 export function Topic({ name }: { name: string }) {
   useData();
   const api = study();
+  const got = useLesson(name, true);
   const b = api?.home(SUBJECT);
   const done = b && api ? api.history(b, name) : [];
+  /* her classes on it: the first one he has not seen */
+  const les = got && got !== 'no' ? got : null;
+  const taught = les ? les.l.parts.filter(p => les.api.board(les.l.id, p.id)) : [];
+  const next = taught.find(p => !room().seen?.[les!.api.key(les!.l.id, p.id)]) ?? taught[0];
   return (
-    <Panel title={name} id="sh-topic-title">
+    <Panel title={name} id="sh-topic-title" hero={topicArt(name)}>
       <div className="sh-topicpage">
-        <LessonCards topic={name} />
-        {KINDS.map(x => {
-          const n = done.filter(e => e.k === x.k).length;
-          return (
-            <button key={x.k} className="sh-plusitem sh-kind" onClick={() => toNotebook(name, x.k)}>
-              <span className="sh-plusic soft">
-                <Icon name={x.icon} size={22} />
-              </span>
-              <span>
-                <b>{x.t}</b>
-                <small>{n ? 'Carry on where you left' : x.d}</small>
-              </span>
-            </button>
-          );
-        })}
+        <p className="sh-stand">{topicSay(name)}</p>
+        {next && <Watch topic={name} id={next.id} title="Class with Amani" sub={`${taught.length} classes, with her voice`} />}
+        <div className="sh-group">
+          <LessonCards topic={name} />
+          {KINDS.map(x => {
+            const n = done.filter(e => e.k === x.k).length;
+            return <Row key={x.k} className="sh-kind" title={x.t} sub={n ? 'Carry on where you left' : x.d} onClick={() => toNotebook(name, x.k)} />;
+          })}
+        </div>
+        {les && les.l.needs.length > 0 && <Needs l={les.l} />}
         {b && done.length > 0 && (
           <section>
-            <h3 className="sh-h">What you have done</h3>
-            <div className="sh-list">
+            <div className="sh-hd"><h2>What you have done</h2></div>
+            <div className="sh-group">
               {done.map(e => (
-                <button key={e.k + e.i} className="sh-listrow" onClick={() => bookById(b.id) && enter(b, name, undefined, e.i)}>
-                  <span>{e.name}</span>
-                  <small>{[e.where, e.stands].filter(Boolean).join(' · ')}</small>
+                <button key={e.k + e.i} className="sh-row sh-listrow" onClick={() => bookById(b.id) && enter(b, name, undefined, e.i)}>
+                  <span className="sh-row-text"><b>{e.name}</b>{e.where && <small>{e.where}</small>}</span>
+                  {e.stands && <small className="sh-end">{e.stands}</small>}
                 </button>
               ))}
             </div>

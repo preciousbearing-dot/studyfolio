@@ -2,10 +2,9 @@
    Every choice is saved at once; Reset goes back to the classic look. */
 import type { CSSProperties } from 'react';
 import { Cover } from './covers';
-import { DEFAULT_LOOK, PLATES, SPACES, WALLS, WOODS, look, setLook, useData, type LookOption } from './data';
-import { Icon } from './icons';
+import { DEFAULT_LOOK, PLATES, SPACES, WALLS, WOODS, libNow, look, setLook, useData, type LookOption } from './data';
 import { pop, swap } from './state';
-import { Chips, Panel } from './ui';
+import { Chips, Op, Panel, Row } from './ui';
 
 const PREVIEW = [
   ['forest', 'Mathematics', 'SS1'], ['linen', 'Geometry', 'SS1'], ['adirecloth', 'WAEC', '2027'], ['ivory', 'Statistics', 'SS2'],
@@ -28,12 +27,12 @@ function Tiles({ list, value, onPick, label }: { list: readonly LookOption[]; va
 export function LibStyle() {
   const d = useData();
   const L = look();
-  const cur = { ...DEFAULT_LOOK, ...d.lib };
+  const cur = libNow();
   return (
     <Panel title="Library style" id="sh-libstyle-title" right={<button className="sh-link" onClick={() => setLook(DEFAULT_LOOK)}>Reset</button>}>
       <div className="sh-libprev" aria-hidden="true">
         {[0, 1].map(r => (
-          <div key={r} className="sh-shelfrow">
+          <div key={r} className="sh-shelfrow sh-alcove">
             <div className="sh-niche" style={{ background: L.wall.css }}>
               <div className="sh-books" style={{ '--per': L.per } as CSSProperties}>
                 {PREVIEW.slice(r * 4, r * 4 + L.per).map(([k, t, s]) => (
@@ -43,26 +42,18 @@ export function LibStyle() {
                 ))}
               </div>
             </div>
-            <div className="sh-plank" style={{ background: L.wood.css }} />
-            {L.plate === 'brass' && <div className="sh-brass">{r ? 'Sciences · 4' : 'Mathematics · 4'}</div>}
-            {L.plate === 'carved' && <div className="sh-carved">{r ? 'Sciences · 4' : 'Mathematics · 4'}</div>}
+            <div className="sh-plank" style={{ background: L.wood.css }}>
+              {L.plate !== 'hidden' && <span className={L.plate === 'carved' ? 'sh-carved' : 'sh-brass'}>{r ? 'Sciences, 4' : 'Mathematics, 4'}</span>}
+            </div>
           </div>
         ))}
       </div>
-      <h3 className="sh-h">Wall behind the books · {L.wall.name}</h3>
-      <Tiles label="Wall" list={WALLS} value={cur.wall} onPick={wall => setLook({ wall })} />
-      <h3 className="sh-h">Shelf wood · {L.wood.name}</h3>
-      <Tiles label="Shelf wood" list={WOODS} value={cur.wood} onPick={wood => setLook({ wood })} />
-      <h3 className="sh-h">Name plates</h3>
-      <Chips label="Name plates" items={PLATES} value={L.plate} onPick={plate => setLook({ plate })} />
-      <h3 className="sh-h">Spacing</h3>
-      <Chips label="Spacing" items={SPACES} value={cur.space} onPick={space => setLook({ space })} />
+      <Op t="Wall"><Tiles label="Wall" list={WALLS} value={L.wall.id} onPick={wall => setLook({ wall })} /></Op>
+      <Op t="Shelf"><Tiles label="Shelf wood" list={WOODS} value={L.wood.id} onPick={wood => setLook({ wood })} /></Op>
+      <Op t="Name plates"><Chips label="Name plates" items={PLATES} value={L.plate} onPick={plate => setLook({ plate })} /></Op>
+      <Op t="Books on a shelf"><Chips label="Spacing" items={SPACES} value={cur.space} onPick={space => setLook({ space })} /></Op>
       {d.books.length > 1 && (
-        <button className="sh-linkrow" onClick={() => swap({ kind: 'arrange' })}>
-          <Icon name="arrange" size={20} width={1.9} />
-          <span>Arrange shelves</span>
-          <Icon name="chevron" size={16} />
-        </button>
+        <div className="sh-group"><Row title="Arrange shelves" sub="Drag a notebook to another place" onClick={() => swap({ kind: 'arrange' })} /></div>
       )}
       <button className="sh-cta big" style={{ marginTop: 22 }} onClick={pop}>Use this look</button>
     </Panel>

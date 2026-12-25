@@ -50,7 +50,7 @@ export const faceById = (id: unknown): Face => FACES.find(f => f.id === id) ?? F
 
 /** The strong colour can be another one than the theme's own: [light, dark, on light, on dark]. */
 export const ACCENTS = [
-  { id: 'own', name: 'The theme’s own' },
+  { id: 'own', name: 'Its own' },
   { id: 'blue', name: 'Cobalt', c: ['#2b3fd0', '#98a6ff', '#fff', '#0a0d2e'] },
   { id: 'red', name: 'Vermilion', c: ['#c02f18', '#ff8c75', '#fff', '#3a0d05'] },
   { id: 'plum', name: 'Plum', c: ['#6b2a63', '#e3a3da', '#fff', '#33102e'] },

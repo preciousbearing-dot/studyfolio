@@ -1,19 +1,24 @@
-/* Settings: your name, look and writing, keeping your notebooks safe, the notebooks of the old app, and updates. */
-import { useEffect, useState } from 'react';
+/* Settings: a page of cards, one for each matter, with a search over all of them; each card opens a page of its own.
+   Look, Letters and the notebook's two looks are in Look.tsx; what is kept of his notebooks stands under Copies. */
+import { useEffect, useState, type ReactNode } from 'react';
+import { ART } from './art';
+import { inkText } from './ink';
+import { LettersPage, LookPage, NotebookLook } from './Look';
+import { room } from './Board';
 import { Icon } from './icons';
-import { checkForUpdate, data, safe, safeApi, update, version } from './legacy';
-import { changed, useData } from './data';
-import { push } from './state';
-import { faceById } from './brand';
-import { MODES, choice, lookNow } from './theme';
-import { Chips, Panel, Row } from './ui';
+import { checkForUpdate, data, safe, safeApi, update, version, type SavedData } from './legacy';
+import { CLASSES, changed, useData } from './data';
+import { pop, push, replay } from './state';
+import { BoardPick } from './School';
+import { apply } from './theme';
+import { Chips, Op, Panel, Row, Sheet, Switch } from './ui';
 
 const HANDS = [
+  { id: 'ink', name: 'InkHand' },
   { id: "'Kalam'", name: 'Kalam' },
   { id: "'Patrick Hand'", name: 'Patrick Hand' },
   { id: "'Caveat'", name: 'Caveat' },
   { id: 'Inter', name: 'Standard' },
-  { id: 'ink', name: 'InkHand' },
 ];
 /* the virtual hand that writes with InkHand (images in src/img/hands, named in src/js/inkskins.js) */
 const SKINS = [
@@ -26,139 +31,242 @@ const SKINS = [
 const ONOFF = [{ id: '1', name: 'On' }, { id: '0', name: 'Off' }] as const;
 const HSIZE = [{ id: '0.075', name: 'Small' }, { id: '0.095', name: 'Medium' }, { id: '0.115', name: 'Big' }] as const;
 const SIDE = [{ id: '0', name: 'Right' }, { id: '1', name: 'Left' }] as const;
+const SPEED = [{ id: 'off', name: 'Off' }, { id: 'normal', name: 'Normal' }, { id: 'fast', name: 'Fast' }] as const;
 /* how InkHand is drawn (spec INK-08), the same names as in Aa (screens.js INKWAYS) */
 const WAYS = [{ id: 'strokes', name: '1 · Original' }, { id: 'picture', name: '2 · Picture' }, { id: 'font', name: '3 · Font' }] as const;
 /* the calculator's two designs: one calculator, two looks (spec tools.md TD-11) */
 const CALCS = [{ id: 'slip', name: 'The Slip' }, { id: 'dial', name: 'The Night Dial' }] as const;
 const PACE = [{ id: '1', name: 'Keeps up with you' }, { id: '0.5', name: 'Slow, to watch' }] as const;
+/* the tools' own settings are the same as when a tool is held on the page (desk.js toolset) */
+const PAPER = [{ id: 'ruled', name: 'Ruled' }, { id: 'grid', name: 'Squared' }, { id: 'graph', name: 'Graph' }, { id: 'dotted', name: 'Dotted' }, { id: 'blank', name: 'Plain' }] as const;
+const WIDE = [{ id: '0.34', name: 'A third' }, { id: '0.5', name: 'Half' }, { id: '0.75', name: 'Three quarters' }, { id: '1', name: 'Widest' }] as const;
+const UNITS = [{ id: 'none', name: 'None' }, { id: 'mm', name: 'mm' }, { id: 'cm', name: 'cm' }, { id: 'm', name: 'm' }, { id: 'km', name: 'km' }] as const;
 
-function Message() {
-  const m = safe().msg;
-  return m ? <p className="sh-msg" role="status" aria-live="polite">{m}</p> : null;
+/** What a page of Settings reads and writes. */
+function useSet() {
+  const d = useData();
+  const put = (p: Partial<SavedData>) => { Object.assign(data(), p); changed(); };
+  return { d, put };
+}
+
+function Writing() {
+  const { d, put } = useSet();
+  const ink = d.ink ?? {}, on = ink.on === 1;
+  const setInk = (p: Partial<NonNullable<typeof d.ink>>) => put({ ink: { ...(data().ink ?? {}), ...p } });
+  /* the same range as the page's Aa (main.js FSMIN, FSMAX) */
+  const size = (n: number) => put({ fs: Math.max(14, Math.min(32, n)) });
+  const line = 'x² + 5x + 6 = 0';
+  return (
+    <>
+      <div className="sh-hand0" aria-hidden="true">
+        <span style={{ fontFamily: on ? "'StudyFolio InkHand'" : `${d.hand ?? "'Kalam'"}, cursive`, fontSize: Math.round((d.fs / 18) * 34) }}>{on ? inkText(line) : line}</span>
+      </div>
+      <Op t="Written in">
+        <Chips wrap label="Handwriting" items={HANDS} value={on ? 'ink' : d.hand ?? "'Kalam'"} onPick={hand => (hand === 'ink' ? setInk({ on: 1 }) : put({ hand, ink: { ...(data().ink ?? {}), on: 0 } }))} />
+      </Op>
+      <Op t="Size of the writing" s="18 is the size a new notebook starts with">
+        <div className="sh-sizer">
+          <button onClick={() => size(d.fs - 2)} aria-label="Smaller writing">A−</button>
+          <b>{d.fs}</b>
+          <button onClick={() => size(d.fs + 2)} aria-label="Larger writing">A+</button>
+          <button className="sh-link" onClick={() => size(18)}>Reset</button>
+        </div>
+      </Op>
+      {on && (
+        <>
+          <Op t="The hand"><Chips wrap label="The hand" items={SKINS} value={ink.skin ?? 'elegant'} onPick={skin => setInk({ skin })} /></Op>
+          <Op t="Show the hand"><Chips label="Show the hand" items={ONOFF} value={ink.hand === 0 ? '0' : '1'} onPick={v => setInk({ hand: +v })} /></Op>
+          <Op t="Hand size"><Chips label="Hand size" items={HSIZE} value={String(ink.size ?? 0.095)} onPick={v => setInk({ size: +v })} /></Op>
+          <Op t="Writing hand"><Chips label="Writing hand" items={SIDE} value={ink.left ? '1' : '0'} onPick={v => setInk({ left: +v })} /></Op>
+          <Op t="Speed" s="Off: every character stands there at once"><Chips label="Speed" items={SPEED} value={SPEED.some(x => x.id === ink.speed) ? ink.speed! : 'normal'} onPick={speed => setInk({ speed })} /></Op>
+          <Op t="Pace"><Chips wrap label="Pace" items={PACE} value={ink.rate === 0.5 ? '0.5' : '1'} onPick={v => setInk({ rate: +v })} /></Op>
+          <Op t="How it is drawn" s="The same writing. Keep the one that stays clean on your phone"><Chips wrap label="InkHand drawing" items={WAYS} value={WAYS.find(x => x.id === ink.way)?.id ?? 'picture'} onPick={way => setInk({ way })} /></Op>
+        </>
+      )}
+    </>
+  );
+}
+
+function Note() {
+  const { d, put } = useSet();
+  return (
+    <>
+      <NotebookLook />
+      <Op t="The page" s="Light or dark, for every notebook"><Chips wrap label="The page" items={[{ id: 'app', name: 'Match the app' }, { id: 'light', name: 'Light' }, { id: 'dark', name: 'Dark' }]} value={d.pagelook === 'light' || d.pagelook === 'dark' ? d.pagelook : 'app'} onPick={pagelook => { put({ pagelook }); apply(); }} /></Op>
+      <Op t="Turning a page"><Chips label="Turning a page" items={[{ id: 'curl', name: 'It curls' }, { id: 'off', name: 'At once' }]} value={d.flip === 'off' ? 'off' : 'curl'} onPick={flip => put({ flip })} /></Op>
+      <p className="sh-say">Paper, title, add, copy, move and delete a page are on the page itself, under Aa and the page number.</p>
+    </>
+  );
+}
+
+function Tools() {
+  const { d, put } = useSet();
+  const c = d.calc ?? {}, o = d.shapes ?? {}, w = Number.isFinite(d.rgw) ? d.rgw! : 0.75;
+  const setCalc = (p: Record<string, unknown>) => { put({ calc: { ...(data().calc ?? {}), ...p } }); (window as unknown as { CALC?: { changed(): void } }).CALC?.changed(); };
+  const setShapes = (p: Record<string, unknown>) => put({ shapes: { ...(data().shapes ?? {}), ...p } });
+  return (
+    <>
+      <Op t="Calculator" s="Both work exactly the same. The Slip is a piece of your own paper; The Night Dial is dark with round keys">
+        <Chips wrap label="Calculator design" items={CALCS} value={c.skin === 'dial' ? 'dial' : 'slip'} onPick={skin => setCalc({ skin })} />
+      </Op>
+      <Op t="Angles"><Chips label="Angles" items={[{ id: '1', name: 'Degrees' }, { id: '0', name: 'Radians' }]} value={c.deg === 0 ? '0' : '1'} onPick={v => setCalc({ deg: +v })} /></Op>
+      <Op t="Decimal places"><Chips label="Decimal places" items={[2, 3, 4, 6].map(n => ({ id: String(n), name: String(n) }))} value={String([2, 3, 4, 6].includes(c.dp as number) ? c.dp : 3)} onPick={v => setCalc({ dp: +v })} /></Op>
+      <Op t="Its place on the page"><div className="sh-chips"><button className="sh-chip" onClick={() => setCalc({ x: 1, y: 1 })}>Back to the corner</button></div></Op>
+      <Op t="Rough paper" s="It slides in from the side"><Chips wrap label="Rough paper" items={PAPER} value={PAPER.some(p => p.id === d.rgpaper) ? d.rgpaper! : 'grid'} onPick={rgpaper => put({ rgpaper })} /></Op>
+      <Op t="How wide it opens"><Chips wrap label="How wide it opens" items={WIDE} value={WIDE.find(x => Math.abs(+x.id - w) < 0.02)?.id ?? ''} onPick={v => put({ rgw: +v })} /></Op>
+      <Op t="Shapes are drawn"><Chips wrap label="Shapes are drawn" items={[{ id: 'off', name: 'True scale' }, { id: 'on', name: 'Free sketch' }]} value={o.free === true ? 'on' : 'off'} onPick={v => setShapes({ free: v === 'on' })} /></Op>
+      <Op t="Unit to start with"><Chips wrap label="Unit to start with" items={UNITS} value={o.unit === undefined ? 'cm' : o.unit || 'none'} onPick={v => setShapes({ unit: v === 'none' ? '' : v })} /></Op>
+      <Op t="Size on the page"><Chips label="Size on the page" items={[{ id: 's', name: 'Small' }, { id: 'm', name: 'Medium' }, { id: 'l', name: 'Large' }]} value={o.size || 'm'} onPick={v => setShapes({ size: v })} /></Op>
+      <Op t="Corner names"><Chips label="Corner names" items={[{ id: 'ABC', name: 'A B C' }, { id: 'PQR', name: 'P Q R' }, { id: 'XYZ', name: 'X Y Z' }]} value={o.names || 'ABC'} onPick={v => setShapes({ names: v })} /></Op>
+      <Op t="Drawn with a finger"><Chips label="Drawn with a finger" items={[{ id: 'tidy', name: 'Tidy it' }, { id: 'keep', name: 'Keep mine' }]} value={o.finger === 'keep' ? 'keep' : 'tidy'} onPick={v => setShapes({ finger: v })} /></Op>
+    </>
+  );
+}
+
+function Class() {
+  useData();
+  const r = room();
+  const put = (p: Partial<ReturnType<typeof room>>) => { Object.assign(room(), p); changed(); };
+  return (
+    <>
+      <BoardPick big />
+      <Switch t="Her voice" s="Off: you follow what she writes and the words below" on={!r.mute} onPick={v => put({ mute: !v })} />
+      <Op t="Speed"><Chips label="Speed" items={[{ id: '0.8', name: 'Slower' }, { id: '1', name: 'As she speaks' }, { id: '1.2', name: 'Faster' }]} value={String(r.rate ?? 1)} onPick={v => put({ rate: +v })} /></Op>
+    </>
+  );
+}
+
+function Copies() {
+  const { d } = useSet();
+  const api = safeApi(), oldUntil = api?.oldUntil() ?? 0;
+  useEffect(() => () => api?.clear(), [api]);
+  return (
+    <>
+      <div className="sh-state">
+        <Icon name="check" size={22} width={2.2} />
+        <div><b>Everything is saved on this phone</b><small>Last copy outside it: {d.lastExport ? api?.niceDate(d.lastExport) : 'never'}</small></div>
+      </div>
+      <p className="sh-say">If the phone is lost or the app is removed, only a copy kept somewhere else (Google Drive, WhatsApp, email) can bring your notebooks back.</p>
+      <Message />
+      <div className="sh-group">
+        <Row title="Save a copy of all" sub="To this phone or Google Drive" onClick={() => api?.exportAll()} />
+        <Row title="Send a copy" sub="WhatsApp, Gmail, Drive…" onClick={() => api?.sendAll()} />
+        <Row title="Open a saved copy" sub="Its notebooks come back as new ones" onClick={() => api?.importCopy()} />
+        <Row title="Daily copies on this phone" sub="The last 7 days" onClick={() => { push({ kind: 'backups' }); api?.showBackups(); }} />
+        <Row title="Recently deleted" sub={`${d.trash.length} notebook${d.trash.length === 1 ? '' : 's'}, kept 30 days`} onClick={() => push({ kind: 'trash' })} />
+        {oldUntil > 0 && <Row title="Notebooks from before 0.7" sub={`From the old app. Kept until ${api?.niceDate(oldUntil)}`} onClick={() => push({ kind: 'old' })} />}
+      </div>
+    </>
+  );
+}
+
+function App() {
+  useData();
+  const up = update(), api = safeApi();
+  const k = api?.keySpeed() ?? { n: 0, median: 0, p95: 0 };
+  return (
+    <>
+      <div className="sh-group">
+        <Row title="Updates" sub={up.checking ? 'Checking…' : up.msg || `StudyFolio ${version() || 'test'}${up.info ? `. ${up.info.version} is ready` : ''}`} onClick={checkForUpdate} />
+        <Row title="Watch the welcome again" sub="The opening and the tour, from the start" onClick={replay} />
+      </div>
+      {/* the test app only: the test notebook of the spec, and how fast keys reach the screen (PERF-01) */}
+      {api?.channel() === 'test' && (
+        <>
+          <h3 className="sh-h">For testing</h3>
+          <Message />
+          <div className="sh-group">
+            <Row title="Load test notebook" sub="Eight pages that try every kind of writing" onClick={() => api?.loadTestBook()} />
+            <Row title="Load stress notebook" sub="100 pages, the first with 500 notes: for speed checks" onClick={() => api?.loadStressBook()} />
+            <Row title="Key speed" sub={k.n ? `Typical ${k.median} ms, slowest 5%: ${k.p95} ms, last ${k.n} keys` : 'Type in a notebook first'} onClick={() => changed()} />
+          </div>
+        </>
+      )}
+      <p className="sh-note center">StudyFolio {version()}, made in Nigeria for SS1 to SS3 maths</p>
+    </>
+  );
+}
+
+/** One card of Settings: its name, its sculpture, a word about it, its page (or the layer it opens), and what can be found in it. */
+interface Section { id: string; t: string; pic: string; s: string; page?: () => ReactNode; go?: 'ai' | 'packs'; find: string }
+const SETS: readonly Section[] = [
+  { id: 'look', t: 'Look', pic: 'i_look', s: 'Themes, light, colour', page: () => <LookPage />, find: 'Theme|Light or dark|Strong colour|The sky on Home' },
+  { id: 'letters', t: 'Letters', pic: 'i_page', s: 'Faces for titles and reading', page: () => <LettersPage />, find: 'The app speaks in|The greeting on Home|Reading a lesson' },
+  { id: 'writing', t: 'Handwriting', pic: 'i_pen', s: 'Your hand on the page', page: () => <Writing />, find: 'InkHand|Kalam, Patrick Hand, Caveat|Size of the writing|The hand that writes|Left or right hand|Speed and pace|How InkHand is drawn' },
+  { id: 'note', t: 'Notebook', pic: 'i_book', s: 'Its look, page and turning', page: () => <Note />, find: 'The new look, or as it was|Light or dark page|Turning a page' },
+  { id: 'tools', t: 'Tools', pic: 'i_calc', s: 'Calculator, rough paper, shapes', page: () => <Tools />, find: 'Calculator design|Degrees or radians|Decimal places|Rough paper|Shapes: units, size, names|Finger drawing' },
+  { id: 'class', t: 'Classroom', pic: 'i_board', s: 'Board, voice, speed', page: () => <Class />, find: 'Blackboard, notebook, whiteboard|Her voice|Speed of the class' },
+  { id: 'ai', t: 'Amani', pic: 'i_talk', s: 'Your AI keys', go: 'ai', find: 'AI keys: Gemini, Groq, OpenRouter' },
+  { id: 'safe', t: 'Copies', pic: 'i_safe', s: 'Copies, and what you deleted', page: () => <Copies />, find: 'Save a copy of all|Send a copy|Open a saved copy|Daily copies|Recently deleted|Notebooks from the old app' },
+  { id: 'packs', t: 'On this phone', pic: 'i_down', s: 'Lessons you can open offline', go: 'packs', find: 'Lessons on this phone|Look for newer lessons' },
+  { id: 'app', t: 'The app', pic: 'i_gear', s: 'Updates, the welcome tour', page: () => <App />, find: 'Updates|Version|Watch the welcome tour again|For testing' },
+];
+const openSet = (x: Section) => push(x.go ? { kind: x.go } : { kind: 'set', what: x.id });
+
+export function SetPage({ id }: { id: string }) {
+  const x = SETS.find(s => s.id === id && s.page) ?? SETS[0];
+  return <Panel title={x.t} id={`sh-set-${x.id}`} pic={x.pic}>{x.page!()}</Panel>;
 }
 
 export function Settings() {
   const d = useData();
-  const api = safeApi();
-  const [name, setName] = useState(d.name);
-  const t = choice();
-  const l = lookNow();
-  const oldUntil = api?.oldUntil() ?? 0;
-  const up = update();
-  useEffect(() => () => api?.clear(), [api]);
-  const saveName = () => {
-    data().name = name.trim().slice(0, 40);
-    changed();
-  };
-  const ink = d.ink ?? {};
-  const inkOn = ink.on === 1;
-  const setInk = (p: Partial<NonNullable<typeof d.ink>>) => { data().ink = { ...(data().ink ?? {}), ...p }; changed(); };
-  const size = (n: number) => {
-    data().fs = Math.max(14, Math.min(32, n));   /* the same range as the page's Aa (main.js FSMIN, FSMAX) */
-    changed();
-  };
+  const [q, setQ] = useState('');
+  const name = (d.name || '').trim(), cls = (d as unknown as { cls?: string }).cls ?? 'SS1';
+  const want = q.trim().toLowerCase();
+  const hits = !want ? [] : SETS.flatMap(x => [x.t, ...x.find.split('|')].filter(t => t.toLowerCase().includes(want) || (t === x.t && x.s.toLowerCase().includes(want))).slice(0, 3).map(t => ({ x, t })));
   return (
     <Panel title="Settings" id="sh-settings-title">
-      <div className="sh-profile">
-        <span className="sh-avatar">{name.trim() ? name.trim()[0].toUpperCase() : <Icon name="pen" size={22} width={1.9} />}</span>
-        <label className="sh-profile-name">
-          <small>Your first name (for the greetings)</small>
-          <input aria-label="Your first name" placeholder="Type your name" value={name} maxLength={40} onChange={e => setName(e.target.value)} onBlur={saveName} onKeyDown={e => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
-        </label>
-      </div>
-
-      <h3 className="sh-h">Look and writing</h3>
-      <div className="sh-group">
-        <Row icon="palette" tone="green" title="Appearance" sub={`${faceById(l.face).name} · ${MODES.find(m => m.id === t.mode)?.name} · ${l.nb === 'new' ? 'Notebook in the new look' : 'Notebook as it was'}`} onClick={() => push({ kind: 'appearance' })} />
-      </div>
-      <p className="sh-sub">Handwriting</p>
-      <Chips wrap label="Handwriting" items={HANDS} value={inkOn ? 'ink' : d.hand ?? "'Kalam'"} onPick={hand => { if (hand === 'ink') setInk({ on: 1 }); else { data().hand = hand; setInk({ on: 0 }); } }} />
-      {inkOn && (
-        <div className="sh-inkhand">
-          <p className="sh-note">InkHand writes every character with a pen, and a hand writes each new one as you type.</p>
-          <p className="sh-sub">The hand</p>
-          <Chips wrap label="The hand" items={SKINS} value={ink.skin ?? 'elegant'} onPick={skin => setInk({ skin })} />
-          <p className="sh-sub">Show the hand</p>
-          <Chips label="Show the hand" items={ONOFF} value={ink.hand === 0 ? '0' : '1'} onPick={v => setInk({ hand: +v })} />
-          <p className="sh-sub">Hand size</p>
-          <Chips label="Hand size" items={HSIZE} value={String(ink.size ?? 0.095)} onPick={v => setInk({ size: +v })} />
-          <p className="sh-sub">Writing hand</p>
-          <Chips label="Writing hand" items={SIDE} value={ink.left ? '1' : '0'} onPick={v => setInk({ left: +v })} />
-          <p className="sh-sub">Pace</p>
-          <Chips wrap label="Pace" items={PACE} value={ink.rate === 0.5 ? '0.5' : '1'} onPick={v => setInk({ rate: +v })} />
-          <p className="sh-sub">InkHand drawing</p>
-          <Chips wrap label="InkHand drawing" items={WAYS} value={WAYS.find(x => x.id === ink.way)?.id ?? 'picture'} onPick={way => setInk({ way })} />
-          <p className="sh-note">The same writing, drawn three ways. Keep the one that stays clean on your phone.</p>
+      <label className="sh-find">
+        <Icon name="find" size={20} width={1.9} />
+        <input type="search" aria-label="Find a setting" placeholder="Dark, voice, keys…" value={q} autoComplete="off" onChange={e => setQ(e.target.value)} />
+      </label>
+      {want ? (
+        <div className="sh-group">
+          {hits.map(h => <Row key={h.x.id + h.t} pic={ART(h.x.pic)} className="find" title={h.t} sub={h.t === h.x.t ? h.x.s : h.x.t} onClick={() => openSet(h.x)} />)}
+          {!hits.length && <p className="sh-say">Nothing here is called “{q.trim()}”.</p>}
         </div>
-      )}
-      <p className="sh-sub">Writing size</p>
-      <div className="sh-sizer">
-        <button onClick={() => size(d.fs - 2)} aria-label="Smaller writing">A−</button>
-        <b style={{ fontFamily: `${d.hand ?? 'Kalam'}, cursive` }}>{d.fs}</b>
-        <button onClick={() => size(d.fs + 2)} aria-label="Larger writing">A+</button>
-        <button className="sh-link" onClick={() => size(18)}>Reset</button>
-      </div>
-
-      <p className="sh-sub">Calculator design</p>
-      <Chips wrap label="Calculator design" items={CALCS} value={d.calc?.skin === 'dial' ? 'dial' : 'slip'} onPick={skin => { data().calc = { ...(data().calc ?? {}), skin }; changed(); }} />
-      <p className="sh-note">Both work exactly the same. The Slip is a piece of your own paper; The Night Dial is dark with round keys.</p>
-
-      <h3 className="sh-h">Your notebooks</h3>
-      <p className="sh-note">They are saved on this phone, one page at a time. A copy is kept each day for the last 7 days. If the phone is lost or the app is removed, only a copy saved somewhere else (Google Drive, WhatsApp, email) can bring them back.</p>
-      <div className="sh-group">
-        <Row icon="save" tone="gold" title="Save a copy of all" sub={`Last copy saved elsewhere: ${d.lastExport ? api?.niceDate(d.lastExport) : 'never'}`} onClick={() => api?.exportAll()} />
-        <Row icon="send" title="Send a copy" sub="WhatsApp, Gmail, Drive…" onClick={() => api?.sendAll()} />
-        <Row icon="folder" title="Open a saved copy" sub="Its notebooks come back as new ones" onClick={() => api?.importCopy()} />
-        <Row icon="clock" title="Daily copies on this phone" sub="The last 7 days" onClick={() => { push({ kind: 'backups' }); api?.showBackups(); }} />
-        <Row icon="trash" title="Recently deleted" sub={`${d.trash.length} notebook${d.trash.length === 1 ? '' : 's'} · kept 30 days`} onClick={() => push({ kind: 'trash' })} />
-      </div>
-      <Message />
-
-      {oldUntil > 0 && (
+      ) : (
         <>
-          <h3 className="sh-h">Notebooks from the old app</h3>
-          <div className="sh-group">
-            <Row icon="book" tone="gold" title="Notebooks from before 0.7" sub={`Kept until ${api?.niceDate(oldUntil)}`} onClick={() => push({ kind: 'old' })} />
+          <button className="sh-me" onClick={() => push({ kind: 'name' })}>
+            <span>{name ? name[0].toUpperCase() : <Icon name="pen" size={22} width={1.9} />}</span>
+            <span><b>{name || 'Type your name'}</b><small>{cls}, Science department</small></span>
+            <Icon name="chevron" size={20} />
+          </button>
+          <div className="sh-sets">
+            {SETS.map(x => (
+              <button key={x.id} onClick={() => openSet(x)}>
+                <img src={ART(x.pic)} alt="" />
+                <b>{x.t}</b>
+                <small>{x.s}</small>
+              </button>
+            ))}
           </div>
         </>
       )}
-
-      {api?.channel() === 'test' && <ForTesting />}
-
-      <h3 className="sh-h">School</h3>
-      <div className="sh-group">
-        <Row icon="school" title="Lessons on this phone" sub="They open without internet" onClick={() => push({ kind: 'packs' })} />
-      </div>
-
-      <h3 className="sh-h">Amani, your tutor (being built)</h3>
-      <div className="sh-group">
-        <Row icon="key" tone="gold" title="AI keys" sub="Your free keys, kept on this phone only" onClick={() => push({ kind: 'ai' })} />
-      </div>
-
-      <h3 className="sh-h">App</h3>
-      <div className="sh-group">
-        <Row icon="refresh" title="Updates" sub={up.checking ? 'Checking…' : up.msg || `StudyFolio ${version() || 'test'}${up.info ? ` · ${up.info.version} is ready` : ''}`} onClick={checkForUpdate} />
-      </div>
-      <p className="sh-note center">StudyFolio {version()} · made in Nigeria for SS1 to SS3 maths</p>
     </Panel>
   );
 }
 
-/* the test app only: the test notebook of the spec, and how fast keys reach the screen (PERF-01) */
-function ForTesting() {
-  useData();
-  const api = safeApi();
-  const k = api?.keySpeed() ?? { n: 0, median: 0, p95: 0 };
+/** You: the name for the greetings, and the class School opens with. */
+export function NameSheet() {
+  const d = useData();
+  const [name, setName] = useState(d.name);
+  const at = d as unknown as { cls?: string };
+  const keep = () => { data().name = name.trim().slice(0, 40); changed(); };
   return (
-    <>
-      <h3 className="sh-h">For testing</h3>
-      <div className="sh-group">
-        <Row icon="book" title="Load test notebook" sub="Eight pages that try every kind of writing" onClick={() => api?.loadTestBook()} />
-        <Row icon="book" title="Load stress notebook" sub="100 pages, the first with 500 notes: for speed checks" onClick={() => api?.loadStressBook()} />
-        <Row icon="clock" title="Key speed" sub={k.n ? `Typical ${k.median} ms · slowest 5%: ${k.p95} ms · last ${k.n} keys` : 'Type in a notebook first'} onClick={() => changed()} />
-      </div>
-    </>
+    <Sheet title="You">
+      <label className="sh-field">
+        <input aria-label="Your first name" placeholder="Your first name" value={name} maxLength={40} onChange={e => setName(e.target.value)} onBlur={keep} onKeyDown={e => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
+      </label>
+      <Chips label="Your class" items={CLASSES.map(c => ({ id: c, name: c }))} value={at.cls ?? 'SS1'} onPick={c => { (data() as unknown as { cls?: string }).cls = c; changed(); }} />
+      <button className="sh-cta" onClick={() => { keep(); pop(); }}>Done</button>
+    </Sheet>
   );
+}
+
+function Message() {
+  const m = safe().msg;
+  return m ? <p className="sh-msg" role="status" aria-live="polite">{m}</p> : null;
 }
 
 export function Backups() {
@@ -173,7 +281,7 @@ export function Backups() {
         <p className="sh-note">Reading…</p>
       ) : list.length ? (
         list.map(day => (
-          <div key={day.key} className="sh-group pad">
+          <div key={day.key} className="sh-dayset">
             <b className="sh-day">{api?.niceDate(day.at)}</b>
             {day.books.map(b => (
               <div key={b.id} className="sh-saferow">
@@ -231,8 +339,8 @@ export function OldBooks() {
         <span>StudyFolio 0.7 starts with a clean shelf. The notebooks you wrote before are still on this phone, untouched, until {api?.niceDate(until)}. Then they are deleted.</span>
       </div>
       <div className="sh-group">
-        <Row icon="save" tone="gold" title="Save a copy of them" sub="A file you keep on Google Drive or WhatsApp" onClick={() => api?.exportOld()} />
-        <Row icon="book" tone="green" title="Bring them into this app" sub="As new notebooks; the old ones stay as they are" onClick={() => api?.bringOld()} />
+        <Row title="Save a copy of them" sub="A file you keep on Google Drive or WhatsApp" onClick={() => api?.exportOld()} />
+        <Row title="Bring them into this app" sub="As new notebooks; the old ones stay as they are" onClick={() => api?.bringOld()} />
       </div>
       <Message />
       <p className="sh-note">Bringing them over turns every note into the new kind of page. Fractions, powers and roots come across; anything the new pages cannot draw yet is kept as plain text, never dropped. Boxes, underlines and ink colours come back in a later update.</p>

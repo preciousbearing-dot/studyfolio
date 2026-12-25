@@ -79,6 +79,7 @@ jobs:
           node --test "conduit/test/*.test.ts"
           node tests/engine/fuzz.mjs 10 1000
           node --experimental-strip-types tests/shell/greet.mjs
+          node --experimental-strip-types tests/shell/art.mjs
       - name: Browser test
         run: |
           pip install --quiet playwright==1.66.0 pillow==12.0.0

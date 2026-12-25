@@ -7,7 +7,7 @@ import './shell.css';
 import './app.css';
 import './lesson.css';
 import './board.css';
-import { Appearance } from './Appearance';
+import './screens.css';
 import { Arrange } from './Arrange';
 import { BOOK, DESK, HAND, SHELF, preload } from './art';
 import { BookMenu, CoverSheet, DeleteSheet, MoveSheet, RenameSheet } from './BookMenu';
@@ -21,9 +21,9 @@ import { Board, Quick } from './Board';
 import { Lesson, Part, Packs } from './Lesson';
 import { Library } from './Library';
 import { NewBook } from './NewBook';
-import { Classroom, School } from './School';
+import { Classroom, School, Subject } from './School';
 import { AiKey, AiKeys } from './AiKeys';
-import { Backups, OldBooks, Settings, Trash } from './Settings';
+import { Backups, NameSheet, OldBooks, SetPage, Settings, Trash } from './Settings';
 import { Splash } from './Splash';
 import { bump, get, pop, push, set, useShell, type Layer, type Panel, type Phase } from './state';
 import { apply } from './theme';
@@ -46,7 +46,7 @@ const inApp = new Promise<void>(resolve => {
 
 function endSplash(): void {
   if (get().phase !== 'splash' || !loaded || !(minimumPassed || tapped)) return;
-  const next: Phase = settings().tour === 1 ? 'app' : 'tour';
+  const next: Phase = settings().tour === 1 && !get().replay ? 'app' : 'tour';
   set({ phase: next, step: 0, leaving: true });
   if (next === 'app') appReady();
   setTimeout(() => set({ leaving: false }), FADE_MS);
@@ -55,7 +55,7 @@ function endSplash(): void {
 function endTour(): void {
   settings().tour = 1;
   saveSettings();
-  set({ phase: 'app', step: 0 });
+  set({ phase: 'app', step: 0, replay: false });
   appReady();
 }
 
@@ -71,13 +71,16 @@ function LayerView({ l }: { l: Layer }) {
     case 'arrange': return <Arrange />;
     case 'libstyle': return <LibStyle />;
     case 'settings': return <Settings />;
-    case 'appearance': return <Appearance onClose={pop} />;
+    case 'appearance': return <SetPage id="look" />;
+    case 'set': return <SetPage id={l.what ?? 'look'} />;
+    case 'name': return <NameSheet />;
     case 'backups': return <Backups />;
     case 'trash': return <Trash />;
     case 'ai': return <AiKeys />;
     case 'aikey': return <AiKey id={l.what ?? ''} />;
     case 'old': return <OldBooks />;
     case 'packs': return <Packs />;
+    case 'subject': return <Subject />;
     case 'topic': return <Topic name={l.what ?? ''} />;
     case 'lesson': return <Lesson topic={l.what ?? ''} />;
     case 'part': return <Part key={l.k} topic={l.what ?? ''} id={l.k ?? ''} />;
@@ -114,6 +117,13 @@ function App() {
   const s = useShell();
   /* index.html shows a plain dark cover (#boot) until this first draw, so nothing else flashes first. */
   useEffect(() => document.getElementById('boot')?.remove(), []);
+  /* watched again: the splash stays as long as when the app starts, then the tour */
+  useEffect(() => {
+    if (!s.replay) return;
+    preload([DESK, HAND, SHELF]);
+    const t = setTimeout(endSplash, SPLASH_MS);
+    return () => clearTimeout(t);
+  }, [s.replay]);
   return (
     <>
       {s.phase !== 'splash' && <Screens />}
@@ -160,7 +170,11 @@ const shell: Shell = {
     const s = get();
     if (s.phase === 'splash') return true;
     if (s.phase === 'tour') {
-      if (s.step === 0) return false;
+      if (s.step === 0) {
+        if (!s.replay) return false;
+        endTour(); /* only watching it again: back to Settings, not out of the app */
+        return true;
+      }
       set({ step: s.step - 1 });
       return true;
     }

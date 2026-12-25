@@ -105,7 +105,7 @@ export function Home() {
           <button className="sh-continue-text" onClick={e => openBook(last.id, e.currentTarget.parentElement?.querySelector('[data-book]'))}>
             <b>{last.title}</b>
             <span>
-              {[last.meta.sub !== last.title ? last.meta.sub : '', `Page ${Math.min(last.last, last.pages.length - 1) + 1}`, ago(last.used)].filter(Boolean).join(' · ')}
+              {[last.meta.sub !== last.title ? last.meta.sub : '', `page ${Math.min(last.last, last.pages.length - 1) + 1}`, ago(last.used)].filter(Boolean).join(', ')}
             </span>
             <em>
               Open page <Icon name="arrow" size={15} width={2.2} />
@@ -213,37 +213,31 @@ export function Nav() {
 }
 
 export function PlusSheet() {
-  const items: { t: string; d: string; icon: IconName; tone: string; go: () => void }[] = [
-    { t: 'New notebook', d: 'Choose a cover, a subject and paper', icon: 'book', tone: 'deep', go: () => set({ layers: [{ kind: 'newbook' }] }) },
+  const items: { t: string; d: string; pic: string; go: () => void }[] = [
+    { t: 'New notebook', d: 'Cover, paper, subject', pic: 'i_book', go: () => set({ layers: [{ kind: 'newbook' }] }) },
     {
-      t: 'Quick page', d: `Rough work, kept in "Rough work"`, icon: 'page', tone: 'soft',
+      t: 'Quick page', d: 'Goes into Rough work', pic: 'i_page',
       go: () => {
         set({ layers: [] });
         const q = quickPage();
         openBook(q.id, null, q.pg);
       },
     },
-    { t: 'Questions to solve', d: 'Paste or type an exercise', icon: 'exercise', tone: 'deep', go: () => set({ layers: [{ kind: 'questions' }] }) },
-    { t: 'Add a file', d: 'A PDF or a photo of a page', icon: 'upload', tone: 'soft', go: () => set({ layers: [{ kind: 'soon', what: 'files' }] }) },
-    { t: 'Ask the tutor', d: 'Type or snap a question', icon: 'chat', tone: 'gold', go: () => set({ layers: [{ kind: 'soon', what: 'tutor' }] }) },
+    { t: 'Questions to solve', d: 'Snap, paste or type them', pic: 'i_cam', go: () => set({ layers: [{ kind: 'questions' }] }) },
+    { t: 'Add a file', d: 'A PDF or a photo of a page', pic: 'i_file', go: () => set({ layers: [{ kind: 'soon', what: 'files' }] }) },
   ];
   return (
-    <div className="sh-plussheet" role="dialog" aria-modal="true" aria-label="Add">
-      <div className="sh-scrim blur" onClick={() => set({ layers: [] })} />
-      <div className="sh-plusmenu">
-        {items.map((i, n) => (
-          <button key={i.t} className="sh-plusitem" style={{ animationDelay: `${0.06 + n * 0.05}s` }} onClick={i.go}>
-            <span className={'sh-plusic ' + i.tone}>
-              <Icon name={i.icon} size={22} />
-            </span>
-            <span>
-              <b>{i.t}</b>
-              <small>{i.d}</small>
-            </span>
+    <Sheet title="Start something">
+      <div className="sh-sets sh-plusmenu">
+        {items.map(i => (
+          <button key={i.t} className="sh-plusitem" onClick={i.go}>
+            <img src={ART(i.pic)} alt="" />
+            <b>{i.t}</b>
+            <small>{i.d}</small>
           </button>
         ))}
       </div>
-    </div>
+    </Sheet>
   );
 }
 

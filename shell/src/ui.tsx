@@ -1,5 +1,6 @@
 /* Small parts shared by the screens: a bottom sheet, a panel with a back arrow, a held/tapped notebook, choice chips. */
 import { useRef, type CSSProperties, type ReactNode, type PointerEvent as RPointerEvent } from 'react';
+import { ART } from './art';
 import { Cover, subline } from './covers';
 import { Icon } from './icons';
 import type { Book } from './legacy';
@@ -18,17 +19,64 @@ export function Sheet({ title, children, label }: { title?: string; label?: stri
   );
 }
 
-export function Panel({ title, children, right, id, onBack = pop }: { title: string; children: ReactNode; right?: ReactNode; id: string; onBack?: () => void }) {
+/** A page of its own over a tab: a round way back, a big title (with its sculpture, or under a picture), and what it holds. */
+export function Panel({ title, children, right, id, onBack = pop, pic, hero, over, mid, foot }: {
+  title: string; children: ReactNode; right?: ReactNode; id: string; onBack?: () => void;
+  /** A sculpture beside the title. */ pic?: string;
+  /** A picture across the top; the page is a sheet that lies over its lower edge. */ hero?: string;
+  /** A line above the title. */ over?: ReactNode;
+  /** Beside the way back. */ mid?: ReactNode;
+  /** On the picture, instead of under it. */ foot?: boolean;
+}) {
+  const head = (
+    <div className={'sh-head' + (pic ? ' pic' : '')}>
+      {over && <p className="sh-over0">{over}</p>}
+      {pic && <img src={ART(pic)} alt="" />}
+      <h2 id={id}>{title}</h2>
+    </div>
+  );
   return (
     <div className="sh-panel" role="dialog" aria-modal="true" aria-labelledby={id}>
-      <header className="sh-bar">
-        <button className="sh-back" onClick={onBack} aria-label="Back">
-          <Icon name="back" size={22} />
-        </button>
-        <h2 id={id}>{title}</h2>
-        {right && <div className="sh-bar-right">{right}</div>}
-      </header>
-      <div className="sh-scroll">{children}</div>
+      <div className={'sh-scroll' + (hero ? ' hero' : '')}>
+        <header className="sh-bar">
+          <button className="sh-back" onClick={onBack} aria-label="Back">
+            <Icon name="back" size={20} width={2} />
+          </button>
+          {mid ?? <span className="sh-mid" />}
+          {right && <div className="sh-bar-right">{right}</div>}
+        </header>
+        {hero ? (
+          <>
+            <div className="sh-heropic"><img src={hero} alt="" />{foot && head}</div>
+            <div className="sh-overpic">{!foot && head}{children}</div>
+          </>
+        ) : <>{head}{children}</>}
+      </div>
+    </div>
+  );
+}
+
+/** One matter of a page of settings: its name, a word about it, and the choice. */
+export function Op({ t, s, children }: { t: string; s?: string; children: ReactNode }) {
+  return <section className="sh-op"><b>{t}</b>{s && <small>{s}</small>}{children}</section>;
+}
+
+/** Two or three things to choose between, side by side: a drop of ink moves to the one chosen. */
+export function Seg<T extends string>({ items, value, onPick, label }: { items: readonly { id: T; name: string }[]; value: string; onPick: (v: T) => void; label: string }) {
+  const at = Math.max(0, items.findIndex(i => i.id === value));
+  return (
+    <div className="sh-seg" role="radiogroup" aria-label={label} style={{ '--n': items.length, '--at': at } as CSSProperties}>
+      {items.map(i => <button key={i.id} role="radio" aria-checked={i.id === value} onClick={() => onPick(i.id)}>{i.name}</button>)}
+    </div>
+  );
+}
+
+/** On or off. */
+export function Switch({ t, s, on, onPick }: { t: string; s?: string; on: boolean; onPick: (v: boolean) => void }) {
+  return (
+    <div className="sh-row still">
+      <span className="sh-row-text"><b>{t}</b>{s && <small>{s}</small>}</span>
+      <button className="sh-sw" role="switch" aria-checked={on} aria-label={t} onClick={() => onPick(!on)} />
     </div>
   );
 }
@@ -88,18 +136,17 @@ export function BookButton({ b, onOpen, onHold, away, style, className = '' }: {
   );
 }
 
-/** A row in a white card list (Settings, the hold menu). */
-export function Row({ icon, title, sub, onClick, danger, tone = 'plain' }: { icon: Parameters<typeof Icon>[0]['name']; title: string; sub?: string; onClick: () => void; danger?: boolean; tone?: 'plain' | 'green' | 'gold' }) {
+/** A row with a hair of a line above it: a name, a word about it, and what stands at its end (an arrow, if nothing else). */
+export function Row({ title, sub, onClick, danger, pic, end, className = '', dot }: { title: string; sub?: string; onClick: () => void; danger?: boolean; pic?: string; end?: ReactNode; className?: string; dot?: '' | 'on' | 'bad' }) {
   return (
-    <button className={'sh-row' + (danger ? ' danger' : '')} onClick={onClick}>
-      <span className={'sh-row-ic ' + tone}>
-        <Icon name={icon} size={18} />
-      </span>
+    <button className={'sh-row' + (danger ? ' danger' : '') + (className ? ' ' + className : '')} onClick={onClick}>
+      {pic && <img src={pic} alt="" loading="lazy" />}
+      {dot !== undefined && <i className={'sh-dot ' + dot} aria-hidden="true" />}
       <span className="sh-row-text">
         <b>{title}</b>
         {sub && <small>{sub}</small>}
       </span>
-      <Icon name="chevron" size={16} className="sh-row-go" />
+      {end === undefined ? <Icon name="chevron" size={18} className="sh-row-go" /> : end}
     </button>
   );
 }

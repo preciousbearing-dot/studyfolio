@@ -57,16 +57,16 @@
 
 .sh-key { margin: 20px 0; padding: 14px 2px; border-block: 2px solid var(--forest); font: 500 18px/1.45 var(--reading); }
 .sh-key small { display: block; margin-bottom: 4px; font: 600 12.5px var(--ui); color: var(--mute); }
-.sh-slip { background: color-mix(in srgb, var(--red) 7%, var(--card)); }
+.sh-slip { background: color-mix(in srgb, var(--bad) 7%, var(--card)); }
 .sh-slip p { display: flex; gap: 9px; margin: 5px 0; }
 .sh-slip p > .no, .sh-slip p > .yes { flex: none; margin-top: 4px; color: var(--forest); }
-.sh-slip p > .no { color: var(--red); }
+.sh-slip p > .no { color: var(--bad); }
 .sh-slip small { display: block; margin-top: 8px; font-size: 14px; line-height: 1.5; }
 
 .sh-askq > p { margin: 0 0 10px; }
 .sh-choice { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 14px; margin-bottom: 8px; text-align: left; font-size: 15.5px; line-height: 1.4; border-radius: 14px; border: 1.5px solid var(--rule) !important; }
 .sh-choice.right { border-color: var(--forest) !important; background: color-mix(in srgb, var(--forest) 10%, var(--card)); }
-.sh-choice.wrong { border-color: var(--red) !important; background: color-mix(in srgb, var(--red) 10%, var(--card)); }
+.sh-choice.wrong { border-color: var(--bad) !important; background: color-mix(in srgb, var(--bad) 10%, var(--card)); }
 .sh-askq > .sh-said { margin: 4px 0 0; font-size: 15px; line-height: 1.5; }
 .sh-askq > .sh-said.none { margin: 0; height: 0; }
 

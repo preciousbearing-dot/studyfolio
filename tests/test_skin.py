@@ -1,6 +1,6 @@
 """The new look (0.31.0, docs/design/brand.md): the notebook opens smoothly, Home follows the clock, the themes and letters are kept, and the
 notebook's two looks are one notebook: every key, tab, dot and button in both, in its place, and the writing the same size.
-Run: tools/build_www.sh <node_modules> && python3 tests/test_skin.py"""
+Run: tools/build_www.sh <node_modules> && python3 tests/test_skin.py [colours|rest]   (colours: every screen in every theme; both when nothing is said)"""
 import functools, http.server, json, pathlib, sys, threading
 from playwright.sync_api import sync_playwright
 from sfenter import enter, until
@@ -11,6 +11,7 @@ srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet,
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 URL = f'http://127.0.0.1:{srv.server_port}/index.html'
 fails = []
+PART = sys.argv[1] if len(sys.argv) > 1 else ''
 def check(name, ok, info=''):
     print(('ok   ' if ok else 'FAIL ') + name + (f'  [{info}]' if info != '' else ''))
     if not ok: fails.append(name)
@@ -18,7 +19,7 @@ OPEN = "S.screen==='book2' && !!document.querySelector('#stage') && !document.qu
 AT = lambda h: "(()=>{const D=Date,off=new D(2026,11,28,%d,30).getTime()-D.now();class X extends D{constructor(...a){if(a.length)super(...a);else super(D.now()+off)}static now(){return D.now()+off}};window.Date=X})()" % h
 CON = """sel=>{const L=c=>{const a=c.map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*a[0]+.7152*a[1]+.0722*a[2]},P=s=>{const m=s.match(/[\\d.]+/g).map(Number);if(s.startsWith('color('))return[...m.slice(0,3).map(v=>v*255),m[3]??1];return[m[0],m[1],m[2],m[3]??1]};
   const bg=e=>{let st=[];for(let x=e;x;x=x.parentElement){const c=P(getComputedStyle(x).backgroundColor);if(c[3]>0)st.push(c);if(c[3]>=1)break}let o=[255,255,255];for(const c of st.reverse())o=o.map((v,i)=>c[i]*c[3]+v*(1-c[3]));return o};
-  const bad=[];for(const e of document.querySelectorAll(sel)){if(!e.offsetParent||e.closest('.bk,.sh-today,.sh-brass,.sh-carved,.sh-tab.on,.sh-newslot,.sh-mini,.sh-face>span,[disabled],[aria-disabled=true]'))continue;if(![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))continue;let o=1;for(let x=e;x;x=x.parentElement)o*=+getComputedStyle(x).opacity;if(o<.9)continue;const c=getComputedStyle(e),f=P(c.color),b=bg(e),a=L(f.slice(0,3).map((v,i)=>v*f[3]+b[i]*(1-f[3]))),d=L(b),r=(Math.max(a,d)+.05)/(Math.min(a,d)+.05);if(r<(parseFloat(c.fontSize)>=22?3:4.2))bad.push(e.textContent.trim().slice(0,24)+' '+r.toFixed(1))}return [...new Set(bad)]}"""
+  const bad=[];for(const e of document.querySelectorAll(sel)){if(!e.offsetParent||e.closest('.bk,.sh-today,.sh-brass,.sh-carved,.sh-tab.on,.sh-newslot,.sh-mini,.sh-face>span,.sh-mathtile,.sh-watch.board,.sh-boardmini,.sh-seg [aria-checked=true],[disabled],[aria-disabled=true]'))continue;if(![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))continue;let o=1;for(let x=e;x;x=x.parentElement)o*=+getComputedStyle(x).opacity;if(o<.9)continue;const c=getComputedStyle(e),f=P(c.color),b=bg(e),a=L(f.slice(0,3).map((v,i)=>v*f[3]+b[i]*(1-f[3]))),d=L(b),r=(Math.max(a,d)+.05)/(Math.min(a,d)+.05);if(r<(parseFloat(c.fontSize)>=22?3:4.2))bad.push(e.textContent.trim().slice(0,24)+' '+r.toFixed(1))}return [...new Set(bad)]}"""
 
 with sync_playwright() as p:
     b = p.chromium.launch(); errs = []
@@ -29,7 +30,7 @@ with sync_playwright() as p:
 
     # ---- Home follows the clock
     icons = {}
-    for h, want, dark in ((2, 'i_moon', True), (5, 'i_dawn', None), (12, 'i_sun', False), (18, 'i_dusk', None), (22, 'i_moon', True)):
+    for h, want, dark in () if PART == 'colours' else ((2, 'i_moon', True), (5, 'i_dawn', None), (12, 'i_sun', False), (18, 'i_dusk', None), (22, 'i_moon', True)):
         c, pg, ev, w = app(h)
         ic = ev("document.querySelector('.sh-date img').getAttribute('src')"); dk = ev("document.querySelector('.sh-today').classList.contains('dk')")
         check(f'at {h}:30 the picture is {want}' + ('' if dark is None else ', the sky is ' + ('dark' if dark else 'light')), want in ic and (dark is None or dk == dark), (ic, dk))
@@ -46,20 +47,27 @@ with sync_playwright() as p:
     # ---- every theme, light and dark: the words can be read on every screen
     c, pg, ev, w = app(12)
     ev("SAFE_API.loadTestBook()"); until(pg, OPEN); ev("closeBook()"); w(900)
-    for face in ('paper', 'adire', 'harmattan', 'zobo'):
+    for face in () if PART == 'rest' else ('paper', 'adire', 'harmattan', 'zobo'):
         for md in ('light', 'dark'):
             ev("([f,m])=>{DATA.look={face:f};DATA.mode=m;render()}", [face, md]); w(330); bad = {}
             for tab in ('Home', 'Library', 'School', 'Classroom'):
                 pg.click(f'#shell .sh-tab >> text={tab}'); w(330); bad[tab] = ev(CON, '#shell *')
             ev("SHELL.back()"); w(100); pg.click('#shell .sh-tab >> text=Home'); w(80); pg.click('#shell [aria-label="Settings"]'); w(330); bad['Settings'] = ev(CON, '#shell .sh-panel *')
-            pg.click('#shell .sh-panel >> text=Appearance'); w(330); bad['Appearance'] = ev(CON, '#shell .sh-panel:last-child *')
-            ev("SHELL.back()"); w(60); ev("SHELL.back()"); w(200); bad = {k: v[:6] for k, v in bad.items() if v}
+            pg.click('#shell .sh-sets >> text=Look'); w(330); bad['Look'] = ev(CON, '#shell .sh-panel:last-child *'); ev("SHELL.back()"); w(60)
+            for x in ('Letters', 'Handwriting', 'Notebook', 'Tools', 'Classroom', 'Amani', 'Copies', 'On this phone', 'The app'):
+                pg.click(f'#shell .sh-sets button:has(b:text-is("{x}"))'); w(120); bad[x] = ev(CON, '#shell .sh-panel:last-child *'); ev("SHELL.back()"); w(60)
+            ev("SHELL.back()"); w(80); pg.click('#shell .sh-plus'); w(200); bad['＋'] = ev(CON, '#shell .sh-bsheet *'); pg.click('#shell .sh-plusitem >> text=New notebook'); w(330); bad['New notebook'] = ev(CON, '#shell .sh-newbook *'); ev("SHELL.back()")
+            pg.click('#shell .sh-tab >> text=School'); w(250); pg.click('#shell .sh-mathtile'); w(330); bad['Mathematics'] = ev(CON, '#shell .sh-overpic *'); pg.click('#shell .sh-topicgo >> text=Quadratic equations'); w(500); bad['Topic'] = ev(CON, '#shell .sh-panel:last-child .sh-overpic *'); pg.click('#shell .sh-lescard'); w(330); bad['Lesson'] = ev(CON, '#shell .sh-panel:last-child *'); pg.click('#shell .sh-part >> nth=1'); w(400); bad['Part'] = ev(CON, '#shell .sh-panel:last-child *')
+            for _ in range(5): ev("SHELL.back()")
+            w(150); bad = {k: v[:6] for k, v in bad.items() if v}
             check(f'{face} {md}: everything can be read', not bad, bad)
 
+    if PART == 'colours': print(f'{len(fails)} FAILED' if fails else 'ALL PASS'); sys.exit(bool(fails))
+
     # ---- the choices on Appearance: taken at once, saved, and back after a restart
-    pg.click('#shell [aria-label="Settings"]'); w(330); pg.click('#shell .sh-panel >> text=Appearance'); w(330)
-    pg.click('.sh-face:has-text("Zobo")'); pg.click('.sh-type:has-text("Atelier")'); pg.click('#shell [aria-label="The greeting on Home"] >> text=Gloock'); pg.click('#shell [aria-label="Reading a lesson"] >> text=Literata')
-    pg.click('#shell [aria-label="Strong colour"] >> text=Plum'); pg.click('#shell [aria-label="The sky on Home"] >> text=No sky'); pg.click('#shell [aria-label="Light or dark"] >> text=Light'); w(100)
+    pg.click('#shell [aria-label="Settings"]'); w(330); pg.click('#shell .sh-sets >> text=Look'); w(330); pg.click('.sh-face:has-text("Zobo")')
+    pg.click('#shell [aria-label="Strong colour"] >> text=Plum'); pg.click('#shell [role=switch][aria-label="The sky on Home"]'); pg.click('#shell [aria-label="Light or dark"] >> text=Light'); w(100)
+    ev("SHELL.back()"); w(200); pg.click('#shell .sh-sets >> text=Letters'); w(330); pg.click('.sh-type:has-text("Atelier")'); pg.click('#shell [aria-label="The greeting on Home"] >> text=Gloock'); pg.click('#shell [aria-label="Reading a lesson"] >> text=Literata'); w(100)
     look = {'face': 'zobo', 'type': 'atelier', 'hello': 'gloock', 'read': 'lit', 'accent': 'plum', 'sky': 0}
     got = ev('DATA.look'); check('every choice is saved', all(got.get(k) == v for k, v in look.items()), got)
     ev('flush()'); w(500); pg.reload(); enter(pg); w(200)
@@ -68,6 +76,22 @@ with sync_playwright() as p:
     check('the letters are in the app (no internet)', ev("(async()=>{const f=[...document.fonts].map(x=>x);const r=await Promise.all(['Gloock','Literata','Schibsted Grotesk','Newsreader'].map(n=>document.fonts.load('20px \"'+n+'\"')));return r.every(x=>x.length>0)})()"))
     ev("DATA.look={face:'x',accent:7,type:null,hello:'<b>',read:{},nb:'?'};render()"); w(200)
     check('nonsense in the saved look counts as the first of each', ev("document.documentElement.dataset.skin") == 'new' and ev("getComputedStyle(document.documentElement).getPropertyValue('--bg').trim().toLowerCase()") == '#f5f5f3')
+
+    # ---- Settings in the brand's own arrangement: cards, a page for each matter, a search; and nothing he could set before is gone
+    ev("DATA.look={};DATA.mode='light';DATA.ink={...DATA.ink,on:1};render()"); pg.click('#shell [aria-label="Settings"]'); w(330)
+    check('ten cards, each with its picture, and none of the old list of rows', pg.locator('#shell .sh-sets button img').count() == 10 and pg.locator('#shell .sh-panel .sh-row').count() == 0)
+    WANT = {'Look': ['Theme', 'Light or dark', 'Strong colour', 'The sky on Home'], 'Letters': ['Letters', 'The greeting on Home', 'Reading a lesson'],
+            'Handwriting': ['Handwriting', 'Smaller writing', 'Larger writing', 'The hand', 'Show the hand', 'Hand size', 'Writing hand', 'Speed', 'Pace', 'InkHand drawing'], 'Notebook': ['Your notebook', 'The page', 'Turning a page'],
+            'Tools': ['Calculator design', 'Angles', 'Decimal places', 'Rough paper', 'How wide it opens', 'Shapes are drawn', 'Unit to start with', 'Size on the page', 'Corner names', 'Drawn with a finger'], 'Classroom': ['Teach me on', 'Her voice', 'Speed'],
+            'Amani': ['Google Gemini', 'Groq'], 'Copies': ['Save a copy of all', 'Send a copy', 'Open a saved copy', 'Daily copies on this phone', 'Recently deleted'], 'On this phone': ['Look for newer lessons'], 'The app': ['Updates', 'Watch the welcome again', 'Load test notebook', 'Load stress notebook', 'Key speed']}
+    for x, names_ in WANT.items():
+        pg.click(f'#shell .sh-sets button:has(b:text-is("{x}"))'); w(250); t = pg.inner_text('#shell .sh-panel:last-child'); gone = [n for n in names_ if n not in t and not pg.locator(f'#shell .sh-panel:last-child [aria-label="{n}"]').count()]
+        check(f'Settings, {x}: all of it is here', not gone, gone); ev("SHELL.back()"); w(80)
+    pg.fill('#shell [aria-label="Find a setting"]', 'decimal'); w(100); pg.click('#shell .sh-row >> text=Decimal places'); w(300); check('the search leads to it', pg.locator('#sh-set-tools').count() == 1)
+    pg.click('#shell [aria-label="Decimal places"] >> text=4'); pg.click('#shell [aria-label="Rough paper"] >> text=Dotted'); pg.click('#shell [aria-label="Unit to start with"] >> text=None'); check('what is chosen here is what the page uses', ev("[DATA.calc.dp,DATA.rgpaper,DATA.shapes.unit]") == [4, 'dotted', ''], ev("[DATA.calc,DATA.rgpaper,DATA.shapes]"))
+    ev("SHELL.back()"); w(60); ev("SHELL.back()"); w(60); pg.click('#shell .sh-me') if pg.locator('#shell .sh-me').count() else None; ev("SHELL.back()"); ev("SHELL.back()"); w(200)
+    ev("DATA.ink={...DATA.ink,on:0};DATA.lib={wall:'classic',wood:'classic',plate:'brass',space:'roomy'};SHELL.refresh()"); pg.click('#shell .sh-tab >> text=Library'); w(300); check('a library he never dressed gets the new shelves', 'tx-walnut' in ev("document.querySelector('.sh-library .sh-niche').style.background"))
+    ev("DATA.lib={wall:'navy',wood:'classic',plate:'brass',space:'roomy'};SHELL.refresh()"); w(200); check('one he did dress keeps his', 'tx-navy' in ev("document.querySelector('.sh-library .sh-niche').style.background")); pg.click('#shell .sh-tab >> text=Home'); w(200)
 
     # ---- one notebook, two looks
     ev("DATA.look={};DATA.mode='light';render()"); bid = ev("DATA.books[0].id")

@@ -2,16 +2,24 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
-## 0.31.0 (25 December 2026, test app): the new look, first part, and a notebook that opens smoothly
+## 0.31.0 (25 December 2026, test app): the new look, and a notebook that opens smoothly
 His yes of 25 December: "Start building the new look into the test app". The design is `docs/design/new-look-2/`, the rules are `docs/design/brand.md`.
 - **Opening and closing a notebook** (his report: very slow, frames breaking). Three causes, all mended in `Fly.tsx`: the flight moved width, height and place (now only `transform` and `opacity`), the grain on the covers was worked out again at every size (now a small picture, `img/art/grain.webp`), and the page was drawn only after the flight (now while the cover opens). In a browser four times slower than this machine: opening about 1,690 ms before, 590 now, with no gap over 22 ms (one of 230 before); closing 1,090 before, 430 now. Not measured on a real phone. Home no longer slides in when he comes back.
 - **Four themes** (`brand.ts`): Paper, Adire, Harmattan, Zobo, each light and dark, five strong colours, six pairs of letters, five greetings, five letters for reading. `theme.ts` writes them as CSS variables in one `<style>`; the sculptures take the theme's colours through an SVG filter. The choice is `DATA.look`. **With the day** (mode `day`) is dark from 19:00 to 6:00.
 - **Home**: the sky of this hour (`sky.ts`; a touch on the sun lets the day pass, and it can be turned off), the greeting in its letters, the last notebook, four covers from the shelf, School and the Classroom. **The bar at the foot** floats, with a drop of ink that moves to the tab.
-- **The notebook has two looks** (`src/css/skin.css`, `data-skin`): the new one, and "As it was" with its old four themes, chosen on Settings, Appearance. Every key, tab, dot and button is in both, in its place, and the writing has the same size: `tests/test_skin.py` measures it. In the new look the tools open as a grid with nothing hidden; the old look keeps the column that scrolls (DESK-10). Nothing is blurred while he writes.
+- **The notebook has two looks** (`src/css/skin.css`, `data-skin`): the new one, and "As it was" with its old four themes, chosen in Settings, Notebook. Every key, tab, dot and button is in both, in its place, and the writing has the same size: `tests/test_skin.py` measures it. In the new look the tools open as a grid with nothing hidden; the old look keeps the column that scrolls (DESK-10). Nothing is blurred while he writes.
 - Found by the tests while building and mended: the bar of tools covered the foot of the page, so the cursor could hide; the writing was 1% narrower, which would have moved line ends; the strip over a held key was placed while it was still growing.
 - **Covers**: a long title ran into the small line under it on nine covers; it is now set smaller, on one line.
 - The letters are bundled (SIL Open Font License, licences beside them), about 1 MB.
-- Not yet in the new design: Library's walls, School, topics, lessons, the Classroom, Settings as a whole, Amani, progress. They take the colours and letters already.
+- **The rest of the app in the brand's own arrangement** (his word, the same day: the old layouts are not to be kept under new colours; the release was held for this). `shell/src/screens.css` holds it; `ui.tsx` the parts (`Panel` with a big title, a sculpture or a picture across the top, `Row`, `Op`, `Seg`, `Switch`).
+  - *Settings*: a search, his name and class, ten cards. Look, Letters, Handwriting (a line written as he will see it), Notebook, Tools (the calculator, rough paper and shapes, the same choices as when a tool is held), Classroom, Amani (AI keys), Copies, On this phone, The app. Nothing he could set before is gone (`test_skin.py` holds the list); turning a page, angles, decimals, rough paper and shapes are new here.
+  - *Library*: lit alcoves of walnut with the plate on the shelf's edge; Plaster, a white shelf and two books on a shelf are new. Everyone who had never dressed his library gets the walnut (it was saved as "classic" for all); a chosen wall stays.
+  - *School*: Mathematics as a picture, what he has begun ("Go on"), his exercises, the subjects that come later. A page for the subject (classes, terms, a sculpture for every topic, the ticks and the count as before), a page for the topic with her class on top. Lessons and their parts are set like a book.
+  - *Classroom*: the class to go on with on a board of its own; blackboard, notebook or whiteboard (`DATA.room.board`), changed also during the class. The card for the tutor that was "coming" is gone from here and from ＋ until Amani is there.
+  - ＋ is "Start something", the menu of a notebook is a low sheet with tiles, New notebook asks for the subject by its picture.
+  - Delete and wrong marks are red in every theme (`--bad`): in Harmattan the second colour is blue.
+- **Watch the welcome again** (his wish, 25 December): Settings, The app plays the splash and the whole tour, and leads back to Settings (`replay` in `state.ts`). It plays whatever tour the app has, so the new one too when it comes.
+- Still to come in this look: Amani herself, progress, the collection, the tour.
 
 ## 0.30.0 (25 December 2026, test app): what the topics showed
 One update for everything Claude Duet's 34 topics showed. The topics themselves are not in it: they wait for his approval. The list is `docs/topics/faults.md`.

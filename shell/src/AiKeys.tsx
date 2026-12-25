@@ -78,7 +78,7 @@ function status(s: AiService): string {
   if (!s.has) return ABOUT[s.id]?.what ?? '';
   if (s.test && !s.test.ok) return s.test.say;
   if (s.restingUntil && s.restingUntil > Date.now()) return 'Free allowance used up for now';
-  const used = s.today ? ` · ${s.today} asked today${s.left === undefined ? '' : `, about ${s.left} left`}` : '';
+  const used = s.today ? `, ${s.today} asked today${s.left === undefined ? '' : `, about ${s.left} left`}` : '';
   return `${s.test?.ok ? 'Working' : 'Key saved'}${used}`;
 }
 
@@ -92,14 +92,14 @@ export function AiKeys() {
     setAll(false);
   };
   return (
-    <Panel title="AI keys" id="sh-ai-title">
+    <Panel title="AI keys" id="sh-ai-title" pic="i_key">
       <p className="sh-note">Amani will think with free AI services, using keys that are yours. One is enough to start; with more, another service answers when one is busy or used up for the day.</p>
       {broken && <p className="sh-msg" role="alert">This part of the app did not load. Close the app and open it again.</p>}
       {api?.lost() && <p className="sh-msg" role="alert">The phone could not open your saved keys. Please add them again.</p>}
       {api && !api.can() && <p className="sh-msg">Keys can only be kept in the Android app.</p>}
       <div className="sh-group">
         {list.map(s => (
-          <Row key={s.id} icon={s.has ? (s.test && !s.test.ok ? 'close' : 'check') : 'plus'} tone={s.has && !(s.test && !s.test.ok) ? 'green' : 'plain'} title={s.name} sub={status(s)} onClick={() => push({ kind: 'aikey', what: s.id })} />
+          <Row key={s.id} dot={!s.has ? '' : s.test && !s.test.ok ? 'bad' : 'on'} title={s.name} sub={status(s)} onClick={() => push({ kind: 'aikey', what: s.id })} />
         ))}
       </div>
       {having.length > 1 && <button className="sh-pill soft sh-ai-wide" disabled={all} onClick={testAll}>{all ? 'Testing…' : 'Test all'}</button>}

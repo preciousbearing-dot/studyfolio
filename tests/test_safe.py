@@ -33,7 +33,7 @@ def new_book(pg, title, write=('3', 'x', '+', '1')):
 
 
 def settings(pg):
-    pg.evaluate("SHELL.open('settings')"); pg.wait_for_timeout(500)
+    [pg.evaluate('SHELL.back()') for _ in range(pg.locator('#shell .sh-panel').count())]; pg.evaluate("SHELL.open('settings')"); pg.wait_for_timeout(400); pg.click('#shell .sh-sets >> text=Copies'); pg.wait_for_timeout(400)
 
 
 msg = lambda pg: pg.inner_text('#shell .sh-msg') if pg.locator('#shell .sh-msg').count() else ''
@@ -113,7 +113,7 @@ with sync_playwright() as p:
     check('positions, cover and paper are made safe', all(isinstance(bl['x'], (int, float)) and bl['y'] <= 1376 for bl in pg0['blocks'].values()) and olds['cover'] in ev('COVER_IDS') and olds['paper'] == 'ruled')
     ep = ev("DATA.books.find(b=>b.title==='Engine page')")
     check('an engine page loses unsafe parts too', 'javascript' not in json.dumps(ep) and ep['cover'] in ev('COVER_IDS'))
-    ev('goBack()'); w(400); pg.click('#shell .sh-tab:has-text("Library")'); w(600)
+    ev('goBack()'); w(300); ev('goBack()'); w(400); pg.click('#shell .sh-tab:has-text("Library")'); w(600)
     check('a hostile title is shown as text, not markup', pg.locator('#shell .sh-view img').count() == 0 and '<img' in pg.inner_text('#shell .sh-view'))
     ev("openBook(DATA.books.find(b=>b.title.startsWith('<img')).id)"); w(500)
     check('the cleaned notebook opens without errors', ev('document.querySelectorAll("#page .blk").length') >= 2 and not errs and pg.locator('#page a').count() == 0)

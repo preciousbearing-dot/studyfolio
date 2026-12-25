@@ -123,7 +123,7 @@ export function Arrange() {
                 </span>
               ) : (
                 <button className="sh-brass abs" style={{ top: tops[si] + lines * rowH + 8 }} onClick={() => { setNaming(s.id); setName(s.name); }}>
-                  {s.name} · {count}
+                  {s.name}, {count}
                 </button>
               )}
               {count === 0 && !drag && (
