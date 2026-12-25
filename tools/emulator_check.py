@@ -447,6 +447,9 @@ if True:
     check('no page errors', not errs)
     if errs: lines.extend('     ' + str(e) for e in errs[:5])
 crash = adb('logcat', '-d', '-s', 'AndroidRuntime:E', check=False)
-check('no crash in the Android log', 'FATAL EXCEPTION' not in (crash or ''))
+# the log holds every app's crashes: each is written down, one of ours fails the run (one that names no app counts as ours)
+falls = (crash or '').split('FATAL EXCEPTION')[1:]
+for f in falls: lines.extend('     ' + x[:300] for x in ('FATAL EXCEPTION' + f).splitlines()[:14])
+check('no crash of ours in the Android log', not [f for f in falls if 'Process: ' not in f or 'Process: app.studyfolio' in f])
 (out / 'summary.txt').write_text('\n'.join(lines) + '\n')
 sys.exit(1 if fails else 0)
