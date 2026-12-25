@@ -203,3 +203,8 @@ The second design is in `docs/design/new-look-2/`: ink on neutral paper, one blu
 - The notebook's two looks both stay, switched in Settings.
 - The design page felt slow while typing. Speed must not be given up for the look: the rules are in `brand.md`.
 - The old app is kept whole for his portfolio, LinkedIn, launch film and mock-ups: `docs/archive/`.
+
+### Amani built (25 December 2026, 0.32.0, test app)
+Her icon, both bubbles (his word: the thought is the default) and the chat, after the prototype.
+**Settled by us:** the middle choice of how often she speaks is "Sometimes" and is the one he starts with; with the phone on its side she steps away; words of an answer come without blur, for speed; a question that will be marked gets hints only; when he has chosen one model, no other is asked in its place; maths an AI writes is held against the app's checker; talks are not in saved copies.
+**Not yet:** messages outside the app, progress, her own voice in the chat.

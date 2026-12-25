@@ -31,7 +31,7 @@ function cut() { const p = P.pic, f = P.f, sw = (f.r - f.l) * p.width, sh = (f.b
 const GRIPS = ['tl', 'tr', 'bl', 'br', 'l', 'r', 't', 'b'];
 function frame() {
   let el = g$('#snap'); if (!el) { el = document.createElement('div'); el.id = 'snap'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Frame the questions'); document.body.appendChild(el); el.addEventListener('click', onClick); el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); for (const k of ['pointerup', 'pointercancel']) el.addEventListener(k, () => { P.drag = null; }); }
-  el.innerHTML = `<p class="sntop">Frame the questions</p><div class="snview"><div class="snpic"><div class="snf"><i data-g="all"></i>${GRIPS.map(g => `<i class="g ${g}" data-g="${g}"></i>`).join('')}</div></div></div><p class="snsay" role="status"></p><div class="snacts">${btn('close', 'Cancel')}${btn('turn', 'Turn')}${btn('read', 'Read it', 'go')}</div>`;
+  el.innerHTML = `<p class="sntop">${P.cb.photo ? 'Frame what she should see' : 'Frame the questions'}</p><div class="snview"><div class="snpic"><div class="snf"><i data-g="all"></i>${GRIPS.map(g => `<i class="g ${g}" data-g="${g}"></i>`).join('')}</div></div></div><p class="snsay" role="status"></p><div class="snacts">${btn('close', 'Cancel')}${btn('turn', 'Turn')}${btn('read', P.cb.photo ? 'Use it' : 'Read it', 'go')}</div>`;
   g$('.snpic').prepend(P.pic); fit(); place();
 }
 function fit() { const v = g$('.snview'), p = P.pic; if (!v || !p) return; const k = Math.min(v.clientWidth / p.width, v.clientHeight / p.height); Object.assign(g$('.snpic').style, { width: p.width * k + 'px', height: p.height * k + 'px' }); }
@@ -45,7 +45,7 @@ function close() { if (P.run) { P.run.abort(); return true; } const el = g$('#sn
 
 /* ---------- reading ---------- */
 async function read() {
-  if (P.run) return; const url = cut(), run = P.run = new AbortController(), el = g$('#snap'), tell = t => { const s = g$('.snsay'); if (s) s.textContent = t; }; el.classList.add('busy'); tell('Reading the questions…'); el.querySelectorAll('.snacts button').forEach(b => { if (b.dataset.sn === 'close') b.textContent = 'Stop'; else b.disabled = true; });
+  if (P.run) return; if (P.cb.photo) { const cb = P.cb, url = cut(); close(); return cb.photo(url); } const url = cut(), run = P.run = new AbortController(), el = g$('#snap'), tell = t => { const s = g$('.snsay'); if (s) s.textContent = t; }; el.classList.add('busy'); tell('Reading the questions…'); el.querySelectorAll('.snacts button').forEach(b => { if (b.dataset.sn === 'close') b.textContent = 'Stop'; else b.disabled = true; });
   const slow = setTimeout(() => tell('Still reading. A full page can take half a minute.'), 9000); let out = null, bad = '';
   try {
     const r = await AI.json({ system: N.SYSTEM, name: 'questions', shape: N.SHAPE, verify: async v => N.faults(v), rounds: 3, max: 6000, temperature: 0, capabilities: ['vision'], signal: run.signal, messages: [{ role: 'user', content: [{ type: 'text', text: 'Copy the questions in this photo.' }, { type: 'image_url', image_url: { url } }] }] });

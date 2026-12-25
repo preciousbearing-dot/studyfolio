@@ -2,6 +2,7 @@
 (StudyFolioAIPlugin.java) that answers as the real services do. Usage: python3 tests/test_ai.py [folder for pictures]"""
 import pathlib, sys
 from playwright.sync_api import sync_playwright
+from aiphone import PHONE
 from sfenter import enter, until
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -16,43 +17,6 @@ fails = []
 def check(name, ok):
     print(('ok   ' if ok else 'FAIL ') + name)
     if not ok: fails.append(name)
-
-PHONE = r'''(() => {
-  const kept = JSON.parse(sessionStorage.getItem('fakekeys') || '{}'), hear = [];
-  const P = window.PHONE = { asks: [], stops: [], mode: {}, clip: '' };
-  const list = () => { sessionStorage.setItem('fakekeys', JSON.stringify(kept)); return { lost: !!P.lost, keys: Object.keys(kept).map(id => ({ id, end: kept[id].slice(-4) })) }; };
-  const say = (call, type, o = {}) => hear.forEach(f => f({ call, type, ...o }));
-  const MODELS = { gemini: ['models/gemini-3.8-flash', 'models/gemini-3.5-flash-lite'], groq: ['openai/gpt-oss-120b'], openrouter: [], nvidia: ['moonshotai/kimi-k3'] };
-  window.Capacitor = { Plugins: {
-    StudyFolioClipboard: { async read() { return { text: P.clip }; }, async write() {} },
-    StudyFolioAI: {
-      async addListener(n, f) { hear.push(f); return { remove() {} }; },
-      async keys() { return list(); },
-      async setKey({ id, key }) { if (P.full) throw new Error('The key could not be saved on this phone'); kept[id] = key; return list(); },
-      async removeKey({ id }) { delete kept[id]; return list(); },
-      async stop({ call }) { P.stops.push(call); },
-      async ask({ call, id, path, body }) {
-        P.asks.push({ id, path, body });
-        const m = P.mode[id];
-        setTimeout(() => {
-          if (m === 'offline') return say(call, 'error', { message: 'UnknownHostException' });
-          if (m === 'silent' && path === '/chat/completions') return;
-          const answer = (status, o, headers = {}) => { say(call, 'head', { status, headers: { 'content-type': 'application/json', ...headers } }); say(call, 'chunk', { text: JSON.stringify(o) }); say(call, 'end'); };
-          if (/wrong/.test(kept[id])) return answer(401, { error: { message: 'Invalid API Key' } });
-          if (path === '/usage') return answer(200, { account: { plan_usage: 10, plan_limit: 1000 } });
-          if (path === '/key') return answer(200, { data: { free_model_daily_requests: { used: 0, limit: 50, remaining: 50 } } });
-          if (path === '/models') return answer(200, { data: MODELS[id].map(id => ({ id })) });
-          if (m === 'used') return answer(429, { error: { message: 'Rate limit reached: requests per day (RPD): Limit 100. Please try again in 2h0m0s.' } });
-          const q = JSON.parse(body), c = o => 'data: ' + JSON.stringify({ id: 'x', object: 'chat.completion.chunk', created: 1, model: q.model, ...o }) + '\n\n';
-          const words = /7 × 8/.test(body) ? ['5', '6'] : ['x² − 5x', ' + 6 = 0 → ', 'x = 2 or 3'];
-          say(call, 'head', { status: 200, headers: { 'content-type': 'text/event-stream' } });
-          const all = words.map(w => c({ choices: [{ index: 0, delta: { content: w }, finish_reason: null }] })).join('') + c({ choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] }) + 'data: [DONE]\n\n';
-          for (let i = 0; i < all.length; i += 37) say(call, 'chunk', { text: all.slice(i, i + 37) });
-          say(call, 'end');
-        }, 20);
-      },
-    } } };
-})();'''
 SECRET = 'gsk_abcdefghijklmnop1234567890WXYZ'
 KEYS = "[...document.querySelectorAll('#shell .sh-panel')].pop().innerText"
 
@@ -67,7 +31,7 @@ with sync_playwright() as p:
     def screen():
         pg.goto(URL); enter(pg)
         check('nothing of the AI is loaded with the app', pg.evaluate('typeof window.AI') == 'undefined')
-        pg.click('#shell [aria-label="Settings"]'); pg.click('#shell .sh-sets >> text=Amani')
+        pg.click('#shell [aria-label="Settings"]'); pg.click('#shell .sh-sets >> text=Amani'); pg.click('#shell .sh-row >> text=AI keys')
         until(pg, "document.querySelectorAll('#sh-ai-title').length && " + KEYS + ".includes('Tavily')")
     screen()
     t = pg.evaluate(KEYS)
@@ -98,7 +62,7 @@ with sync_playwright() as p:
     until(pg, KEYS + ".includes('refused')")
     check('a wrong key is said to be refused', 'The key was refused' in pg.evaluate(KEYS)); pic('ai4')
     last().get_by_text('Remove this key').click(); last().get_by_text('Tap again to remove').click(); pg.wait_for_timeout(300)
-    check('removing asks twice, then the key is gone', pg.evaluate("AI.list().find(s=>s.id==='nvidia').has") is False and pg.evaluate("document.querySelectorAll('#shell .sh-panel').length") == 2)
+    check('removing asks twice, then the key is gone', pg.evaluate("AI.list().find(s=>s.id==='nvidia').has") is False and pg.evaluate("document.querySelectorAll('#shell .sh-panel').length") == 3)
     last().get_by_text('Tavily', exact=True).click(); last().locator('input').fill('tvly-abcdefgh'); last().get_by_text('Save and test').click()
     until(pg, KEYS + ".includes('990 of 1000')"); check('Tavily is tried without spending a search', pg.evaluate("PHONE.asks.filter(a=>a.path==='/search').length") == 0)
     pg.evaluate('SHELL.back()'); pg.wait_for_timeout(150)

@@ -414,6 +414,11 @@ if True:
     ev("(()=>{const n=BOARD.asks().findIndex(l=>l.length);BOARD.whole(n)})()"); time.sleep(.5); shot('19a_marks'); ev("[...document.querySelectorAll('.bd-ask')].find(e=>!e.hidden).click()"); until(pg, "!!window.QUICK&&QUICK.state().playing&&QUICK.now()>1", 30000); time.sleep(4); got = ev("JSON.stringify([QUICK.voice(),+QUICK.now().toFixed(2),+QUICK.heard().toFixed(2)])"); check(f'0.27.0: a quick revision is said, her pen with it [{got}]', json.loads(got)[0] == 'here' and json.loads(got)[2] > 3 and abs(json.loads(got)[1] - json.loads(got)[2]) < 0.4); shot('19b_revision'); ev("goBack()"); time.sleep(1.5); check('0.27.0: then the class goes on', ev("BOARD.state().playing&&!document.querySelector('.sh-quick')")); ev("BOARD.pause()")
     ev("goBack()"); time.sleep(.6); ev("goBack()"); time.sleep(.6); ev("goBack()"); time.sleep(.6); ev("goBack()"); time.sleep(.6); pg.send('Emulation.setEmulatedMedia', features=[])
     ev("SAFE_API.trash(DATA.books.find(b=>b.home).id)"); time.sleep(1); adb('shell', 'input', 'keyevent', '4'); time.sleep(1); ev(q % ('.sh-tab', 'Home')); time.sleep(1)
+    # Amani (0.32.0): a finger on her icon opens the chat, she solves on the phone alone, and Android's Back folds her away
+    time.sleep(1.5); shot('20a_amani'); f = ev("(r=>[r.left+r.width/2,r.top+r.height/2])(document.querySelector('.am-fab').getBoundingClientRect())"); tap(*f); time.sleep(2); shot('20b_chat')
+    got = ev("document.querySelector('.am-sheet').getAttribute('aria-hidden')"); check(f'0.32.0: a touch on Amani opens the chat [{got}]', got != 'true')
+    ev("AMANI.put('mode','full');AMANI.send('2x^2 - 3x - 2 = 0')"); time.sleep(4); got = ev("[...document.querySelectorAll('.am-a')].pop().innerText"); check(f'0.32.0: she solves it on the phone, with no call [{got[:60]}]', 'no call used' in got and '2' in got); shot('20c_solved'); ev("AMANI.put('mode','hint')")
+    adb('shell', 'input', 'keyevent', '4'); time.sleep(1.5); check('0.32.0: Back folds her into the icon', ev("document.querySelector('.am-sheet').getAttribute('aria-hidden')") == 'true')
     # Android may close the app at any moment (memory, or Play services restarting: see below). What was written must be there
     # after it: write, kill the process without warning, start the app again, open the same page.
     ev("S.screen==='book2'&&closeBook()"); time.sleep(1.5)

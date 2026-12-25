@@ -1,17 +1,19 @@
 /* Settings: a page of cards, one for each matter, with a search over all of them; each card opens a page of its own.
    Look, Letters and the notebook's two looks are in Look.tsx; what is kept of his notebooks stands under Copies. */
 import { useEffect, useState, type ReactNode } from 'react';
+import { loadAmani, ModelList, Teaching, trySay, useAmani } from './Amani';
 import { ART } from './art';
 import { inkText } from './ink';
 import { LettersPage, LookPage, NotebookLook } from './Look';
 import { room } from './Board';
+import { bubble } from './face';
 import { Icon } from './icons';
 import { checkForUpdate, data, safe, safeApi, update, version, type SavedData } from './legacy';
 import { CLASSES, changed, useData } from './data';
 import { pop, push, replay } from './state';
 import { BoardPick } from './School';
 import { apply } from './theme';
-import { Chips, Op, Panel, Row, Sheet, Switch } from './ui';
+import { Chips, Op, Panel, Row, Seg, Sheet, Switch } from './ui';
 
 const HANDS = [
   { id: 'ink', name: 'InkHand' },
@@ -187,8 +189,35 @@ function App() {
   );
 }
 
+/** Amani: when she speaks up and in which bubble, who answers, how she teaches. */
+function AmaniPage() {
+  const api = useAmani(), [open, setOpen] = useState<'' | 'model' | 'teach'>('');
+  useEffect(() => void loadAmani().catch(() => {}), []);
+  if (!api) return null;
+  const s = api.set(), name = (k: 'chr' | 'lang' | 'len' | 'way') => api.names[k].find(x => x[0] === s[k])?.[1] ?? '';
+  return (
+    <>
+      <Op t="She speaks up" s="Never twice about the same thing in a day">
+        <Seg label="She speaks up" value={s.often} items={[{ id: 'often', name: 'Often' }, { id: 'some', name: 'Sometimes' }, { id: 'never', name: 'Never' }]} onPick={v => api.put('often', v)} />
+      </Op>
+      <Op t="In a bubble" s="It folds into three dots when you leave it">
+        <div className="am-bubs" role="radiogroup" aria-label="Her bubble">
+          {(['think', 'speech'] as const).map(k => <button key={k} role="radio" aria-label={k === 'think' ? 'A thought' : 'A speech'} aria-checked={s.bub === k} onClick={() => api.put('bub', k)}><span><span dangerouslySetInnerHTML={{ __html: bubble(k, 96, 50) }} /><b>Shall we?</b></span>{k === 'think' ? 'A thought' : 'A speech'}</button>)}
+        </div>
+        <button className="am-chip" style={{ marginTop: 14 }} onClick={trySay}>Hear from her now</button>
+      </Op>
+      <Row title="She answers with" sub={s.model === 'auto' ? 'Automatic: the best one that is free' : s.model === 'phone' ? 'This phone only' : api.modelName(s.model)} onClick={() => setOpen(open === 'model' ? '' : 'model')} />
+      {open === 'model' && <div className="am-models"><ModelList api={api} done={() => setOpen('')} /></div>}
+      <Row title="How she teaches" sub={`${name('chr')}, ${name('lang')}, ${name('len').toLowerCase()}, ${name('way').toLowerCase()}`} onClick={() => setOpen(open === 'teach' ? '' : 'teach')} />
+      {open === 'teach' && <Teaching api={api} />}
+      <Row title="AI keys" sub="Kept on this phone only" onClick={() => push({ kind: 'ai' })} />
+      <p className="sh-note">Without any AI, on this phone and offline, she checks your working line by line, solves sums and equations, gives the next step, and takes you to a page, a topic or a class.</p>
+    </>
+  );
+}
+
 /** One card of Settings: its name, its sculpture, a word about it, its page (or the layer it opens), and what can be found in it. */
-interface Section { id: string; t: string; pic: string; s: string; page?: () => ReactNode; go?: 'ai' | 'packs'; find: string }
+interface Section { id: string; t: string; pic: string; s: string; page?: () => ReactNode; go?: 'packs'; find: string }
 const SETS: readonly Section[] = [
   { id: 'look', t: 'Look', pic: 'i_look', s: 'Themes, light, colour', page: () => <LookPage />, find: 'Theme|Light or dark|Strong colour|The sky on Home' },
   { id: 'letters', t: 'Letters', pic: 'i_page', s: 'Faces for titles and reading', page: () => <LettersPage />, find: 'The app speaks in|The greeting on Home|Reading a lesson' },
@@ -196,7 +225,7 @@ const SETS: readonly Section[] = [
   { id: 'note', t: 'Notebook', pic: 'i_book', s: 'Its look, page and turning', page: () => <Note />, find: 'The new look, or as it was|Light or dark page|Turning a page' },
   { id: 'tools', t: 'Tools', pic: 'i_calc', s: 'Calculator, rough paper, shapes', page: () => <Tools />, find: 'Calculator design|Degrees or radians|Decimal places|Rough paper|Shapes: units, size, names|Finger drawing' },
   { id: 'class', t: 'Classroom', pic: 'i_board', s: 'Board, voice, speed', page: () => <Class />, find: 'Blackboard, notebook, whiteboard|Her voice|Speed of the class' },
-  { id: 'ai', t: 'Amani', pic: 'i_talk', s: 'Your AI keys', go: 'ai', find: 'AI keys: Gemini, Groq, OpenRouter' },
+  { id: 'ai', t: 'Amani', pic: 'i_talk', s: 'When she speaks, who answers', page: () => <AmaniPage />, find: 'She speaks up|Thought or speech bubble|Who answers: the AI model|How she teaches|AI keys: Gemini, Groq, OpenRouter' },
   { id: 'safe', t: 'Copies', pic: 'i_safe', s: 'Copies, and what you deleted', page: () => <Copies />, find: 'Save a copy of all|Send a copy|Open a saved copy|Daily copies|Recently deleted|Notebooks from the old app' },
   { id: 'packs', t: 'On this phone', pic: 'i_down', s: 'Lessons you can open offline', go: 'packs', find: 'Lessons on this phone|Look for newer lessons' },
   { id: 'app', t: 'The app', pic: 'i_gear', s: 'Updates, the welcome tour', page: () => <App />, find: 'Updates|Version|Watch the welcome tour again|For testing' },

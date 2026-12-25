@@ -199,6 +199,18 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Answer a money question with ₦54 600, and a number bases question with 44₅.
 - [ ] An exercise with the answer 36.9°: submit 36°52′ (the ′ is held under the degree key): marked right.
 
+## 0.32.0 Amani
+- [ ] Her icon on Home: it moves softly, and the phone does not get warm or slow. Carry her to the other side: she stays there, also after closing the app.
+- [ ] Touch her: she opens into the chat smoothly. Pull the chat up: it fills the screen; pull it down: it folds into her. Back does the same.
+- [ ] Turn off the internet and ask: 2x^2 - 3x - 2 = 0. First a hint, then "Show it all". It says no call was used.
+- [ ] With internet and your keys, ask why something is so. The name of the model stands under the answer. Tap Auto and choose another model: that one answers.
+- [ ] The camera in the message box: frame a question and send it.
+- [ ] In a notebook: she stands half hidden. Write three lines with a mistake in the last, close the keys and wait: her edge lights up. Touch her: she names the line; Point at it shows it.
+- [ ] Touch her twice in the notebook: "Check my working". Then ask her to solve something and "Put it on my page".
+- [ ] Is she ever in the way: over a key, the calculator, the tools, a button you wanted?
+- [ ] Settings, Amani: hear both bubbles; the thought is the one you start with. Set how she teaches (Padi, Light Pidgin) and ask again.
+- [ ] Typing in the notebook feels as fast as before.
+
 ## 0.31.0 The new look
 - [ ] Tap a notebook on Home, and one in the Library: it opens at once and smoothly, with no broken frames. Close it with Back: the same.
 - [ ] Home at different hours: the sky and the little picture follow the clock. Touch the sun: a whole day passes; touch again: it stops.

@@ -278,3 +278,20 @@ describe('trying a service for real', () => {
     void geminiMinute;
   });
 });
+
+describe('one model that he chose', () => {
+  test('only that one is asked, and nothing answers in its place', async () => {
+    const w = world(() => ({ words: ['ok'] }));
+    const all = w.brain.models();
+    assert.ok(all.length > 8 && all.every((m) => m.id.startsWith(m.service + '/') && !m.resting));
+    for (const id of ['groq/openai/gpt-oss-20b', 'nvidia/moonshotai/kimi-k3']) {
+      const r = await w.brain.chat({ ...hi, model: id });
+      assert.equal(`${r.provider}/${r.model}`, id);
+    }
+    const v = world(() => ({ status: 429, body: geminiDay }));
+    await assert.rejects(v.brain.chat({ ...hi, model: 'gemini/gemini-3.8-flash' }), (e) => explain(e).code === 'busy');
+    assert.deepEqual([...new Set(v.asks.map((a) => a.host))], [host.gemini]);
+    await assert.rejects(v.brain.chat({ ...hi, model: 'gemini/gemini-3.8-flash' }), (e) => /rest|allowance|Try again/.test(explain(e).say));
+    await assert.rejects(w.brain.chat({ ...hi, model: 'groq/gone' }), (e) => /not offered/.test(explain(e).say));
+  });
+});

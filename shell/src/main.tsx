@@ -8,6 +8,8 @@ import './app.css';
 import './lesson.css';
 import './board.css';
 import './screens.css';
+import './amani.css';
+import { Amani, amaniBack } from './Amani';
 import { Arrange } from './Arrange';
 import { BOOK, DESK, HAND, SHELF, preload } from './art';
 import { BookMenu, CoverSheet, DeleteSheet, MoveSheet, RenameSheet } from './BookMenu';
@@ -128,6 +130,7 @@ function App() {
     <>
       {s.phase !== 'splash' && <Screens />}
       {s.fly && <FlyingBook key={s.fly.id + s.fly.phase} {...s.fly} done={s.book && s.fly.phase === 'opening'} />}
+      {s.phase === 'app' && <Amani />}
       {s.phase === 'tour' && <Welcome step={s.step} onStep={step => set({ step })} onDone={endTour} />}
       {(s.phase === 'splash' || s.leaving) && (
         <Splash
@@ -178,6 +181,7 @@ const shell: Shell = {
       set({ step: s.step - 1 });
       return true;
     }
+    if (amaniBack()) return true; /* her chat, before what lies under it */
     if (s.fly) return true; /* a book is flying: wait for it */
     if (s.book) return false; /* the page's own layers, then it closes (src/js/back.js) */
     if (s.layers.length) {

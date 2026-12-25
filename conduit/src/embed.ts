@@ -75,6 +75,8 @@ export interface EmbeddedChatInput {
   temperature?: number;
   /** Restrict this call to one provider id. */
   provider?: string;
+  /** Only this model, by its full id ('groq/openai/gpt-oss-120b'). No other answers in its place. */
+  model?: string;
   prefer?: Prefer;
   /** Capabilities the model must have, for example ['vision']. */
   capabilities?: Capability[];
@@ -240,7 +242,7 @@ export function createEmbeddedConduit(options: EmbeddedOptions): EmbeddedConduit
       ? [{ role: 'system', content: input.system }, ...input.messages]
       : input.messages;
     return {
-        model: 'auto',
+        model: input.model ?? 'auto',
         messages,
         stream,
         ...(stream ? { stream_options: { include_usage: true } } : {}),

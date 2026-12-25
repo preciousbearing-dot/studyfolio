@@ -28,7 +28,7 @@ const place0 = () => { const d = DATA.desk; return { side: d && d.side === 'l' ?
 const WIDE = [[0.34, 'A third'], [0.5, 'Half'], [0.75, 'Three quarters'], [1, 'Widest']];
 const T = { n: 2, r: 3, c: 3 };            /* the tables sheet's choices, as he left them */
 const ST = { q: '', topic: '' }; let STARTS = null;      /* the starter diagrams: what he looks for, and engine/starters.js once it is here (DIA-07) */
-let HELD = null, opened = 0, KIND = null;  /* KIND: the tool whose settings are open */
+let HELD = null, opened = 0, KIND = null; let was = '';  /* KIND: the tool whose settings are open */
 
 const DESK = {
   html() {
@@ -46,6 +46,7 @@ const DESK = {
     const at = (e, side) => { e.style.left = side === 'l' ? left + 'px' : ''; e.style.right = side === 'l' ? '' : right + 'px'; };
     h.classList.toggle('l', p.side === 'l'); h.classList.toggle('r', p.side !== 'l');
     h.style.top = r.top - o.top + y - 40 + 'px'; at(h, p.side);
+    const spot = p.side + Math.round(r.top + y); if (spot !== was) { was = spot; if (!HELD) requestAnimationFrame(() => window.SHELL?.refresh?.()); }   /* Amani stands clear of it */
     const b = g$('.dkbar'); if (!b) return;
     /* the new look shows every tool at once; over open keys on a small phone it draws them lower, and lets them scroll if even that is too tall */
     b.classList.remove('tight'); b.style.setProperty('--room', r.height - 34 + 'px'); if (b.offsetHeight > r.height - 12) b.classList.add('tight');
@@ -74,7 +75,7 @@ const DESK = {
     const st = g$('.pgst'); if (!HELD || !st) return; const r = st.getBoundingClientRect();
     HELD = { side: x < r.left + r.width / 2 ? 'l' : 'r', y: Math.max(0, Math.min(1, (y - r.top) / r.height)) }; DESK.place();
   },
-  drop(cancelled) { const at = HELD; HELD = null; g$('.dkh')?.classList.remove('held'); if (at && !cancelled) { DATA.desk = { side: at.side, y: Math.round(at.y * 1000) / 1000 }; save(); } DESK.place(); },
+  drop(cancelled) { const at = HELD; HELD = null; g$('.dkh')?.classList.remove('held'); if (at && !cancelled) { DATA.desk = { side: at.side, y: Math.round(at.y * 1000) / 1000 }; save(); } was = ''; DESK.place(); },
   async act(a) {
     if (Date.now() - opened < 350) return;                /* the click that follows the tap which opened it, on whatever now lies there */
     if (a === 'toggle') return DESK.toggle();

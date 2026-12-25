@@ -203,7 +203,7 @@ const Matrix = ({ p }: { p: Piece }) => (
   </span>{p.end}
   </span>
 );
-export function Words({ api, t }: { api: LessonApi; t: string }) {
+export function Words({ api, t }: { api: Pick<LessonApi, 'pieces'>; t: string }) {
   return (
     <>
       {api.pieces(t).map((p, i): ReactNode => (p.mat ? <Matrix key={i} p={p} /> : p.bar ? <span key={i} className={p.b ? 'sh-over sh-overb' : 'sh-over'}>{p.t}</span> : p.b ? <strong key={i}>{p.t}</strong> : !p.m ? <Fragment key={i}>{p.t}</Fragment> : p.sup ? <sup key={i}>{inPower(p.of || [])}</sup> : p.sub ? <sub key={i}>{inPower(p.of || [])}</sub> : p.i ? <i key={i} className="sh-mv">{p.t}</i> : <span key={i} className="sh-mn">{p.t}</span>))}
@@ -211,7 +211,7 @@ export function Words({ api, t }: { api: LessonApi; t: string }) {
   );
 }
 /** One line of maths as a hand writes it, smaller only where the screen is too narrow for it. */
-function Line({ api, t, size = 23 }: { api: LessonApi; t: string; size?: number }) {
+export function Line({ api, t, size = 23 }: { api: Pick<LessonApi, 'show' | 'plain'>; t: string; size?: number }) {
   const host = useRef<HTMLSpanElement>(null);
   const [w, setW] = useState(() => innerWidth);
   useEffect(() => {

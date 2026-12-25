@@ -135,6 +135,8 @@ export interface SavedData {
   books: Book[];
   shelves: Shelf[];
   uid: number;
+  /** Where the handle of the page's tools stands. */
+  desk?: { side: string; y: number };
   /** 'forest' | 'midnight' | 'cocoa' | 'pure'; before 0.6.0 it was 'ivory' | 'midnight' | 'library'. */
   theme?: string;
   /** 'light' | 'dark' | 'auto' (added in 0.6.0). */
@@ -154,6 +156,8 @@ export interface SavedData {
   /** Rough paper: the paper of a new sheet, and how wide it opens. */
   rgpaper?: string;
   rgw?: number;
+  /** Amani: when she speaks up, her bubble, who answers, how she teaches, where her icon stands (src/js/amani.js cleans it). */
+  amani?: { x?: number; y?: number; bub?: string; often?: string; [k: string]: unknown };
   /** How new shapes are drawn. */
   shapes?: { free?: boolean; unit?: string; size?: string; names?: string; finger?: string; [k: string]: unknown };
   /** Turning a page: 'curl' | 'off'. */
@@ -303,6 +307,67 @@ export function boards(): Promise<BoardApi> {
   boardModule.catch(() => { boardModule = undefined; });
   return boardModule;
 }
+/* ---- Amani (src/js/amani.js) ---- */
+export interface AmaniSet { often: string; bub: 'think' | 'speech'; model: string; mode: string; chr: string; lang: string; len: string; way: string; x: number; y: number }
+/** What a touch does: `do` and what it needs. */
+export interface Act { do: string; to?: string; id?: number | string; pg?: number; topic?: string; [k: string]: unknown }
+export type Reply = [string, Act?];
+export interface Look { k: 'page' | 'topic' | 'none'; title: string; sub: string; topic: string; question: string; id?: number; pg?: number; what?: string; part?: string }
+export type Told = { k: 'p'; t: string } | { k: 'list'; l: string[] } | { k: 'work'; l: [string, string][]; marks?: string[] };
+export type Msg = { r: 'u'; t: string; pic?: string }
+  | { r: 'a'; trace: string[]; parts: Told[]; cards: (Act & { t: string; s: string; pic: string })[]; next: Reply[]; by: string; busy?: boolean; fresh?: boolean; tone?: string };
+export interface Talk { id: number; at: number; title: string; about: string; msgs: Msg[] }
+export interface Where { kind: string; what?: string; k?: string; t?: string; light?: boolean }
+export interface Say { id: string; say: string; acts: [string, Act | null][] }
+export interface ModelLine { id: string; service: string; sees: boolean; resting: boolean }
+export interface AmaniApi extends Pick<LessonApi, 'pieces' | 'show' | 'plain'> {
+  set(): AmaniSet;
+  put(k: string, v: string | number): void;
+  on(f: () => void): () => void;
+  count(): number;
+  state(): string;
+  talk(): Talk | null;
+  look(): Look | null;
+  lookAt(k: Look | null): void;
+  places(at: Where): Look[];
+  start(): Reply[];
+  /** Sends his words (and a picture). What the shell must do then, or null when it is a matter of the talk. */
+  send(t: string, o?: { pic?: string; topics?: string[] }): Promise<Act | null>;
+  act(a: Act, words: string): Act | null;
+  stop(): void;
+  fresh(): void;
+  talks(): Promise<Pick<Talk, 'id' | 'at' | 'title' | 'about'>[]>;
+  openTalk(id: number): Promise<void>;
+  dropTalk(id: number): Promise<void>;
+  speak(at: Where, force?: boolean): Promise<Say | null>;
+  told(id: string): void;
+  slip(): Say | null;
+  slipDone(): void;
+  names: Record<'chr' | 'lang' | 'len' | 'way' | 'mode', [string, string, ...unknown[]][]>;
+  modelName(id: string): string;
+  service(id: string): [string, string];
+  models(): Promise<{ can: boolean; list: ModelLine[] }>;
+  /** Lets him take or choose a photo and frame it. '' when it began, 'key' or 'none' when no service can read a picture. */
+  photo(camera: boolean, cb: (url: string) => void): Promise<string>;
+  hold(): void;
+  point(): void;
+}
+let amaniModule: Promise<AmaniApi> | undefined;
+export function amani(): Promise<AmaniApi> {
+  amaniModule ??= (import(/* @vite-ignore */ new URL('js/amani.js', document.baseURI).href) as Promise<{ AMANI: AmaniApi }>).then(m => m.AMANI);
+  amaniModule.catch(() => { amaniModule = undefined; });
+  return amaniModule;
+}
+declare const S: { kb: boolean; panel: boolean; pnav: boolean; sheet: unknown; desk?: boolean; draw?: boolean; kit?: unknown; calc?: string | null };
+declare function closeBook(): void;
+/** The open notebook, for the place of her icon: something lies over it, how high the keys are, where the tools' handle stands. */
+export function pageNow(): { away: boolean; keys: number; calc: boolean } {
+  const h = (q: string) => (document.querySelector(q) as HTMLElement | null)?.offsetHeight ?? 0;
+  return { away: !!(S.panel || S.pnav || S.sheet || S.desk || S.draw || S.kit) || document.documentElement.hasAttribute('data-wide'), keys: S.kb ? h('#app #kb') + h('#app .tools') : 0, calc: S.calc === 'open' };
+}
+export const leaveBook = (): void => closeBook();
+/** The photo being framed: back closes that first. */
+export const snapBack = (): boolean => (window as unknown as { SNAP?: { back(): boolean } }).SNAP?.back() ?? false;
 let aiModule: Promise<AiApi> | undefined;
 /** The AI services, loaded the first time they are asked for. */
 export function ai(): Promise<AiApi> {

@@ -2,6 +2,19 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.32.0 (25 December 2026, test app): Amani, her icon and the chat
+His word of 25 December: "Start building Amani, her icon and the chat", and the same day: the thought bubble is the default.
+- **Her icon** (`shell/src/Amani.tsx`, `face.ts`): the signet, 50 px, drawn by one small WebGL program and copied to wherever she is; it moves with what she does (resting, reading, thinking, answering, a hint) and is a still picture while half hidden. She can be carried to either side. While a screen scrolls, half of her hides. Over the notebook she stands half behind the edge, above the keys, clear of the calculator and of the tools' handle; the first touch brings her out, the second opens the chat, a touch on the page or six seconds send her back. She steps away under sheets, on the board, and with the phone on its side.
+- **Two bubbles**, a thought (default) and a speech, right over her head, with buttons that lead to the thing; after 11 seconds it folds into three dots. She says a thing once a day (Often, Sometimes or Never in Settings), only from what is true: the next part of a lesson, an exercise not finished, a page left. In the notebook she never speaks by herself: when a line does not follow, her edge lights up.
+- **The chat** opens out of the icon and folds back into it; two thirds of the screen or all of it. Earlier talks (80, kept apart from the notebooks in `studyfolio-amani`, not in saved copies), how she teaches (character, language, length, way), what she is looking at, always shown.
+- **What the phone does alone, with no call** (`engine/amani.js`, `src/js/amani.js`): linear and quadratic equations, simultaneous equations and sums, solved exactly, step by step, each line held against the checker; checking the open page with Check my working; a hint; the next step; taking him to a topic, a class or a screen. The answer says "Worked out on this phone, no call used".
+- **What needs an AI** goes through the app's own part of Conduit with his keys. The message box shows who answers; he can choose Automatic, This phone only, or one model, and then only that one is asked. Mathematics an AI writes is held against the app's checker too, and a line that does not follow is marked with a button to look again.
+- **A question that will be marked is never solved for him**, by her or by an AI: hints only. Nothing is written on his page unless he taps "Put it on my page".
+- What an AI writes is only ever text: it is taken apart into sentences, maths and steps, never put in as a page.
+- Settings, Amani is a page of its own; the AI keys are inside it. Conduit takes the name of a model (`conduit/src/embed.ts`, `brain.ts`).
+- Speed: she costs a key in the notebook nothing (typical key on the page of 500 notes, slowed four times: 25.4 and 25.8 ms without her, 25.1 with her, on the same machine).
+- Not tried: a real AI service from here, a real camera, a real phone.
+
 ## 0.31.0 (25 December 2026, test app): the new look, and a notebook that opens smoothly
 His yes of 25 December: "Start building the new look into the test app". The design is `docs/design/new-look-2/`, the rules are `docs/design/brand.md`.
 - **Opening and closing a notebook** (his report: very slow, frames breaking). Three causes, all mended in `Fly.tsx`: the flight moved width, height and place (now only `transform` and `opacity`), the grain on the covers was worked out again at every size (now a small picture, `img/art/grain.webp`), and the page was drawn only after the flight (now while the cover opens). In a browser four times slower than this machine: opening about 1,690 ms before, 590 now, with no gap over 22 ms (one of 230 before); closing 1,090 before, 430 now. Not measured on a real phone. Home no longer slides in when he comes back.

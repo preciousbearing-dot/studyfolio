@@ -74,6 +74,8 @@ export const AI = {
   lost: () => lost,
   /* his services that can read a picture */
   sees: () => SERVICES.filter(s => keys.some(k => k.id === s.id) && s.models.some(m => m.sees)).map(s => s.id),
+  /* the models he can choose from: those of the services he has a key for */
+  models: () => (brain && keys.length ? brain.models() : []),
   on: f => { heard.add(f); return () => heard.delete(f); },
   /* for the keys screen */
   list: () => {

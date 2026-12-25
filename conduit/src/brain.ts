@@ -71,6 +71,16 @@ export interface UsageLine {
   why?: string;
 }
 
+/** A model he can choose, of a service he has a key for. */
+export interface ModelLine {
+  /** Its full id, as `model` in a question takes it. */
+  id: string;
+  service: string;
+  tier: number;
+  sees: boolean;
+  resting: boolean;
+}
+
 export interface SearchHit {
   title: string;
   url: string;
@@ -88,6 +98,8 @@ export function sayWait(ms: number): string {
   return 'tomorrow';
 }
 
+const wait0 = (e: ConduitError): string => (e.retryAfterMs ? ` Try again ${sayWait(e.retryAfterMs)}.` : '');
+
 /** Any error in plain words. */
 export function explain(error: unknown): Trouble {
   if (!(error instanceof ConduitError)) {
@@ -95,6 +107,11 @@ export function explain(error: unknown): Trouble {
     return { code: 'failed', say: 'Something went wrong inside the app. Try again.' };
   }
   if (error.code === 'no_keys') return { code: 'no_keys', say: error.message };
+  if (error.code === 'model_cooling_down') {
+    return { code: 'busy', say: `This model is resting for now.${wait0(error)} Or choose another one.`, ...(error.retryAfterMs ? { retryAfterMs: error.retryAfterMs } : {}) };
+  }
+  if (error.code === 'model_not_found') return { code: 'failed', say: 'This model is not offered any more. Choose another one.' };
+  if (error.code === 'model_lacks_capability') return { code: 'failed', say: 'This model cannot read pictures. Choose another one.' };
   if (error.code === 'offline') return { code: 'offline', say: 'There is no internet right now. Turn on data or Wi-Fi and try again.' };
   if (error.code === 'client_closed_request') return { code: 'stopped', say: 'Stopped.' };
   if (error.code === 'stream_interrupted') return { code: 'broken_off', say: 'The answer broke off before the end. Try again.' };
@@ -134,6 +151,7 @@ export interface Brain {
   search(query: string, options?: { max?: number; signal?: AbortSignal }): Promise<SearchHit[]>;
   test(id: string, signal?: AbortSignal): Promise<TestResult>;
   usage(): UsageLine[];
+  models(): ModelLine[];
   /** Asks each service for its model list when the last one is over a day old. Safe to call often; never throws. */
   refresh(force?: boolean): Promise<void>;
   /** The key changed: what was known of the old one no longer holds. */
@@ -413,6 +431,10 @@ export function createBrain(options: BrainOptions): Brain {
     });
   }
 
+  function models(): ModelLine[] {
+    return conduit.engine.listModels().map((m) => ({ id: m.id, service: m.provider, tier: m.tier, sees: m.capabilities.includes('vision'), resting: conduit.engine.health.retryAfterMs(m) > 0 }));
+  }
+
   function forget(id: string): void {
     conduit.engine.quota.forget(id);
     conduit.engine.health.forgive(id);
@@ -421,5 +443,5 @@ export function createBrain(options: BrainOptions): Brain {
     rebuild();
   }
 
-  return { get services() { return conduit.providers; }, chat, stream, json, search, test, usage, refresh, forget };
+  return { get services() { return conduit.providers; }, chat, stream, json, search, test, usage, models, refresh, forget };
 }
