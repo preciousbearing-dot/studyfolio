@@ -83,7 +83,8 @@ with sync_playwright() as p:
     check('only the notes written were built again (spec PERF-02); the ones pushed down were moved', built <= 110 * 3, f'{built} built for 110 keys')
 
     # ---- zoom
-    t_zoom = [ev(SYNC("setZoom(2.5)")), ev(SYNC("setZoom(1)"))]
+    # three times, and the middle one counts, as with the keys: one single time says more about the machine's moment
+    t_all = [(ev(SYNC("setZoom(2.5)")), ev(SYNC("setZoom(1)"))) for _ in range(3)]; t_zoom = [statistics.median(z) for z in zip(*t_all)]
     check('zoom in and back on the 500-note page under 100 ms each', max(t_zoom) < 100, f'{t_zoom[0]:.0f} / {t_zoom[1]:.0f} ms')
 
     # ---- save: only the page that changed is written, and it is quick
