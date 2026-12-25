@@ -1,5 +1,7 @@
 /* Amani's own thinking (engine/amani.js). node tests/engine/amani.mjs */
-import { solve, intent, prompt, blocks, judge, untex, speakUp, topicNamed, CHARS, LANGS, LENS, WAYS, MODES, modelName } from '../../engine/amani.js';
+import { solve, judge } from '../../engine/solver.js';
+import { intent as want, prompt, blocks, untex, speakUp, topicNamed, CHARS, LANGS, LENS, WAYS, MODES, modelName } from '../../engine/amani.js';
+const intent = (t, o = {}) => want(t, { ...o, solve });
 let bad = 0; const ok = (n, c, x) => { if (!c) { bad++; console.log('FAIL ' + n, x === undefined ? '' : JSON.stringify(x)); } };
 const last = t => { const r = solve(t); return r && r.rows.length ? r.rows.at(-1)[0] : r && r.say; };
 /* answers known beforehand */

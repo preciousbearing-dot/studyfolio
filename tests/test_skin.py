@@ -84,6 +84,7 @@ with sync_playwright() as p:
             'Handwriting': ['Handwriting', 'Smaller writing', 'Larger writing', 'The hand', 'Show the hand', 'Hand size', 'Writing hand', 'Speed', 'Pace', 'InkHand drawing'], 'Notebook': ['Your notebook', 'The page', 'Turning a page'],
             'Tools': ['Calculator design', 'Angles', 'Decimal places', 'Rough paper', 'How wide it opens', 'Shapes are drawn', 'Unit to start with', 'Size on the page', 'Corner names', 'Drawn with a finger'], 'Classroom': ['Teach me on', 'Her voice', 'Speed'],
             'Amani': ['She speaks up', 'In a bubble', 'Hear from her now', 'She answers with', 'How she teaches', 'AI keys'], 'Copies': ['Save a copy of all', 'Send a copy', 'Open a saved copy', 'Daily copies on this phone', 'Recently deleted'], 'On this phone': ['Look for newer lessons'], 'The app': ['Updates', 'Watch the welcome again', 'Load test notebook', 'Load stress notebook', 'Key speed']}
+    if ev('APP_CHANNEL') != 'test': WANT['The app'] = ['Updates', 'Watch the welcome again']   # the rows for testing are only in the test app
     for x, names_ in WANT.items():
         pg.click(f'#shell .sh-sets button:has(b:text-is("{x}"))'); w(250); t = pg.inner_text('#shell .sh-panel:last-child'); gone = [n for n in names_ if n not in t and not pg.locator(f'#shell .sh-panel:last-child [aria-label="{n}"]').count()]
         check(f'Settings, {x}: all of it is here', not gone, gone); ev("SHELL.back()"); w(80)
@@ -105,6 +106,16 @@ with sync_playwright() as p:
             ev(f"document.querySelectorAll('#kb .tscroll button')[{t}].click()"); w(60); o['keys'][t] = ev(R, '#kb .k')
         ev("document.querySelectorAll('#kb .tscroll button')[0].click();S.kb=false;render()"); w(100); return o
     ev("DATA.look={nb:'new'};render()"); w(200); new = facts(); ev("DATA.look={nb:'old'};render()"); w(200); old = facts()
+    tall = {}
+    for lk in ('old', 'new'):
+        ev(f"DATA.look={{nb:'{lk}'}};render()"); w(150)
+        for sk in ('slip', 'dial'):
+            ev(f"DATA.calc={{...(DATA.calc||{{}}),skin:'{sk}'}};DESK.act('calc')"); until(pg, "S.calc==='open'"); w(450)
+            for md in ('basic', 'sci', 'smart'):
+                ev(f"(document.querySelector('#calc [data-cx=\"mode {md}\"]')||(document.querySelector('#calc [data-cx=menu]').click(),document.querySelector('#calc [data-cx=\"mode {md}\"]'))).click()"); w(250); tall[lk, sk, md] = ev("Math.round(document.querySelector('.cx').getBoundingClientRect().height)")
+            ev("CALC.close(true);render()"); w(150)
+    ev("DATA.look={nb:'old'};render()"); w(200)
+    high = {k[1:]: (tall['old', *k[1:]], v) for k, v in tall.items() if k[0] == 'new' and v > tall['old', *k[1:]] + 1}; check('the calculator covers no more of the page than before', not high and len(tall) == 12, high)
     dif = [(x, y) for x, y in zip(new['writing'].split(';'), old['writing'].split(';')) if x != y]
     check('the writing is the same size, in the same places', not dif and len(new['writing']) > 50, dif[:5]); check('the page is as wide', new['page'] == old['page'], (new['page'], old['page']))
     names = lambda l: [x[0] for x in l]; far = lambda a, b_: [(x, y) for x, y in zip(a, b_) if abs(x[1] - y[1]) > 6 or abs(x[2] - y[2]) > 12]

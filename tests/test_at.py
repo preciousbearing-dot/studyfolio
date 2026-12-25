@@ -61,6 +61,7 @@ with sync_playwright() as p:
     for i in range(30):
         ev('S.kb=false;render()'); w(120)
         x, y = 20 + (i % 10) * 35, 640 + (i // 10) * 60
+        if ev(f"!!document.elementFromPoint({x},{y})?.closest('.am-fab')"): x -= 35   # Amani stands half hidden at the edge: a touch on her is hers
         tap(x, y)
         if not caret() or typed(): bad.append((x, y, typed()))
         ev('NB2.state.ed && NB2.undo()')

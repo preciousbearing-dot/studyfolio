@@ -1,5 +1,5 @@
 /* Amani: her icon, her bubble and the chat (Amani.tsx), after docs/design/new-look-2. Only transform and opacity move. */
-.am { display: contents; --am-ease: cubic-bezier(0.22, 1, 0.36, 1); --am-spring: cubic-bezier(0.3, 1.36, 0.42, 1); }
+.am-root { display: contents; --am-ease: cubic-bezier(0.22, 1, 0.36, 1); --am-spring: cubic-bezier(0.3, 1.36, 0.42, 1); }
 .am-box { position: absolute; inset: 0; pointer-events: none; }
 
 /* ---------- the icon ---------- */
@@ -15,9 +15,9 @@
 .am-face canvas, .am-face svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .am-face .arc { transform-origin: 50px 50px; opacity: 0.35; transition: opacity 0.5s; }
 .am-face .bar { transform-origin: 50px 57px; }
-.am:not([data-mood='idle']) .am-sheet .arc { opacity: 1; animation: am-turn 2.6s linear infinite; }
-.am[data-mood='thinking'] .am-sheet .arc { animation-duration: 1.1s; }
-.am[data-mood='answering'] .am-sheet .bar { animation: am-talk 0.62s ease-in-out infinite alternate; }
+.am-root:not([data-mood='idle']) .am-sheet .arc { opacity: 1; animation: am-turn 2.6s linear infinite; }
+.am-root[data-mood='thinking'] .am-sheet .arc { animation-duration: 1.1s; }
+.am-root[data-mood='answering'] .am-sheet .bar { animation: am-talk 0.62s ease-in-out infinite alternate; }
 @keyframes am-turn { to { transform: rotate(360deg); } }
 @keyframes am-talk { to { transform: translateY(5px) scaleX(1.16); } }
 
@@ -63,7 +63,7 @@
 .am-head b { display: block; font: 640 21px/1.1 var(--ui); letter-spacing: -0.03em; }
 .am-head small { display: block; font: 400 13.5px/1.35 var(--ui); color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .am-head small i { display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: #9a9da6; }
-.am:not([data-mood='idle']) .am-head small i { background: var(--forest); animation: am-pulse 0.8s ease-in-out infinite alternate; }
+.am-root:not([data-mood='idle']) .am-head small i { background: var(--forest); animation: am-pulse 0.8s ease-in-out infinite alternate; }
 @keyframes am-pulse { to { transform: scale(1.5); opacity: 0.5; } }
 .am-head button, .am-ib { flex: none; width: 42px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: var(--mute); }
 .am-head button[aria-pressed='true'] { color: var(--fg); background: var(--sunk); }
@@ -125,7 +125,7 @@
 .am-mdl { display: flex; align-items: center; gap: 7px; min-width: 0; max-width: 150px; height: 44px; padding: 0 6px; font: 600 14px var(--ui); color: var(--mute); }
 .am-mdl span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .am-snd { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--act); color: var(--onact); }
-.am:not([data-mood='idle']) .am-snd { background: var(--forest); color: var(--onp); }
+.am-root:not([data-mood='idle']) .am-snd { background: var(--forest); color: var(--onp); }
 .am-pic { position: relative; width: fit-content; margin: 6px 6px 2px; }
 .am-pic img { display: block; max-width: 150px; height: 72px; object-fit: cover; border-radius: 14px; }
 .am-pic button { position: absolute; top: -8px; right: -10px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--act); color: var(--onact); }

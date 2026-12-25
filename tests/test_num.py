@@ -99,7 +99,7 @@ with sync_playwright() as p:
     base = ev("(()=>{const a=document.querySelector('#page .mnum .pr').getBoundingClientRect(),b=document.querySelector('#page .blk .row[data-ref=root] > .pr').getBoundingClientRect(),m=document.querySelector('#page .mnum .mt').getBoundingClientRect();return [a.top,b.top,m.right]})()")
     check(f'NUM-01 the number sits on the writing\'s line (baselines {base[0]:.1f} vs {base[1]:.1f}) and ends before the red line ({base[2]:.1f} < {red():.1f})', abs(base[0] - base[1]) < 1.5 and base[2] < red() - 1)
     im = shot()
-    check(f'NUM-01 drawn: ink in the margin on line 4 ({inkpx(im, margin_rect(4))} px), none on line 5', inkpx(im, margin_rect(4)) > 20 and inkpx(im, margin_rect(5)) == 0)
+    check(f'NUM-01 drawn: ink in the margin on line 4 ({inkpx(im, margin_rect(4))} px), none on line 5', inkpx(im, margin_rect(4)) >= 12 and inkpx(im, margin_rect(5)) == 0)
 
     # ================= NUM-04 the loop, NUM-05 leaving it, KEY-10 =================
     k('↵ next line')

@@ -5,10 +5,10 @@
      a talk = { id, at, title, about, msgs: [{ r: 'u', t, pic } | { r: 'a', trace, parts, by, next, cards, bad }] }
    DATA.amani = { often, bub, model, mode, chr, lang, len, way, x, y, told: { what she said: the day } } */
 import * as A from '../engine/amani.js';
-import { pieces, stepPiece } from '../engine/workpage.js';
 import { toText } from '../engine/clip.js';
 import { topicOf } from '../engine/exercise.js';
-import { LESSONS } from './lesson.js';
+import { pieces, plain } from '../engine/lessons.js';
+import { show } from './oneline.js';
 
 const book = () => (S.screen === 'book2' ? DATA.books.find(b => b.id === S.bookId) : null), wait = ms => new Promise(r => setTimeout(r, ms)), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const T = { talk: null, state: 'idle', look: null, seen: null, sol: null, run: 0, stop: null, n: 0, live: '' }, heard = new Set(), tell = () => { T.n++; heard.forEach(f => f()); };
@@ -36,12 +36,17 @@ export function places(at) {
 }
 const ask0 = () => T.look || { k: 'none', question: '', topic: '' };
 const degs = () => !(DATA.calc && DATA.calc.deg === 0);
+/* the solver and the checker, fetched when she first needs them: the app starts without them (DESK-08) */
+let SUM = null, WORK = null;
+/* the lessons too: their pictures bring the calculator's sums with them */
+let LESSONS = null; const lessons = async () => { LESSONS ??= (await import('./lesson.js')).LESSONS; };
+const maths = async () => { if (!SUM || !WORK) [SUM, WORK] = await Promise.all([import('../engine/solver.js'), import('../engine/workpage.js')]); };
 /* every line of the page, held against the one above it, a little at a time so that nothing waits for it */
 async function readPage(look, alive = () => true) {
-  const b = DATA.books.find(x => x.id === look.id), d = look.k === 'page' && b ? docOf(b, look.pg) : null, out = { rows: [], bad: null, n: 0, lines: [] }; if (!written(d)) return out;
-  const all = pieces(d), said = look.question ? all.flatMap(p => p.lines.map(l => toText(l.row))).filter(t => /[a-z]{3}/i.test(t)).slice(0, 40) : []; let t0 = performance.now();
+  const b = DATA.books.find(x => x.id === look.id), d = look.k === 'page' && b ? docOf(b, look.pg) : null, out = { rows: [], bad: null, n: 0, lines: [] }; if (!written(d)) return out; await maths(); if (!alive()) return null;
+  const all = WORK.pieces(d), said = look.question ? all.flatMap(p => p.lines.map(l => toText(l.row))).filter(t => /[a-z]{3}/i.test(t)).slice(0, 40) : []; let t0 = performance.now();
   for (const p of all) {
-    let v = null; const it = stepPiece(p, { deg: degs(), ask: look.question || '', said }); try { for (let r = it.next(); ; r = it.next()) { if (r.done) { v = r.value; break; } if (performance.now() - t0 > 8) { await wait(0); if (!alive()) return null; t0 = performance.now(); } } } catch (e) { v = p.lines.map(() => ({ is: 'skip', say: 'Not a line' })); }
+    let v = null; const it = WORK.stepPiece(p, { deg: degs(), ask: look.question || '', said }); try { for (let r = it.next(); ; r = it.next()) { if (r.done) { v = r.value; break; } if (performance.now() - t0 > 8) { await wait(0); if (!alive()) return null; t0 = performance.now(); } } } catch (e) { v = p.lines.map(() => ({ is: 'skip', say: 'Not a line' })); }
     p.lines.forEach((l, i) => { const x = v[i] || { is: 'skip' }; out.rows.push({ n: lineNo(l.y), t: toText(l.row).trim(), is: x.is, say: x.say || '', hint: x.hint || '', p, id: l.ids[0], ids: l.ids }); });
   }
   out.lines = [...out.rows].sort((a, c) => a.n - c.n).map(r => [r.n, r.t]).filter(r => r[1]); out.n = out.rows.filter(r => ['ok', 'wrong', 'lost', 'extra'].includes(r.is)).length; out.bad = out.rows.find(r => ['wrong', 'lost', 'extra'].includes(r.is)) || null; return out;
@@ -86,7 +91,7 @@ const same = t => t.replace(/[\s()]/g, '').replace(/²/g, '^2').replace(/-/g, '�
 async function hint(said) {
   const k = ask0(), w = answer(said); if (k.k !== 'page') { w.say('Tell me the question, or open the page it is on.'); return w.end([]); } await w.step(`Reading ${k.title}`); const r = await readPage(k, w.live); if (!r || !w.live()) return; T.seen = r;
   if (r.bad) { w.say(`Look at line ${r.bad.n}. ${r.bad.say.replace(/^This line/, 'It')}`); w.say(r.bad.hint || { wrong: /^[a-z] = /.test(r.bad.t) ? 'Put each answer back into the first line. Does it come out true?' : 'Do that step again on rough paper, changing one thing at a time.', lost: 'How many answers does the line above it have?', extra: 'Put each answer into the first line, and see which are true.' }[r.bad.is]); return w.end([...(book() ? [['Point at it', { do: 'point' }]] : []), N.check], 'hint'); }
-  const s = A.solve(k.question) || (r.rows[0] && A.solve(r.rows[0].t)); if (s && s.rows.length > 1) { const his = r.rows.map(x => same(x.t)); let i = 0; s.rows.forEach((x, j) => { if (his.includes(same(x[0]))) i = j; }); if (i >= s.rows.length - 1) { w.say('You are already there: your last line is the answer. Put it back into the question to be sure.'); return w.end([N.check]); } T.sol = { s, i: i + 1 }; w.say(`Your next move: ${low(s.rows[i + 1][1])}.`); return w.end(k.graded ? [N.check] : [['Show me that step', { do: 'more' }], N.check], 'hint'); }
+  await maths(); const s = SUM.solve(k.question) || (r.rows[0] && SUM.solve(r.rows[0].t)); if (s && s.rows.length > 1) { const his = r.rows.map(x => same(x.t)); let i = 0; s.rows.forEach((x, j) => { if (his.includes(same(x[0]))) i = j; }); if (i >= s.rows.length - 1) { w.say('You are already there: your last line is the answer. Put it back into the question to be sure.'); return w.end([N.check]); } T.sol = { s, i: i + 1 }; w.say(`Your next move: ${low(s.rows[i + 1][1])}.`); return w.end(k.graded ? [N.check] : [['Show me that step', { do: 'more' }], N.check], 'hint'); }
   if (!r.rows.length && !k.question) { w.say('I do not see a question on this page yet. Write it, or type it here.'); return w.end([]); }
   T.talk.msgs.pop(); return think(said, null, { again: true, plain: 'Give me one hint for the next step of what is on my page.', mode: 'hint' });
 }
@@ -101,9 +106,9 @@ async function solved(said, s) {
 async function more(said, all) {
   const o = T.sol; if (!o) return hint(said); const w = answer(said), l = o.s.rows, from = all ? 0 : o.i + (o.i && !said.startsWith('Show me that') ? 1 : 0) || 1, to = all ? l.length : from + 1; await wait(calm ? 0 : 200); w.work(l.slice(from, to), l.slice(from, to).map((x, i) => (from + i ? 'ok' : ''))); o.i = to - 1; const over = to >= l.length; if (over) w.say(all ? o.s.say : 'That is the end of it. Put the answer back into the question to be sure.'); w.end(over ? [...(onPage() ? [N.put] : []), N.why] : [N.more, N.all]);
 }
-async function teach(said) { const k = ask0(), s = k.k === 'page' && !k.graded ? A.solve(k.question) : null; if (s && s.rows.length > 2) { const w = answer(said); await w.step(`Reading ${k.title}`); T.sol = { s, i: 1 }; w.say(`We will do it in small steps. ${s.say}`); w.work(s.rows.slice(0, 2), ['', 'ok']); return w.end([N.more, N.why]); } return think(said, null, { mode: 'step', plain: k.k === 'none' ? 'Teach me something step by step. Ask me first what I want to learn.' : k.k === 'page' ? 'Teach me how to do what is on my page, step by step.' : `Teach me ${k.topic}, step by step.` }); }
+async function teach(said) { await maths(); const k = ask0(), s = k.k === 'page' && !k.graded ? SUM.solve(k.question) : null; if (s && s.rows.length > 2) { const w = answer(said); await w.step(`Reading ${k.title}`); T.sol = { s, i: 1 }; w.say(`We will do it in small steps. ${s.say}`); w.work(s.rows.slice(0, 2), ['', 'ok']); return w.end([N.more, N.why]); } return think(said, null, { mode: 'step', plain: k.k === 'none' ? 'Teach me something step by step. Ask me first what I want to learn.' : k.k === 'page' ? 'Teach me how to do what is on my page, step by step.' : `Teach me ${k.topic}, step by step.` }); }
 const readParts = id => (DATA.les || {})[id] || {}, roomSeen = () => (DATA.room && DATA.room.seen) || {};
-async function classFor(topic) { const l = await LESSONS.load(topic).catch(() => null); if (!l) return null; const t = l.parts.filter(p => LESSONS.board(l.id, p.id)); return { l, next: t.find(p => !roomSeen()[LESSONS.key(l.id, p.id)]) || null, first: t[0] || null, part: l.parts.find(p => !readParts(l.id)[p.id]) || l.parts[0] }; }
+async function classFor(topic) { await lessons(); const l = await LESSONS.load(topic).catch(() => null); if (!l) return null; const t = l.parts.filter(p => LESSONS.board(l.id, p.id)); return { l, next: t.find(p => !roomSeen()[LESSONS.key(l.id, p.id)]) || null, first: t[0] || null, part: l.parts.find(p => !readParts(l.id)[p.id]) || l.parts[0] }; }
 async function toClass(said, topic) {
   const w = answer(said), t = topic || ask0().topic; await w.step('Finding the right class', 'thinking'); if (!t) { w.say('Tell me the topic, for example: teach me quadratic equations.'); return w.end([]); }
   const c = await classFor(t); if (!w.live()) return; const p = c && (c.next || c.first); if (p) { w.say('This is the class for it.'); w.card({ do: 'board', topic: t, id: p.id, t: p.t, s: `Class on ${t}`, pic: t }); } else w.say(c ? `I have no class on the board for ${t} yet, but its lesson is here.` : `The lesson on ${t} is not on this phone.`);
@@ -131,17 +136,18 @@ async function think(said, pic, o = {}) {
     }
   } catch (e) { if (!w.live()) return; const t = ai.explain(e); if (t.code === 'stopped') return; m.raw = text; if (text) m.parts = A.blocks(text).filter(b => b.k !== 'next'); w.say(t.say); m.trouble = true; return w.end([t.code === 'no_keys' || t.code === 'key_refused' ? N.keys : ['Try again', { do: 'again', t: said, ...(o.plain ? { o } : {}) }], N.model]); }
   if (!w.live()) return; const b = A.blocks(text), next = b.find(x => x.k === 'next'); m.raw = text.slice(0, 12000); m.parts = b.filter(x => x.k !== 'next'); let bad = 0; if (!m.parts.length) w.say('The answer came back empty. Try again, or choose another one to answer.');
+  if (m.parts.some(p => p.k === 'work')) { await maths(); if (!w.live()) return; }
   /* she is held to the same rule as he is: every line of her working goes through the app's own checker */
-  for (const p of m.parts) if (p.k === 'work') { p.marks = A.judge(p.l); bad += p.marks.filter(x => x === 'no').length; await wait(0); if (!w.live()) return; } m.bad = bad; w.end([...(bad ? [['Look at that line again', { do: 'mend' }]] : []), ...(next ? next.l.map(t => [t]) : !bad && k.k === 'page' ? [N.check] : [])].slice(0, 3), (o.mode || s.mode) === 'hint' ? 'hint' : '');
+  for (const p of m.parts) if (p.k === 'work') { p.marks = SUM.judge(p.l); bad += p.marks.filter(x => x === 'no').length; await wait(0); if (!w.live()) return; } m.bad = bad; w.end([...(bad ? [['Look at that line again', { do: 'mend' }]] : []), ...(next ? next.l.map(t => [t]) : !bad && k.k === 'page' ? [N.check] : [])].slice(0, 3), (o.mode || s.mode) === 'hint' ? 'hint' : '');
 }
 const small = async url => { try { const im = new Image(); im.src = url; await im.decode(); const k = Math.min(1, 260 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .7); } catch (e) { return ''; } };
 
 /* ---------- what he sends, and what he taps ---------- */
-async function names() { const l = ['Quadratic equations', 'The basics']; try { for (const p of await LESSONS.topics.all()) l.push(p.topic); } catch (e) { /* none came */ } return l; }
+async function names() { await lessons(); const l = ['Quadratic equations', 'The basics']; try { for (const p of await LESSONS.topics.all()) l.push(p.topic); } catch (e) { /* none came */ } return l; }
 /* → what the shell must do ({ do: 'go', ... }), or nothing when it is a matter of the talk */
 async function send(t, o = {}) {
   t = String(t || '').trim().slice(0, 4000); if (!t && !o.pic) return null; if (o.pic) { const url = o.pic; think(t || 'Look at this photo. What does the question ask, and how do I begin?', { url, small: await small(url) }); return null; }
-  const topics = [...new Set([...(o.topics || []), ...(await names())])], i = A.intent(t, { topics, books: DATA.books }); if (!i) { think(t); return null; }
+  const topics = [...new Set([...(o.topics || []), ...(await names())])]; await maths(); const i = A.intent(t, { topics, books: DATA.books, solve: SUM.solve }); if (!i) { think(t); return null; }
   if (i.do === 'solve') { solved(t, i.s); return null; } if (i.do === 'class') { toClass(t, i.topic); return null; } if (['check', 'hint'].includes(i.do)) return act({ do: i.do }, t);
   const w = answer(t); w.say({ go: 'Going there.', topic: `${i.topic}, here it is.`, book: `${i.title}, here it is.`, dark: 'Lights down.', light: 'Light again.' }[i.do]); w.end([]); return i;
 }
@@ -156,12 +162,13 @@ function act(a, t) {
 /* ---------- she speaks up ---------- */
 const day = () => new Date().toDateString(); let lastSaid = 0;
 async function lastLesson() {
-  let best = null; for (const [id, r] of Object.entries(DATA.les || {})) { const at = Math.max(0, ...Object.values(r).filter(x => typeof x === 'number')); if (id !== 'basic' && at && (!best || at > best.at)) best = { id, at }; } if (!best) return null;
+  let best = null; for (const [id, r] of Object.entries(DATA.les || {})) { const at = Math.max(0, ...Object.values(r).filter(x => typeof x === 'number')); if (id !== 'basic' && at && (!best || at > best.at)) best = { id, at }; } if (!best) return null; await lessons();
   const topic = best.id === 'quad' ? 'Quadratic equations' : ((await LESSONS.topics.all().catch(() => [])).find(p => p.id === best.id) || {}).topic, l = topic && await LESSONS.load(topic).catch(() => null); if (!l) return null; const n = l.parts.find(p => !readParts(l.id)[p.id] && p.id !== 'all'); return n && Object.keys(readParts(l.id)).length ? { key: LESSONS.key(l.id, n.id), t: n.t, topic, id: n.id } : null;
 }
 async function facts(at) {
   const f = { at: at.kind }; if (at.kind === 'home' && window.EXER) { let b = null; for (const k of DATA.books) for (const [sid, s] of Object.entries(k.sets || {})) { if (s.sub || !s.made || b && s.made < b.made) continue; syncPids(k); const t = EXER.tally(k, sid), pg = EXER.listPages(k, sid)[0], left = t.all - t.finished; if (left > 0 && (t.finished || t.part) && pg >= 0) b = { made: s.made, key: k.id + sid, left, topic: s.part || s.topic, id: k.id, pg }; } f.set = b; }
   if (at.kind === 'home' && !f.set || at.kind === 'school') f.part = await lastLesson();
+  if (at.kind === 'classroom' || at.kind === 'part') await lessons();
   if (at.kind === 'classroom') { const [t, id] = String((DATA.room || {}).last || '').split('|'), l = t && await LESSONS.load(t).catch(() => null), p = l && l.parts.find(x => x.id === id), k = p && LESSONS.key(l.id, id), w = k && ((DATA.room.at || {})[k]); if (Array.isArray(w) && (w[0] || w[1] > 3)) f.cls = { key: k, t: p.t, topic: t, id }; }
   if (at.kind === 'topic') { const c = await classFor(at.what); if (c && c.next) f.unseen = { key: LESSONS.key(c.l.id, c.next.id), t: c.next.t, topic: at.what, id: c.next.id, first: c.next === c.first }; }
   if (at.kind === 'part') { const l = await LESSONS.load(at.what).catch(() => null), r = l && readParts(l.id)[at.k]; if (r && Date.now() - r > 3600e3 && LESSONS.board(l.id, at.k) && !roomSeen()[LESSONS.key(l.id, at.k)]) f.again = { key: LESSONS.key(l.id, at.k), topic: at.what, id: at.k }; }
@@ -184,7 +191,7 @@ setInterval(() => watch().catch(() => {}), 1500);
 export const AMANI = {
   set, put, on: f => { heard.add(f); return () => heard.delete(f); }, count: () => T.n, state: () => T.state, talk: () => T.talk, look: () => T.look, lookAt(k) { T.look = k; T.seen = null; tell(); }, places, start, send, act, stop, fresh, talks, openTalk, dropTalk, speak, told, slip: () => W.slip, slipDone() { if (W.slip) { told(W.slip.id); W.slip = null; tell(); } },
   names: { chr: A.CHARS, lang: A.LANGS, len: A.LENS, way: A.WAYS, mode: A.MODES }, modelName: A.modelName, service: id => A.SERVICE[String(id).split('/')[0]] || ['', '#8a8d96'],
-  models: async () => { const ai = await aiDoor(); return { can: ai.can(), list: ai.models() }; }, pieces: LESSONS.pieces, show: LESSONS.show, plain: LESSONS.plain,
+  models: async () => { const ai = await aiDoor(); return { can: ai.can(), list: ai.models() }; }, pieces, show, plain, 
   async photo(camera, cb) { await import('./snap.js'); return SNAP.start(camera, { photo: cb }); },
   /* the notebook, before she opens over it: a key that is held ends, and the phone's own keyboard goes */
   hold() { if (!book()) return; stopHolds(); if (NB2.menusOff) NB2.menusOff(); if (S.kb && S.tab === 'Phone') { S.kb = false; S.cur = true; render(); } },

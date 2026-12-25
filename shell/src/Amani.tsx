@@ -545,7 +545,7 @@ export function Amani() {
   }, []);
   const mood = up ? api?.state() ?? 'idle' : 'idle';
   return (
-    <div className="am" data-mood={mood} ref={hold('wrap')}>
+    <div className="am-root" data-mood={mood} ref={hold('wrap')}>
       <div className="am-box" ref={hold('box')} />
       <button ref={hold('fab')} className="am-fab" data-spot={spot} aria-label={slip ? 'Amani has something to say' : 'Amani, open the chat'} aria-hidden={gone || !!up} tabIndex={gone || up ? -1 : 0}><Face /></button>
       <div ref={hold('call')} className="am-call think" role="status" onClick={() => { if (E.call?.classList.contains('mini')) show(); }} />

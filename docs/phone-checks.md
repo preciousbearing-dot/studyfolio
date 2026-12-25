@@ -210,6 +210,7 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Is she ever in the way: over a key, the calculator, the tools, a button you wanted?
 - [ ] Settings, Amani: hear both bubbles; the thought is the one you start with. Set how she teaches (Padi, Light Pidgin) and ask again.
 - [ ] Typing in the notebook feels as fast as before.
+- [ ] Draw a triangle, open the calculator, and tap one of its sides: the card does not cover it.
 
 ## 0.31.0 The new look
 - [ ] Tap a notebook on Home, and one in the Library: it opens at once and smoothly, with no broken frames. Close it with Back: the same.
