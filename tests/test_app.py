@@ -182,7 +182,8 @@ with sync_playwright() as p:
         c3 = b.new_context(viewport={'width': vw, 'height': vh}, has_touch=True, is_mobile=True)
         p3 = c3.new_page(); e3 = []; p3.on('pageerror', lambda e: e3.append(str(e)))
         p3.goto(URL); enter(p3); p3.wait_for_timeout(500)
-        wide = p3.evaluate("[...document.querySelectorAll('#shell .sh-home *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.right>innerWidth+0.5||r.left<-0.5)&&!e.closest('.sh-strip-row')}).map(e=>e.className)")
+        wide = p3.evaluate("[...document.querySelectorAll('#shell .sh-home *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.right>innerWidth+0.5||r.left<-0.5)&&!e.closest('.sh-strip-row')&&!(e.parentElement.closest('.sh-sky')&&getComputedStyle(e.closest('.sh-sky')).overflow==='hidden')}).map(e=>e.className)")   # the sun's glow moves with the clock, and its sky cuts it off
+        wide += p3.evaluate("(()=>{const h=document.querySelector('#shell .sh-home');h.scrollLeft=50;const x=h.scrollLeft;h.scrollLeft=0;return x||document.documentElement.scrollWidth>innerWidth?['Home slides sideways']:[]})()")
         check(f'{vw}x{vh}: Home fits the width', not wide, wide[:3])
         app = p3.evaluate("(()=>{const r=document.querySelector('#shell .sh-app').getBoundingClientRect();return[r.left,r.right]})()")
         check(f'{vw}x{vh}: the app is at most 460 px wide and centred', app[1] - app[0] <= 460.5 and abs(app[0] - (vw - (app[1] - app[0])) / 2) < 1)
