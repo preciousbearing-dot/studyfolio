@@ -29,6 +29,7 @@ One update for everything Claude Duet's 34 topics showed. The topics themselves 
 - **"To 2 significant figures"** is held against the sum. **1.2% after ≈** is good to half its last place. **45:60:75 = 3:4:5** is read. **s² + s² = 10²** is seen as a length.
 - **Rounded answers** (`nearly`, `minutes` in `engine/marking.js`): 101.1 where the answer is 101 to 3 significant figures is told to look at the rounding, not called wrong; 136.7 for a rounded 137 is right when nothing was said about rounding; 37° for 36.9° is told that it is rounded too far; 36°52′ is right for 36.9°.
 - **Pictures**: the height of a solid stands outside it when there is no room beside its middle line; a sector of more than half the circle has its own angle.
+- **Tests**: three suites clicked the first "School" on Home, which before school hours was the greeting; they click the tab now.
 
 ## 0.29.3 (24 December 2026): logarithms, read and drawn right
 - Found by Claude Duet while writing Logarithms (its `NOTES.md`), and by drawing that topic in the app. Test app only.
