@@ -5,7 +5,7 @@ The clean sweep of 24 December 2026, on his word: everything Precious asked for 
 ## What had slipped: agreed on 23 December, never built, and never on the checklist
 | ID | What | Said where |
 |---|---|---|
-| SCH-01 | School asks class, **department** and **subject**. Today it has only Mathematics. | plan-school-classroom.md, He said |
+| SCH-01 | School asks **department**, **subject**, then class (his order of 25 December; design in `docs/design/new-look/`); topics are listed and downloaded, not in the app. Today it has only Mathematics. | plan-school-classroom.md, He said |
 | SCH-02 | **The whole curriculum** of each subject, old and new. Today: the usual mathematics topics by term. | the same |
 | SCH-03 | **WAEC, JAMB and NECO labels** on the topics, so that he knows what to study first, each with its syllabus line. Today: only on the parts inside the Quadratic equations lesson, none on the topic list. | the same |
 | SCH-07 | **Wrong answers come back** as a similar question some days later, and a topic is finished by solving. Today: he ticks a topic himself, and corrections are kept only in the exercise. | the same, Proposed 4 and 5 (order approved) |
@@ -16,7 +16,7 @@ The clean sweep of 24 December 2026, on his word: everything Precious asked for 
 | ID | What | State |
 |---|---|---|
 | SCH-04 | The other topics. 31 topics are listed, 1 has a lesson. | begun: Claude Duet's Indices was chosen in the blind comparison (24 December); written so far: Indices, Logarithms, Surds, Number bases (24 December). His word: they are stored and checked, and none goes into the app until all are done; the order is in `topics/kit/ORDER.md` |
-| SCH-05 | The look of School, topics and lessons, with pictures of our own. | he brings Pinterest pictures |
+| SCH-05 | The look of the whole app. | a design made 25 December, `docs/design/new-look/`; he judges it |
 | SCH-06 | Reading settings in lessons: style of letters, size, spacing, page. | with SCH-05 |
 | SCH-09 | The app as a monitor, with notifications. | later, his word of 24 December |
 | LSN-03 | The lesson maker, for any free model: checked by the app and by a second AI, one long or several short. | *his word* |

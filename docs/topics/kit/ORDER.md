@@ -37,4 +37,16 @@ JAMB first, because its examination comes first (15 to 25 March 2027), and each 
 33. `probability` Probability
 34. `construction-loci` Construction and loci
 
+All 34 are written and checked (25 December 2026).
+
+## The second list: what is still missing (Precious' word of 25 December 2026: begin)
+
+The first three have a place in School today with nothing behind them. The topics after that are to be settled from the syllabuses.
+
+35. `modular-arithmetic` Modular arithmetic (WAEC, NECO)
+36. `logic` Logical reasoning: statements, implications, truth tables, valid arguments (WAEC, NECO). School lists it in SS1 and in SS2: one topic, its parts say which class
+37. `proofs` Proofs of simple theorems: angles, triangles, parallelograms, circles (WAEC, NECO). It leans on `angles-polygons` and `circle-theorems`: do not teach those again, prove what they state
+
+38 and on: read the WAEC and NECO syllabuses line by line against `STATUS.md`, and the national SS1 to SS3 scheme as well. Write down here every line that no topic covers (look above all at graphs of functions and of motion, vectors and transformations in the plane, and linear programming), with where it is asked for and whether Nigerian candidates are asked it. A line that fits inside a finished topic is a new part of that topic, not a new topic. Then write them, the examined ones first.
+
 **After these comes the full curriculum**, which is kept, not dropped: every topic carries the exams that ask for it (JAMB, WAEC, NECO). First what WAEC and NECO ask and JAMB does not: `modular-arithmetic`, `logic`, `proofs`, and whatever else their syllabuses name when read.

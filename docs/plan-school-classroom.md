@@ -146,3 +146,17 @@ As agreed above. Small choices made while building: BODMAS is one of the basics;
 ### Quadratic equations as the model topic: step 1 done, step 2 begun (24 December)
 - The card, promises and question map: `docs/topics/mathematics/quadratic-equations/plan.md`. It shows what our lesson lacks: two parts (equations with fractions; reading more from the graph, with the tangent that WAEC and NECO ask for), a few reasons, and practice for seven kinds.
 - One part written to the standard, in the proposed look with reading settings (four styles, working printed or handwritten, five sizes, spacing, three pages): `docs/design/lesson-look/index.html`, for him to judge. **Since:** he left the look as it is for now, and the whole topic is written and recorded (0.28.0).
+
+### School, Amani, Conduit and the new look (25 December 2026)
+**He said:**
+- School: the department first (only Science for now), then the subject (Mathematics, English, Physics, Chemistry), then the class, then the topics.
+- **Topics are not put into the app; they are downloaded.** All are listed; one that is not on the phone shows it and has a download button. The app must stay light through every update.
+- Claude (Duet) writes the topics still missing: the second list in `ORDER.md` of the topics repository; the message was sent to Duet's channel.
+- Amani on every topic and in every notebook, a floating icon, a small chat that can fill the screen, settings from Knowvia. She explains, teaches step by step in the chat, checks his working **with the app's own checker**, takes him straight to a class, and points to other topics. "Super connected and intelligent."
+- His keys are in the app: Gemini, Groq, OpenRouter, NVIDIA, Tavily.
+- The voices: the small Kitten is too flat, he does not want it anywhere; the Gemini voices. He asked to hear the big Kitten (Kitten-TTS 2).
+- **The look:** an upgrade of everything, before building: expensive, premium, a bit of luxury, mature, never childish, "like I am the son of a king"; smooth transitions; a chat like a serious workspace, with beautiful moments when a message is sent and when she replies. Her icon must be alive: one sees whether she is idle or active.
+**Made for him to judge** (not built): `docs/design/new-look/`, https://claude.ai/artifact/8xJN97tsyNA546VM7oefvU . Green cloth, paper, gold; subjects as bound books; a topic's emblem and one colour for each branch; four forms of Amani (the queen, the signet, the living stone, the eclipse), all drawn live with the states resting, reading, thinking, answering, giving a hint; the chat as a workspace.
+**Found:** the text of all 34 topics is about 2.6 MB together; a topic's recorded class is about 11 MB. So the text of a topic and its class are two downloads, and the voice classes of Quadratic equations (11 MB) should leave the app too. Downloaded topics stay on the phone through an update.
+**We propose besides:** a question Amani solved earns no score; wrong answers come back some days later; she always shows what she is looking at; nothing is written on his page without his touch; the days left to JAMB on Home.
+**Waiting on him:** the look, her form, and his yes to putting the 34 topics where the app can fetch them (that place is public).
