@@ -1,4 +1,4 @@
-/* Derivatives and integrals in Check my working and in the marking (engine/calculus.js). node tests/engine/calculus.mjs */
+/* What the later topics showed: derivatives, integrals and ways of counting, in Check my working and in the marking (engine/calculus.js). node tests/engine/calculus.mjs */
 import { check } from '../../engine/working.js';
 import { mark } from '../../engine/marking.js';
 import { mathify } from '../../engine/mathify.js';
@@ -26,14 +26,17 @@ for (const [l, want, ask] of [
   [['∫_1^3(2x)dx=3^2-1^2', '3^2-1^2=8'], 'first ok'], [['∫_1^3(2x)dx=9'], 'wrong'], [['∫_1^4(x^(1/2))dx=14/3'], 'first'], [['∫_0^4(x^2-4x)dx=-32/3'], 'first'], [['∫_0^(π/2)(cos(x))dx=sin(90°)-sin(0°)'], 'first'], [['∫_0^(π/2)(cos(x))dx=sin(π/2)-sin(0)'], 'first'],
   /* an angle written with π is in radians; one that is not stays in degrees */
   [['sin(π/2)-sin(0)=1'], 'first'], [['sin(π/2)=0.5'], 'wrong'], [['sin(30)=0.5'], 'first'], [['cos(π/3)', '=1/2'], 'first ok'], [['x²=9', 'x=3 or x=-3'], 'first ok'],
+  /* ways of counting: 9C7 is a number, not 9 × C × 7; 4!=24 is a factorial */
+  [['9C7=36', '9C2=36'], 'first ok'], [['9C7=9C2', '9C2=(9×8)/(2×1)'], 'first ok'], [['6P6=720', '6P5=720'], 'first ok'], [['5C2=10', '5C2=11'], 'first wrong'], [['x=5C2×6C3', 'x=200'], 'first ok'], [['4!=24'], 'first'], [['4!=25'], 'wrong'], [['C=2πr', 'r=C/(2π)'], 'first ok'], [['5×2=10', '5×2=11'], 'first wrong'],
   /* the next of two points */
   [['x=(2+4)/2', 'x=3', 'y=(1+5)/2', 'y=3', 'x=(3+7)/2', 'x=5'], 'first ok maybe ok maybe ok'], [['x=(2+4)/2', 'x=4'], 'first wrong'], [['2x=6', 'x=3', 'x=4'], 'first ok wrong'],
 ]) eq(l.join(' | '), is(l, ask), want);
 
 for (const [a, l, w] of [['M(5, 5)', ['M(5, 5)'], 'r'], ['B(7, −5)', ['(-5, 7)'], 'w'], ['AB = 5, BC = 5', ['AB=5', 'BC=5'], 'r'], ['AB = 5, BC = 7', ['AB=7', 'BC=5'], 'w'], ['(2, −15) and (−2, 17)', ['(-2, 17)', '(2, -15)'], 'r'], ['(2, −15) and (−2, 17)', ['(-2, 17)'], 'u'], ['(2, −15) and (−2, 17)', ['(-2, 17), (2, 15)'], 'w'],
-  ['minimum (1, −2)', ['minimum point (1, -2)'], 'r'], ['minimum (1, −2)', ['(1, -2)'], 'u'], ['minimum (1, −2)', ['maximum (1, -2)'], 'w'], ['Maximum', ['It is a maximum'], 'r'], ['Maximum', ['minimum'], 'w'], ['Maximum', ['6'], 'u'],
+  ['minimum (1, −2)', ['minimum point (1, -2)'], 'r'], ['minimum (1, −2)', ['(1, -2)'], 'u'], ['minimum (1, −2)', ['maximum (1, -2)'], 'w'], ['(5, 0) or (−5, 0)', ['(-5,0) or (5,0)'], 'r'], ['Maximum', ['It is a maximum'], 'r'], ['Maximum', ['minimum'], 'w'], ['Maximum', ['6'], 'u'],
   ['36π cm²/s', ['(dA)/(dt)=36π cm²/s'], 'r'], ['36π cm²/s', ['36π'], 'r'], ['36π cm²/s', ['30π cm²/s'], 'w'], ['36π cm²/s', ['36π cm/s'], 'u'], ['10 m/s^2', ['10 m/s²'], 'r'], ['6x²', ['6x^2'], 'r'], ['6x^2', ['6x²'], 'r'],
   ['(dy)/(dx) = 12x^2(x^3 + 1)^3', ['(dy)/(dx)=12x^2(x^3+1)^3'], 'r'], ['(dy)/(dx) = 4(x^3 + 2x)^3(3x^2 + 2)', ['(dy)/(dx)=4(3x^2+2)(x^3+2x)^3'], 'r'], ['(dy)/(dx) = 4(x^3 + 2x)^3(3x^2 + 2)', ['(dy)/(dx)=4(x^3+2x)^3'], 'w'], ['(dy)/(dx) = 2x', ["f'(x)=2x"], 'r'], ['(dy)/(dx) = 2x', ['2x'], 'r'], ['x^4 + c', ['∫(4x^3)dx=x^4+c'], 'r']]) eq(`mark ${a} | ${l.join(' | ')}`, m(a, l), w);
+eq('x != 3 is still not equal', JSON.stringify(mathify('x != 3')).includes('≠'), true);
 eq('a curve in a picture is named with a raised figure', JSON.stringify(picture('line', { x: [-1, 3], y: [-2, 6], curves: [{ eq: 'y = x^2' }], lines: [{ eq: 'y = 2x − 1' }] }).key.map(k => k[0])), JSON.stringify(['y = 2x − 1', 'y = x²']));
 
 /* many curves: the right derivative and integral always pass, and one with a number changed is always found */

@@ -23,6 +23,7 @@ export function matrixAt(chars, from) {
 export function mathify(text) {
   let s = String(text ?? '');
   if (!s.trim() || s.length > MAX) return null;
+  s = s.replace(/([\d)]|(?<![A-Za-z])[nr])!=/g, '$1! =');   /* 4!=24 is a factorial, x != 3 is not */
   for (const [a, b] of SIGNS) s = s.split(a).join(b);
   const chars = [...s];
   let i = 0, made = false;

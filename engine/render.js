@@ -14,7 +14,7 @@ export const PITCH = 32, RULE = 30.8, TOP = 96, MARGIN_X = 68, PAGE_W = 600, WRI
 const NUM_R = 56, NUM_W = 52;
 const SHOW = { '-': '−', '*': '×' };
 /* signs that sit between two things get a little air on both sides (not when they only sign a number, as in −3) */
-const SPACED = new Set('+-−*×÷=<>≤≥≠±'.split(''));
+const SPACED = new Set('+-−*×÷=<>≤≥≠±≈'.split(''));
 const isOp = n => !!n && n.type === 'char' && n.mode !== 'text' && SPACED.has(n.v);
 
 const el = (tag, cls, attrs) => { const e = document.createElement(tag); if (cls) e.className = cls; if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };

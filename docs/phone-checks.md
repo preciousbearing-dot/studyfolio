@@ -183,7 +183,8 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] When the first new topic is out: Get the lesson, switch the internet off, and read, practise and submit.
 - [ ] After marking: See the full solution. Is every line clear?
 
-## 0.30.0 Gathered from the topics (not out yet)
+## 0.30.0 Gathered from the topics
+- [ ] Check my working: 9C7=36, then 9C2=36: both are right. Then 5C2=11: it says the two sides are not equal.
 - [ ] Check my working: y=x^3-12x, then dy/dx=3x^2-12 (dy/dx as a fraction), then x^2=4: every line follows. Change 3x^2 to 2x^2: it says so.
 - [ ] Check my working: x+y=10, x-y=4 on one line, then 2x=14, then x=7. Then change 14 to 15: it says so.
 - [ ] Check my working: (A∩B)∪(A∩B′), then =A∩(B∪B′), then =A. Every line is right.

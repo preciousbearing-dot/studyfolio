@@ -189,7 +189,7 @@ function News({ api, l }: { api: LessonApi; l: LessonData }) {
 
 /* ---------- words, maths, pictures ---------- */
 /** A cell of a table: words as they are, anything else as maths. */
-const cell = (t: string) => (/[$]|[a-z]{3}/i.test(t.replace(/sin|cos|tan|log|sqrt/g, '')) ? t : `$${t}$`);
+const cell = (t: string) => (/[$]|[a-z]{3}|\b(?:no|to|or|of|up|by|at|is)\b/i.test(t.replace(/sin|cos|tan|log|sqrt/g, '')) ? t : `$${t}$`);
 /** What stands in a power, a power of a power too. */
 const inPower = (l: Piece[]): ReactNode => l.map((p, i) => (p.sup ? <sup key={i}>{inPower(p.of || [])}</sup> : p.sub ? <sub key={i}>{inPower(p.of || [])}</sub> : p.bar ? <span key={i} className="sh-over">{p.t}</span> : p.i ? <i key={i}>{p.t}</i> : <Fragment key={i}>{p.t}</Fragment>));
 /** A matrix or a determinant in a sentence: rows and columns between tall brackets. */
