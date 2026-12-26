@@ -27,8 +27,8 @@ for pkg in $VAR instrument-serif gloock; do
     cp "$src/LICENSE" "$OUT/vendor/fonts/$pkg-LICENSE.txt"
   elif [ -n "${CI:-}" ]; then echo "missing font $pkg"; exit 1; fi
 done
-# the topics that come with the app: finished packs only (tools/topics.mjs puts them there)
-mkdir -p "$OUT/topics"; cp topics/*.json "$OUT/topics/"
+# topics are downloaded, never put into the app (his word, 25 December): it only carries the list, so that School can say what there is without internet
+mkdir -p "$OUT/topics"; echo '{"v":1,"topics":[]}' > "$OUT/topics/index.json"; cp topics/index.json "$OUT/topics/known.json"
 # the new shell, built by shell/ (npm run build) into build/shell
 if [ -f build/shell/shell.js ]; then mkdir -p "$OUT/shell"; cp build/shell/shell.js build/shell/shell.css "$OUT/shell/"
 else echo "build/shell is missing: run (cd shell && npm ci && npm run build) first"; exit 1; fi

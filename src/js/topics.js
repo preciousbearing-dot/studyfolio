@@ -1,5 +1,5 @@
 /* Topics that come as packs (engine/pack.js has the rules): what is on this phone, what can be had, and putting a newer one in place of an older.
-   A pack comes with the app (topics/ in www) or is downloaded; both go the same way: checked, then kept whole, as it came, in a database of their own
+   A pack is downloaded (the app carries only the list, known.json; one could also come with it, in topics/ of www); both go the same way: checked, then kept whole, as it came, in a database of their own
    ("studyfolio-topics"), so that they are never part of his notebooks, his daily copies or a saved copy, and can always be had again.
      packs[id] = { id, topic, version, raw, bytes, at, kept: [old questions he still has in a notebook] }      meta: index (what can be had), tried (when)
    A topic that is here opens without internet. Newer printings of topics he has are fetched by themselves, at most once a day, when School is opened;
@@ -28,7 +28,7 @@ const best = id => { const a = P.offer(T.shipped, id).e, b = P.offer(T.index, id
 /* everything that is here, read once */
 let started = null;
 const start = () => (started ??= (async () => {
-  T.shipped = P.cleanIndex(JSON.parse(await local('index.json').catch(() => '{}'))); T.index = P.cleanIndex(await get('meta', 'index'));
+  T.shipped = P.cleanIndex(JSON.parse(await local('index.json').catch(() => '{}'))); T.index = P.cleanIndex(await get('meta', 'index')); if (!T.index.length) T.index = P.cleanIndex(JSON.parse(await local('known.json').catch(() => '{}')));   /* before the first look: the list this app was built with */
   T.list = new Map(); try { for (const r of await req((await at('packs')).getAll())) T.list.set(r.id, { id: r.id, topic: r.topic, version: r.version, bytes: r.bytes, at: r.at }); } catch (e) { /* the database will not open: what comes with the app still does */ }
   /* what came with this version of the app, and is newer than what is here */
   for (const id of new Set(T.shipped.map(e => e.id))) { const e = P.offer(T.shipped, id).e, h = T.list.get(id); if (e && (!h || h.version < e.version)) await fetchOne(e, local).catch(() => {}); }
