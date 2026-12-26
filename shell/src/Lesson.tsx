@@ -73,9 +73,9 @@ export function LessonCards({ topic }: { topic: string }) {
   return (
     <>
       {cards}
-      <button className="sh-row sh-lescard" disabled={o.busy} onClick={() => void fetch()}>
+      <button className="sh-row sh-lescard" disabled={o.busy && !o.off} onClick={() => void fetch()}>
         <span className="sh-row-text">
-          <b>{o.busy ? 'Getting the lesson…' : 'Get the lesson'}</b>
+          <b>{o.busy && !o.off ? 'Getting the lesson…' : 'Get the lesson'}</b>
           <small>{o.busy ? (o.off ? 'Waiting for internet. It goes on by itself.' : 'You can go on using the app, or leave it') : [o.more ? o.topic : '', o.parts ? `${o.parts} short parts` : '', o.bytes ? kb(o.bytes) : '', 'then it opens without internet'].filter(Boolean).join(', ')}</small>
         </span>
         {o.busy ? <Ring share={o.share ?? 0}><em>{Math.round((o.share ?? 0) * 100)}</em></Ring> : <span className="sh-round"><Icon name="down" size={20} width={1.9} /></span>}

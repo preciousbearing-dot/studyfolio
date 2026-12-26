@@ -153,7 +153,7 @@ function useStates(cls: string): Record<string, TopicState> {
 function GetOne({ t, s, say }: { t: string; s: TopicState; say: (m: string) => void }) {
   const go = async () => { const e = await (await lessons()).topics.getAll(s.get); say(e); };
   return (
-    <button className={'sh-get' + (s.busy ? ' busy' : '')} disabled={s.busy} aria-label={s.busy ? `Getting ${t}, ${Math.round(s.share * 100)} percent` : `Download ${t}, ${kb(s.bytes)}`} onClick={() => void go()}>
+    <button className={'sh-get' + (s.busy ? ' busy' : '')} disabled={s.busy && !s.off} aria-label={s.busy && !s.off ? `Getting ${t}, ${Math.round(s.share * 100)} percent` : `Download ${t}, ${kb(s.bytes)}`} onClick={() => void go()}>
       {s.busy ? <Ring share={s.share}><Icon name="down" size={18} width={1.9} /></Ring> : <Icon name="down" size={20} width={1.9} />}
     </button>
   );
@@ -167,7 +167,7 @@ function GetAll({ cls, st, say }: { cls: string; st: Record<string, TopicState>;
   const go = async () => { say(''); const e = await (await lessons()).topics.getAll(ids); say(e || `The lessons of ${cls} are on your phone.`); };
   const n = first.current, share = n ? (n - ids.length + l.reduce((x, y) => x + y.share, 0)) / n : 0;
   return (
-    <button className="sh-row sh-getall" disabled={busy} onClick={() => void go()}>
+    <button className="sh-row sh-getall" disabled={busy && !off} onClick={() => void go()}>
       <span className="sh-row-text">
         <b>{busy ? `Getting them: ${n - ids.length} of ${n}` : `Download all of ${cls}`}</b>
         <small>{busy ? (off ? 'Waiting for internet. It goes on by itself.' : 'You can go on using the app, or leave it') : `${ids.length} lessons, ${kb(l.reduce((x, y) => x + y.bytes, 0))}. They then open without internet.`}</small>
