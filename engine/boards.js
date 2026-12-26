@@ -12,7 +12,7 @@
    Acts on what is there:
      ['p' | 'o' | 'u' | 'v' | 'x' | 's', what, colour, line]   point, ring, underline, tick, cross out, slide along
    What: a piece of the last line that has it ('b^2-4ac'; 'x^2+[6x]' is the 6x of x^2+6x), of the line named when there is one; or '#part'.
-   A figure is { w, h, parts: { name: part } }, at most 326 wide; a part is { l: [[x, y], ...], close, c, fill } a line, or { t: words, at: [x, y], size, c }
+   A figure is { w, h, parts: { name: part } }, at most 326 wide; a part is { l: [[x, y], ...], close, c, fill, thin, thick, dash } a line (thin: a faint one, as of a grid; thick: a ray on a number line; dash: a broken one), or { t: words, at: [x, y], size, c }
    words from the left end of their baseline, or { way: [[x, y], [x, y]] } a way to point at or slide along, never seen. The parts of a graph: #axes (its paper, drawn
    by 'g'), #c1 #c2 #c3 its curves, #dots all its points, #dot1 ... one of them.
    What a step leans on, for whoever has forgotten it (engine/basics.js; not tied to her words, and no part of what was recorded):

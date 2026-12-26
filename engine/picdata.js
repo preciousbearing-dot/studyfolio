@@ -23,6 +23,7 @@ function half(t) {
   return { line: r, strict: /[<>]/.test(m[2]), in: (x, y) => up * (r.up !== undefined ? x - r.up : y - r.at(x)) };
 }
 export function plane(d) {
+  void d.deg;                    /* degrees are seen from sin, cos and tan; saying so is no mistake */
   if (!pair(d.x) || !pair(d.y) || d.x[0] >= d.x[1] || d.y[0] >= d.y[1]) no('x and y are the ends of the axes, such as [-3, 5]');
   const st = list(d.step), ax = [d.x, d.y].map((q, k) => { const s = fin(st[k]) && st[k] > 0 ? st[k] : scaleFor(q, 10).step; return whole(q[0], q[1], s); }), [X, Y] = ax, nx = steps(X).length - 1, ny = steps(Y).length - 1; if (nx > 24 || ny > 24) no('more than 24 squares on an axis: give a larger step');
   const p = pen(), deg = d.radians !== true, L = X[0] < 0 ? 26 : Math.max(26, ...steps(Y).map(v => wide(tidy(v), 11) + 9)), uw = (W - L - 18) / nx, uh = Math.max(14, Math.min(uw, 30, 300 / ny)), H = uh * ny, x = v => L + (v - X[0]) / (X[1] - X[0]) * (W - L - 18), y = v => H - (v - Y[0]) / (Y[1] - Y[0]) * H, x0 = x(Math.max(X[0], Math.min(X[1], 0))), y0 = y(Math.max(Y[0], Math.min(Y[1], 0)));

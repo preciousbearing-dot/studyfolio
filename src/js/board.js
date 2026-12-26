@@ -23,6 +23,8 @@ const el = (tag, cls, up) => { const e = document.createElement(tag); if (cls) e
 
 /* ---------- strokes: { pts, w, c } ---------- */
 const seed = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5; return v - Math.floor(v) - 0.5; };
+/* a broken line: 7 on, 5 off, the pen lifted between */
+function dashes(l) { const out = []; let on = true, left = 7, cur = [l[0]]; for (let i = 1; i < l.length; i++) { let a = l[i - 1], d = Math.hypot(l[i][0] - a[0], l[i][1] - a[1]); while (d > left) { const t = left / d; a = [a[0] + (l[i][0] - a[0]) * t, a[1] + (l[i][1] - a[1]) * t]; if (on) { cur.push(a); out.push(cur); } cur = [a]; d -= left; on = !on; left = on ? 7 : 5; } left -= d; if (on) cur.push(l[i]); } if (on && cur.length > 1) out.push(cur); return out.length ? out : [l]; }
 /* a line by hand is never quite straight */
 function straight(pts, close, wob = 1.5) {
   const out = [], P = close ? [...pts, pts[0]] : pts;
@@ -102,7 +104,7 @@ function lay(lab, board) {
       const c = q.c || 'ink', at = p => [x + p[0], t0 + p[1]];
       if (q.t) { const p = at(q.at), w = writing(lab, /[\^√/]/.test(q.t) ? lineNodes(['w', q.t]) : wordNodes(q.t), q.size || 21, p[0], p[1], 200); parts[n] = { strokes: strokesOf(w).map(s => ({ ...s, c })), box: w.box }; none += w.lost; }
       else if (q.way) { const w = q.way.map(at); parts[n] = { strokes: [], box: around(w), way: w }; }
-      else { const l = q.l.map(at); parts[n] = { strokes: [{ pts: straight(l, q.close), w: 2.2, c }], box: around(l), way: [l[0], l[1]], fill: q.fill && l, c }; }
+      else { const l = q.l.map(at); const w = q.thin ? 1 : q.thick ? 4.4 : 2.2; parts[n] = { strokes: (q.dash ? dashes(l) : [straight(l, q.close)]).map(pts => ({ pts, w, c: q.thin && !q.c ? 'num' : c })), box: around(l), way: [l[0], l[1]], fill: q.fill && l, c }; }
     }
   }
   /* the acts in order: lines, figures and graphs take their places as they come */
@@ -113,7 +115,7 @@ function lay(lab, board) {
     if (!A) return pen('title', { strokes: strokesOf(title), c: 'v', box: title.box });
     if (isLine(A)) { const it = start(m), cs = it.chars.slice(m.from, m.to === Infinity ? undefined : m.to); return pen(A[0], { strokes: cs.flatMap(c => c.strokes), c: it.c, box: join(cs.map(c => c.box)) }); }
     if (A[0] === 'g') { start(m); return pen('g', { ...parts.axes, c: 'num' }); }
-    if (A[0] === 'd') { const ps = A[1].split(' ').map(n => parts[n.slice(1)]), fill = ps.find(p => p.fill); return pen('d', { strokes: ps.flatMap(p => p.strokes), box: join(ps.map(p => p.box)), c: 'ink', fill: fill && fill.fill, fc: fill && fill.c }); }
+    if (A[0] === 'd') { const ps = A[1].split(' ').map(n => parts[n.slice(1)]), fills = ps.filter(p => p.fill).map(p => [p.fill, p.c]); return pen('d', { strokes: ps.flatMap(p => p.strokes), box: join(ps.map(p => p.box)), c: 'ink', fills }); }
     const at = find(A[1], A[3]) || { box: [LEFT, 0, LEFT + 10, 10], way: [[LEFT, 5], [LEFT + 10, 5]], none: true }, c = A[2] || (A[0] === 'o' || A[0] === 'x' ? 'p' : 'm'); if (at.none) none += ' ' + A[1];
     if (A[0] === 'p' || A[0] === 's') return pen(A[0], { ...at, strokes: null, c });
     return pen(A[0], { strokes: MARK[A[0]](at.box), box: at.box, c });
@@ -131,7 +133,7 @@ function lay(lab, board) {
 /* ---------- a mark of the pen: where the nib is at p from 0 to 1, and how much is drawn ---------- */
 const HOP = 0.55;      /* a move in the air costs this much of its length: the pen is quicker off the paper */
 function pen(kind, th) {
-  const [l, t, r, b] = th.box, a = { kind, c: th.c, box: th.box, fill: th.fill, fc: th.fc, paper: th.paper };
+  const [l, t, r, b] = th.box, a = { kind, c: th.c, box: th.box, fills: th.fills, paper: th.paper };
   if (kind === 'p') { const x = (l + r) / 2 + 1, y = b - t > 60 ? (t + b) / 2 : b + 3; a.at = p => [x, y, p < 0.12 || p > 0.62 ? 1 : 0.5 + 0.5 * Math.cos((p - 0.12) / 0.5 * Math.PI * 4)]; a.glow = [l, t, r, b]; a.len = 0; return a; }
   if (kind === 's') {
     const w = th.along || straight(th.way, false, 0), at = [0]; for (let i = 1; i < w.length; i++) at.push(at[i - 1] + hyp(w[i][0] - w[i - 1][0], w[i][1] - w[i - 1][1])); const L = at[at.length - 1] || 1;
@@ -223,7 +225,7 @@ export function createBoard(host, boards, { say = () => {}, take = null, src = '
     host.style.setProperty('--bd-row', ROW * z[n] + 'px'); host.style.setProperty('--bd-x', ox[n] + 15 * z[n] + 'px'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(k, 0, 0, k, ox[n] * dpr - (still ? 0 : gone * cv.width), 0); g.lineCap = g.lineJoin = 'round';
     const mine = acts.filter(a => a.b === n && t >= a.t0), pOf = a => (still ? 1 : clamp((t - a.t0) / (a.t1 - a.t0)));
     for (const a of mine) { const p = pOf(a), fade = clamp(1.4 - (t - a.t1) / 0.5) * clamp(p / 0.15); if (a.paper) paper(a.paper, clamp(p * 2));
-      if (a.fill) { g.globalAlpha = p * 0.16; g.fillStyle = col(a.fc); g.beginPath(); a.fill.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.fill(); g.globalAlpha = 1; }
+      for (const [f, c] of a.fills || []) { g.globalAlpha = p * 0.16; g.fillStyle = col(c); g.beginPath(); f.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.fill(); g.globalAlpha = 1; }
       if (a.glow && fade > 0) { const [l, u, r, b] = a.glow; g.globalAlpha = Math.min(1, fade) * 0.34; g.fillStyle = col('glow'); g.beginPath(); g.roundRect(l - 4, u - 4, r - l + 8, b - u + 8, 7); g.fill(); g.globalAlpha = 1; }
       if (a.slide && fade > 0) { g.globalAlpha = Math.min(1, fade) * 0.55; g.strokeStyle = col('glow'); g.lineWidth = 7; g.beginPath(); a.upto(p).forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.stroke(); g.globalAlpha = 1; } }
     for (const a of mine) if (a.seg) ink(a, pOf(a)); place(t, n); putMarks(n);

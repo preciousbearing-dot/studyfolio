@@ -9,7 +9,7 @@
    Pure: no screen, no network (src/js/maker.js has those). */
 import { aloud, saidWith } from './speak.js';
 import { faults, flat, inWords, lineNodes, parse } from './boards.js';
-import { picture } from './pictures.js';
+import { drawn } from './drawfig.js';
 
 /* her voice: the words the first voice was designed with (his Voice 1), and how she speaks in every sentence. Both as in tools/voice. */
 export const VOICE = { id: 'voice_6puqmf9s42fm', model: 'gemini-3.8-flash-tts', design: 'A 20 year old Nigerian university student, female, young, sweet, clear and light voice with a natural smile in it. Educated, well-spoken Nigerian English, sound grammar and crisp diction, with a gentle but unmistakable Nigerian accent and West African melody. Soft-spoken and caring like a best friend sitting beside you. She knows the subject fully and is sure of herself; she explains with quiet excitement, never like a teacher or a presenter.' };
@@ -152,19 +152,8 @@ const headOf = t => { const m = /^\s*\*\*([^*]+?)[.:]?\*\*/.exec(t || ''), h = m
 
 /* a picture of the lesson as a figure of the board: its lines, then its words, drawn in three strokes of the pen */
 export function figure(pic) {
-  const r = pic && pic.data ? picture(pic.type, pic.data) : { why: 1 }; if (r.why || r.tight?.length) return null;
-  const [bx, by, bw, bh] = r.box, z = Math.min(1, 318 / bw, 300 / bh), X = v => +((v - bx) * z).toFixed(1), Y = v => +((v - by) * z).toFixed(1), parts = {}, group = { main: [], thin: [], word: [] }; let n = 0;
-  for (const i of r.items) {
-    const name = 'q' + n++; if (n > 130) return null;
-    if (i[0] === 'path') {
-      const runs = i[1].match(/M[^M]*/g) || [], fine = /thin|grid|net|dash/.test(i[2] || '');
-      for (const [k, s] of runs.entries()) { let l = [...s.matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)].map(m => [X(+m[1]), Y(+m[2])]); if (/[ACQ]/i.test(s.slice(1))) return null; if (l.length > 60) { const e = (l.length - 1) / 59; l = Array.from({ length: 60 }, (_, j) => l[Math.round(j * e)]); } if (l.length < 2) continue; const id = name + (k ? 'x' + k : ''); parts[id] = { l, ...(/Z\s*$/.test(s) ? { close: true } : {}), ...(/\bc0\b/.test(i[2] || '') ? { c: 'v' } : {}) }; group[fine ? 'thin' : 'main'].push(id); }
-    } else if (i[0] === 'dot') { const x = X(i[1]), y = Y(i[2]); parts[name] = { l: [[x - 1, y], [x + 1, y + 1], [x, y - 1], [x - 1, y]], c: 'p' }; group.main.push(name); }
-    else if (i[0] === 'text') { const t = String(i[3]).trim().replace(/ℰ/g, 'E').replace(/[²³⁴]/g, c => '^' + '²³⁴'.indexOf(c).toString().replace(/\d/, d => +d + 2)); if (!t || t.length > 24) { if (t) return null; continue; } const size = Math.max(14, Math.min(20, (i[6] || 13) * z * 1.15)), w = t.length * size * 0.5; parts[name] = { t, size: +size.toFixed(1), at: [Math.max(0, +(X(i[1]) - (i[4] === 'middle' ? w / 2 : i[4] === 'end' ? w : 0)).toFixed(1)), Y(i[2])], ...(/strong/.test(i[5] || '') ? { c: 'm' } : {}) }; group.word.push(name); }
-    else return null;
-  }
-  const acts = [group.main, group.thin, group.word].filter(g => g.length).map(g => g.map(x => '#' + x).join(' ')).filter(t => t.length <= 1200);
-  return acts.length ? { f: { w: 326, h: Math.ceil(bh * z) + 6, parts }, acts } : null;
+  const r = drawn(pic); if (r.why || r.tight.length) return null; const of = (...k) => r.pieces.filter(p => k.includes(p.kind)).map(p => '#' + p.id).join(' ');
+  const acts = [of('main'), of('grid', 'thin', 'shade'), of('word', 'key')].filter(t => t && t.length <= 1200); return acts.length ? { f: r.f, acts } : null;
 }
 
 /* ---------- the steps of a class ---------- */

@@ -48,6 +48,14 @@ Beside the stages: the posts and the motion video. The material is kept in `arch
 Not built, all Later: TYPE-04, LINE-08, NUM-12, NUM-13, A11Y-09, A11Y-10, SAVE-14. SAVE-15 (AI never overwrites his work) is a rule for Amani; snapping keeps it already.
 Partly, most needing a real phone to close: VIEW-03, VIEW-07, VIEW-13, CUR-09, NOTE-13, KEY-15, UNDO-01, INK-06, A11Y-01, PERF-02, PERF-05, EDGE-11, EDGE-32.
 
+## The demonstration table (his wish of 26 December)
+Things done in front of the student, laid over a finished class and tied to her words, without recording again. In this order, each shown to him first:
+1. A sheet of paper that folds (Indices, `what`): the sample he judges. Then: her two hands holding it, to be talked about.
+2. Coins and naira notes; dice, cards and coloured balls; a balance; solids that turn, open flat and fill; an orange or pizza cut into parts; the globe; a ladder, a kite, a tree; a ship sailing its bearings.
+3. Physics and chemistry later, with keys of their own.
+Which classes want one: "Demonstrations wanted" in `studyfolio-topics/CLASSES.md`.
+Also wanted: a teaser, a launch film and posts, after the sample.
+
 ## Waiting on Precious
 - The phone checks from 0.10.0 on: 135, in `phone-checks.md`. None is ticked; `main` stays at 0.9.8 until then.
 - His pictures for the design of School.
