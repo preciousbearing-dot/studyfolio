@@ -41,7 +41,7 @@ export function MakeClass({ api, topic, pack, id }: { api: LessonApi; topic: str
   }
   if (st && st.at >= 0) return (
     <section className="sh-making" aria-label="Your class waits its turn">
-      <h4>{st.held === 'stopped' ? 'Paused' : st.held === 'used' ? 'It goes on tomorrow' : st.held ? 'It goes on by itself' : 'It has its place in the line'}</h4>
+      <h4>{st.held === 'stopped' ? 'Paused' : st.held === 'used' ? `It goes on ${when(m!.line().wait)}` : st.held ? 'It goes on by itself' : 'It has its place in the line'}</h4>
       <p aria-live="polite">{st.say || (st.at === 1 ? 'It is next. Amani is still on another class.' : `${st.at} classes are before it.`)}</p>
       <div className="sh-mkgo">
         {(st.held === 'stopped' || st.held === 'busy' || st.held === 'off') && <button className="sh-cta small" onClick={() => void m!.goOn()}>Go on</button>}

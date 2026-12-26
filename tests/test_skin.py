@@ -79,11 +79,11 @@ with sync_playwright() as p:
 
     # ---- Settings in the brand's own arrangement: cards, a page for each matter, a search; and nothing he could set before is gone
     ev("DATA.look={};DATA.mode='light';DATA.ink={...DATA.ink,on:1};render()"); pg.click('#shell [aria-label="Settings"]'); w(330)
-    check('ten cards, each with its picture, and none of the old list of rows', pg.locator('#shell .sh-sets button img').count() == 10 and pg.locator('#shell .sh-panel .sh-row').count() == 0)
+    check('eleven cards, each with its picture, and none of the old list of rows', pg.locator('#shell .sh-sets button img').count() == 11 and pg.locator('#shell .sh-panel .sh-row').count() == 0)
     WANT = {'Look': ['Theme', 'Light or dark', 'Strong colour', 'The sky on Home'], 'Letters': ['Letters', 'The greeting on Home', 'Reading a lesson'],
             'Handwriting': ['Handwriting', 'Smaller writing', 'Larger writing', 'The hand', 'Show the hand', 'Hand size', 'Writing hand', 'Speed', 'Pace', 'InkHand drawing'], 'Notebook': ['Your notebook', 'The page', 'Turning a page'],
             'Tools': ['Calculator design', 'Angles', 'Decimal places', 'Rough paper', 'How wide it opens', 'Shapes are drawn', 'Unit to start with', 'Size on the page', 'Corner names', 'Drawn with a finger'], 'Classroom': ['Teach me on', 'Her voice', 'Speed'],
-            'Amani': ['She speaks up', 'In a bubble', 'Hear from her now', 'She answers with', 'How she teaches', 'What she remembers', 'AI keys'], 'Copies': ['Save a copy of all', 'Send a copy', 'Open a saved copy', 'Daily copies on this phone', 'Recently deleted'], 'On this phone': ['Look for newer lessons'], 'The app': ['Updates', 'Watch the welcome again', 'Load test notebook', 'Load stress notebook', 'Key speed']}
+            'Amani': ['She speaks up', 'In a bubble', 'Hear from her now', 'She answers with', 'How she teaches', 'What she remembers', 'AI keys'], 'Copies': ['Save a copy of all', 'Send a copy', 'Open a saved copy', 'Daily copies on this phone', 'Recently deleted'], 'Messages': ['When something is ready', 'Amani, once a day', 'At what time'], 'On this phone': ['Download every topic', 'Make every class', 'Look for newer lessons'], 'The app': ['Updates', 'Watch the welcome again', 'Load test notebook', 'Load stress notebook', 'Key speed']}
     if ev('APP_CHANNEL') != 'test': WANT['The app'] = ['Updates', 'Watch the welcome again']   # the rows for testing are only in the test app
     for x, names_ in WANT.items():
         pg.click(f'#shell .sh-sets button:has(b:text-is("{x}"))'); w(250); t = pg.inner_text('#shell .sh-panel:last-child'); gone = [n for n in names_ if n not in t and not pg.locator(f'#shell .sh-panel:last-child [aria-label="{n}"]').count()]
