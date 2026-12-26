@@ -47,14 +47,27 @@ if (System.getenv('STUDYFOLIO_KEYSTORE')) {
 edit(root / 'variables.gradle', r'targetSdkVersion\s*=\s*\d+', 'targetSdkVersion = 34')
 # If the app is ever uninstalled, Android offers to keep the notebooks instead of silently deleting them.
 edit(main / 'AndroidManifest.xml', r'android:allowBackup="true"', 'android:allowBackup="true" android:hasFragileUserData="true"')
-# In-app updater: permission to ask for installs, and a file provider for the downloaded APK.
+# In-app updater: permission to ask for installs, and a file provider for the downloaded APK. Work that goes on while he is in another app
+# (StudyFolioWorkService), and Amani's one message a day, also after the phone was switched off and on (StudyFolioReminder).
 manifest = main / 'AndroidManifest.xml'
 edit(manifest, r'<application', '''<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application''')
 edit(manifest, r'</application>', '''    <provider android:name=".StudyFolioUpdateProvider" android:authorities="${applicationId}.update" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/update_paths" />
         </provider>
+        <service android:name=".StudyFolioWorkService" android:exported="false" android:foregroundServiceType="dataSync" android:stopWithTask="false" />
+        <receiver android:name=".StudyFolioReminder" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>''')
 # Snapping a question (EX-04): Android 11 and later hide the camera app from an app that does not say it looks for one. The camera app takes the
 # photo, so no camera permission is asked for. The same holds for the phone's voice (StudyFolioVoicePlugin).

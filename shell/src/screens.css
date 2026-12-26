@@ -515,3 +515,59 @@ html[data-dark] .sh-app .sh-clay img:first-child { filter: grayscale(1) brightne
 .sh-mem > div > button:last-child:not(.sh-chip) { flex: none; width: 44px; height: 44px; display: grid; place-items: center; color: var(--mute); }
 .sh-mem textarea { flex: 1; min-width: 0; margin: 10px 0; padding: 12px 14px; border: 0; border-radius: 18px; background: var(--card); color: var(--ink); font: 400 17px/1.4 var(--ui); resize: none; }
 .sh-mem.facts p { margin: 0; padding: 12px 0; border-top: 1px solid var(--rule); font: 400 16px/1.45 var(--ui); }
+
+/* ---------- how far something has come, and what goes on by itself (0.37.0) ---------- */
+.sh-ring { position: relative; flex: none; display: grid; place-items: center; border-radius: 50%; color: var(--fg); }
+.sh-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); fill: none; stroke-width: 4; stroke-linecap: round; }
+.sh-ring > svg circle { stroke: color-mix(in srgb, currentColor 16%, transparent); }
+.sh-ring > svg circle + circle { stroke: var(--forest); transition: stroke-dasharray 0.3s ease-out; }
+.sh-ring.turn > svg { animation: sh-round 1.1s linear infinite; }
+.sh-ring > span { position: relative; display: grid; place-items: center; }
+.sh-ring > span svg { position: static; width: 18px; height: 18px; transform: none; }
+.sh-ring em { font: 640 14px/1 var(--ui); font-style: normal; }
+@keyframes sh-round { to { transform: rotate(270deg); } }
+@media (prefers-reduced-motion: reduce) { .sh-ring.turn > svg { animation: none; } }
+.sh-topic .sh-get.busy { background: none; color: var(--fg); opacity: 1; }
+.sh-topic .sh-get.busy svg { animation: none; }
+.sh-topic .sh-get.busy .sh-ring.turn > svg { animation: sh-round 1.1s linear infinite; }
+.sh-app .sh-row:disabled .sh-ring { opacity: 1; }
+.sh-mkgo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+.sh-mkgo .sh-chip, .sh-making .sh-mkgo .sh-cta { margin: 0; }
+.sh-mkgo .sh-cta { width: auto; min-height: 46px; padding: 0 24px !important; }
+.sh-mkhd { display: flex; align-items: center; gap: 16px; }
+.sh-mkhd > span:last-child { flex: 1; min-width: 0; }
+.sh-making .sh-mkhd p, .sh-read .sh-making .sh-mkhd p { margin: 4px 0 0; font: 400 14.5px/1.4 var(--ui); color: var(--mute); }
+.sh-allcls { margin: 0 0 22px; }
+.sh-notecard { position: absolute; z-index: 59; left: 16px; right: 16px; top: calc(env(safe-area-inset-top, 0px) + 12px); max-width: 428px; margin: 0 auto; padding: 14px 18px !important; border-radius: 22px; background: var(--card) !important; color: var(--fg); text-align: left; box-shadow: 0 14px 40px rgb(8 9 12 / 0.28), inset 0 0 0 1px var(--rule); animation: sh-noteup 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.sh-notecard b { display: block; font: 600 16px/1.25 var(--ui); letter-spacing: -0.01em; }
+.sh-notecard small { display: block; margin-top: 3px; font: 400 14px/1.35 var(--ui); color: var(--mute); }
+@keyframes sh-noteup { from { opacity: 0; transform: translateY(-16px); } }
+@media (prefers-reduced-motion: reduce) { .sh-notecard { animation: none; } }
+
+/* ---------- a new version of the app ---------- */
+#update { place-items: end center; padding: 12px; background: rgb(8 9 12 / 0.55); }
+#update .dialog { display: flex; flex-direction: column; max-width: 440px; max-height: min(86%, 720px); padding: 24px 22px 18px; border: 0; border-radius: 30px; overflow: hidden; background: var(--bg); color: var(--fg); font-family: var(--ui); box-shadow: 0 24px 70px rgb(8 9 12 / 0.4); animation: sh-upcard 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes sh-upcard { from { transform: translateY(40px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #update .dialog { animation: none; } }
+#update .uphead small { font: 600 13px var(--ui); letter-spacing: 0; text-transform: none; color: var(--forest); }
+#update h3 { margin: 4px 0 0; font: 640 30px/1.08 var(--ui); letter-spacing: -0.035em; }
+#update .note { margin: 6px 0 0; font: 400 14.5px/1.45 var(--ui); color: var(--mute); text-align: left; }
+#update .upbar:not(:empty) { margin-top: 18px; }
+#update .progress { height: 8px; }
+#update .progress i { background: var(--forest); }
+#update .pline { margin: 10px 0 0; font: 500 14px var(--ui); }
+#update .pline span { color: var(--mute); }
+#update .warn { margin: 10px 0 0; font: 400 14.5px/1.45 var(--ui); color: var(--bad); }
+#update .upready { margin: 0; font: 500 15.5px/1.45 var(--ui); }
+#update .upnews { flex: 1; min-height: 0; margin: 16px -22px 0; padding: 0 22px 8px; overflow: auto; border-top: 1px solid var(--rule); }
+#update .upnews:empty { display: none; }
+#update h4 { margin: 18px 0 8px; font: 600 17px/1.2 var(--ui); letter-spacing: -0.02em; }
+#update ul { margin: 0; padding: 0; list-style: none; }
+#update li { padding: 10px 0; border-top: 1px solid var(--rule); font: 400 15px/1.5 var(--ui); }
+#update li:first-child { border-top: 0; }
+#update li b { display: block; font-weight: 600; }
+#update .actions { flex: none; margin: 0; padding-top: 14px; }
+#update .actions .cta { flex: 1; min-height: 54px; border: 0; border-radius: 27px; background: var(--forest); color: var(--onp); font: 600 16.5px var(--ui); }
+#update .actions .chip { min-height: 54px; padding: 0 22px; border: 0; border-radius: 27px; background: color-mix(in srgb, var(--fg) 8%, transparent); color: var(--fg); font: 600 16px var(--ui); }
+.sh-group > .sh-row.still + .sh-row.still { border-top: 0; }
+.sh-group > .sh-row.still:last-child { border-bottom: 0 !important; }

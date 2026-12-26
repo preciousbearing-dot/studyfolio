@@ -232,7 +232,7 @@ load().then(()=>{
     if(window.SHELL)SHELL.loaded();
     setTimeout(()=>{const c=$('#boot');if(c)c.remove()},8000);
     /* the update check waits until the splash and welcome tour are over, so its pop-up never covers them */
-    (window.SHELL?SHELL.whenApp():Promise.resolve()).then(()=>setTimeout(()=>checkUpdate(false),CHECK_AFTER));
+    (window.SHELL?SHELL.whenApp():Promise.resolve()).then(()=>{setTimeout(()=>checkUpdate(false),CHECK_AFTER);WORK.start()});
     if(document.fonts)document.fonts.load("18px 'StudyFolio Signs'",'≈').catch(()=>{});   /* there before the first ≈ is measured */
     if(document.fonts)document.fonts.ready.then(()=>{if(B2())NB2.relayout()});
   }});

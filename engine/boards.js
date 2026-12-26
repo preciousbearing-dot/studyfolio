@@ -104,7 +104,7 @@ export function sign(boards) { let h = 2166136261; for (const c of JSON.stringif
 /* what is wrong with a lesson for the board: [] when nothing is. A lesson made by an AI must pass this before it is shown. */
 export function faults(boards) {
   const bad = [], str = (v, n = 200) => typeof v === 'string' && !!v.trim() && v.length <= n, num = v => typeof v === 'number' && Number.isFinite(v), nums = (l, n) => Array.isArray(l) && l.length === n && l.every(num), dots = l => Array.isArray(l) && l.length > 1 && l.length <= 60 && l.every(p => nums(p, 2) && p.every(v => Math.abs(v) < 1000));
-  if (!Array.isArray(boards) || !boards.length || boards.length > 12) return ['no boards'];
+  if (!Array.isArray(boards) || !boards.length || boards.length > 18) return ['no boards'];
   boards.forEach((b, i) => {
     const say = t => bad.push(`board ${i + 1}: ${t}`);
     if (!b || !str(b.t, 40) || !Array.isArray(b.s) || !b.s.length || b.s.length > 40) return say('not a board');
@@ -126,7 +126,7 @@ export function faults(boards) {
           if (!revision(a[1])) no('no such revision'); else if (s.slice(1).filter(x => Array.isArray(x) && isAsk(x)).length > 3) no('too many in one step');
           else if (a[2] === undefined ? !lines.length : !str(a[2], 60) || !(a[3] === undefined ? lines : lines.filter(x => x.src === a[3])).some(x => { const q = target(a[2], x.w); return q.n && x.t.includes(q.t); })) no('not on the board');
         }
-        else if (a[0] === 'd') { if (!str(a[1], 120) || !a[1].split(' ').every(n => n[0] === '#' && parts.has(n.slice(1)))) no('no such part'); }
+        else if (a[0] === 'd') { if (!str(a[1], 1200) || !a[1].split(' ').every(n => n[0] === '#' && parts.has(n.slice(1)))) no('no such part'); }
         else if (a[0] === 'f') {
           const f = a[1]; if (!f || !num(f.w) || !num(f.h) || f.w > 326 || f.h > 400 || f.w <= 0 || f.h <= 0 || !f.parts || typeof f.parts !== 'object') { no('not a figure'); continue; }
           parts.clear(); for (const [n, q] of Object.entries(f.parts)) { if (!/^[a-z][a-z0-9]{0,11}$/i.test(n) || !q || !ink(q.c) || !(dots(q.l) || (str(q.t, 24) && nums(q.at, 2) && (q.size === undefined || (num(q.size) && q.size >= 14 && q.size <= 34))) || (dots(q.way) && q.way.length === 2))) no(`its part ${n} is not one`); parts.add(n); }

@@ -86,6 +86,17 @@ export function Switch({ t, s, on, onPick }: { t: string; s?: string; on: boolea
   );
 }
 
+/** How far something has come: a ring that fills round what stands in it; with no share yet, a piece of it goes round. */
+export function Ring({ share, size = 46, children }: { share: number; size?: number; children?: ReactNode }) {
+  const r = size / 2 - 2.5;
+  return (
+    <span className={'sh-ring' + (share > 0 ? '' : ' turn')} style={{ width: size, height: size }}>
+      <svg viewBox={`0 0 ${size} ${size}`} aria-hidden="true"><circle cx={size / 2} cy={size / 2} r={r} /><circle cx={size / 2} cy={size / 2} r={r} pathLength={100} strokeDasharray={`${share > 0 ? Math.max(3, Math.min(100, share * 100)) : 22} 100`} /></svg>
+      <span>{children}</span>
+    </span>
+  );
+}
+
 export function Chips<T extends string>({ items, value, onPick, label, wrap }: { items: readonly { id: T; name: string }[]; value: string; onPick: (v: T) => void; label: string; wrap?: boolean }) {
   return (
     <div className={'sh-chips' + (wrap ? ' wrap' : '')} role="radiogroup" aria-label={label}>

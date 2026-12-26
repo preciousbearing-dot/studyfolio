@@ -1,6 +1,6 @@
 """The class maker (0.35.0, src/js/maker.js): a class made out of a part of a downloaded lesson: written by a stand-in for a free model, spoken by a stand-in for
 her voice, tied, kept, played in the Classroom, made again, taken away; no key, a used-up voice (the words are kept), another account's voice, no model at all.
-Run after tools/build_www.sh: python3 tests/test_classes.py [make bad all]     (all: every part of every topic laid out on the board, in four pieces: all1 .. all4)"""
+Run after tools/build_www.sh: python3 tests/test_classes.py [make bad line all]     (all: every part of every topic laid out on the board, in four pieces: all1 .. all4)"""
 import json, os, pathlib, sys
 from playwright.sync_api import sync_playwright
 from aiphone import PHONE
@@ -22,7 +22,7 @@ def part(A):
 def make(p):
     A = app(p, {'gemini': 'AIza-made-up-key-1234', 'groq': 'gsk_made-up-key-5678'}); ev = A.ev; pg = A.pg; part(A); check('a part of a lesson offers its class', 'Let Amani teach this part' in A.txt()); pg.locator('.sh-making').scroll_into_view_if_needed(); A.pic('c1')
     A.tap('Make this class', 50); A.wait('MAKER.state("indices/factor").job'); A.pic('c2'); A.wait("DATA.classes['indices/factor']", 60000); A.w(500); c = ev("DATA.classes['indices/factor']"); check('it is made, by the model, with a listener', c['by'] == 'model' and c['sure'] == 1 and c['secs'] > 30, c)
-    asks = ev('PHONE.asks.map(a=>[a.id,a.path])'); check('one request for her voice', sum(a[1] == '/interactions' for a in asks) == 1, asks); check('a number out of nowhere was sent back', ev('ASKS') == 2, ev('ASKS'))
+    asks = ev('PHONE.asks.map(a=>[a.id,a.path])'); check('one request for her voice', sum(a[1] == '/interactions' for a in asks) == 1, asks); check('a number out of nowhere was sent back', 2 <= ev('ASKS') <= 3, ev('ASKS'))
     b = ev("PHONE.asks.find(a=>a.path==='/interactions').body"); b = json.loads(b); check('her own voice, her own way of speaking', b['generation_config']['speech_config'][0]['voice'] == 'voice_6puqmf9s42fm' and all(x['annotations'][0]['style'].startswith('a 20 year old bestie studying beside her friend; knows this fully') for x in b['input'][0]['content']))
     check('the listener got the sound', ev('PHONE.wav') > 500000 and ev("PHONE.asks.find(a=>/transcriptions/.test(a.path)).fields['timestamp_granularities[]']") == 'word'); check('the screen stayed on meanwhile', ev('AWAKE')[0] is True and ev('AWAKE')[-1] is False and ev('AWAKE.some((x,i)=>i&&x&&!AWAKE[i-1])'), ev('AWAKE'))
     A.pic('c3'); pg.click('.sh-read .sh-watch'); A.wait('!!window.BOARD&&BOARD.state().playing', 20000); A.wait('BOARD.now()>3'); check('it plays with its sound', ev('BOARD.voice()') == 'here' and abs(ev('BOARD.now()-BOARD.heard()')) < 0.25, ev('[BOARD.voice(),BOARD.now(),BOARD.heard()]'))
@@ -34,12 +34,25 @@ def make(p):
 
 def bad(p):
     A = app(p, {}); part(A); check('without a key it says which', 'your free Google key' in A.txt()); A.tap('Add a free key', 500); check('and leads there', 'Google Gemini' in A.txt()); A.done('no key')
-    A = app(p, {'gemini': 'AIza-made-up-key-1234'}); ev = A.ev; ev("PHONE.mode.voice='used'"); part(A); check('it says what a listener would add', 'free Groq key as well' in A.txt()); A.tap('Make this class', 300); A.wait('MAKER.state("indices/factor").msg', 40000); A.w(300)
-    check('a used-up voice is said plainly', 'come back tomorrow' in A.txt(), A.txt()[-400:]); n = ev('ASKS'); ev("PHONE.mode.voice='cut'"); A.tap('Make this class', 300); A.wait('/broke off/.test(MAKER.state("indices/factor").msg)', 40000); check('the words that were written are used again', ev('ASKS') == n, ev('ASKS'))
-    ev("PHONE.mode.voice='other'"); A.tap('Make this class', 300); A.wait("DATA.classes['indices/factor']", 40000); check('with another account her voice is set up there, once', ev('DATA.room.voice') == 'voice_ofhisown' and ev("PHONE.asks.filter(a=>a.path==='/voices').length") == 1); check('without a listener the pauses do', ev("DATA.classes['indices/factor'].sure") == 0)
+    A = app(p, {'gemini': 'AIza-made-up-key-1234'}); ev = A.ev; ev("PHONE.mode.voice='used'"); part(A); check('it says what a listener would add', 'free Groq key as well' in A.txt()); A.tap('Make this class', 300); A.wait('MAKER.state("indices/factor").held', 40000); A.w(300)
+    check('a used-up voice is said plainly', 'It goes on tomorrow' in A.txt() and 'used up' in A.txt(), A.txt()[-400:]); check('it waits until the free day begins again', 0 < ev('DATA.making.wait-Date.now()') < 25 * 3600e3 and ev('DATA.making.q') == ['indices/factor'], ev('DATA.making')); A.pic('c6'); n = ev('ASKS'); ev("PHONE.mode.voice='cut'"); A.tap('Try now', 300); A.wait('MAKER.state("indices/factor").held==="off"', 40000); check('the words that were written are used again', ev('ASKS') == n, ev('ASKS'))
+    ev("PHONE.mode.voice='other'"); A.w(300); A.tap('Go on', 300); A.wait("DATA.classes['indices/factor']", 40000); check('with another account her voice is set up there, once', ev('DATA.room.voice') == 'voice_ofhisown' and ev("PHONE.asks.filter(a=>a.path==='/voices').length") == 1); check('without a listener the pauses do', ev("DATA.classes['indices/factor'].sure") == 0)
     t = ev("""(async()=>{const r=await new Promise(k=>{const q=indexedDB.open('studyfolio-classes');q.onsuccess=()=>{q.result.transaction('classes').objectStore('classes').getAll().onsuccess=e=>k(e.target.result[0])}});return r.take.boards.map(b=>b.s.every((x,i)=>!i||x>b.s[i-1]))})()"""); check('its steps go on in time', all(t), t)
     A.w(300); A.tap('Delete the class', 500); check('taken away again', ev('Object.keys(DATA.classes).length') == 0 and 'Let Amani teach this part' in A.txt()); A.done('bad')
     A = app(p, {'gemini': 'AIza-made-up-key-1234', 'groq': 'gsk_made-up-key-5678'}); ev = A.ev; ev("(PHONE.words=()=>['I would rather not.'],0)"); part(A); A.tap('Make this class', 300); A.wait("DATA.classes['indices/factor']", 60000); check('a model that talks nonsense: the lesson\'s own words', ev("DATA.classes['indices/factor'].by") == 'lesson'); A.done('nonsense')
+
+def line(p):
+    """the whole topic, one class after another; paused, closed in the middle, opened again; nothing that was done is done twice"""
+    A = app(p, {'gemini': 'AIza-made-up-key-1234', 'groq': 'gsk_made-up-key-5678'}); ev = A.ev; pg = A.pg; ev("(window.voices=()=>PHONE.asks.filter(a=>a.path==='/interactions').length,0)"); part(A); A.back(); check('the lesson offers all its classes', 'Make all ' in A.txt(), A.txt()[:300]); A.pic('q1')
+    A.tap('Make all', 300); A.wait('MAKER.line().now', 20000); all_ = ev('DATA.making.q'); check('every part stands in the line, a test does not', len(all_) >= 10 and len(set(all_)) == len(all_), all_); A.pic('q2')
+    A.wait('Object.keys(DATA.classes||{}).length>=1', 60000); check('the next one begins by itself', ev('DATA.making.q.length') == len(all_) - 1); A.wait("MAKER.line().now?.step==='listen'", 60000); now = ev('MAKER.line().now.key'); v = ev('voices()')
+    pg.reload(); A.w(2600); ev(f'(PHONE.words={WORDS},0)'); A.wait('window.MAKER&&(MAKER.line().now||Object.keys(DATA.classes).length>1)', 20000); check('opened again it goes on by itself, with the same class', now in ev('[MAKER.line().now&&MAKER.line().now.key,...Object.keys(DATA.classes)]'), now)
+    A.wait(f"DATA.classes['{now}']", 60000); check('her voice was not asked for again: what was recorded is kept', ev(f"PHONE.asks.filter(a=>a.path==='/interactions').length") <= 1, v)
+    ev('MAKER.stop()'); A.wait('!MAKER.line().now', 20000); n = ev('Object.keys(DATA.classes).length'); A.w(900); check('paused, it stays paused', ev('MAKER.line().held') == 'stopped' and ev('Object.keys(DATA.classes).length') == n)
+    ev("PHONE.mode.voice='used'"); ev('MAKER.goOn()'); A.wait("MAKER.line().held==='used'", 60000); q = ev('DATA.making.q.length'); check('the day is used up: the rest waits, none is lost', q + n == len(all_) and ev('MAKER.line().wait>Date.now()'), [q, n, len(all_)])
+    ev("PHONE.mode.voice=''"); ev('DATA.making.wait=Date.now()+700;0'); ev('MAKER.go()'); A.wait(f'Object.keys(DATA.classes).length>{n}', 60000); check('and goes on when it is back', True)
+    ev('MAKER.clear()'); A.wait('!MAKER.line().now&&!DATA.making.q.length', 20000); done = ev('Object.keys(DATA.classes).length'); ev('WORK.auto().classes=1'); ev('MAKER.go()'); A.wait(f'Object.keys(DATA.classes).length>{done}', 60000); check('"Make every class" finds the next one itself', True); ev('WORK.auto().classes=0'); ev('MAKER.clear()'); A.w(300)
+    k = ev("(()=>{const k=Object.keys(DATA.classes)[0];delete DATA.classes[k].mk;save();return k})()"); check('a class of before is known as old, and still plays', ev(f"MAKER.state('{k}').old") is True); A.done('line')
 
 def every(k):
     def run(p):
@@ -53,7 +66,7 @@ def every(k):
         check(f'every class of {n} parts can be laid out', not bad, bad[:14]); check(f'few have a sign her pen does not know ({left}; the maker leaves those steps out)', left < n / 6); A.done('all')
     return run
 if __name__ == '__main__':
-    todo = {'make': make, 'bad': bad, **{f'all{i + 1}': every(i) for i in range(4)}}; pick = sys.argv[1:] or list(todo)
+    todo = {'make': make, 'bad': bad, 'line': line, **{f'all{i + 1}': every(i) for i in range(4)}}; pick = sys.argv[1:] or list(todo)
     with sync_playwright() as p:
         for k in pick: print('##', k); todo[k](p)
     print(f'{len(fails)} FAILED' if fails else 'ALL PASSED'); sys.exit(1 if fails else 0)

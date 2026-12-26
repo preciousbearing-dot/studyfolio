@@ -45,7 +45,10 @@ export function reading(row) {
     if (isChar(n) && /[\d.]/.test(n.v)) {
       let t = '';
       let end = null;
-      while (isChar(row[i]) && /[\d.]/.test(row[i].v) && !end) { t += row[i].v; if (row[i].sup) end = row[i].sup; i++; }
+      let base = null;
+      while (isChar(row[i]) && /[\d.]/.test(row[i].v) && !end && !base) { t += row[i].v; if (row[i].sup) end = row[i].sup; if (row[i].sub) base = row[i].sub; i++; }
+      /* 2304 in base five is two, three, zero, four: the names thousand and hundred belong to base ten */
+      if (base) { say(`${[...t].map(c => (c === '.' ? 'point' : c)).join(' ')} base ${reading(base)}${i < row.length ? ',' : ''}`); if (end) say(power(end)); continue; }
       say(t);
       if (end) say(power(end));
       continue;

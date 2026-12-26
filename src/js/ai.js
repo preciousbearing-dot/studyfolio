@@ -73,7 +73,7 @@ const later = () => { brain.refresh().catch(() => {}); };
 const trouble = (code, say) => Object.assign(new Error(say), { code, say });
 async function refused(r) {
   let m = ''; try { const j = await r.json(), e = Array.isArray(j) ? j[0] : j; m = String(e?.error?.message || ''); } catch { /* no words came with it */ }
-  if (r.status === 429) return trouble('busy', /per day|daily|PerDay/i.test(m) ? 'Her free recordings for today are used up. They come back tomorrow.' : 'Her voice is busy just now. Try again in a minute or two.');
+  if (r.status === 429) return /per day|daily|PerDay/i.test(m) ? trouble('used_up', 'Her free recordings for today are used up. They come back tomorrow.') : trouble('busy', 'Her voice is busy just now. Try again in a minute or two.');
   if (r.status === 401 || /API key/i.test(m)) return trouble('key_refused', 'Your Google key was refused. Look at it again in AI keys.');
   if (r.status >= 500) return trouble('busy', 'Google\'s voice service is not answering just now. Try again in a little while.');
   return Object.assign(trouble('failed', 'Her voice could not be made.'), { status: r.status, voice: r.status === 403 || r.status === 404 || /voice/i.test(m) });

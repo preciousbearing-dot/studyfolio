@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the small sign beside a message: an open notebook. Android paints it in one colour. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M11.2,6.1C9.3,4.8 6.6,4.4 3,4.7C2.4,4.8 2,5.2 2,5.7L2,17.6C2,18.2 2.5,18.6 3.1,18.6C6.5,18.3 9.1,18.8 11.2,20.1ZM12.8,6.1C14.7,4.8 17.4,4.4 21,4.7C21.6,4.8 22,5.2 22,5.7L22,17.6C22,18.2 21.5,18.6 20.9,18.6C17.5,18.3 14.9,18.8 12.8,20.1Z" />
+</vector>

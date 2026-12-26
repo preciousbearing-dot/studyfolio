@@ -1,4 +1,39 @@
 {
-  "version": "0.36.0",
-  "notes": "Two big things. Amani can teach any part of any lesson you have downloaded: open a part and touch Make this class. She writes it from the lesson itself, says it in her own voice, and her pen writes it on the board with her. It takes a few minutes; then the class stays on your phone and plays without internet, also in the Classroom under Made for you. It needs your free Google key; with a free Groq key as well, her pen follows her words exactly. And Amani has a memory now. In a long talk she no longer forgets the beginning; in a new one she knows what you did last time, which topics are hard for you and how you like things explained. Tell her: Remember that I mix up signs. Ask her: What do you know about me? You can read, change and delete all of it in Settings, Amani, What she remembers. It stays on your phone."
+ "version": "0.37.0",
+ "notes": [
+  "Amani writes what she explains: her pen now follows her through the whole class. Rules, steps, tables and pictures all go on the board while she speaks. A class you made before can be made again with one touch.",
+  "Classes are never lost: you can leave the page, use another app or turn the screen off while one is being made. Close the app, and it goes on from where it was when you open it again.",
+  "A whole topic at once: open a lesson and touch Make all classes. When the free recordings of the day are used up, she waits and goes on by herself the next day.",
+  "Everything by itself: Settings, On this phone, has two switches. One downloads every topic, the other makes every class, day after day.",
+  "Downloads you can follow: a ring fills around the button and shows how much has come. If the internet breaks off, it goes on when it is back.",
+  "Updates that go on: a new version is downloaded in the background, and after a break it continues from where it stopped. No data is used twice.",
+  "What is new: this list. If you were offline when a new version came out, it tells you as soon as you are online.",
+  "Messages: when a class, a lesson or a new version is ready, your phone tells you, also on the lock screen. Once a day Amani sends one short word. Switch each off, or choose the time, in Settings, Messages."
+ ],
+ "older": [
+  {
+   "version": "0.36.0",
+   "notes": [
+    "Amani remembers: in a new talk she knows what you did last time, which topics are hard for you and how you like things explained. Read it, change it or delete it in Settings, Amani."
+   ]
+  },
+  {
+   "version": "0.35.0",
+   "notes": [
+    "Classes from any lesson: Amani teaches any part of a downloaded lesson at the board, in her own voice."
+   ]
+  },
+  {
+   "version": "0.34.0",
+   "notes": [
+    "The lessons are here: 34 topics of Mathematics can be downloaded in School, one by one or a whole class at once."
+   ]
+  },
+  {
+   "version": "0.33.0",
+   "notes": [
+    "The new look on every screen: Home with your three steps for today, your progress and your collection, and a magnifier that finds anything."
+   ]
+  }
+ ]
 }

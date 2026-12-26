@@ -71,14 +71,16 @@ function lay(lab, board) {
       for (; r < 60; r++) { const q = [x, r * ROW + 6, RIGHT, (r + tall + low) * ROW - 6]; if (!things.some(t => hits(q, t.room)) && !rough.some(t => hits(q, t.room))) break; }
       foot = (r + tall) * ROW - 4; it = writing(lab, nodes, size, x, foot, 150); it.room = [x, r * ROW + 6, RIGHT, (r + tall + low) * ROW - 6]; it.rows = [r, r + tall + low]; rough.push(it);
     } else {
-      it = writing(lab, nodes, size, LEFT, 0, RIGHT - LEFT); const tall = Math.max(1, Math.ceil((it.up - 8) / ROW)), low = it.down > 11 ? 1 : 0; let r = y; while (rough.some(t => hits([LEFT, r * ROW + 6, it.right, (r + tall + low) * ROW - 6], t.room))) r++;
+      it = writing(lab, nodes, size, LEFT, 0, RIGHT - LEFT); const tall = Math.max(1, Math.ceil((it.up - 3) / ROW)), low = it.down > 11 ? 1 : 0; let r = y; while (rough.some(t => hits([LEFT, r * ROW + 6, it.right, (r + tall + low) * ROW - 6], t.room))) r++;
       foot = (r + tall) * ROW - 4; it = writing(lab, nodes, size, LEFT, foot, RIGHT - LEFT); it.room = [LEFT, r * ROW + 6, it.right, (r + tall + low) * ROW - 6]; it.rows = [r, r + tall + low]; y = r + tall + low; things.push(it); last = it;
     }
     it.src = src; it.words = kind === 't' || kind === 'title'; it.c = kind === 'title' ? 'v' : c || (small ? 'side' : 'ink'); it.all = kind; return it;
   };
   const block = (w, h) => { let r = y; const q = () => [LEFT, r * ROW + 6, LEFT + w, r * ROW + h]; while (rough.some(t => hits(q(), t.room))) r++; const n = Math.ceil(h / ROW), it = { room: q(), rows: [r, r + n], chars: [], box: q() }; y = r + n; things.push(it); last = it; return [LEFT, r * ROW]; };
   const strokesOf = t => t.chars.flatMap(c => c.strokes);
-  const title = line(wordNodes(board.t), 'title', '', board.t), seen = [title]; let none = '';
+  /* a title may hold a power: "When x² has a number in front" */
+  const said = board.t.replace(/[⁰¹²³⁴-⁹]+/g, m => '^' + [...m].map(c => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join('')), heading = () => (said === board.t ? wordNodes(said) : lineNodes(['w', said]));
+  const title = line(heading(), 'title', '', board.t), seen = [title]; let none = '';
   const find = (what, src) => {
     if (what[0] === '#') return parts[what.slice(1)];
     for (let i = seen.length - 1; i >= 0; i--) { const L = seen[i]; if (src !== undefined && L.src !== src) continue; const q = target(what, L.words), at = L.text.lastIndexOf(q.t); if (at < 0) continue; const cs = L.chars.slice(at + q.at, at + q.at + q.n), b = join(cs.map(c => c.box)); return { box: b, way: [[b[0], b[3] + 4], [b[2], b[3] + 4]] }; }
@@ -123,7 +125,7 @@ function lay(lab, board) {
     const cy = (L.box[1] + L.box[3]) / 2, free = x => x > 28 && x < RIGHT && !taken.some(b => b[0] < x + 13 && b[2] > x - 13 && b[1] < cy + 12 && b[3] > cy - 12) && !asks.some(q => hyp(q.x - x, q.y - cy) < 26); const x = [L.box[2] + 17, L.box[0] - 17].find(free) ?? 13; asks.push({ step: k, aloud: a[0] === '?', id: a[1], x, y: cy });
   }));
   const bottom = Math.max(y, ...rough.map(r => r.rows[1])) * ROW + 12;
-  return { pens, asks, h: bottom, lines: seen.map(l => [l.text, l.all === 'title' ? flat(wordNodes(board.t)) : flat(l.words ? wordNodes(l.src) : lineNodes(['w', l.src]))]), lost: seen.map(l => l.lost).join('') + none, boxes: [...things, ...rough].map(t => ({ box: t.box, room: t.room, t: t.text || '' })) };
+  return { pens, asks, h: bottom, lines: seen.map(l => [l.text, l.all === 'title' ? flat(heading()) : flat(l.words ? wordNodes(l.src) : lineNodes(['w', l.src]))]), lost: seen.map(l => l.lost).join('') + none, boxes: [...things, ...rough].map(t => ({ box: t.box, room: t.room, t: t.text || '' })) };
 }
 
 /* ---------- a mark of the pen: where the nib is at p from 0 to 1, and how much is drawn ---------- */

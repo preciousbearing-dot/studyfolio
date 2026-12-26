@@ -227,7 +227,7 @@ export function amaniBack(): boolean {
 
 /* ---------- a touch takes him to the thing ---------- */
 const subject: Layer = { kind: 'subject' };
-function leave(view: View, layers: Layer[]): void {
+export function leave(view: View, layers: Layer[]): void {
   if (get().book) { set({ view, after: layers }); leaveBook(); } else set({ view, layers });
 }
 function run(a: Act, words: string): void {

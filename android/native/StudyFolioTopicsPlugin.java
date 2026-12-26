@@ -35,13 +35,19 @@ public class StudyFolioTopicsPlugin extends Plugin {
                 c.setReadTimeout(30000);
                 c.setUseCaches(false);
                 c.setRequestProperty("User-Agent", "StudyFolio");
+                c.setRequestProperty("Accept-Encoding", "identity");   // so that how much is to come is known
                 if (c.getResponseCode() != 200) throw new Exception("The server answered " + c.getResponseCode());
                 ByteArrayOutputStream out = new ByteArrayOutputStream();
                 try (InputStream in = c.getInputStream()) {
                     byte[] buf = new byte[16384];
-                    int n;
+                    int n, told = 0;
+                    long total = c.getContentLengthLong();
                     while ((n = in.read(buf)) > 0) {
                         out.write(buf, 0, n);
+                        if (total > 0 && out.size() * 20L / total > told) {
+                            told = (int) (out.size() * 20L / total);
+                            notifyListeners("topic", new JSObject().put("name", name).put("share", out.size() / (double) total));
+                        }
                         if (out.size() > LONGEST) throw new Exception("Too long");
                     }
                 }

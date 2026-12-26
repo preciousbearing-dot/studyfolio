@@ -8,7 +8,7 @@ import { LettersPage, LookPage, NotebookLook } from './Look';
 import { room } from './Board';
 import { bubble } from './face';
 import { Icon } from './icons';
-import { checkForUpdate, data, safe, safeApi, update, version, type SavedData } from './legacy';
+import { checkForUpdate, data, safe, safeApi, update, version, work, type SavedData } from './legacy';
 import { CLASSES, changed, useData } from './data';
 import { pop, push, replay } from './state';
 import { BoardPick } from './School';
@@ -217,6 +217,35 @@ function AmaniPage() {
   );
 }
 
+/** Messages of the phone: what is ready, and Amani's one word a day. */
+function Messages() {
+  const w = work(), [said, setSaid] = useState('');
+  useData();
+  if (!w) return null;
+  const s = w.set(), put = (o: Partial<ReturnType<typeof w.set>>) => { Object.assign(s, o); changed(); w.remind(); }, hour = s.hour ?? 17;
+  return (
+    <>
+      {w.keeps() && !w.may().may && (
+        <section className="sh-op">
+          <b>Messages are off</b><small>The phone does not let StudyFolio send any yet</small>
+          <button className="sh-cta" style={{ marginTop: 14 }} onClick={() => void w.ask(true)}>Allow messages</button>
+        </section>
+      )}
+      <div className="sh-group">
+        <Switch t="When something is ready" s="A class, your lessons, a new version" on={s.ready !== 0} onPick={v => put({ ready: v ? 1 : 0 })} />
+        <Switch t="Amani, once a day" s="One short word, also on the lock screen. Never on a day you are already here" on={s.day !== 0} onPick={v => put({ day: v ? 1 : 0 })} />
+      </div>
+      {s.day !== 0 && (
+        <Op t="At what time" s="The phone may bring it a little later, to spare its battery">
+          <Chips wrap label="At what time" items={[7, 13, 16, 17, 18, 19, 20, 21].map(h => ({ id: String(h), name: `${h > 12 ? h - 12 : h} ${h > 11 ? 'pm' : 'am'}` }))} value={String(hour)} onPick={v => put({ hour: Number(v) })} />
+        </Op>
+      )}
+      {w.keeps() && <Row title="Show me one now" sub={said || 'So you know how it looks'} onClick={() => void w.now().then(ok => setSaid(ok ? 'Look at the top of your screen' : 'Allow messages first'))} />}
+      <p className="sh-note">They never count days you missed, never speak of marks and never count down to an exam.</p>
+    </>
+  );
+}
+
 /** One card of Settings: its name, its sculpture, a word about it, its page (or the layer it opens), and what can be found in it. */
 interface Section { id: string; t: string; pic: string; s: string; page?: () => ReactNode; go?: 'packs'; find: string }
 export const SETS: readonly Section[] = [
@@ -228,7 +257,8 @@ export const SETS: readonly Section[] = [
   { id: 'class', t: 'Classroom', pic: 'i_board', s: 'Board, voice, speed', page: () => <Class />, find: 'Blackboard, notebook, whiteboard|Her voice|Speed of the class' },
   { id: 'ai', t: 'Amani', pic: 'i_talk', s: 'When she speaks, who answers', page: () => <AmaniPage />, find: 'She speaks up|Thought or speech bubble|Who answers: the AI model|How she teaches|What she remembers: memory|AI keys: Gemini, Groq, OpenRouter' },
   { id: 'safe', t: 'Copies', pic: 'i_safe', s: 'Copies, and what you deleted', page: () => <Copies />, find: 'Save a copy of all|Send a copy|Open a saved copy|Daily copies|Recently deleted|Notebooks from the old app' },
-  { id: 'packs', t: 'On this phone', pic: 'i_down', s: 'Lessons you can open offline', go: 'packs', find: 'Lessons on this phone|Look for newer lessons' },
+  { id: 'packs', t: 'On this phone', pic: 'i_down', s: 'Lessons and classes, by themselves', go: 'packs', find: 'Lessons on this phone|Look for newer lessons|Download every topic|Make every class' },
+  { id: 'tell', t: 'Messages', pic: 'i_dawn', s: 'What is ready, one word a day', page: () => <Messages />, find: 'Notifications and reminders|When something is ready|Amani, once a day|At what time' },
   { id: 'app', t: 'The app', pic: 'i_gear', s: 'Updates, the welcome tour', page: () => <App />, find: 'Updates|Version|Watch the welcome tour again|For testing' },
 ];
 export const openSet = (x: Section) => push(x.go ? { kind: x.go } : { kind: 'set', what: x.id });

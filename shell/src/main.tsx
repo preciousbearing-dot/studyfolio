@@ -1,7 +1,7 @@
 /* StudyFolio's shell. It draws every screen in #shell: the splash, the welcome tour, Home, Library, School,
    Classroom, Settings and their sheets, and the motion of a notebook opening and closing. The notebook page itself
    is drawn by the app core (src/js, js/nb2.js) in #app. The core talks to the shell through window.SHELL. */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './shell.css';
 import './app.css';
@@ -9,7 +9,7 @@ import './lesson.css';
 import './board.css';
 import './screens.css';
 import './amani.css';
-import { Amani, amaniBack } from './Amani';
+import { Amani, amaniBack, leave } from './Amani';
 import { Arrange } from './Arrange';
 import { BOOK, ART, preload } from './art';
 import { BookMenu, CoverSheet, DeleteSheet, MoveSheet, RenameSheet } from './BookMenu';
@@ -17,7 +17,8 @@ import { setTextures } from './covers';
 import { placeAll } from './data';
 import { FlyingBook, bookClosed, openBook } from './Fly';
 import { Home, Nav, PlusSheet, Questions, Soon } from './Home';
-import { saveSettings, settings } from './legacy';
+import { data, saveSettings, settings } from './legacy';
+import { madeClasses } from './MakeClass';
 import { LibStyle } from './LibStyle';
 import { Board, Quick } from './Board';
 import { Lesson, Part, Packs } from './Lesson';
@@ -127,6 +128,23 @@ function Frame() {
   );
 }
 
+/** Something he waited for is ready: a small card at the top, for a few seconds; a touch takes him there. */
+function Note() {
+  const [n, setN] = useState<{ title: string; text: string; go: string; at: number } | null>(null);
+  useEffect(() => {
+    const f = (e: Event) => setN({ ...(e as CustomEvent<{ title: string; text: string; go: string }>).detail, at: Date.now() });
+    addEventListener('sf-note', f);
+    return () => removeEventListener('sf-note', f);
+  }, []);
+  useEffect(() => {
+    if (!n) return;
+    const t = setTimeout(() => setN(null), 7000);
+    return () => clearTimeout(t);
+  }, [n]);
+  if (!n) return null;
+  return <button key={n.at} className="sh-notecard" role="status" onClick={() => { setN(null); shell.go(n.go); }}><b>{n.title}</b><small>{n.text}</small></button>;
+}
+
 function App() {
   const s = useShell();
   /* index.html shows a plain dark cover (#boot) until this first draw, so nothing else flashes first. */
@@ -143,6 +161,7 @@ function App() {
       {s.phase !== 'splash' && <Screens />}
       {s.fly && <FlyingBook key={s.fly.id + s.fly.phase} {...s.fly} done={s.book && s.fly.phase === 'opening'} />}
       {s.phase === 'app' && <Amani />}
+      {s.phase === 'app' && <Note />}
       {s.phase === 'tour' && <Welcome step={s.step} onStep={step => set({ step })} onDone={endTour} />}
       {(s.phase === 'splash' || s.leaving) && (
         <Splash
@@ -175,6 +194,8 @@ export interface Shell {
   phase(): Phase;
   /** Called by the old shell once the notebooks and settings have been read from the phone. */
   loaded(): void;
+  /** Goes to what a message was about: 'class:indices/divide', 'book:3', 'school', 'work', 'home'. */
+  go(to: string): void;
   /** Resolves when the splash and the welcome tour are over (the update check waits for it). */
   whenApp(): Promise<void>;
 }
@@ -228,6 +249,20 @@ const shell: Shell = {
     endSplash();
   },
   whenApp: () => inApp,
+  go(to) {
+    const [k, v = ''] = to.split(':'), subject = { kind: 'subject' } as const;
+    if (k === 'class') {
+      const [pack, part] = v.split('/'), c = madeClasses().find(([x]) => x === v)?.[1];
+      if (c) leave('school', [subject, { kind: 'topic', what: c.topic }, { kind: 'board', what: `${c.topic}#${pack}`, k: part }]);
+    } else if (k === 'book') {
+      const id = Number(v);
+      if (!data().books.some(b => b.id === id) || get().book) return;
+      set({ layers: [] });
+      openBook(id, null);
+    } else if (k === 'work') leave(get().view, [{ kind: 'packs' }]);
+    else if (k === 'school') leave('school', [subject]);
+    else if (k === 'home') leave('home', []);
+  },
 };
 (window as unknown as { SHELL: Shell }).SHELL = shell;
 

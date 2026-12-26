@@ -9,7 +9,7 @@
 import * as P from '../engine/pack.js';
 
 const Net = nativePlugin('StudyFolioTopics'), DAY = 864e5, MAX = 4e6;
-const T = { list: null, index: [], shipped: [], packs: new Map(), busy: new Set(), msg: '', on: null };
+const T = { list: null, index: [], shipped: [], packs: new Map(), busy: new Set(), share: new Map(), msg: '', on: null, off: false, all: 0, bad: '' };
 const tell = () => window.dispatchEvent(new Event('sf-topics'));
 const req = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 let dbp = null;
@@ -37,6 +37,9 @@ const start = () => (started ??= (async () => {
 /* ---------- putting one in place ---------- */
 const DATAP = id => (DATA.packs[id] && typeof DATA.packs[id] === 'object' ? DATA.packs[id] : null), inBook = () => S.screen !== 'home', books = () => [...DATA.books, ...DATA.trash.map(t => t.book).filter(Boolean)];
 const waiting = new Map();
+/* how much of a file has come (the phone says it) */
+let drawn = 0; const came = (id, n) => { T.share.set(id, n); if (n >= 1 || Date.now() - drawn > 120) { drawn = Date.now(); tell(); line(); } };
+if (Net) try { Promise.resolve(Net.addListener?.('topic', e => { const id = String(e?.name || '').split('.')[0]; if (T.busy.has(id)) came(id, Math.max(0, Math.min(1, +e.share || 0))); })).catch(() => {}); } catch (e) { /* the ring then only turns */ }
 async function fetchOne(e, from) { const { raw, bytes } = await whole(await from(e.file), e), r = P.ready(raw); if (r.no || r.pack.id !== e.id) throw new Error(r.no || 'another'); r.pack.version = e.version; raw.plan.version = e.version; const got = { raw, bytes, pack: r.pack }; if (inBook()) { waiting.set(e.id, got); return false; } await place(got); return true; }
 async function place({ raw, bytes, pack }) {
   const id = pack.id, had = await get('packs', id), old = had && P.ready(had.raw).pack; if (had && had.version >= pack.version && old) return;
@@ -68,22 +71,62 @@ const look = byHand => (looking ??= (async () => {
   } catch (e) { if (byHand) T.msg = 'Could not look. Is your internet on?'; } finally { looking = null; tell(); }
 })());
 
+/* ---------- what he asked for and is not here yet: kept, so that it goes on after a break of the internet or when the app is opened again ---------- */
+const OFF = 'No internet just now. It goes on by itself when you are online again.';
+const want = () => (Array.isArray(DATA.want) ? DATA.want : (DATA.want = [])), ask = () => window.WORK?.ask();
+function add(ids) { const w = want(), n = ids.filter(id => !w.includes(id)); if (!n.length) return; if (!w.length) T.all = 0; DATA.want = [...w, ...n]; T.all += n.length; save(); tell(); }
+function line() { const s = TOPICS.state(); if (!s || !running) { window.WORK?.off('topics'); return; } const done = s.all - s.left + [...T.busy].reduce((n, id) => n + (T.share.get(id) || 0), 0); window.WORK?.on('topics', { title: 'Downloading lessons', text: s.off ? 'Waiting for internet' : `${s.all - s.left} of ${s.all}`, share: s.all ? done / s.all : -1 }); }
+const fresh = async () => { try { const raw = JSON.parse(await far('index.json')); if (!Array.isArray(raw.topics)) return false; T.index = P.cleanIndex(raw); await put('meta', raw, 'index').catch(() => {}); return true; } catch (e) { return false; } };
+let running = null, soon = 0; const tries = new Map();
+const run = () => (running ??= (async () => {
+  await null;   /* so that `running` is set before it is cleared again */
+  let n = 0, last = '', asked = false; T.bad = ''; T.off = false; clearTimeout(soon);
+  try {
+    for (;;) {
+      const id = want().find(x => !T.list.has(x) && !waiting.has(x)), done = () => { DATA.want = want().filter(x => x !== id); save(); };
+      if (!id) { if (want().length) { DATA.want = []; save(); } break; }
+      const e = best(id);
+      /* the list of topics he has does not know it: a newer list is asked for once */
+      if (!e) { if (asked) { done(); continue; } asked = true; if (await fresh()) continue; T.off = true; break; }
+      T.busy.add(id); T.share.set(id, 0); tell(); line();
+      try { await fetchOne(e, e.far ? far : local); n++; last = e.topic; done(); }
+      catch (x) {
+        /* no internet: it stays wanted. Anything else is said, and the next one has its turn */
+        if (x.message === 'damaged' && !asked) { asked = true; if (await fresh()) continue; }   /* or his list is an old one */
+        const t = tries.get(id) || 0; tries.set(id, t + 1);
+        if (!['newer', 'damaged', 'bad', 'another', 'too long'].includes(x.message) && (t < 4 || !navigator.onLine)) { T.off = true; break; }
+        T.bad = x.message === 'newer' ? 'This lesson needs the newest StudyFolio. Update the app first.' : 'It did not come through whole. Try again.'; done();
+      } finally { T.busy.delete(id); T.share.delete(id); tell(); }
+    }
+  } finally { running = null; line(); tell(); }
+  if (!T.off) T.all = 0; else if (navigator.onLine) soon = setTimeout(() => run(), 60000);   /* online, but it does not get through: again in a while */
+  if (n && !T.off && (n > 1 || document.hidden)) window.WORK?.tell({ id: 'topics', title: n === 1 ? 'Your lesson is here' : `${n} lessons are here`, text: n === 1 ? `${last} now opens without internet.` : 'They open without internet now.', go: 'school' });
+})());
+window.WORK?.online(() => { if (want().length || window.WORK.auto().topics) TOPICS.go().catch(() => {}); });
+
 export const TOPICS = {
   start, look, pack,
   /* School's topic → the packs that teach it: here, or to be had */
   async forTopic(topic) { await start(); await settle(); const ids = new Set([...T.list.values(), ...T.shipped, ...T.index].filter(p => P.teaches(p, topic)).map(p => p.id)); return [...ids].filter(id => T.list.has(id)); },
   /* a lesson of this topic that is not here: { id, topic, bytes, parts, busy, more: the topic has several }, { newer: true } when only a newer app can read it, or null */
-  async offer(topic) { await start(); const all = new Set([...T.shipped, ...T.index].filter(p => P.teaches(p, topic)).map(p => p.id)), l = [...all].filter(id => !T.list.has(id)); if (!l.length) return null; const e = l.map(best).find(Boolean); return e ? { id: e.id, topic: e.topic, bytes: e.bytes, parts: e.parts, busy: T.busy.has(e.id), more: all.size > 1 } : { newer: true }; },
+  async offer(topic) { await start(); const all = new Set([...T.shipped, ...T.index].filter(p => P.teaches(p, topic)).map(p => p.id)), l = [...all].filter(id => !T.list.has(id)); if (!l.length) return null; const e = l.map(best).find(Boolean); return e ? { id: e.id, topic: e.topic, bytes: e.bytes, parts: e.parts, busy: want().includes(e.id), share: T.share.get(e.id) || 0, off: T.off, more: all.size > 1 } : { newer: true }; },
   /* the topics of School's list, each with what is here, what can be had, and the exams that ask for it: { [topic]: { here, get: [id], bytes, busy, exams } } */
   async states(topics) {
     await start(); const out = {};
-    for (const t of topics) { const l = [...T.shipped, ...T.index].filter(p => P.teaches(p, t)), ids = [...new Set(l.map(p => p.id))], miss = ids.filter(id => !T.list.has(id)).map(best).filter(Boolean); out[t] = { here: [...T.list.values()].some(p => P.teaches(p, t)), get: miss.map(e => e.id), bytes: miss.reduce((n, e) => n + e.bytes, 0), busy: miss.some(e => T.busy.has(e.id)), exams: ['WAEC', 'NECO', 'JAMB'].filter(x => l.some(e => (e.exams || []).includes(x))) }; }
+    for (const t of topics) { const l = [...T.shipped, ...T.index].filter(p => P.teaches(p, t)), ids = [...new Set(l.map(p => p.id))], miss = ids.filter(id => !T.list.has(id)).map(best).filter(Boolean); out[t] = { here: [...T.list.values()].some(p => P.teaches(p, t)), get: miss.map(e => e.id), bytes: miss.reduce((n, e) => n + e.bytes, 0), busy: miss.some(e => want().includes(e.id)), share: miss.length ? miss.reduce((n, e) => n + (T.share.get(e.id) || 0), 0) / miss.length : 0, off: T.off, exams: ['WAEC', 'NECO', 'JAMB'].filter(x => l.some(e => (e.exams || []).includes(x))) }; }
     return out;
   },
-  /* several, one after another; what came through stays when a later one fails → '' or what went wrong */
-  async getAll(ids) { let bad = ''; for (const id of ids) if (!T.list.has(id)) { const e = await TOPICS.get(id); if (e) { bad = e; if (/internet/.test(e)) break; } } return bad; },
+  /* several, one after another; what came through stays when a later one fails, and what did not come goes on by itself → '' or what stands in the way */
+  async getAll(ids) { await start(); const l = ids.filter(id => !T.list.has(id) && best(id)); add(l); if (l.length) ask(); await run(); return l.some(id => want().includes(id)) ? OFF : T.bad; },
   /* he asks for one → '' or what went wrong */
-  async get(id) { await start(); const e = best(id); if (!e || T.busy.has(id)) return ''; T.busy.add(id); tell(); try { await fetchOne(e, e.far ? far : local); return ''; } catch (x) { return x.message === 'newer' ? 'This lesson needs the newest StudyFolio. Update the app first.' : ['damaged', 'bad', 'another', 'too long'].includes(x.message) ? 'It did not come through whole. Try again.' : 'It could not be fetched. Is your internet on?'; } finally { T.busy.delete(id); tell(); } },
+  async get(id) { return TOPICS.getAll([id]); },
+  /* every topic there is: in Settings, "Download every topic by itself" */
+  async missing() { await start(); return [...new Set([...T.index, ...T.shipped].map(e => e.id))].filter(id => !T.list.has(id) && best(id)); },
+  /* goes on with what was asked for: after the app was opened again, or when the phone is online again */
+  async go() { await start(); if (window.WORK?.auto().topics) { await look(); add(await TOPICS.missing()); } await run(); },
+  /* { left, all, off: it waits for the internet } while something is wanted, or null */
+  state: () => (want().length ? { left: want().length, all: Math.max(T.all, want().length), off: T.off } : null),
+  stopAll() { DATA.want = want().filter(id => T.busy.has(id)); T.all = 0; save(); tell(); line(); },
   /* packs that no topic in School's list asks for: they are listed by themselves */
   async others() { await start(); const l = new Map(); for (const e of [...T.index, ...T.shipped, ...T.list.values()]) if (!P.inSchool(e)) l.set(e.id, e.topic); return [...l.values()]; },
   /* Settings: all that is here */

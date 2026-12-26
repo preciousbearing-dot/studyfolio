@@ -36,7 +36,7 @@ PHONE = r'''(() => {
             for (let i = 0; i < u.length; i += N) { let s = ''; const p = u.subarray(i, i + N); for (let j = 0; j < p.length; j += 8192) s += String.fromCharCode(...p.subarray(j, j + 8192)); const line = 'event: step.delta\ndata: ' + JSON.stringify({ index: 0, delta: { mime_type: 'audio/l16', data: btoa(s) }, event_type: 'step.delta' }) + '\n\n'; for (let j = 0; j < line.length; j += 65536) say(call, 'chunk', { text: line.slice(j, j + 65536) }); }
             if (m !== 'cut') say(call, 'chunk', { text: 'data: ' + JSON.stringify({ interaction: { status: 'completed' }, event_type: 'interaction.completed' }) + '\n\n' }); return say(call, 'end');
           }
-          if (path === '/audio/transcriptions') { P.wav = atob(sound).length; return answer(200, { words: P.plan.map(([start, end, word]) => ({ start, end, word })) }); }
+          if (path === '/audio/transcriptions') { P.wav = atob(sound).length; return answer(200, { words: (P.plan || []).map(([start, end, word]) => ({ start, end, word })) }); }
           if (path === '/usage') return answer(200, { account: { plan_usage: 10, plan_limit: 1000 } });
           if (path === '/key') return answer(200, { data: { free_model_daily_requests: { used: 0, limit: 50, remaining: 50 } } });
           if (path === '/models') return answer(200, { data: MODELS[id].map(id => ({ id })) });

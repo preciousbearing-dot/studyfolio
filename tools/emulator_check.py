@@ -100,7 +100,7 @@ adb('shell', 'settings', 'put', 'secure', 'show_ime_with_hard_keyboard', '1', ch
 # (and no notices: other Google apps then ask for Play services in a box over the top of the page, where the pill is tapped)
 adb('shell', 'settings', 'put', 'global', 'heads_up_notifications_enabled', '0'); adb('shell', 'cmd', 'notification', 'set_dnd', 'none', check=False)
 adb('shell', 'pm', 'disable-user', '--user', '0', 'com.google.android.gms', check=False)
-adb('install', '-r', apk)
+adb('install', '-r', apk); adb('shell', 'pm', 'grant', app, 'android.permission.POST_NOTIFICATIONS', check=False)   # his yes to Android's question about messages
 
 def start_app():
     """starts the app and attaches to its page through the WebView's DevTools socket (debug builds only)"""
@@ -436,6 +436,16 @@ if True:
     adb('shell', 'input', 'keyevent', '4'); time.sleep(1.5); check('0.32.0: Back folds her into the icon', ev("document.querySelector('.am-sheet').getAttribute('aria-hidden')") == 'true')
     # the class maker (0.35.0): her voice's own door with a made-up key, which Google must refuse, and whether this WebView can make the small sound
     got = ev("(async()=>{const m=await import('./js/ai.js'),A=window.AI||m.AI;await A.ready;const n=Capacitor.Plugins.StudyFolioAI;await n.setKey({id:'gemini',key:'AIzaSyMadeUpKeyForTheEmulator000000000'}).catch(()=>{});let r;try{await A.speak({model:'gemini-3.8-flash-tts',input:'hello',stream:true});r='spoke'}catch(e){r=e.code||String(e)}await n.removeKey({id:'gemini'}).catch(()=>{});let o='no encoder';try{o=(await AudioEncoder.isConfigSupported({codec:'opus',sampleRate:24000,numberOfChannels:1,bitrate:32000})).supported?'opus':'no opus'}catch(e){}return [r,o]})()"); check(f'0.35.0: her voice is asked for through its own door, and refuses a made-up key {got}', got[0] == 'key_refused')
+    # work that goes on in the background, and messages (0.37.0): Android's side of src/js/work.js
+    ev("WORK.on('class',{title:\"Amani's class: Emulator\",text:'Amani is recording…',share:.4})"); time.sleep(3); got = adb('shell', 'dumpsys', 'activity', 'services', app, check=False) or ''; check('0.37.0: a service keeps the app alive while a class is made', 'StudyFolioWorkService' in got and 'isForeground=true' in got)
+    note = lambda: adb('shell', 'dumpsys', 'notification', '--noredact', check=False) or ''; got = note(); check('0.37.0: one quiet line shows how far it is', "Amani's class: Emulator" in got); ev("WORK.off('class')"); time.sleep(2.5); got = adb('shell', 'dumpsys', 'activity', 'services', app, check=False) or ''; check('0.37.0: done, the service is gone', 'StudyFolioWorkService' not in got)
+    ev("WORK.remind()"); time.sleep(.5); got = ev("WORK.now()"); time.sleep(1.5); n = note(); check(f'0.37.0: the word of today is shown, also on the lock screen [{got}]', got is True and 'pkg=' + app in n and 'vis=PUBLIC' in n); got = adb('shell', 'dumpsys', 'alarm', check=False) or ''; check('0.37.0: the next one is set for tomorrow or later today', 'app.studyfolio.REMIND' in got)
+    adb('shell', 'cmd', 'statusbar', 'expand-notifications', check=False); time.sleep(2); shot('21a_message'); adb('shell', 'cmd', 'statusbar', 'collapse', check=False); time.sleep(1)
+    ev("Capacitor.Plugins.StudyFolioUpdate.check().then(r=>{window.__u=JSON.stringify(r)},e=>{window.__u='no '+e.message})"); time.sleep(6); got = ev("window.__u||''"); check(f'0.37.0: Android looks for a new version [{got[:60]}]', '"available"' in got)
+    try:   # an update goes on from where it stopped only if the server lets it
+        r = urllib.request.urlopen(urllib.request.Request('https://github.com/preciousbearing-dot/studyfolio/releases/download/apk-latest/StudyFolio.apk', headers={'Range': 'bytes=1000000-1000099'}), timeout=30); got = [r.status, len(r.read()), r.headers.get('ETag')]
+    except Exception as e: got = [str(e)]
+    check(f'0.37.0: the server gives the rest of a file {got}', got[:2] == [206, 100] and bool(got[2]) and not got[2].startswith('W/'))
     # Android may close the app at any moment (memory, or Play services restarting: see below). What was written must be there
     # after it: write, kill the process without warning, start the app again, open the same page.
     ev("S.screen==='book2'&&closeBook()"); time.sleep(1.5)

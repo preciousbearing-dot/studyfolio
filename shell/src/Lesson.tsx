@@ -4,13 +4,13 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type R
 import { ART, topicArt } from './art';
 import { changed, useData } from './data';
 import { Icon } from './icons';
-import { data, lessons, study, type Block, type Graph, type LessonApi, Piece, type LessonData, type PackInfo, type PackOffer } from './legacy';
+import { data, lessons, study, work, type Block, type Graph, type LessonApi, Piece, type LessonData, type PackInfo, type PackOffer } from './legacy';
 import { get, pop, push, set } from './state';
 import { BASICS, Watch } from './Board';
-import { MakeClass } from './MakeClass';
+import { AllClasses, MakeClass, MakerLineCard } from './MakeClass';
 import { Picture } from './Picture';
 import { topicName, toPractice } from './Topic';
-import { Panel, Row } from './ui';
+import { Panel, Ring, Row, Switch } from './ui';
 
 interface Read { les?: Record<string, Record<string, number>> }
 export const readOf = (id: string) => (data() as unknown as Read).les?.[id] ?? {};
@@ -76,9 +76,9 @@ export function LessonCards({ topic }: { topic: string }) {
       <button className="sh-row sh-lescard" disabled={o.busy} onClick={() => void fetch()}>
         <span className="sh-row-text">
           <b>{o.busy ? 'Getting the lesson…' : 'Get the lesson'}</b>
-          <small>{[o.more ? o.topic : '', o.parts ? `${o.parts} short parts` : '', o.bytes ? kb(o.bytes) : '', 'then it opens without internet'].filter(Boolean).join(', ')}</small>
+          <small>{o.busy ? (o.off ? 'Waiting for internet. It goes on by itself.' : 'You can go on using the app, or leave it') : [o.more ? o.topic : '', o.parts ? `${o.parts} short parts` : '', o.bytes ? kb(o.bytes) : '', 'then it opens without internet'].filter(Boolean).join(', ')}</small>
         </span>
-        <span className="sh-round"><Icon name="down" size={20} width={1.9} /></span>
+        {o.busy ? <Ring share={o.share ?? 0}><em>{Math.round((o.share ?? 0) * 100)}</em></Ring> : <span className="sh-round"><Icon name="down" size={20} width={1.9} /></span>}
       </button>
       {msg && <p className="sh-note" role="alert">{msg}</p>}
     </>
@@ -127,6 +127,7 @@ export function Lesson({ topic }: { topic: string }) {
       <div className="sh-les">
         <p className="sh-lesintro">{next && next !== l.parts[0] ? 'Carry on where you stopped, or go back to any part.' : 'Read a part, then practise it in your notebook. Any order is fine.'}</p>
         {l.news && (l.news.list.length > 0 || l.news.put > 0) && <News api={api} l={l} />}
+        {l.pack && <AllClasses api={api} l={l} />}
         <ol className="sh-group sh-parts">
           {l.parts.map((p, i) => {
             const best = study()?.best(...keysOf(api, l, p)), done = !!readAt(l, p), again = done && l.changed?.includes(p.id);
@@ -162,9 +163,17 @@ export function Packs() {
   }, [turn]);
   useEffect(() => () => { void lessons().then(a => a.topics.clear()).catch(() => undefined); }, []);
   const day = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-  const msg = st?.api.topics.msg() ?? '';
+  useData();
+  const msg = st?.api.topics.msg() ?? '', q = st?.api.topics.state() ?? null, w = work();
   return (
     <Panel title="On this phone" id="sh-packs-title" pic="i_down">
+      <h3 className="sh-h">By itself</h3>
+      <div className="sh-group">
+        <Switch t="Download every topic" s={q ? (q.off ? `Waiting for internet, ${q.left} to come` : `${q.all - q.left} of ${q.all} are here`) : 'One after another, new ones too. All of them together are about 2 MB'} on={!!w?.auto().topics} onPick={v => { if (!w) return; w.auto().topics = v ? 1 : 0; changed(); if (v) void w.ask(); void lessons().then(a => (v ? a.topics.go() : a.topics.stopAll())).catch(() => undefined); }} />
+        <Switch t="Make every class" s="Amani records them one after another, as many each day as Google gives free. It begins with the topic you are in." on={!!w?.auto().classes} onPick={v => { if (!w) return; w.auto().classes = v ? 1 : 0; changed(); if (v) void w.ask(); void lessons().then(a => a.maker()).then(m => (v ? m.goOn() : m.clear())).catch(() => undefined); }} />
+      </div>
+      {st && <MakerLineCard api={st.api} />}
+      <h3 className="sh-h">Lessons that are here</h3>
       <p className="sh-note">These open without internet. When a lesson is improved or a mistake in it is put right, the newer one comes by itself when you open School. What you have read, solved and scored stays.</p>
       <div className="sh-group sh-packs">
         <div className="sh-saferow"><span>The basics <small>Comes with the app</small></span></div>

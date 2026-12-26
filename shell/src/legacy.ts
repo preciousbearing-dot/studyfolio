@@ -70,13 +70,16 @@ export interface LessonData { id: string; topic: string; parts: LessonPart[]; ne
   pack?: boolean; version?: number; changed?: string[]; news?: { list: string[]; put: number } }
 /** Topics that come as packs (src/js/topics.js). */
 export interface PackInfo { id: string; topic: string; version: number; bytes: number; at: number; newer: boolean }
-export interface PackOffer { id?: string; topic?: string; bytes?: number; parts?: number; busy?: boolean; newer?: boolean; more?: boolean }
-export interface TopicState { here: boolean; get: string[]; bytes: number; busy: boolean; exams: string[] }
+export interface PackOffer { id?: string; topic?: string; bytes?: number; parts?: number; busy?: boolean; newer?: boolean; more?: boolean; share?: number; off?: boolean }
+export interface TopicState { here: boolean; get: string[]; bytes: number; busy: boolean; share: number; off: boolean; exams: string[] }
 export interface TopicsApi {
   look(byHand?: boolean): Promise<void>;
   offer(topic: string): Promise<PackOffer | null>;
   states(topics: string[]): Promise<Record<string, TopicState>>;
   getAll(ids: string[]): Promise<string>;
+  go(): Promise<void>;
+  state(): { left: number; all: number; off: boolean } | null;
+  stopAll(): void;
   get(id: string): Promise<string>;
   others(): Promise<string[]>;
   all(): Promise<PackInfo[]>;
@@ -87,11 +90,31 @@ export interface TopicsApi {
 }
 export interface Piece { t: string; b?: boolean; m?: boolean; i?: boolean; sup?: boolean; sub?: boolean; bar?: boolean; of?: Piece[]; open?: string; mat?: Piece[][][]; end?: string }
 /** The class maker (src/js/maker.js). */
+/** The classes that wait to be made: held is '' while one is being made, else why it waits ('used', 'busy', 'off', or 'stopped' by him). */
+export interface MakerLine { q: string[]; now: { key: string; t: string; step: string; share: number; say: string } | null; held: string; wait: number; say: string }
+/** Long work, messages and what is done without asking (src/js/work.js). */
+export interface WorkApi {
+  set(): { ready?: 0 | 1; day?: 0 | 1; hour?: number };
+  auto(): { topics?: 0 | 1; classes?: 0 | 1 };
+  may(): { may: boolean; ask: boolean };
+  keeps(): boolean;
+  ask(byHand?: boolean): Promise<unknown>;
+  remind(): void;
+  now(): Promise<boolean>;
+}
+export const work = (): WorkApi | null => (window as unknown as { WORK?: WorkApi }).WORK ?? null;
 export interface MakerApi {
   on(f: () => void): () => void;
   can(): Promise<string>;
-  state(key: string): { job: { step: string; share: number; say: string } | null; busy: string; msg: string };
+  /** One part: at is its place in the line (-1 not in it); old: made before her pen wrote all she explains. */
+  state(key: string): { job: { step: string; share: number; say: string } | null; at: number; of: number; held: string; say: string; msg: string; old: boolean };
+  line(): MakerLine;
   make(pack: string, part: string): Promise<void>;
+  all(pack: string): Promise<void>;
+  go(): Promise<void>;
+  goOn(): Promise<void>;
+  drop(key: string): void;
+  clear(): void;
   stop(): void;
   remove(key: string): Promise<void>;
 }

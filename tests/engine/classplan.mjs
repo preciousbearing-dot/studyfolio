@@ -1,17 +1,22 @@
 /* Every part of every topic that is given out makes a class the board accepts, without any model (the lesson's own words); and a model's words are looked at. */
 import { readdirSync, readFileSync } from 'node:fs';
-import { beats, build, check, make, plainTalk, prompt, speech, spoken, tied, turns } from '../../engine/classplan.js';
-import { faults, lasts, bind } from '../../engine/boards.js';
+import vm from 'node:vm';
+import { PEN, beats, build, check, make, plainTalk, prompt, speech, spoken, tied, turns } from '../../engine/classplan.js';
+import { faults, lasts, bind, parse } from '../../engine/boards.js';
 let bad = 0; const ok = (w, v, more = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', w, v ? '' : more); };
-const dir = new URL('../../topics/', import.meta.url); let n = 0, fails = [], secs = [], figs = 0, exs = 0, gone = 0, worst = [];
+const dir = new URL('../../topics/', import.meta.url); let n = 0, fails = [], secs = [], figs = 0, exs = 0, gone = 0, worst = [], gaps = [];
 for (const f of readdirSync(dir).filter(f => f.endsWith('.json') && f !== 'index.json')) {
   const p = JSON.parse(readFileSync(new URL(f, dir)));
   for (const q of p.parts) {
     n++; const all = beats(q).length, r = make(q); if (r.why) { fails.push(`${p.plan.id}/${q.id}: ${r.why.slice(0, 2)}`); continue; }
     if (r.list.length < all) { gone += all - r.list.length; worst.push(`${p.plan.id}/${q.id}`); } secs.push([lasts(r.boards), p.plan.id + '/' + q.id, turns(r.boards).reduce((a, t) => a + t.words.length, 0)]); figs += r.list.filter(b => b.k === 'pic').length; exs += r.list.filter(b => b.k === 'q').length;
+    { let run = 0, most = 0; for (const b of r.boards) for (const x of b.s) { const p = parse(x[0]); let at = 0; for (const m of p.marks) { run += m.from - at; most = Math.max(most, run); run = 0; at = m.to + 1; } run += p.words.length - at; } gaps.push([Math.max(most, run), p.plan.id + '/' + q.id]); }
     for (const t of turns(r.boards)) if (/[^\p{L}\p{M}'’.,:;?!<> ]/u.test(t.text)) fails.push(`${p.plan.id}/${q.id} says a sign: ${t.text}`);
   }
 }
+/* how long she talks while nothing is written: words between one mark and the next, over the whole class */
+gaps.sort((a, b) => b[0] - a[0]); const inkless = gaps.filter(g => g[0] > 34).length; console.log('     the longest rests of the pen:', gaps.slice(0, 6).map(g => g[0] + ' ' + g[1]).join(', '), '| the middle one', gaps[gaps.length >> 1][0]);
+ok(`her pen never rests longer than she can say 48 words (${gaps[0][0]}), and seldom over 34 (${inkless})`, gaps[0][0] <= 48 && inkless < n / 8);
 secs.sort((a, b) => a[0] - b[0]);
 ok(`all ${n} parts make a class the board accepts`, !fails.length, fails.length + '\n' + fails.slice(0, 12).join('\n'));
 ok(`few steps are left out (${gone})`, gone < n / 4, worst.slice(0, 20).join(' '));
@@ -21,7 +26,8 @@ ok(`a request is never over 1400 words (${Math.max(...secs.map(s => s[2]))})`, s
 ok('a line is tied piece by piece', tied('x^2+3x=40') === '{x^2|x squared}, {+3x|plus three x}, {=40|equals forty}', tied('x^2+3x=40')); ok('two answers', tied('x=-3 or x=-4') === '{x|x}, {=-3|equals minus three} {or x|or x}, {=-4|equals minus four}', tied('x=-3 or x=-4'));
 ok('a^m is said with its letter', tied('a^m÷a^n=a^(m-n)').startsWith('{a^m÷a^n|A to the power m divided by A'), tied('a^m÷a^n=a^(m-n)')); ok('words of a lesson', spoken('So $x = 2.5$, that is **25%** of ₦1,200.') === 'So x equals two point five, that is twenty five percent of one thousand two hundred naira.', spoken('So $x = 2.5$, that is **25%** of ₦1,200.'));
 
-const part = JSON.parse(readFileSync(new URL('indices.1.json', dir))).parts.find(q => q.id === 'divide'), L = beats(part), good = () => ({ steps: L.map((b, i) => ({ n: i + 1, how: 'warm, step ' + 'abcdefghijklmnopqrstuvwxyz'[i], before: `${'Alpha Bravo Charlie Delta Echo Foxtrot Golf Hotel India Juliet Kilo Lima Mike November Oscar Papa Quebec Romeo Sierra Tango Uniform Victor Whisky Xray Yankee Zulu'.split(' ')[i]} we go on with this step now`, after: i % 2 ? 'See it?' : '' })) });
+const part = JSON.parse(readFileSync(new URL('indices.1.json', dir))).parts.find(q => q.id === 'divide'), L = beats(part), good = () => ({ steps: L.map((b, i) => ({ n: i + 1, how: 'warm, step ' + 'abcdefghijklmnopqrstuvwxyz'[i], before: `${['open', 'talk', 'list', 'end'].includes(b.k) && b.notes ? b.notes.map(n => n.say).join('. ') + '. ' : ''}${'Alpha Bravo Charlie Delta Echo Foxtrot Golf Hotel India Juliet Kilo Lima Mike November Oscar Papa Quebec Romeo Sierra Tango Uniform Victor Whisky Xray Yankee Zulu'.split(' ')[i]} we go on with this step now`, after: b.k === 'open' ? b.notes.map(n => n.say).join('. ') : i % 2 ? 'See it?' : '' })) });
+{ const box = {}; vm.runInNewContext(readFileSync(new URL('../../src/js/inkdata.js', import.meta.url), 'utf8') + ';this.k=Object.keys(STROKES)', box); const no = [...PEN].filter(c => !box.k.includes(c)); ok('every sign a note may hold is one her pen can write', !no.length, no); }
 const c = check(L, good()); ok('a good answer passes whole', !c.bad.length && c.talk.every(Boolean), JSON.stringify(c.bad)); ok('and makes a class', !make(part, c.talk).why && make(part, c.talk).boards.some(b => b.s.some(s => /Bravo/.test(s[0]))));
 const tryIt = (i, o) => { const g = good(); Object.assign(g.steps[i], o); return check(L, g); }, at = L.findIndex(b => b.k === 'line');
 ok('a new number is refused', tryIt(at, { before: 'Think of ninety seven of them' }).bad.length === 1); ok('digits become words', tryIt(at, { before: 'Here are 2 of them, look' }).talk[at]?.before === 'Here are two of them, look'); ok('a sign is refused', tryIt(at, { before: 'So x = y here' }).bad.length === 1);

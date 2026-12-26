@@ -16,7 +16,7 @@ The clean sweep of 24 December 2026, on his word: everything Precious asked for 
 |---|---|---|
 | SCH-04 | The other topics. | 34 are given out since 26 December (0.34.0). Duet's second list (modular arithmetic, logic, proofs, functions, vectors, transformations and the rest, `ORDER.md` of the topics repository) is not begun |
 | SCH-06 | Reading settings in lessons: style of letters, size, spacing, page. | with SCH-05 |
-| SCH-09 | The app as a monitor, with notifications. | later, his word of 24 December |
+| SCH-09 | The app as a monitor, with notifications. | **Built 0.37.0** (test app, his word of 26 December): what is ready, and one word a day |
 | LSN-03 | The class maker: a class for any part of a downloaded lesson, made on the phone with his keys, in Amani's voice. | **Built 0.35.0** (test app). Open: a better pen without a Groq key, and classes for the built-in Basics are already there |
 | AMA-07 | Amani's memory: what she knows of him and of earlier talks, which he can see, correct and forget; long talks kept whole by a summary. | **his word of 26 December: build it** (0.36.0) |
 | LSN-04 | In lessons: charts, number lines, Venn, shapes, bearings, constructions. The notebook has them, lessons cannot show them yet. Solids, tree diagrams and the Earth are nowhere yet. | before the topics that need them |
@@ -24,7 +24,7 @@ The clean sweep of 24 December 2026, on his word: everything Precious asked for 
 | LSN-06 | Quadratic equations: full worked solutions behind the practice, the new reasons in her twelve older classes, a second reader. | see its plan.md |
 | ROOM-02 | Five more characters, three accents, Pidgin as a choice. | later |
 | ROOM-03 | Interactive mode: she asks, he tries; how she meets a wrong line is decided. | *his word* |
-| AMA-01..06 | **Built in the test app, 0.32.0 (25 December)**, but for: Let Amani explain it on an exercise's own page, and messages outside the app. As it was asked: Amani in the notebook: her living icon, asking anything about the page, a hint, a step, a whole solution, pointing. The second half of EX-05 (Let Amani explain it), and Ask the tutor on Home. **On every topic too** (his heads-up, 24 December): a small floating button on the page he is reading; she knows the topic, answers from it or from what she knows herself, and can explain anything about it and beyond, as in the Classroom but in writing, with no voice. To be talked over before it is built. | T5, with ROOM-03 |
+| AMA-01..06 | **Built in the test app, 0.32.0 (25 December)**, but for: Let Amani explain it on an exercise's own page (messages outside the app: 0.37.0). As it was asked: Amani in the notebook: her living icon, asking anything about the page, a hint, a step, a whole solution, pointing. The second half of EX-05 (Let Amani explain it), and Ask the tutor on Home. **On every topic too** (his heads-up, 24 December): a small floating button on the page he is reading; she knows the topic, answers from it or from what she knows herself, and can explain anything about it and beyond, as in the Classroom but in writing, with no voice. To be talked over before it is built. | T5, with ROOM-03 |
 | KEYS-S1 | The whole maths keyboard in The Slip and The Night Dial. | its design first |
 | DIA-06, SET-05 | Solids; set squares and divider. | with Mensuration |
 | D-28 | The guided tour for new users. | when the app is ready for others |
@@ -37,7 +37,7 @@ Proposed by Claude; he has not answered yet. Each stage is one release to the te
 
 1. **Learning that comes back.** SCH-07 (a wrong answer returns some days later as a similar question; a topic is finished by solving), and "Let Amani explain it" on an exercise's page and on a topic's page. Her memory (0.36.0) already keeps the slips this needs.
 2. **Exams.** SCH-08 with REF-04 and CALC-09: a timed test out of the downloaded topics, no calculator where the exam allows none, marked by the app, with what to study next.
-3. **Amani outside the app.** One message a day at most, only when there is something to say, off with one switch (the harmless part of SCH-09).
+3. **Done in 0.37.0. Amani outside the app.** One message a day at most, only when there is something to say, off with one switch (the harmless part of SCH-09).
 4. **Lighter and wider.** LSN-05: the built-in Quadratic class (13 MB) becomes a download; LSN-04 with DIA-06: solids and the missing pictures; faults 42 and 47; Duet's second list of topics.
 5. **The notebook's own gaps.** PDF export, word suggestions on the ABC tab, Add a file; then KEYS-S1, its design first.
 6. **Ready for others.** D-28 the guided tour, AI-03, what Google's terms say about users under 18, `main` after his phone checks.

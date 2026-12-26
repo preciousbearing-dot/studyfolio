@@ -1,0 +1,1 @@
+package android.net; public class ConnectivityManager { public static class NetworkCallback { public void onAvailable(Network n) {} } public Network getActiveNetwork(){return null;} public NetworkCapabilities getNetworkCapabilities(Network n){return null;} public void registerDefaultNetworkCallback(NetworkCallback c){} public void unregisterNetworkCallback(NetworkCallback c){} }

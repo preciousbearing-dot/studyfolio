@@ -14,7 +14,7 @@ import { push } from './state';
 import { inkText } from './ink';
 import { TOPICS } from './topics';
 import { toNotebook } from './Topic';
-import { Panel, Row, Seg } from './ui';
+import { Panel, Ring, Row, Seg } from './ui';
 
 interface SchoolData {
   topics?: Record<string, number>;
@@ -153,25 +153,26 @@ function useStates(cls: string): Record<string, TopicState> {
 function GetOne({ t, s, say }: { t: string; s: TopicState; say: (m: string) => void }) {
   const go = async () => { const e = await (await lessons()).topics.getAll(s.get); say(e); };
   return (
-    <button className={'sh-get' + (s.busy ? ' busy' : '')} disabled={s.busy} aria-label={s.busy ? `Getting ${t}` : `Download ${t}, ${kb(s.bytes)}`} onClick={() => void go()}>
-      <Icon name="down" size={20} width={1.9} />
+    <button className={'sh-get' + (s.busy ? ' busy' : '')} disabled={s.busy} aria-label={s.busy ? `Getting ${t}, ${Math.round(s.share * 100)} percent` : `Download ${t}, ${kb(s.bytes)}`} onClick={() => void go()}>
+      {s.busy ? <Ring share={s.share}><Icon name="down" size={18} width={1.9} /></Ring> : <Icon name="down" size={20} width={1.9} />}
     </button>
   );
 }
 /** Every lesson of the class at once. */
 function GetAll({ cls, st, say }: { cls: string; st: Record<string, TopicState>; say: (m: string) => void }) {
-  const [busy, setBusy] = useState(false);
-  const l = Object.values(st), ids = [...new Set(l.flatMap(x => x.get))], first = useRef(0);
-  if (!busy) first.current = ids.length;
+  const l = Object.values(st).filter(x => x.get.length), ids = [...new Set(l.flatMap(x => x.get))], first = useRef(0);
+  const busy = ids.length > 0 && l.every(x => x.busy), off = l.some(x => x.off);
+  if (!busy || first.current < ids.length) first.current = ids.length;
   if (ids.length < 2 && !busy) return null;
-  const go = async () => { setBusy(true); say(''); const e = await (await lessons()).topics.getAll(ids); setBusy(false); say(e || `The lessons of ${cls} are on your phone.`); };
+  const go = async () => { say(''); const e = await (await lessons()).topics.getAll(ids); say(e || `The lessons of ${cls} are on your phone.`); };
+  const n = first.current, share = n ? (n - ids.length + l.reduce((x, y) => x + y.share, 0)) / n : 0;
   return (
     <button className="sh-row sh-getall" disabled={busy} onClick={() => void go()}>
       <span className="sh-row-text">
-        <b>{busy ? `Getting them: ${first.current - ids.length} of ${first.current}` : `Download all of ${cls}`}</b>
-        <small>{busy ? 'You can go on reading' : `${ids.length} lessons, ${kb(l.reduce((n, x) => n + x.bytes, 0))}. They then open without internet.`}</small>
+        <b>{busy ? `Getting them: ${n - ids.length} of ${n}` : `Download all of ${cls}`}</b>
+        <small>{busy ? (off ? 'Waiting for internet. It goes on by itself.' : 'You can go on using the app, or leave it') : `${ids.length} lessons, ${kb(l.reduce((x, y) => x + y.bytes, 0))}. They then open without internet.`}</small>
       </span>
-      <span className="sh-round"><Icon name="down" size={20} width={1.9} /></span>
+      {busy ? <Ring share={share}><em>{Math.round(share * 100)}</em></Ring> : <span className="sh-round"><Icon name="down" size={20} width={1.9} /></span>}
     </button>
   );
 }

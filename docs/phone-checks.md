@@ -260,3 +260,11 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Tell her "Remember that ..." something true about how you study. Close the app, open it, ask her "What do you know about me?"
 - [ ] Have a long talk (ten questions or more), then ask about the first one. Does she still know?
 - [ ] Settings, Amani, What she remembers: is anything there wrong, or something you would not want kept?
+
+## 0.37.0: her pen, and nothing is lost
+- [ ] Number bases, "What a number base is": Make it again, then watch it. Does her pen write what she explains, when she says it? Tell me any place where the board stays empty too long.
+- [ ] While it is being made: go to another app, turn the screen off, come back. Then close the app altogether, open it, and see it go on from where it was.
+- [ ] A lesson, Make all classes: does she stop for the day by herself, and go on the next day?
+- [ ] School: touch the arrow of a topic with slow data: the ring fills. Turn data off in the middle, then on.
+- [ ] The next update (after this one): turn data off in the middle, or close the app. It must go on from the same percent.
+- [ ] Settings, Messages: Show me one now. Is it on your lock screen? Is 5 pm the right hour?
