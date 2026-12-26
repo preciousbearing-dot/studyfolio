@@ -80,6 +80,7 @@ jobs:
           node tests/engine/amani.mjs
           node tools/topics.mjs
           node tests/engine/quads.mjs 60
+          node tests/engine/solid.mjs
           node tests/engine/stress.mjs
           node --test "conduit/test/*.test.ts"
           node tests/engine/fuzz.mjs 10 1000

@@ -233,7 +233,7 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
   - Rule: axes and scale of his choice on graph paper, a table of values he fills, points he plots, then a straight line or smooth curve. Plotting an equation for him is a separate button.
 - [x] **DIA-05** Venn, number line, charts · Next · T4 · Built 0.15.0 (Venn), 0.16.0 (number line, charts) · auto
   - Rule: Venn with 2 or 3 sets, counts and shading; number lines with open and closed ends; bar, pie, histogram and cumulative frequency from a frequency table.
-- [ ] **DIA-06** Solids · Later · T4 · Not built · auto
+- [ ] **DIA-06** Solids · Later · T4 · Built (0.40.0) · auto
 - [x] **DIA-07** Starter diagrams · Next · T4 · Built 0.17.0 · auto
   - Rule: a searchable set by topic, always with the values blank.
 - [x] **DIA-08** The four poles · MVP · T4 · Built · both · TD-17

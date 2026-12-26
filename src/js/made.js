@@ -7,7 +7,9 @@ const write = async (s, f) => { const t = (await db()).transaction(s, 'readwrite
 const get = async (s, k) => { try { return await req((await db()).transaction(s).objectStore(s).get(k)); } catch (e) { return undefined; } };
 export const MADE = {
   has: key => !!DATA.classes && Object.hasOwn(DATA.classes, key),
-  keep: (s, v) => write(s, o => o.put(v)), drop: (s, k) => write(s, o => o.delete(k)).catch(() => {}), words: k => get('words', k),
+  keep: (s, v) => write(s, o => o.put(v)), drop: (s, k) => write(s, o => o.delete(k)).catch(() => {}), words: k => get('words', k), row: k => get('classes', k),
+  /* the kept recordings whose name begins so (voices.js): [[name, what it adds up to]] , without reading the sound of one that is not asked for */
+  rows: async p => { const o = (await db()).transaction('classes').objectStore('classes'), l = await req(o.getAllKeys(IDBKeyRange.bound(p, p + '\uffff'))), out = []; for (const k of l) { const r = await get('classes', k); if (r) out.push([k.slice(p.length), r.sha]); } return out; },
   /* → { boards, take, src }; a class whose sound is gone is forgotten, so that it can be made again */
   async open(key) {
     const c = await get('classes', key); if (!c || faults(c.boards).length || c.take?.sign !== sign(c.boards)) { if (MADE.has(key)) { delete DATA.classes[key]; save(); } return null; }

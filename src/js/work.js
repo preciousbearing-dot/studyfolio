@@ -64,8 +64,8 @@ const WORK=(()=>{
   api.start=async()=>{
     if(NativeWork){may=await NativeWork.may().catch(()=>may);const w=await NativeWork.went().catch(()=>null);if(w&&w.go)go(w.go);
       if(!RO&&!may.may&&!T().asked&&DATA.books.length)setTimeout(()=>{if(!document.hidden)api.ask()},4000);api.remind()}
-    if(RO)return;const m=DATA.making,wait=(m&&Array.isArray(m.q)&&m.q.length)||auto().classes,want=(Array.isArray(DATA.want)&&DATA.want.length)||auto().topics;
-    if(wait||want)setTimeout(async()=>{try{if(want)(await import('./topics.js')).TOPICS.go();if(wait)(await import('./maker.js')).MAKER.go()}catch(e){console.warn('work',e)}},5000);
+    if(RO)return;const m=DATA.making,wait=(m&&Array.isArray(m.q)&&m.q.length)||auto().classes,want=(Array.isArray(DATA.want)&&DATA.want.length)||auto().topics,voice=Array.isArray(DATA.voices)&&DATA.voices.length;
+    if(wait||want||voice)setTimeout(async()=>{try{if(want)(await import('./topics.js')).TOPICS.go();if(voice)(await import('./voices.js')).VOICES.go();if(wait)(await import('./maker.js')).MAKER.go()}catch(e){console.warn('work',e)}},5000);
   };
   return api;
 })();

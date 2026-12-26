@@ -40,3 +40,7 @@
 .ggr.ggn{grid-template-columns:auto 1fr auto 1fr auto 1fr}
 #figline .fgbar:not(.two,.pick,.vnl){flex-wrap:wrap;justify-content:center;width:max-content}#figline .fgbar:not(.two,.pick,.vnl) button{flex:0 0 auto;width:auto;min-width:55px;padding:0 6px}
 :root[data-wide] .work.side.figon #figline{z-index:6}:root[data-wide] .work.side.figon .fgbar{bottom:auto;top:calc(100% + 4px)}
+/* a solid's lengths, and the list of what can be found */
+.ggr.sgr{grid-template-columns:repeat(var(--n),auto minmax(0,1fr))}.sgr span{font-family:var(--serif,serif);font-style:italic;font-size:16px}
+#figline .fgbar.sfl{width:min(340px,calc(100% - 12px));max-height:min(372px,38vh);overflow-y:auto}#figline .sfl button{justify-content:flex-start;gap:8px;height:auto;min-height:46px;padding:4px 10px;font-weight:500}.sfl b{font-size:14px;font-weight:600;flex:none}.sfl span{flex:1;min-width:0;text-align:right;white-space:normal;line-height:1.25;overflow-wrap:anywhere}#figline .sfl .none{color:var(--mute)}.sfl svg{flex:none;opacity:.7}
+:root[data-wide] .work.side.figon .fgbar.sfl{max-height:52vh}

@@ -43,6 +43,7 @@
 .sh-bdsay p { margin: 0; }
 .sh-bdwhy { min-height: 44px; padding: 0 16px; border-radius: 22px; font: 600 14px var(--ui); color: var(--bd-paper); background: var(--bd-v); }
 .sh-bdsay .sh-bdwhy { float: right; margin: 0 -4px 4px 12px; }
+.sh-bdsay.off { max-height: none; padding-bottom: 10px; } .sh-bdoff { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 8px; } .sh-bdsay .sh-bdoff .sh-bdwhy { float: none; margin: 0; }
 .sh-boardbar .sh-bdwhy { background: none; color: var(--bd-v); border: 1.5px solid color-mix(in srgb, var(--bd-v) 55%, transparent); }
 /* what is opened from the class lies over it */
 .sh-boardwrap.sh-quick { z-index: 42; }

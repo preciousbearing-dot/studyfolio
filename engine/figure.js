@@ -19,6 +19,7 @@ import * as GF from './graphfig.js';
 import * as VF from './vennfig.js';
 import * as LF from './nlinefig.js';
 import * as CF from './chartfig.js';
+import * as SF from './solidfig.js';
 import { EX } from './exact.js';
 import * as B from './bearing.js';
 import * as C from './construct.js';
@@ -809,9 +810,9 @@ export function drag(f, s, id, q) {
 /* ---------- checking: whatever comes from a file or an older app is made whole or refused (null) ---------- */
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k), obj = x => !!x && typeof x === 'object' && !Array.isArray(x);
 const r4 = x => +(+x).toPrecision(8);
-/* figures that are not shapes: a graph (graphfig.js), a Venn diagram (vennfig.js), a number line (nlinefig.js), a chart (chartfig.js) */
-const OWN = { graph: GF, venn: VF, nline: LF, chart: CF };
-export const apart = x => !!x && typeof x.kind === 'string' && own(OWN, x.kind), newApart = (kind, o) => OWN[kind].make(o), writeApart = x => OWN[x.kind].write(x);
+/* figures that are not shapes: a graph (graphfig.js), a Venn diagram (vennfig.js), a number line (nlinefig.js), a chart (chartfig.js), a solid (solidfig.js) */
+const OWN = { graph: GF, venn: VF, nline: LF, chart: CF, solid: SF };
+export const apart = x => !!x && typeof x.kind === 'string' && own(OWN, x.kind), newApart = (kind, o) => OWN[kind].make(o), solids = SF.KINDS, writeApart = x => OWN[x.kind].write(x);
 export function clean(x) {
   if (obj(x) && apart(x)) return OWN[x.kind].clean(x);      /* these have data of their own; everything here about shapes leaves them alone: known() is false */
   if (!obj(x) || typeof x.kind !== 'string' || !own(KINDS, x.kind)) return null;

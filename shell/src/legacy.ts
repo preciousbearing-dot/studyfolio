@@ -96,6 +96,8 @@ export interface MakerLine { q: string[]; now: { key: string; t: string; step: s
 export interface WorkApi {
   set(): { ready?: 0 | 1; day?: 0 | 1; hour?: number };
   auto(): { topics?: 0 | 1; classes?: 0 | 1 };
+  /** f is called whenever the phone is online again; what comes back ends it. */
+  online(f: () => void): () => void;
   may(): { may: boolean; ask: boolean };
   keeps(): boolean;
   ask(byHand?: boolean): Promise<unknown>;
@@ -346,13 +348,17 @@ export interface BoardPlayer {
   rate(v: number): void; mute(v: boolean): void; redraw(): void; end(): void;
 }
 /** When every piece of a part is said and written, and her recording of it. */
-export interface BoardTake { take: { end: number }; src: string }
+export interface BoardTake { take: { end: number }; /** null: the sound has still to be fetched (src/js/voices.js) */ src: string | null; bytes?: number }
+export interface VoicesLeft { of: number; n: number; bytes: number; busy: boolean; share: number; off: boolean }
 export interface Revision { part: string; n: number; t: string; of: string }
 export interface BoardApi {
   /** part: for a class made on this phone, which is kept by itself. */
   load(id: string, part?: string): Promise<Record<string, BoardData[]>>;
   minutes(id: string): Promise<Record<string, number>>;
   take(id: string, part: string): Promise<BoardTake | null>;
+  /** Fetches the sound of a class that comes with the app, and says where it is. */
+  voice(id: string, part: string): Promise<string | null>;
+  voices: { left(id: string): Promise<VoicesLeft>; all(id: string): Promise<void>; go(): Promise<void> };
   create(host: HTMLElement, list: BoardData[], o: { say(s: BoardState): void; ask?(id: string): void; named?(id: string): string } & Partial<BoardTake>): BoardPlayer;
   /** What 'basic.signs.3' is: a part of the basics and one of its boards. */
   revision(id: string): Revision | null;
@@ -425,7 +431,7 @@ declare function closeBook(): void;
 /** The open notebook, for the place of her icon: something lies over it, how high the keys are, where the tools' handle stands. */
 export function pageNow(): { away: boolean; keys: number; calc: boolean } {
   const h = (q: string) => (document.querySelector(q) as HTMLElement | null)?.offsetHeight ?? 0;
-  return { away: !!(S.panel || S.pnav || S.sheet || S.desk || S.draw || S.kit) || document.documentElement.hasAttribute('data-wide'), keys: S.kb ? h('#app #kb') + h('#app .tools') : 0, calc: S.calc === 'open' };
+  return { away: !!(S.panel || S.pnav || S.sheet || S.desk || S.draw || S.kit || S.kb && document.querySelector('#figline .fgbar')) || document.documentElement.hasAttribute('data-wide'), keys: S.kb ? h('#app #kb') + h('#app .tools') + h('#app #figline') : 0, calc: S.calc === 'open' };
 }
 export const leaveBook = (): void => closeBook();
 /** The photo being framed: back closes that first. */

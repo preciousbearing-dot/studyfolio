@@ -1,12 +1,20 @@
 {
- "version": "0.39.0",
+ "version": "0.40.0",
  "notes": [
-  "Test yourself: in School there is now a test against the clock. Choose the exam, the class and how long. The questions come from the topics on your phone, mixed, easy and hard.",
-  "A real test: while the clock runs, the calculator, the formulas, the checker and Amani rest. You can allow the calculator before you begin. The clock waits when you leave the test.",
-  "What to study next: when you hand in, you see your score, how long you took, how each topic went, and up to three parts of lessons to open with one touch. What you missed comes back later.",
-  "Integrals: the square bracket with limits, as in [x²] from 1 to 3, is now read by the checker."
+  "Solids: a cube, cuboid, cylinder, cone, pyramid, prism, sphere, hemisphere and frustum are now among the shapes of the notebook. Type what you know, touch Find, and see the volume, the surfaces and the lengths, with the working written on your page if you want it.",
+  "A smaller app: updates are about 13 MB lighter. Amani's voice for Quadratic equations and The basics now comes when you first watch a class, and then stays on your phone. In Class you can also get all of it at once.",
+  "Amani out of the way: her icon no longer covers the boxes of a shape while you type its lengths."
  ],
  "older": [
+  {
+   "version": "0.39.0",
+   "notes": [
+    "Test yourself: in School there is now a test against the clock. Choose the exam, the class and how long. The questions come from the topics on your phone, mixed, easy and hard.",
+    "A real test: while the clock runs, the calculator, the formulas, the checker and Amani rest. You can allow the calculator before you begin. The clock waits when you leave the test.",
+    "What to study next: when you hand in, you see your score, how long you took, how each topic went, and up to three parts of lessons to open with one touch. What you missed comes back later.",
+    "Integrals: the square bracket with limits, as in [x²] from 1 to 3, is now read by the checker."
+   ]
+  },
   {
    "version": "0.38.0",
    "notes": [

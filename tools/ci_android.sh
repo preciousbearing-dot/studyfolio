@@ -10,6 +10,7 @@ yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
 "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null
 rm -rf build/android-project && mkdir -p build/android-project
 cp -r build/www android/capacitor.config.json build/android-project/
+python3 tools/voice_sums.py build/android-project/www/voice --lean   # her recordings are fetched, never put into the app
 cd build/android-project
 npm init -y > /dev/null
 npm install --no-audit --no-fund @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor/app@8 @capacitor/filesystem@8 @capacitor/share@8

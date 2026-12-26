@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { changed, useData } from './data';
 import { Icon } from './icons';
-import { boards, data, type BoardApi, type BoardPlayer, type BoardState, type Revision } from './legacy';
+import { boards, data, work, type BoardApi, type BoardPlayer, type BoardState, type Revision, type VoicesLeft } from './legacy';
 import { inkText } from './ink';
-import { useLesson } from './Lesson';
+import { kb, useLesson } from './Lesson';
 import { get, pop, push, set, swap, top, useShell } from './state';
 import { toPractice } from './Topic';
+import { Ring } from './ui';
 
 interface Room { board?: string; night?: boolean; rate?: number; mute?: boolean; at?: Record<string, [number, number]>; seen?: Record<string, number>; last?: string }
 /** What is kept of the Classroom; anything that is not what it should be is left out. */
@@ -51,6 +52,12 @@ export function Board({ topic, id }: { topic: string; id: string }) {
     player.current?.go(b, k);
     player.current?.play();
   }, [mine]);
+  /* her voice is fetched the first time: null nothing to say, 'get' on its way, 'off' it did not come, 'mute' he goes on without it */
+  const [voice, setVoice] = useState<null | 'get' | 'off' | 'mute'>(null);
+  const [turn, setTurn] = useState(0);
+  const weighs = useRef(0), without = useRef(false);
+  useEffect(() => { without.current = false; setVoice(null); }, [id, topic]);
+  useEffect(() => (voice === 'off' ? work()?.online(() => setTurn(n => n + 1)) : undefined), [voice]);
   const r = room();
   const open = got && got !== 'no' ? got : null;
   const key = open ? open.api.key(open.l.id, id) : '';
@@ -62,11 +69,20 @@ export function Board({ topic, id }: { topic: string; id: string }) {
         const all = await api.load(open.l.id, id);
         if (!all[id]) throw new Error('gone');
         const rec = await api.take(open.l.id, id);
+        if (rec && !rec.src && !without.current) {
+          if (!on) return;
+          weighs.current = rec.bytes ?? 0;
+          setVoice('get');
+          rec.src = await api.voice(open.l.id, id).catch(() => null);
+          if (!on) return;
+          setVoice(rec.src ? null : 'off');
+          if (!rec.src) return;
+        }
         await document.fonts?.ready;
         if (!on || !host.current) return;
         const list = all[id];
         const p = api.create(host.current, list, {
-          ...(rec ?? {}),
+          ...(rec ? { take: rec.take, ...(rec.src ? { src: rec.src } : {}) } : {}),
           named: k => api.revision(k)?.t ?? '',
           ask: k => explain(k),
           say: s => {
@@ -99,7 +115,7 @@ export function Board({ topic, id }: { topic: string; id: string }) {
       player.current = null;
       changed();
     };
-  }, [open, id, key, topic]);
+  }, [open, id, key, topic, turn]);
   const skin = boardNow();
   useEffect(() => { player.current?.redraw(); }, [skin]);
   const other = () => put({ board: BOARDS[(BOARDS.findIndex(b => b.id === skin) + 1) % BOARDS.length].id });
@@ -121,9 +137,10 @@ export function Board({ topic, id }: { topic: string; id: string }) {
         {Array.from({ length: st?.boards ?? 1 }, (_, k) => <i key={k}><b style={{ width: !st ? 0 : k < st.board || st.over ? '100%' : k > st.board ? 0 : `${((st.step + 1) / st.steps) * 100}%` }} /></i>)}
       </div>
       <div className="sh-board" ref={host} onClick={() => (st?.playing ? player.current?.pause() : player.current?.play())} />
-      <div className="sh-bdsay">
+      <div className={'sh-bdsay' + (voice === 'off' ? ' off' : '')}>
         {st?.ask && <button className="sh-bdwhy" onClick={() => explain(st.ask)}>No, explain why</button>}
-        <p aria-live="polite">{bad || got === 'no' ? 'This lesson could not be opened. Close the app and open it again.' : st && open ? st.text : 'Opening the lesson…'}</p>
+        <p aria-live="polite">{bad || got === 'no' ? 'This lesson could not be opened. Close the app and open it again.' : voice === 'get' ? `Getting my voice for this class${weighs.current ? `, ${kb(weighs.current)}` : ''}. Next time it is already here.` : voice === 'off' ? 'My voice did not come through. It needs the internet once, then it stays on your phone.' : st && open ? st.text : 'Opening the lesson…'}</p>
+        {voice === 'off' && <span className="sh-bdoff"><button className="sh-bdwhy" onClick={() => setTurn(n => n + 1)}>Try again</button><button className="sh-bdwhy" onClick={() => { without.current = true; setVoice('mute'); setTurn(n => n + 1); }}>Watch without it</button></span>}
       </div>
       <div className="sh-bdkeys">
         <button className="sh-bdbtn txt" onClick={() => { const v = RATES[(RATES.indexOf(rate) + 1) % RATES.length]; put({ rate: v }); player.current?.rate(v); }} aria-label={`Speed: ${speedSay(rate)}`}>{speedSay(rate)}</button>
@@ -153,17 +170,19 @@ export function Quick({ id }: { id: string }) {
   const [st, setSt] = useState<BoardState | null>(null);
   const [what, setWhat] = useState<Revision | null>(null);
   const [bad, setBad] = useState(false);
+  const [say, setSay] = useState('');
   useEffect(() => {
     let on = true, bye = 0;
     boards()
       .then(async api => {
         const q = await api.revise(id);
+        if (q?.take && !q.src) { setSay('Getting my voice…'); q.src = await api.voice('basic', q.part).catch(() => null); if (on) setSay(''); }
         await document.fonts?.ready;
         if (!on || !host.current) return;
         if (!q) return setBad(true);
         setWhat(q);
         const p = api.create(host.current, q.list, {
-          ...(q.take ? { take: q.take, src: q.src } : {}),
+          ...(q.take ? { take: q.take, ...(q.src ? { src: q.src } : {}) } : {}),
           say: s => {
             setSt(s);
             clearTimeout(bye);
@@ -196,7 +215,7 @@ export function Quick({ id }: { id: string }) {
       </header>
       <div className="sh-bdprog" aria-hidden="true"><i><b style={{ width: st ? `${((st.step + 1) / st.steps) * 100}%` : 0 }} /></i></div>
       <div className="sh-board" ref={host} onClick={() => (st?.playing ? player.current?.pause() : player.current?.play())} />
-      <div className="sh-bdsay"><p aria-live="polite">{bad ? 'This revision could not be opened.' : st ? st.text : ' '}</p></div>
+      <div className="sh-bdsay"><p aria-live="polite">{bad ? 'This revision could not be opened.' : say ? say : st ? st.text : ' '}</p></div>
       <div className="sh-bdkeys">
         <button className="sh-bdbtn txt" onClick={() => player.current?.go(0, 0)}>Again</button>
         <button className="sh-bdbtn play" onClick={() => (st?.playing ? player.current?.pause() : player.current?.play())} aria-label={st?.playing ? 'Pause' : 'Play'}><Icon name={st?.playing ? 'pause' : 'play'} size={26} width={2.4} /></button>
@@ -212,6 +231,29 @@ export function Watch({ topic, id, title, sub }: { topic: string; id: string; ti
     <button className="sh-watch" onClick={() => push({ kind: 'board', what: topic, k: id })}>
       <i className="sh-play"><Icon name="play" size={24} fill="currentColor" /></i>
       <span><b>{title}</b>{sub && <small>{sub}</small>}</span>
+    </button>
+  );
+}
+
+/** Her voice for all the classes of a lesson that comes with the app, fetched at once; each class also fetches its own when it is first watched. */
+function KeepVoice({ id }: { id: string }) {
+  const [s, setS] = useState<VoicesLeft | null>(null);
+  useEffect(() => {
+    let on = true;
+    const f = () => void boards().then(b => b.voices.left(id)).then(x => on && setS(x)).catch(() => {});
+    f();
+    addEventListener('sf-voices', f);
+    return () => { on = false; removeEventListener('sf-voices', f); };
+  }, [id]);
+  if (!s?.n) return null;
+  const done = s.of - s.n, go = () => void boards().then(b => b.voices.all(id));
+  return (
+    <button className="sh-row sh-getall" disabled={s.busy && !s.off} onClick={go}>
+      <span className="sh-row-text">
+        <b>{s.busy ? `Getting my voice: ${done} of ${s.of}` : 'Keep these classes on your phone'}</b>
+        <small>{s.busy ? (s.off ? 'Waiting for internet. It goes on by itself.' : 'You can go on using the app, or leave it') : `${kb(s.bytes)}. They then play without internet.`}</small>
+      </span>
+      {s.busy ? <Ring share={(done + s.share) / s.of}><em>{Math.round(((done + s.share) / s.of) * 100)}</em></Ring> : <span className="sh-round"><Icon name="down" size={20} width={1.9} /></span>}
     </button>
   );
 }
@@ -242,6 +284,7 @@ export function Lessons({ topic, first, children }: { topic: string; first?: boo
       {children}
       <section>
         <div className="sh-hd"><h2 className="sh-roomhead">{topic}</h2><span>{list.length} classes</span></div>
+        <KeepVoice id={got.l.id} />
         <ol className="sh-group sh-parts">
           {list.map(p => {
             const seen = !!r.seen?.[key(p.id)], part = half(r.at?.[key(p.id)]);

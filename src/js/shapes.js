@@ -12,9 +12,10 @@ import { GRAPH } from './graphs.js';
 import { VENN } from './venns.js';
 import { NLINE } from './nlines.js';
 import { CHART } from './charts.js';
+import { SOLID } from './solids.js';
 
 /* figures that are not shapes, each with its own keys and card (OWN by kind); IT is the one being worked on */
-const OWN = { graph: GRAPH, venn: VENN, nline: NLINE, chart: CHART }, IT = () => Object.values(OWN).find(o => o.on) || GRAPH, ownStop = () => { for (const k in OWN) OWN[k].stop(); };
+const OWN = { graph: GRAPH, venn: VENN, nline: NLINE, chart: CHART, solid: SOLID }, IT = () => Object.values(OWN).find(o => o.on) || GRAPH, ownStop = () => { for (const k in OWN) OWN[k].stop(); };
 
 const g$ = s => document.querySelector(s), CSS = new Promise((ok, no) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../css/shapes.css', import.meta.url).href; l.onload = ok; l.onerror = no; document.head.appendChild(l); });
 const svg = (d, s = 20) => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -272,14 +273,16 @@ function lineHtml(f) {
 function barHtml(f) { const l = Q.bar && !Q.words ? tools(f) : []; return l.length ? `<div class="fgbar${Q.list ? ' pick' : l.length > 8 ? ' two five' : l.length > 6 ? ' two' : ''}" role="toolbar" aria-label="${esc(Q.part ? F.titleOf(f, Q.part) : F.figTitle(f))}">${l.map(([a, n, d, on, cls]) => b(a, n.replace(/′+/, m => `, ${m.length} mark${m.length > 1 ? 's' : ''}`), svg(d) + `<span>${n}</span>`, cls || '', on === undefined ? '' : ` aria-pressed="${!!on}"`)).join('')}</div>` : ''; }
 function line() {
   const kb = g$('#kb'), gr = IT().on, f = gr ? IT().fig() : fig();
-  if (!gr && !Q || !f || !kb || S.panel || S.pnav) { if (EL && EL.isConnected) { EL.remove(); g$('.work')?.classList.remove('figon'); keyWord(); fit(); } return; }
+  if (!gr && !Q || !f || !kb || S.panel || S.pnav) { if (EL && EL.isConnected) { EL.remove(); g$('.work')?.classList.remove('figon'); keyWord(); fit(); clear(); } return; }
   if (!EL) { EL = document.createElement('div'); EL.id = 'figline'; EL.setAttribute('role', 'group'); EL.setAttribute('aria-label', 'The shape'); EL.innerHTML = '<div class="fgl"></div><span class="fgs" role="status"></span>'; bind(EL); }
   const l = EL.querySelector('.fgl'), [h, bar, wordy] = gr ? IT().html() : [lineHtml(f), barHtml(f), !!Q.words || !!conNow(f)]; EL.classList.toggle('words', wordy);
   if (l._h !== h) { l._h = h; l.innerHTML = h; const c = l.querySelector('.fgc'), t = l.querySelector('.fgt'); if (c && t) { const y = c.offsetTop; if (y + 24 > t.scrollTop + t.clientHeight) t.scrollTop = y + 24 - t.clientHeight; else if (y < t.scrollTop) t.scrollTop = y; } }
-  if (EL._b !== bar) { EL._b = bar; EL.querySelector('.fgbar')?.remove(); if (bar) EL.insertAdjacentHTML('beforeend', bar); }
+  if (EL._b !== bar) { EL._b = bar; EL.querySelector('.fgbar')?.remove(); if (bar) EL.insertAdjacentHTML('beforeend', bar); clear(); }
   const says = gr ? IT().says() : Q.words || Q.con ? '' : (Q.part ? F.titleOf(f, Q.part) + '. ' : '') + (Q.note || F.say(f, solved(f), Q.part).text), live = EL.querySelector('.fgs'); if (live.textContent !== says) live.textContent = says;
-  keyWord(); const was = EL.offsetHeight; if (EL.parentElement !== kb.parentElement || EL.nextElementSibling !== kb) { kb.before(EL); g$('.work').classList.add('figon'); fit(); EL._t = EL.offsetHeight; } else if (was !== EL._t) { EL._t = was; fit(); }
+  keyWord(); const was = EL.offsetHeight; if (EL.parentElement !== kb.parentElement || EL.nextElementSibling !== kb) { kb.before(EL); g$('.work').classList.add('figon'); fit(); EL._t = EL.offsetHeight; clear(); } else if (was !== EL._t) { EL._t = was; fit(); clear(); }
 }
+/* Amani stands above the card, never on it */
+const clear = () => requestAnimationFrame(() => window.SHELL?.refresh?.());
 /* the wide key says what it does now */
 function keyWord() { const k = g$('#kb .nav [data-k="↵ next line"]'), s = k && k.querySelector('small'); if (!s) return; const w = IT().on ? IT().word() : Q ? (Q.words ? 'done' : Q.con ? 'next step' : Q.part ? 'next part' : 'next line') : 'next line'; if (s.textContent !== w) { s.textContent = w; k.setAttribute('aria-label', w === 'next line' ? 'Next line' : w === 'done' ? 'Finish describing' : w === 'next part' ? 'Next part' : w[0].toUpperCase() + w.slice(1)); } }
 function bind(el) {
@@ -357,7 +360,7 @@ const SHAPER = {
   tap(p) { const at = NB2.fig.here(), own = at && at.node === p.node && OWN[at.fig.kind]; if (own) { if (!own.on || own.state.node !== at.node) { stop(); ownStop(); own.sync(at); } return own.tap(p); } ownStop(); return tap(p); }, grab: (x, y) => (IT().on ? IT().grab(x, y) : grab(x, y)),
   begin(block, node, w) { const at = NB2.fig.here(); if (!at || at.node !== node) return; stop(); const own = OWN[at.fig.kind]; if (own) { ownStop(); own.sync(at); own.begin(); return NB2.fig.draw(); } start(block, node); if (w) return words(true); light(F.roundOf(at.fig)[0]); NB2.fig.draw(); },
   /* △ ∠ ○ while he is describing: the sign itself */
-  typed(kind) { if (!Q || !Q.words) return false; wordKey('tx', { tri: '△', angle: '∠', circle: 'circle ' }[kind] || ({ penta: 'pentagon', hexa: 'hexagon', octa: 'octagon' }[kind] || F.KINDS[kind].word.toLowerCase()) + ' '); return true; },
+  typed(kind) { if (!Q || !Q.words) return false; wordKey('tx', { tri: '△', angle: '∠', circle: 'circle ' }[kind] || ({ penta: 'pentagon', hexa: 'hexagon', octa: 'octagon' }[kind] || (F.KINDS[kind] ? F.KINDS[kind].word.toLowerCase() : kind)) + ' '); return true; },
   whole() { light(null); tell('These values fix the shape, so the whole figure moves.'); line(); },
   reset() { for (const k in OWN) OWN[k].reset(); if (Q) { Q.draft = null; Q.fresh = true; Q.note = null; if (Q.words) { endWords(); } } },
   back() { if (IT().on && S.kb) return IT().back(); if (!Q || !S.kb) return false; if (Q.pick) { light(Q.part); NB2.fig.draw(); return true; } if (Q.list) { Q.list = false; NB2.fig.draw(); return true; } if (Q.bar) { Q.bar = false; NB2.fig.draw(); return true; } if (Q.con) { light(null); NB2.fig.draw(); return true; } if (Q.words) { done(); return true; } return false; },

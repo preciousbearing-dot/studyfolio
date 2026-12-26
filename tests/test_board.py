@@ -1,7 +1,7 @@
 """The Classroom (0.25.0; her recorded voice and the live pen since 0.26.0): the way in, the pen in step with the sound, pause, back and on, the end,
 every board whole on a small phone, dark, on its side, and a part whose recording cannot be had.
-Run after tools/build_www.sh: python3 tests/test_board.py [play keys all look why basics]"""
-import os, sys
+Run after tools/build_www.sh: python3 tests/test_board.py [play keys all look why basics voice]"""
+import json, os, sys
 from playwright.sync_api import sync_playwright
 from test_lesson import Le
 from test_shapes import check, fails, until, OPEN
@@ -80,8 +80,27 @@ def basics(p):
         A.back(); A.w(150)
     check('every part fits a small phone', bad == [], bad); A.back(); pg.click('#shell .sh-topicgo >> text=Quadratic equations'); A.w(500); pg.click('.sh-lescard'); A.w(500); check('the topic names what it leans on', pg.locator('.sh-panel:last-child .sh-needs button').count() == 7); A.pic('w8'); pg.click('.sh-panel:last-child .sh-needs >> text=Fractions'); A.w(500); check('and opens it', pg.inner_text('#sh-part-title') == 'Fractions'); A.back(); check('Back comes back', pg.locator('.sh-panel:last-child .sh-needs').count() == 1); A.done('basics')
 
+def voice(p):
+    """as on the phone: the app carries the words and their times, the sound is fetched (src/js/voices.js)"""
+    www = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'build/www/voice'); sums = json.load(open(www + '/sums.json')); lean = json.dumps({**sums, 'here': False})
+    phone = "window.ASKED=[];window.LINE=true;window.Capacitor.Plugins.StudyFolioTopics={addListener:async()=>({remove(){}}),get:async()=>{throw new Error('no')},voice:async({name})=>{ASKED.push(name);if(!LINE)throw new Error('Could not fetch it');let b=await (await fetch('/voice-far/'+name)).blob();if(window.TORN)b=b.slice(0,5000);const r=new FileReader();await new Promise(k=>{r.onload=k;r.readAsDataURL(b)});return{data:r.result.split(',')[1]}}}"
+    A = Bo(p, init=INIT + ';' + phone); ev = A.ev; pg = A.pg
+    pg.route('**/voice/sums.json', lambda r: r.fulfill(body=lean, content_type='application/json')); pg.route('**/voice/*/*.ogg', lambda r: r.abort()); pg.route('**/voice-far/**', lambda r: r.fulfill(body=open(www + '/' + r.request.url.split('/voice-far/')[1], 'rb').read(), content_type='audio/ogg'))
+    A.room(); row = '.sh-classroom .sh-getall'; check('the classes can be kept on the phone, with what they weigh', pg.locator(row).count() == 2 and 'Keep these classes' in pg.inner_text(row) and 'MB' in pg.inner_text(row), pg.locator(row).all_inner_texts()); A.pic('v1')
+    # no internet: it is said, and he may watch without the voice
+    ev('LINE=false'); pg.locator('.sh-classroom .sh-part').nth(0).click(); until(pg, "/did not come through/.test(document.querySelector('.sh-bdsay').innerText)"); A.w(300); A.pic('v2'); check('both buttons are whole', ev("(()=>{const b=document.querySelector('.sh-bdsay').getBoundingClientRect();return [...document.querySelectorAll('.sh-bdoff button')].every(x=>x.getBoundingClientRect().bottom<=b.bottom)})()")); check('nothing plays before he has chosen', not ev('!!window.BOARD'))
+    pg.click('.sh-bdoff >> text=Watch without it'); A.wait('!!window.BOARD&&BOARD.state().playing'); A.w(900); check('without it the board goes on, silent', ev('BOARD.now()') > 0.3 and not ev('BOARD.heard()'), ev('[BOARD.now(),BOARD.heard()]')); A.back(); A.w(300)
+    # a torn file is not kept; when the internet is back it comes by itself
+    ev('LINE=true;window.TORN=true;window.BOARD=null'); pg.locator('.sh-classroom .sh-part').nth(0).click(); until(pg, "!!document.querySelector('.sh-bdoff')"); check('a torn recording is refused', ev("indexedDB.databases().then(()=>import('./js/made.js')).then(m=>m.MADE.rows('voice:')).then(l=>l.length)") == 0)
+    ev("window.TORN=false;dispatchEvent(new Event('online'))"); A.wait('!!window.BOARD&&BOARD.state().playing&&BOARD.now()>1'); A.w(800); check('back online it comes by itself, and pen and voice go together', abs(ev('BOARD.now()-BOARD.heard()')) < 0.2 and ev('BOARD.voice()'), ev('[BOARD.now(),BOARD.heard()]')); n = ev('ASKED.length'); A.back(); A.w(300)
+    ev('LINE=false;window.BOARD=null'); pg.locator('.sh-classroom .sh-part').nth(0).click(); A.wait('!!window.BOARD&&BOARD.state().playing&&BOARD.now()>.5'); check('the second time it is here', ev('ASKED.length') == n); A.back(); A.w(300)
+    # all of the basics, with the line broken in the middle
+    ev("LINE=true;ASKED=[]"); pg.locator(row).nth(1).click(); until(pg, 'ASKED.length>=2'); ev('LINE=false'); until(pg, "/Waiting for internet/.test(document.querySelectorAll('.sh-classroom .sh-getall')[1].innerText)"); A.pic('v3'); check('what is left is remembered', ev('DATA.voices') == ['basic'])
+    ev("LINE=true;dispatchEvent(new Event('online'))"); until(pg, "document.querySelectorAll('.sh-classroom .sh-getall').length===1"); check('it went on by itself, and none came twice', ev('DATA.voices.length') == 0 and ev("import('./js/voices.js').then(m=>m.VOICES.left('basic')).then(l=>[l.of,l.n])") == [7, 0], ev('ASKED'))
+    check('nothing of it goes into his notebooks or copies', 'OggS' not in ev('JSON.stringify(DATA)')); A.done('voice')
+
 if __name__ == '__main__':
-    P = dict(play=play, keys=keys, all=every, look=look, why=why, basics=basics)
+    P = dict(play=play, keys=keys, all=every, look=look, why=why, basics=basics, voice=voice)
     with sync_playwright() as p:
         for n in sys.argv[1:] or P: P[n](p)
     print('FAILED ' + ', '.join(fails) if fails else 'ALL PASSED'); sys.exit(bool(fails))

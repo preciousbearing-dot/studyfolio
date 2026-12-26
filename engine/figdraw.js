@@ -8,9 +8,10 @@ import { drawGraph } from './graphdraw.js';
 import { drawVenn } from './venndraw.js';
 import { drawNline } from './nlinedraw.js';
 import { drawChart } from './chartdraw.js';
+import { drawSolid } from './soliddraw.js';
 
 /* the figures that are not shapes, each with its own drawing */
-const OWN = { graph: drawGraph, venn: drawVenn, nline: drawNline, chart: drawChart };
+const OWN = { graph: drawGraph, venn: drawVenn, nline: drawNline, chart: drawChart, solid: drawSolid };
 
 const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
 const n2 = x => (Math.round(x * 100) / 100).toString(), P = p => n2(p[0]) + ' ' + n2(p[1]), RAD = Math.PI / 180;

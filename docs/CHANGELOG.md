@@ -2,6 +2,15 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.40.0 (26 December 2026, test app): solids, and a lighter app
+Stage 4 of the list he said yes to on 26 December (DIA-06, the open half of LSN-05).
+- **Solids in the notebook** (`engine/solid.js` the sums, `solidfig.js` the figure and its drawing, `soliddraw.js`, `src/js/solids.js`): cube, cuboid, cylinder, cone, square pyramid, triangular prism, sphere, hemisphere, frustum of a cone. Drawn to the lengths he gives; what is hidden is dashed. A length that does not fit inside stands outside, beside a measure of its own.
+- **Find** lists what follows from what he typed: volume, surfaces, slant height, or a length from the volume. With π it gives both, the exact answer and the rounded one; π may be 22/7 or 3.142 in the ••• menu. Touch a result and its working is written under his writing, line by line. In a test against the clock Find rests.
+- **Her voice is a download** (`src/js/voices.js`, `tools/voice_sums.py`, `voice` in `StudyFolioTopicsPlugin.java`): the 22 classes that come with the app keep their words and the times of the pen in it, but the sound (13 MB) is fetched when a class is first watched, checked against its sum, and kept in the database of the made classes. In Class, "Keep these classes on your phone" gets a whole lesson's; it goes on after a break of the internet and after a closed app (`DATA.voices`). Without internet he may watch without the voice. The build for the browser still holds the sound (`here` in `voice/sums.json`); `tools/ci_android.sh` takes it out.
+- **Amani's icon stands above the card of any shape** while the keys are open; it covered the last box.
+- Choices of ours: the pyramid has a square base and the prism a triangle with two equal sides, as in most questions; lengths found on the way are written with four places.
+- Tests: `tests/engine/solid.mjs` (every result a second way), `tests/test_solid.py`, the part `voice` of `tests/test_board.py`. Not tried: a real phone.
+
 ## 0.39.0 (26 December 2026, test app): a test against the clock
 Stage 2 of the list he said yes to on 26 December (SCH-08, REF-04, CALC-09).
 - **Test yourself** in School (`shell/src/Exam.tsx`): exam (any, WAEC, NECO, JAMB), class, length (8, 16 or 30 questions), calculator yes or no. The questions are taken from the topics on the phone, and from what the app makes for Quadratic equations (`src/js/examroom.js`, `engine/exam.js`): spread over the topics, no kind twice while there is another, new ones before those he met, the easy ones first. The clock is set by how hard they are, in steps of five minutes.

@@ -279,3 +279,9 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] In the middle of it, open Amani and the calculator: do they rest?
 - [ ] Leave the test, come back an hour later: did the clock wait?
 - [ ] Hand in: do the three parts under "To study next" fit what you got wrong?
+
+## 0.40.0: solids, and a lighter app
+- [ ] Shapes, Solids: a cone with r = 7 and l = 25, Find. Touch Volume: is the working as your teacher wants it?
+- [ ] Give a volume and one length instead: does it find the other?
+- [ ] Class: open a class of Quadratic equations. Her voice is fetched once; the second time it plays at once, also without internet.
+- [ ] Is Amani's icon still in your way anywhere while you type?
