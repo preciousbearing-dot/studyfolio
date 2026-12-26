@@ -8,9 +8,11 @@ import { LettersPage, LookPage, NotebookLook } from './Look';
 import { room } from './Board';
 import { bubble } from './face';
 import { Icon } from './icons';
-import { checkForUpdate, data, safe, safeApi, update, version, work, type SavedData } from './legacy';
+import { checkForUpdate, data, safe, safeApi, saveSettings, update, version, work, type SavedData } from './legacy';
 import { CLASSES, changed, useData } from './data';
-import { pop, push, replay } from './state';
+import { get, pop, push, replay } from './state';
+import { lastBook } from './days';
+import { openBook } from './Fly';
 import { BoardPick } from './School';
 import { apply } from './theme';
 import { Chips, Op, Panel, Row, Seg, Sheet, Switch } from './ui';
@@ -163,6 +165,15 @@ function Copies() {
   );
 }
 
+/** The guided tour over his last notebook; without one, it waits for the first. */
+function showRound() {
+  data().guide = 1;
+  saveSettings();
+  const b = lastBook() ?? data().books[0];
+  if (b) openBook(b.id, null, undefined, get().layers);
+  else push({ kind: 'newbook' });
+}
+
 function App() {
   useData();
   const up = update(), api = safeApi();
@@ -172,6 +183,7 @@ function App() {
       <div className="sh-group">
         <Row title="Updates" sub={up.checking ? 'Checking…' : up.msg || `StudyFolio ${version() || 'test'}${up.info ? `. ${up.info.version} is ready` : ''}`} onClick={checkForUpdate} />
         <Row title="Watch the welcome again" sub="The opening and the tour, from the start" onClick={replay} />
+        <Row title="Show me round a notebook" sub="Every key, tab and tool, one after another" onClick={showRound} />
       </div>
       {/* the test app only: the test notebook of the spec, and how fast keys reach the screen (PERF-01) */}
       {api?.channel() === 'test' && (
@@ -260,7 +272,7 @@ export const SETS: readonly Section[] = [
   { id: 'safe', t: 'Copies', pic: 'i_safe', s: 'Copies, and what you deleted', page: () => <Copies />, find: 'Save a copy of all|Send a copy|Open a saved copy|Daily copies|Recently deleted|Notebooks from the old app' },
   { id: 'packs', t: 'On this phone', pic: 'i_down', s: 'Lessons and classes, by themselves', go: 'packs', find: 'Lessons on this phone|Look for newer lessons|Download every topic|Make every class' },
   { id: 'tell', t: 'Messages', pic: 'i_dawn', s: 'What is ready, one word a day', page: () => <Messages />, find: 'Notifications and reminders|When something is ready|Amani, once a day|At what time' },
-  { id: 'app', t: 'The app', pic: 'i_gear', s: 'Updates, the welcome tour', page: () => <App />, find: 'Updates|Version|Watch the welcome tour again|For testing' },
+  { id: 'app', t: 'The app', pic: 'i_gear', s: 'Updates, the welcome tour', page: () => <App />, find: 'Updates|Version|Watch the welcome tour again|Show me round a notebook|Guided tour|For testing' },
 ];
 export const openSet = (x: Section) => push(x.go ? { kind: x.go } : { kind: 'set', what: x.id });
 

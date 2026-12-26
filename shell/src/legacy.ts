@@ -230,6 +230,8 @@ export interface SavedData {
   words?: 0 | 1;
   /** 1 once the welcome tour has been finished or skipped (added in 0.6.0). */
   tour?: number;
+  /** The guided tour of a notebook: 1 owed to a new student, 2 seen. */
+  guide?: number;
   /** The writing font, for example "'Kalam'". */
   hand?: string;
   /** InkHand: pen strokes over the writing (src/js/inkpen.js). on 1 = chosen; the rest is the virtual hand. */

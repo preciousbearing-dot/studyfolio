@@ -63,6 +63,7 @@ function endSplash(): void {
 }
 
 function endTour(): void {
+  if (!get().replay && !data().books.length) data().guide = 1; /* a new student: the first notebook shows its keys and tools (guide.js) */
   settings().tour = 1;
   saveSettings();
   set({ phase: 'app', step: 0, replay: false });

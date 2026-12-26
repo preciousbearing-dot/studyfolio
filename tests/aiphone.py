@@ -7,7 +7,7 @@ PHONE = r'''(() => {
   const P = window.PHONE = { asks: [], stops: [], mode: {}, clip: '' };
   const list = () => { sessionStorage.setItem('fakekeys', JSON.stringify(kept)); return { lost: !!P.lost, keys: Object.keys(kept).map(id => ({ id, end: kept[id].slice(-4) })) }; };
   const say = (call, type, o = {}) => hear.forEach(f => f({ call, type, ...o })); P.say = say;
-  const MODELS = { gemini: ['models/gemini-3.8-flash', 'models/gemini-3.5-flash-lite'], groq: ['openai/gpt-oss-120b'], openrouter: [], nvidia: ['moonshotai/kimi-k3'] };
+  const MODELS = { gemini: ['models/gemini-3.8-flash', 'models/gemini-3.5-flash-lite'], groq: ['openai/gpt-oss-120b'], openrouter: [], nvidia: ['moonshotai/kimi-k3'], cohere: ['command-a-plus-05-2026'], zai: ['glm-4.7-flash'] };
   for (const [k, v] of Object.entries(window.KEYS0 || {})) kept[k] = v;
   window.Capacitor = { Plugins: {
     StudyFolioClipboard: { async read() { return { text: P.clip }; }, async write() {} },

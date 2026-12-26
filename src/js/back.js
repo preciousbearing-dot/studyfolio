@@ -15,6 +15,7 @@ function exitArm(){
 }
 async function goBack(){
   if(UP.open)return hideUpdate();
+  if(window.GUIDE&&GUIDE.back())return;   /* the guided tour goes back a step */
   if(window.SHELL&&SHELL.back())return;/* sheets, panels, other tabs, welcome tour, splash */
   if(S.screen==='book2'){
     const gs=window.NB2&&NB2.state.gesture;

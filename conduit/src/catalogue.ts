@@ -114,6 +114,37 @@ export const SERVICES: ServiceSpec[] = [
       { id: 'nvidia/nemotron-3.5-lightning-30b-a3b', tier: 3, context: 131_072, output: 16_000 },
     ],
   },
+  // Both read on their own pages on 26 December 2026 (0.42.0). Neither has a newcomer: most of what they list costs money.
+  {
+    id: 'cohere',
+    name: 'Cohere',
+    baseUrl: 'https://api.cohere.ai/compatibility/v1',
+    // A trial key has 1,000 calls a month; the service itself says when they are used up.
+    shared: { rpm: 20, rpd: 100 },
+    day: 'utc',
+    trains: true,
+    thinking: 2_048,
+    stripParams: ['reasoning_effort'], // it knows only "none" and "high"
+    models: [
+      { id: 'command-a-plus-05-2026', tier: 4, sees: true, context: 128_000, output: 16_000 },
+    ],
+  },
+  {
+    id: 'zai',
+    name: 'Z.ai',
+    baseUrl: 'https://api.z.ai/api/paas/v4',
+    shared: { rpm: 10 },
+    day: 'rolling',
+    trains: true,
+    thinking: 4_096,
+    stripParams: ['reasoning_effort'],
+    // Only the models its price list gives as free.
+    models: [
+      { id: 'glm-4.7-flash', tier: 3, context: 128_000, output: 16_000 },
+      { id: 'glm-4.6v-flash', tier: 3, sees: true, context: 128_000, output: 8_000 },
+      { id: 'glm-4.5-flash', tier: 3, context: 128_000, output: 8_000 },
+    ],
+  },
 ];
 
 export const serviceOf = (id: string): ServiceSpec | undefined => SERVICES.find((s) => s.id === id);

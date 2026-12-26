@@ -443,6 +443,12 @@ if True:
     ev("import('./js/papers.js').then(m=>m.FILEBOX.drop('femulator1'))"); time.sleep(.5); ev(q % ('[role=tab]', 'Notebooks'))
     ev("import('./js/pdf.js').then(m=>{const b=DATA.books.find(b=>b.title==='Test notebook')||DATA.books[0];window.__pr='';m.make({id:b.id,from:0,to:0}).then(r=>{window.__pr=r||'closed'})});0"); time.sleep(9); shot('22a_print'); got = adb('shell', 'dumpsys', 'activity', 'activities', check=False) or ''; check('0.41.0: a page goes to the print screen of Android', 'printspooler' in got)
     adb('shell', 'input', 'keyevent', '4'); time.sleep(2.5); got = ev("window.__pr"); check(f'0.41.0: closed again, the app is as it was [{got}]', got == 'closed' and not ev("document.documentElement.hasAttribute('data-print')")); ev(q % ('.sh-tab', 'Home')); time.sleep(1)
+    # the guided tour (0.41.0), by real taps on Next
+    ev("SHELL.openBook((DATA.books.find(b=>b.title==='Test notebook')||DATA.books[0]).id,0)"); time.sleep(3); ev("guideMe()"); time.sleep(3); shot('22c_guide'); seen = 0
+    while ev("!!document.querySelector('#guide')") and seen < 14:
+        seen += 1; f = ev("(r=>[r.left+r.width/2,r.top+r.height/2])(document.querySelector('.gd-next').getBoundingClientRect())"); tap(*f); time.sleep(.8)
+        if seen == 5: shot('22d_guide_keys')
+    check(f'0.41.0: the guided tour goes through its ten steps and ends [{seen}]', seen == 10); ev("closeBook()"); time.sleep(2)
     # work that goes on in the background, and messages (0.37.0): Android's side of src/js/work.js
     ev("WORK.on('class',{title:\"Amani's class: Emulator\",text:'Amani is recording…',share:.4})"); time.sleep(3); got = adb('shell', 'dumpsys', 'activity', 'services', app, check=False) or ''; check('0.37.0: a service keeps the app alive while a class is made', 'StudyFolioWorkService' in got and 'isForeground=true' in got)
     note = lambda: adb('shell', 'dumpsys', 'notification', '--noredact', check=False) or ''; got = note(); check('0.37.0: one quiet line shows how far it is', "Amani's class: Emulator" in got); ev("WORK.off('class')"); time.sleep(2.5); got = adb('shell', 'dumpsys', 'activity', 'services', app, check=False) or ''; check('0.37.0: done, the service is gone', 'StudyFolioWorkService' not in got)

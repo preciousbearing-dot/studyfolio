@@ -49,7 +49,7 @@ function world(answer: (ask: Ask, n: number) => Reply | undefined, over: Partial
     );
   }) as unknown as typeof fetch;
   const make = (o: Partial<BrainOptions> = {}) =>
-    createBrain({ keyed: ['gemini', 'groq', 'openrouter', 'nvidia', 'tavily'], fetchImpl, now: () => clock.t, save: (s) => (kept.state = JSON.parse(JSON.stringify(s))), ...over, ...o });
+    createBrain({ keyed: ['gemini', 'groq', 'openrouter', 'nvidia', 'cohere', 'zai', 'tavily'], fetchImpl, now: () => clock.t, save: (s) => (kept.state = JSON.parse(JSON.stringify(s))), ...over, ...o });
   return { brain: make(), make, clock, asks, kept, open };
 }
 const hi = { messages: [{ role: 'user' as const, content: 'Explain why a negative times a negative is positive, step by step.' }], max: 300 };
@@ -240,7 +240,9 @@ describe('model lists', () => {
     const g = serviceOf('gemini')!;
     assert.deepEqual(modelsFor(g, readList(g, { data: [{ id: 'models/gemini-3.8-flash' }, { id: 'models/gemini-5-flash' }, { id: 'models/gemini-4-carbon' }, { id: 'models/gemini-3.8-flash-tts' }] })).map((m) => m.id), ['gemini-3.8-flash', 'gemini-5-flash']);
     assert.equal(modelsFor(g, []).length, g.models.length);
-    assert.equal(new Set(SERVICES.map((s) => s.id)).size, 4);
+    assert.equal(new Set(SERVICES.map((s) => s.id)).size, 6);
+    const z = serviceOf('zai')!; // its list is mostly models that cost: only its free ones are ever asked
+    assert.deepEqual(modelsFor(z, readList(z, { data: [{ id: 'glm-5.4' }, { id: 'glm-4.7-flash' }, { id: 'glm-4.7-flashx' }] })).map((m) => m.id), ['glm-4.7-flash']);
   });
 });
 
@@ -248,7 +250,7 @@ describe('trying a service for real', () => {
   const lists = (a: Ask) => (a.path.endsWith('/models') ? { body: { data: SERVICES.flatMap((s) => s.models).map((m) => ({ id: m.id })) } } : undefined);
   test('a working key', async () => {
     const w = world((a) => lists(a) ?? (a.path === '/api/v1/key' ? { body: { data: { free_model_daily_requests: { used: 3, limit: 1000, remaining: 997 } } } } : isChat(a) ? { words: ['5', '6'] } : undefined));
-    for (const id of ['gemini', 'groq', 'openrouter', 'nvidia']) {
+    for (const id of ['gemini', 'groq', 'openrouter', 'nvidia', 'cohere', 'zai']) {
       const r = await w.brain.test(id);
       assert.equal(r.ok, true, id + r.say);
       assert.match(r.say, /^Working/);
@@ -259,7 +261,7 @@ describe('trying a service for real', () => {
   test('a wrong key, in each service\'s own words', async () => {
     const bad = (a: Ask): Reply | undefined => (a.host === host.openrouter && a.path.endsWith('/models') ? lists(a) : a.host === host.gemini ? { status: 400, body: [{ error: { message: 'API key not valid. Please pass a valid API key.' } }] } : { status: 401, body: {} });
     const w = world(bad);
-    for (const id of ['groq', 'openrouter', 'nvidia', 'tavily', 'gemini']) assert.equal((await w.brain.test(id)).code, 'key_refused', id);
+    for (const id of ['groq', 'openrouter', 'nvidia', 'cohere', 'zai', 'tavily', 'gemini']) assert.equal((await w.brain.test(id)).code, 'key_refused', id);
   });
   test('Tavily: searches left, and a search', async () => {
     const w = world((a) => (a.path === '/usage' ? { body: { key: { usage: 1, limit: null }, account: { plan_usage: 150, plan_limit: 1000 } } } : a.path === '/search' ? { body: { results: [{ title: 'T', url: 'https://a.b', content: 'c', score: 0.8 }, { url: 'javascript:1' }, null] } } : undefined));

@@ -51,6 +51,8 @@ public class StudyFolioAIPlugin extends Plugin {
         HOSTS.put("groq", "https://api.groq.com/openai/v1");
         HOSTS.put("openrouter", "https://openrouter.ai/api/v1");
         HOSTS.put("nvidia", "https://integrate.api.nvidia.com/v1");
+        HOSTS.put("cohere", "https://api.cohere.ai/compatibility/v1");
+        HOSTS.put("zai", "https://api.z.ai/api/paas/v4");
         HOSTS.put("tavily", "https://api.tavily.com");
     }
     /** Amani's voice is a second door of Google's: another address, his Gemini key, and the key in a header of its own. */

@@ -23,7 +23,7 @@ const ABOUT: Record<string, About> = {
     url: 'https://aistudio.google.com/apikey', site: 'aistudio.google.com',
     steps: ['Sign in with your Google account.', 'Tap Create API key, and choose a project if it asks.', 'Copy the key and come back here.'],
     starts: /^(AIza|AQ\.)/,
-    note: 'On the free plan Google may use what you send to improve its products, so keep private things out of it.',
+    note: 'Google asks that you are 18 or older. On the free plan it may use what you send to improve its products, so keep private things out of it.',
   },
   groq: {
     what: 'The fastest answers',
@@ -45,6 +45,20 @@ const ABOUT: Record<string, About> = {
     steps: ['Sign in, and confirm your phone number if it asks.', 'Tap Generate API Key.', 'Copy the key and come back here.'],
     starts: /^nvapi-/,
     note: 'Free for trying things out. It can be slow when many people use it.',
+  },
+  cohere: {
+    what: 'Reads photos too, 1,000 answers a month',
+    url: 'https://dashboard.cohere.com/api-keys', site: 'dashboard.cohere.com',
+    steps: ['Sign in (Google works).', 'Under Trial keys, copy the default key or make a new one.', 'Come back here and paste it.'],
+    starts: /^co_/,
+    note: 'A trial key is free and for trying things out. It stops by itself when the month is used up.',
+  },
+  zai: {
+    what: 'Free models from China, a good spare',
+    url: 'https://z.ai/manage-apikey/apikey-list', site: 'z.ai',
+    steps: ['Sign in (Google works).', 'Tap Create a new API key and give it any name.', 'Copy the key and come back here.'],
+    starts: /^[0-9a-f]{32}\./,
+    note: 'Amani only uses its three models that cost nothing.',
   },
   tavily: {
     what: 'Looks things up on the internet',

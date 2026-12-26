@@ -208,3 +208,9 @@ The second design is in `docs/design/new-look-2/`: ink on neutral paper, one blu
 Her icon, both bubbles (his word: the thought is the default) and the chat, after the prototype.
 **Settled by us:** the middle choice of how often she speaks is "Sometimes" and is the one he starts with; with the phone on its side she steps away; words of an answer come without blur, for speed; a question that will be marked gets hints only; when he has chosen one model, no other is asked in its place; maths an AI writes is held against the app's checker; talks are not in saved copies.
 **Not yet:** messages outside the app, progress, her own voice in the chat.
+
+## Google's terms and the public app (read 26 December 2026)
+Google's page for the Gemini API says two things: whoever uses it must be 18 or older, and it may not be part of an app that is directed to people under 18 or that they are likely to use. StudyFolio is for SS1 to SS3, so this is about us. For Precious himself, an adult with his own key, nothing changes. For the public app (not decided, his word is needed):
+1. Gemini is left out of the public app; Groq, OpenRouter, Cohere and others answer instead. Their own rules on age must be read in the same way first.
+2. Amani's voice is Gemini's. In the public app the classes would come ready recorded, made by him and downloaded, as the Quadratic class is now, and no phone would make its own. Whether recordings made with it may be given to people under 18 has to be asked of Google.
+3. Or a paid agreement through our own server, with the subscription. The rule on age holds there too, unless another contract says otherwise.

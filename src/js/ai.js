@@ -6,7 +6,7 @@ import { createBrain, explain, SERVICES, SEARCH } from '../conduit/browser.js';
 
 const STORE = 'sf-ai';
 const native = typeof NativeAI === 'undefined' ? null : NativeAI;
-const TITLES = { gemini: 'Google Gemini', groq: 'Groq', openrouter: 'OpenRouter', nvidia: 'NVIDIA', tavily: 'Tavily' };
+const TITLES = { gemini: 'Google Gemini', groq: 'Groq', openrouter: 'OpenRouter', nvidia: 'NVIDIA', cohere: 'Cohere', zai: 'Z.ai', tavily: 'Tavily' };
 const IDS = [...SERVICES.map(s => s.id), SEARCH.id];
 const BASES = [...SERVICES, SEARCH].map(s => [s.baseUrl, s.id]);
 

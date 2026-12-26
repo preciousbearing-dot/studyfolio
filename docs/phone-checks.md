@@ -292,3 +292,5 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Library, Files: add a real past-question PDF. Is it sharp enough to read, and quick to scroll?
 - [ ] On one of its pages, Solve this page: were the questions read right?
 - [ ] Take a photo of a page of notes: is it kept and readable?
+- [ ] Settings, The app, Show me round a notebook: does every step point at the right thing? Would a new student understand it?
+- [ ] If you make a Cohere or a Z.ai key: does Test this key say that it works?

@@ -123,8 +123,10 @@ function openBook(id,pg){
   const b=DATA.books.find(x=>x.id===id);if(!b||!window.NB2)return false;
   exitDisarm();S.bookId=id;S.pg=Math.max(0,Math.min(pg==null?b.last:pg,b.pages.length-1));b.used=Date.now();S.z=1;S.hinted=false;/* zoom is never remembered (spec D-17) */
   if(TABS.includes(DATA.tab)&&DATA.tab!=='Phone')S.tab=DATA.tab;else if(S.tab==='Phone'||S.tab==='Num')S.tab='Basic';   /* the last tab, app-wide (KEY-14) */
-  turnable(true);S.screen='book2';S.rg=null;S.desk=false;S.draw=false;S.kit=null;S.calc=null;S.mark=false;S.pnav=false;S.sel=null;S.kb=false;S.cur=false;const ss=window.STUDY?STUDY.opened(b):null;S.sheet=window.EXER&&EXER.wanted()?'exadd':ss;S.bars=false;S.panel=false;pillReset();render();pillShow();save();return true;   /* the pill shows for a moment (D-29) */
+  turnable(true);S.screen='book2';S.rg=null;S.desk=false;S.draw=false;S.kit=null;S.calc=null;S.mark=false;S.pnav=false;S.sel=null;S.kb=false;S.cur=false;const ss=window.STUDY?STUDY.opened(b):null;S.sheet=window.EXER&&EXER.wanted()?'exadd':ss;S.bars=false;S.panel=false;pillReset();render();pillShow();save();if(DATA.guide===1)guideMe();return true;   /* the pill shows for a moment (D-29) */
 }
+/* the guided tour of a notebook (D-28): once for a new student, and again from Settings */
+function guideMe(){return import('./guide.js').then(m=>m.default.begin()).catch(()=>false)}
 /* back to the shelf: the shell plays the closing motion into the book's place */
 function closeBook(){
   if(S.screen!=='book2')return;if(S.draw&&window.DRAWER)DRAWER.close();S.draw=false;if(S.kit&&window.SETKIT)SETKIT.close();S.kit=null;S.mark=false;turnable(false);FITW=null;S.pnav=false;const b=book(),id=S.bookId;if(window.EXER&&b)EXER.leave();if(window.STUDY&&b){if(window.NB2)NB2.sheet.settle();STUDY.closed(b)}if(b){b.last=S.pg;b.used=Date.now()}if(window.NB2)NB2.leave();S.z=1;S.zoom=false;

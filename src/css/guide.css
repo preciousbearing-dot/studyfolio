@@ -1,0 +1,9 @@
+/* The guided tour of a notebook (src/js/guide.js) */
+#guide{position:fixed;inset:0;z-index:900;touch-action:none}
+.gd-light{position:absolute;border-radius:20px;box-shadow:0 0 0 2.5px var(--card),0 0 0 200vmax rgba(10,11,16,.62);transition:left .32s cubic-bezier(.2,.8,.2,1),top .32s cubic-bezier(.2,.8,.2,1),width .32s cubic-bezier(.2,.8,.2,1),height .32s cubic-bezier(.2,.8,.2,1)}
+.gd-card{position:absolute;box-sizing:border-box;width:min(330px,calc(100vw - 24px));padding:18px 18px 14px;border-radius:26px;background:var(--card);color:var(--fg);box-shadow:0 18px 50px -14px rgba(0,0,0,.55);font:400 16px/1.42 var(--ui)}
+.gd-card h2{margin:0 0 4px;font:640 21px/1.15 var(--ui);letter-spacing:-.03em}.gd-card p{margin:0;color:var(--mute)}
+.gd-foot{display:flex;align-items:center;gap:4px;margin-top:12px}.gd-n{flex:1;font-size:13.5px;color:var(--mute)}
+.gd-foot button{min-height:44px;padding:0 16px;border:0;border-radius:22px;background:none;color:var(--fg);font:600 15px var(--ui)}.gd-foot button[hidden]{display:none}.gd-foot .gd-next{background:var(--forest);color:var(--onp,#fff);padding:0 20px}
+.gd-foot button:focus-visible{outline:2.5px solid var(--fg);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.gd-light{transition:none}}

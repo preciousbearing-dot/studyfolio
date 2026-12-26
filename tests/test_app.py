@@ -63,7 +63,7 @@ with sync_playwright() as p:
     back()
     check('Back closes the ＋ sheet', pg.locator('#shell .sh-plusitem').count() == 0)
     pg.click('#shell .sh-plus'); w(400); pg.click('#shell .sh-plusmenu >> text=Add a file'); w(400)
-    check('Add a file says it is coming', pg.locator('#shell .sh-sheet-text').count() == 1 and len(pg.inner_text('#shell .sh-sheet-text')) > 20)
+    check('Add a file takes a PDF, a picture or a photo', pg.locator('#shell .sh-menu.two button').all_inner_texts() == ['A PDF or a picture', 'Take a photo'], pg.locator('#shell .sh-menu.two button').all_inner_texts())
     back()
 
     # ---------- quick page ----------

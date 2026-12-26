@@ -35,7 +35,7 @@ with sync_playwright() as p:
         until(pg, "document.querySelectorAll('#sh-ai-title').length && " + KEYS + ".includes('Tavily')")
     screen()
     t = pg.evaluate(KEYS)
-    check('five services, none with a key', all(x in t for x in ('Google Gemini', 'Groq', 'OpenRouter', 'NVIDIA', 'Tavily')) and 'Working' not in t)
+    check('seven services, none with a key', all(x in t for x in ('Google Gemini', 'Groq', 'OpenRouter', 'NVIDIA', 'Cohere', 'Z.ai', 'Tavily')) and 'Working' not in t)
     pic('ai1')
 
     last().get_by_text('Groq', exact=True).click()

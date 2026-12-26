@@ -2,15 +2,19 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
-## 0.41.0 (26 December 2026, test app): the notebook's own gaps
-Stage 5 of the list he said yes to on 26 December, but for KEYS-S1, which needs its design first.
+## 0.41.0 (26 December 2026, test app): the notebook's own gaps, and the guided tour
+Stage 5 of the list he said yes to on 26 December (but for KEYS-S1, whose design waits for his word: `docs/design/keys/`), and most of stage 6.
 - **Save as PDF** (`src/js/pdf.js`, `print.css`, `print` in `StudyFolioFilesPlugin.java`): from the notebook's menu in the Library (from page, to page) and from Pages inside it (this page, all). The pages are drawn again by the notebook's own renderer, in light inks on white, with the ruled lines or without, and handed to Android's print screen: Save as PDF, or a printer. A long page goes on over several sheets of A4, and no line of writing is cut in two. The question, the title, the date and the margin's numbers come along; empty pages are left out; at most 80 at once.
 - **Words while he writes** (`engine/suggest.js`, `engine/words.js` made by `tools/make_words.py` from our lessons and `tools/words_extra.txt`): on the ABC tab, from the second letter, up to three words lie over the row of the tabs, so no key moves; an arrow or a space brings the tabs back. First words of this page, then ours by use; one slip in a word is seen. Nothing is ever changed by itself; a touch is one step for Undo; a stop typed next takes the space's place. Off in Settings, Notebook.
 - **Files in the Library** (`shell/src/Files.tsx`, `src/js/papers.js`, `StudyFolioPapersPlugin.java`): PDFs and pictures, copied into the app's own folder, or a photo taken now and framed. Android draws the pages, so the app carries no PDF library and needs no internet; only the pages near the screen are held. Zoom with two fingers or two quick taps. Rename, send, delete.
 - **Solve this page** reads the questions of a file's page the way snapping does; **Ask Amani** puts the page into her box. Both use an AI only on his touch.
+- **The guided tour of a notebook** (D-28; `src/js/guide.js`, `guide.css`): a light on ten things one after another, from the page to Amani, each with a line or two. It comes by itself once, in the first notebook of a new student (`DATA.guide` 1, set at the end of the welcome when there is no notebook yet), and again from Settings, The app. Back goes one step back; Skip ends it; the page, the keys and the tab are left as they were.
+- **Two more AI services** (AI-03): Cohere (Command A+, reads photos, 1,000 answers a month) and Z.ai (only the three models its price list gives as free). Left out after reading their own pages on 26 December: Mistral (its free mode has no API any more), Cerebras (a trial that needs a card), Cloudflare (needs an account number in the address besides the key).
+- The Gemini key page says that Google asks for 18 or older. What this means for the public app is in `plan-school-classroom.md` (it is Precious's decision).
+- On a phone 320 wide the words on the space bar and Next line no longer run out of their keys.
 - Mended on the way: "Keep it" in the sheet that deletes a notebook lay under Delete, because Arrange used the same class name.
 - Choices of ours: files are not part of a saved copy (they can be large) and the Library says so; up to 100 MB each; a PDF with a password is refused with a reason.
-- Tests: `tests/engine/suggest.mjs`, `tests/test_pdf.py`, `test_words.py`, `test_files.py`. Not tried: a real phone, a real printer.
+- Tests: `tests/engine/suggest.mjs`, `tests/test_pdf.py`, `test_words.py`, `test_files.py`, `test_guide.py`. Not tried: a real phone, a real printer, a real key of Cohere or Z.ai.
 
 ## 0.40.0 (26 December 2026, test app): solids, and a lighter app
 Stage 4 of the list he said yes to on 26 December (DIA-06, the open half of LSN-05).
