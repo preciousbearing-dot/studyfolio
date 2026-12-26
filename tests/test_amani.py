@@ -1,5 +1,5 @@
 """Amani: her icon, her bubbles, the chat with the choice of who answers, and what she does over an open notebook (src/js/amani.js,
-shell/src/Amani.tsx), with a stand-in for the AI services. Usage: python3 tests/test_amani.py [icon|talk|page] [folder for pictures]"""
+shell/src/Amani.tsx), with a stand-in for the AI services. Usage: python3 tests/test_amani.py [icon|talk|page|memory] [folder for pictures]"""
 import pathlib, sys, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
 from aiphone import PHONE
@@ -11,7 +11,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT / 'build/www')))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 URL = f'http://127.0.0.1:{srv.server_port}/index.html'
-PARTS = [a for a in sys.argv[1:] if a in ('icon', 'talk', 'page')] or ['icon', 'talk', 'page']
+PARTS = [a for a in sys.argv[1:] if a in ('icon', 'talk', 'page', 'memory')] or ['icon', 'talk', 'page', 'memory']
 PICS = next((pathlib.Path(a) for a in sys.argv[1:] if a not in PARTS), None)
 fails = []
 def check(name, ok, x=None):
@@ -91,5 +91,23 @@ with sync_playwright() as p:
             send_ = ev(pg, "AMANI.fresh(); PHONE.words = q => ['Good.']; 1"); w(700); pg.mouse.click(350, ev(pg, FAB)[1] + 25); w(700); pg.click('.am-fab'); w(800); send(pg, 'What did I write there?'); s = ev(pg, "JSON.stringify(PHONE.last)"); check('an AI is told what stands on the page', '1. x^2 + 5x + 6 = 0' in s.replace('²', '^2') and 'line 3 does not follow' in s, s[-900:]); pg.fill('.am-ask textarea', 'take me to school'); pg.click('.am-snd'); w(1800); check('from the page to School: the notebook closes first', ev(pg, "S.screen") == 'home' and ev(pg, "document.querySelector('#shell .sh-app').dataset.view") == 'school'); check('page: no errors', not pg.errs, pg.errs); pg.context.close()
         # an exercise that is marked: hints only
         pg = begin(calm=True, size=(360, 640)); w = pg.wait_for_timeout; ev(pg, "import('./js/lesson.js').then(m => window.LES = m.LESSONS)"); ev(pg, BOOK); until(pg, "S.screen === 'book2'"); ev(pg, "AMANI.lookAt({ k: 'page', id: S.bookId, pg: 0, title: 'Algebra, page 1', sub: 'question 1', question: 'x^2 + 5x + 6 = 0', topic: 'Quadratic equations', graded: true })"); ev(pg, "AMANI.put('mode', 'full'); AMANI.fresh(); AMANI.send('x^2 + 5x + 6 = 0')"); w(200); until(pg, IDLE); t = ev(pg, "JSON.stringify(AMANI.talk())"); check('what will be marked she does not solve', 'must be yours' in t and '−3' not in t, t); ev(pg, "AMANI.send('Just give me the answer to it')"); w(300); until(pg, IDLE); check('nor does an AI', 'Never give the final answer' in ev(pg, "JSON.stringify(PHONE.last)")); check('marked: no errors', not pg.errs, pg.errs); pg.context.close()
+
+    if 'memory' in PARTS:
+        pg = begin(calm=True, before=''); w = pg.wait_for_timeout; ev(pg, "DATA.name='Ada';DATA.cls='SS2';DATA.les={quad:{what:Date.now()-9e6,zero:Date.now()-8e6}};AMANI.put('mode','step')"); pg.click('.am-fab'); until(pg, "!!document.querySelector('.am-hi')")
+        asks = lambda: ev(pg, "PHONE.asks.filter(a => a.path.includes('chat')).length"); last = lambda: ev(pg, "JSON.stringify(PHONE.last.messages)")
+        send(pg, 'Remember that I mix up signs'); check('told to remember, she does, alone', 'I will remember that: I mix up signs.' in ev(pg, SAID) and asks() == 0, ev(pg, SAID)); send(pg, 'remember that my password is mango77'); check('what is private is not kept', 'will not keep' in ev(pg, SAID)); send(pg, 'What do you know about me?'); t = ev(pg, SAID); check('asked, she says all of it', 'I mix up signs.' in t and 'Ada' in t and 'Quadratic equations' in t and asks() == 0, t); pic(pg, 'am_m1')
+        # the answers of the stand-in: a talk, and the request that folds it
+        ev(pg, r'''(PHONE.words = q => /You keep the notes/.test(JSON.stringify(q.messages[0])) ? [JSON.stringify({ summary: 'They are on $x^2 - 5x + 6 = 0$ and found the two factors.', notes: [{ kind: 'goal', note: 'Is writing JAMB in April.' }, { kind: 'me', note: 'Phone number 08031234567' }] })] : ['Good, that is it. ' + 'Think of it so. '.repeat(20)], 0)''')
+        send(pg, 'Why do signs change?'); s = last(); check('what she remembers goes along with a question', 'I mix up signs.' in s and 'Ada' in s and 'What you remember of this student' in s, s[:900])
+        for i in range(8): send(pg, f'Question {chr(97 + i)} about surds')
+        until(pg, "!!AMANI.talk().sum"); check('a long talk is folded, once', ev(pg, "PHONE.asks.filter(a => /You keep the notes/.test(a.body || '')).length") == 1, ev(pg, "PHONE.asks.filter(a => /You keep the notes/.test(a.body || '')).length")); w(200); check('what she learned stands there, and what is private does not', 'I will remember: Is writing JAMB in April.' in ev(pg, SAID) and '0803' not in ev(pg, SAID), ev(pg, SAID)); pic(pg, 'am_m2')
+        send(pg, 'And now?'); s = last(); check('then the summary goes, not the old words', 'found the two factors' in s and 'Question a about' not in s and 'Question h about' in s and 'JAMB in April' in s, s[-1500:])
+        ev(pg, "AMANI.fresh()"); send(pg, 'What did we do last time?'); s = last(); check('in a new talk she knows the last one', 'An earlier talk, today' in s and 'found the two factors' in s, s[:1500])
+        pg.reload(); enter(pg); until(pg, '!!window.AMANI'); ev(pg, "SHELL.open('memory')"); until(pg, "document.querySelectorAll('.sh-mem').length >= 3"); t = ev(pg, "document.querySelector('#shell .sh-panel:last-of-type').innerText"); check('his page of it, after a new start', 'I mix up signs.' in t and 'You told her' in t and 'JAMB in April' in t and 'From a talk' in t, t); pic(pg, 'am_m3')
+        pg.click('text=I mix up signs.'); pg.fill('.sh-mem textarea', 'I mix up signs in brackets.'); pg.click('.sh-mem >> text=Done'); w(250); check('changed', 'in brackets.' in pg.inner_text('.sh-mem >> nth=0') + pg.inner_text('.sh-mem >> nth=1')); pg.click('[aria-label="Forget: Is writing JAMB in April."]'); w(250); pg.fill('.sh-memadd input', 'I like examples from the market'); pg.click('.sh-memadd button'); w(250); l = ev(pg, "AMANI.memory.list().then(m => m.notes.map(n => n.t))"); check('one gone, one told', l == ['I like examples from the market.', 'I mix up signs in brackets.'], l)
+        pg.click('role=radio[name="No"]'); w(200); ev(pg, "(PHONE.words = () => ['Yes.'], SHELL.back())"); pg.click('.am-fab'); w(200); send(pg, 'Why is that so?'); check('switched off, nothing goes along', 'brackets' not in last() and 'Ada' not in last()); ev(pg, "AMANI.put('mem','on')"); send(pg, 'forget that I mix up signs in brackets'); check('forgotten when he says so', 'Forgotten:' in ev(pg, SAID)); send(pg, 'forget everything'); pg.locator('.am-a').last.locator('.am-chip >> text="Yes, forget it all"').click(); w(300); until(pg, IDLE); check('all of it', ev(pg, "AMANI.memory.list().then(m => m.notes.length)") == 0)
+        check('nothing of it in his notebooks', 'market' not in ev(pg, 'JSON.stringify(DATA)')); check('memory: no errors', not pg.errs, pg.errs); pg.context.close()
+        # one who has the app since before: the database of the older version is taken over
+        pg = begin(calm=True, before='''if(!sessionStorage.seen){sessionStorage.seen=1;indexedDB.open('studyfolio-amani',1).onupgradeneeded=e=>{const o=e.target.result.createObjectStore('talks',{keyPath:'id'});o.put({id:5,at:Date.now(),title:'An old talk',about:'Sets',msgs:[{r:'u',t:'Hello'}]})};}'''); pg.wait_for_timeout(300); check('earlier talks are still there', ev(pg, "AMANI.talks().then(l => l.map(t => t.title))") == ['An old talk']); check('and she can remember', bool(ev(pg, "AMANI.memory.add('I like small steps')"))); pg.context.close()
     b.close()
 print(f'{len(fails)} FAILED: {fails}' if fails else 'ALL PASS'); sys.exit(1 if fails else 0)

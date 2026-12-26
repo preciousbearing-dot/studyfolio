@@ -70,6 +70,7 @@ jobs:
           node tests/engine/speak.mjs
           node tests/engine/boards.mjs
           node tests/engine/classplan.mjs
+          node tests/engine/memory.mjs
           node tests/engine/topic.mjs
           node tests/engine/pack.mjs
           node tests/engine/pictures.mjs
@@ -111,18 +112,11 @@ jobs:
   emulator:
     # The app on an Android emulator (real WebView, real taps), 360 x 640 with 3 GB: screenshots and a few checks.
     # Spec stage S0. It does not hold back the test app; its screenshots are kept for 14 days.
-    # Four ways side by side (26 Dec 2026): the emulator itself went away at the first tap on the page in three releases; which of these lives says why.
+    # The graphics are drawn by swangle: with swiftshader_indirect the emulator itself went away at the first taps in four releases (0.32.0 to 0.34.0),
+    # with and without WebGL, new look and old; with swangle the whole check went through (run 138, 26 Dec 2026).
     needs: [check, browser]
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { way: plain, gpu: swiftshader_indirect }
-          - { way: nogl, gpu: swiftshader_indirect }
-          - { way: oldlook, gpu: swiftshader_indirect }
-          - { way: driver, gpu: swangle }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -141,12 +135,12 @@ jobs:
           arch: x86_64
           ram-size: 3072M
           disable-animations: true
-          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -no-snapshot
-          script: python3 tools/emulator_check.py apk/app-debug.apk app.studyfolio.notebook build/emulator ${{ matrix.way }}
+          emulator-options: -no-window -gpu swangle -noaudio -no-boot-anim -no-snapshot
+          script: python3 tools/emulator_check.py apk/app-debug.apk app.studyfolio.notebook build/emulator
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: emulator-screens-${{ matrix.way }}
+          name: emulator-screens
           path: build/emulator
           retention-days: 14
 

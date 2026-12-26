@@ -29,6 +29,7 @@ import { keepTime } from './days';
 import { NewBook } from './NewBook';
 import { Classroom, School, Subject } from './School';
 import { AiKey, AiKeys } from './AiKeys';
+import { Memory } from './Memory';
 import { Backups, NameSheet, OldBooks, SetPage, Settings, Trash } from './Settings';
 import { Splash } from './Splash';
 import { bump, get, pop, push, set, top, useShell, type Layer, type Panel, type Phase } from './state';
@@ -83,6 +84,7 @@ function LayerView({ l }: { l: Layer }) {
     case 'backups': return <Backups />;
     case 'trash': return <Trash />;
     case 'ai': return <AiKeys />;
+    case 'memory': return <Memory />;
     case 'aikey': return <AiKey id={l.what ?? ''} />;
     case 'old': return <OldBooks />;
     case 'packs': return <Packs />;

@@ -245,7 +245,7 @@ function run(a: Act, words: string): void {
     case 'topic': return to(() => leave('school', [subject, { kind: 'topic', what: topic }]));
     case 'page': case 'book': return to(() => { if (get().book) { set({ view: 'library', after: [] }); leaveBook(); } openBook(Number(g.id), null, g.pg); });
     case 'go': return to(() => {
-      if (g.to === 'settings' || g.to === 'ai') { const l: Layer = { kind: g.to }; if (get().book) leave(get().view, [l]); else push(l); }
+      if (g.to === 'settings' || g.to === 'ai' || g.to === 'memory') { const l: Layer = { kind: g.to }; if (get().book) leave(get().view, [l]); else push(l); }
       else if (g.to === 'subject') leave('school', [subject]);
       else leave((g.to as View) ?? 'home', []);
     });
@@ -300,6 +300,7 @@ function Answer({ api, m, last, go }: { api: AmaniApi; m: Extract<Msg, { r: 'a' 
         </button>
       ))}
       {!m.busy && talking && <p className="am-by">{m.by === 'phone' || !m.by ? <><Icon name="phone" size={16} width={1.7} />Worked out on this phone, no call used</> : <><i style={{ background: api.service(m.by)[1] }} />{api.modelName(m.by)}</>}</p>}
+      {!m.busy && m.kept?.map(k => <p key={k.id} className="am-kept"><span>I will remember: {k.t}</span><button onClick={() => { m.kept = m.kept!.filter(x => x !== k); void api.memory.forget(k.id); }}>Forget it</button></p>)}
       {last && !m.busy && m.next.length > 0 && <Chips l={m.next} go={go} />}
     </div>
   );
@@ -325,16 +326,18 @@ export function ModelList({ api, done }: { api: AmaniApi; done: () => void }) {
 
 /* ---------- earlier talks, and how she teaches ---------- */
 function Talks({ api, done }: { api: AmaniApi; done: () => void }) {
-  const [l, setL] = useState<Awaited<ReturnType<AmaniApi['talks']>> | null>(null), [sure, setSure] = useState(0);
+  const [l, setL] = useState<Awaited<ReturnType<AmaniApi['talks']>> | null>(null), [sure, setSure] = useState(0), [look, setLook] = useState('');
+  const has = (s: string) => s.toLowerCase().includes(look.trim().toLowerCase());
   const read = () => void api.talks().then(setL);
   useEffect(read, [api]);
   const groups = new Map<string, NonNullable<typeof l>>();
-  l?.forEach(t => { const k = t.about || 'Just talk'; groups.set(k, [...(groups.get(k) ?? []), t]); });
+  l?.filter(t => !look || has(`${t.title} ${t.about} ${t.sum}`)).forEach(t => { const k = t.about || 'Just talk'; groups.set(k, [...(groups.get(k) ?? []), t]); });
   return (
     <>
       <h2>Earlier talks</h2>
       <button className="am-btn" onClick={() => { api.fresh(); api.lookAt(api.places(here())[0]); done(); }}>Begin a new one</button>
       {l && !l.length && <p className="am-note">Nothing yet. What you two talk about stays here, on this phone.</p>}
+      {l && l.length > 6 && <input className="am-find" type="search" value={look} placeholder="Find a talk" aria-label="Find a talk" onChange={e => setLook(e.target.value)} />}
       {[...groups].map(([k, g]) => (
         <Fragment key={k}>
           <h3>{k}</h3>

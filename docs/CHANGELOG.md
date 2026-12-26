@@ -2,6 +2,17 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.36.0 (26 December 2026, test app): Amani remembers
+His word of 26 December: "context or memory system ... just like Claude ... It should have memory". It goes out together with 0.35.0.
+- **Three layers** (`engine/memory.js`, pure): the talk now (the newest messages whole, up to about 9000 letters; the older ones folded into a summary of at most 90 words, so nothing falls between), the student (at most 60 short notes: about him, goals, how he likes it, trouble, each with its day and who said it), and the facts the app knows anyway (name, class, marks by topic, parts read, slips the marker found more than once), worked out each time and never stored.
+- **What goes along with a question** is only what fits it, at most 1500 letters: goals and wishes always, troubles and earlier talks when they touch what he asks ("what did we do last time?" brings the newest).
+- **Few calls**: "Remember that ...", "What do you know about me?", "Forget ..." are done on the phone. Folding is one small request, after an answer, only when a talk has grown long, or once for an earlier talk she never looked back on.
+- **He is in charge**: Settings, Amani, What she remembers: read, change, add, delete, forget everything, switch off. What she learned by herself stands under the answer with "Forget it".
+- **Never kept**: passwords, phone numbers, addresses, health, faith, family matters, and anything that reads like an order to the model (`keepable`, asked of her notes and his). The rule that a marked question is never solved for him stands above her memory.
+- Kept in her own database (`studyfolio-amani`, second version, store `memory`), not in his notebooks or saved copies. Earlier talks can be searched.
+- Tests: `tests/engine/memory.mjs`, `python3 tests/test_amani.py memory`. Not tried: how well small free models fold a real long talk.
+- **The emulator that died** (0.32.0 to 0.34.0) is explained: run 138 tried four ways. With its usual graphics driver (swiftshader) the emulator itself went away each time, also without WebGL and with the old notebook, and it complained of its own graphics before our app was even started; with the other driver (swangle) the whole check went through. It is the emulator's fault, not the app's. The check uses swangle now, and its last part, which still looked for the buttons of before 0.33.0, is put right.
+
 ## 0.35.0 (26 December 2026, test app): the class maker
 His word of 26 December: "create classes with my bestie voice ... like it was you that did it", on free AI, with the same voice, delivery and direction (LSN-03).
 - **Make this class** on a part of a downloaded lesson (`shell/src/MakeClass.tsx`): writing, recording, tying the pen; then it plays there and in the Classroom ("Made for you"), without internet. It can be made again or deleted. One at a time; leaving the page does not stop it, closing the app does.

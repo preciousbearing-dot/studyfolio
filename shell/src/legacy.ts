@@ -322,14 +322,16 @@ export function boards(): Promise<BoardApi> {
   return boardModule;
 }
 /* ---- Amani (src/js/amani.js) ---- */
-export interface AmaniSet { often: string; bub: 'think' | 'speech'; model: string; mode: string; chr: string; lang: string; len: string; way: string; x: number; y: number }
+export interface AmaniSet { mem: 'on' | 'off'; often: string; bub: 'think' | 'speech'; model: string; mode: string; chr: string; lang: string; len: string; way: string; x: number; y: number }
 /** What a touch does: `do` and what it needs. */
 export interface Act { do: string; to?: string; id?: number | string; pg?: number; topic?: string; [k: string]: unknown }
 export type Reply = [string, Act?];
 export interface Look { k: 'page' | 'topic' | 'none'; title: string; sub: string; topic: string; question: string; id?: number; pg?: number; what?: string; part?: string }
 export type Told = { k: 'p'; t: string } | { k: 'list'; l: string[] } | { k: 'work'; l: [string, string][]; marks?: string[] };
+export interface Note { id: number; k: string; t: string; at: number; by: 'you' | 'amani'; topic?: string }
+export interface MemoryList { on: boolean; notes: Note[]; facts: string[] }
 export type Msg = { r: 'u'; t: string; pic?: string }
-  | { r: 'a'; trace: string[]; parts: Told[]; cards: (Act & { t: string; s: string; pic: string })[]; next: Reply[]; by: string; busy?: boolean; fresh?: boolean; tone?: string };
+  | { r: 'a'; trace: string[]; parts: Told[]; cards: (Act & { t: string; s: string; pic: string })[]; next: Reply[]; by: string; busy?: boolean; fresh?: boolean; tone?: string; kept?: { id: number; t: string }[] };
 export interface Talk { id: number; at: number; title: string; about: string; msgs: Msg[] }
 export interface Where { kind: string; what?: string; k?: string; t?: string; light?: boolean }
 export interface Say { id: string; say: string; acts: [string, Act | null][] }
@@ -350,7 +352,7 @@ export interface AmaniApi extends Pick<LessonApi, 'pieces' | 'show' | 'plain'> {
   act(a: Act, words: string): Act | null;
   stop(): void;
   fresh(): void;
-  talks(): Promise<Pick<Talk, 'id' | 'at' | 'title' | 'about'>[]>;
+  talks(): Promise<(Pick<Talk, 'id' | 'at' | 'title' | 'about'> & { sum: string })[]>;
   openTalk(id: number): Promise<void>;
   dropTalk(id: number): Promise<void>;
   speak(at: Where, force?: boolean): Promise<Say | null>;
@@ -361,6 +363,8 @@ export interface AmaniApi extends Pick<LessonApi, 'pieces' | 'show' | 'plain'> {
   modelName(id: string): string;
   service(id: string): [string, string];
   models(): Promise<{ can: boolean; list: ModelLine[] }>;
+  /** What she remembers. An empty answer of add and edit: it cannot be kept. */
+  memory: { list(): Promise<MemoryList>; kinds: Record<string, string>; add(t: string): Promise<Note | null>; edit(id: number, t: string): Promise<boolean>; forget(id: number): Promise<void>; forgetAll(): Promise<void> };
   /** Lets him take or choose a photo and frame it. '' when it began, 'key' or 'none' when no service can read a picture. */
   photo(camera: boolean, cb: (url: string) => void): Promise<string>;
   hold(): void;

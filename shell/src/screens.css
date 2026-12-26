@@ -503,3 +503,15 @@ html[data-dark] .sh-app .sh-clay img:first-child { filter: grayscale(1) brightne
 .sh-mksteps i { display: block; height: 5px; margin-bottom: 7px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--ink) 12%, transparent); }
 .sh-mksteps i b { display: block; height: 100%; border-radius: 3px; background: var(--forest); transform-origin: 0 50%; transition: transform 0.5s ease-out; }
 .sh-mkrow { display: flex; flex-wrap: wrap; gap: 8px; margin: -8px 0 22px; }
+
+/* what Amani remembers (Memory.tsx) */
+.sh-memadd { display: flex; gap: 10px; align-items: center; margin: 22px 0 4px; }
+.sh-memadd input { flex: 1; min-width: 0; height: 50px; padding: 0 18px; border: 0; border-radius: 25px; background: var(--card); color: var(--ink); font: 400 16px var(--ui); }
+.sh-mem { margin-top: 28px; }
+.sh-mem h3 { margin: 0 0 6px; font: 600 20px/1.2 var(--ui); letter-spacing: -0.02em; }
+.sh-mem > div { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--rule); }
+.sh-mem > div > button:first-child { flex: 1; min-width: 0; min-height: 60px; padding: 12px 0; text-align: left; font: 400 17px/1.4 var(--ui); }
+.sh-mem small { display: block; margin-top: 3px; font: 400 14px var(--ui); color: var(--mute); }
+.sh-mem > div > button:last-child:not(.sh-chip) { flex: none; width: 44px; height: 44px; display: grid; place-items: center; color: var(--mute); }
+.sh-mem textarea { flex: 1; min-width: 0; margin: 10px 0; padding: 12px 14px; border: 0; border-radius: 18px; background: var(--card); color: var(--ink); font: 400 17px/1.4 var(--ui); resize: none; }
+.sh-mem.facts p { margin: 0; padding: 12px 0; border-top: 1px solid var(--rule); font: 400 16px/1.45 var(--ui); }

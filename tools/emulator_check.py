@@ -53,7 +53,6 @@ def app_page(port, tries=30):
     raise RuntimeError('no page to attach to')
 
 apk, app, out = sys.argv[1], sys.argv[2], pathlib.Path(sys.argv[3])
-WAY = sys.argv[4] if len(sys.argv) > 4 else 'plain'   # plain, nogl, oldlook or driver: see the job in .github/workflows/android.yml
 out.mkdir(parents=True, exist_ok=True)
 GONE = []   # the emulator itself has stopped answering: nothing more is asked of it
 def adb(*a, check=True, raw=False, wait=90):
@@ -125,11 +124,7 @@ def tap(x, y):  # css pixels -> screen pixels (density 2)
 
 if True:
     ev = pg.evaluate
-    if WAY == 'nogl':      # Amani's icon without its WebGL: the page is loaded again with a canvas that has none
-        pg.send('Page.enable'); pg.send('Page.addScriptToEvaluateOnNewDocument', source="const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){return /webgl/.test(k)?null:g.call(this,k,...a)}")
-        pg.send('Page.reload'); time.sleep(6)
     enter(pg, 30000)
-    if WAY == 'oldlook': ev("DATA.look={...(DATA.look||{}),nb:'old'};save();SHELL.applyTheme()")
     shot('01_home')
     check('Home is showing', ev("S.screen==='home'"))
     vw, vh = ev('[innerWidth, innerHeight]')
@@ -408,7 +403,7 @@ if True:
         adb('shell', 'settings', 'put', 'system', 'user_rotation', '0'); time.sleep(2); shot('12c_upright_again')
     # one notebook for each subject (0.22.0): a topic of School, its notes in a notebook made there, and back to the topic
     ev("S.screen==='book2'&&closeBook()"); time.sleep(3); q = "[...document.querySelectorAll('#shell %s')].find(e=>e.textContent.includes('%s')).click()"
-    ev(q % ('.sh-tab', 'School')); time.sleep(1.5); shot('17z_school'); ev("document.querySelector('#shell .sh-mathtile').click()"); time.sleep(1.5); shot('17z_subject'); ev(q % ('.sh-topicgo', 'Quadratic equations')); time.sleep(1); ev(q % ('.sh-kind', 'Notes')); time.sleep(1); ev(q % ('.sh-cta', 'Make it')); time.sleep(2)
+    ev(q % ('.sh-tab', 'School')); time.sleep(1.5); shot('17z_school'); ev("document.querySelector('#shell .sh-mathtile').click()"); time.sleep(1.5); shot('17z_subject'); ev(q % ('.sh-topicgo', 'Quadratic equations')); time.sleep(1); ev(q % ('.sh-kind', 'My notes')); time.sleep(1); ev(q % ('.sh-cta', 'Make it')); time.sleep(2)
     got = ev("(document.querySelector('#page .ptitle')||{}).innerText||''"); check(f'0.22.0: Notes opens a page with the topic on top [{got}]', got == 'Quadratic equations'); ev("(async()=>{const {mathify}=await import('./engine/mathify.js');NB2.putLines(['x^2-5x+6=0','(x-2)(x-3)=0'].map(t=>mathify(t)||[...t].map(v=>({type:'char',v,mode:'math'}))))})()"); time.sleep(1); shot('17x_topic')
     # Back closes the keys, then the cursor, then the notebook (GEST-02): no more than three presses
     def leave(what):
@@ -439,6 +434,8 @@ if True:
     got = ev("document.querySelector('.am-sheet').getAttribute('aria-hidden')"); check(f'0.32.0: a touch on Amani opens the chat [{got}]', got != 'true')
     ev("AMANI.put('mode','full');AMANI.send('2x^2 - 3x - 2 = 0')"); time.sleep(4); got = ev("[...document.querySelectorAll('.am-a')].pop().innerText"); check(f'0.32.0: she solves it on the phone, with no call [{got[:60]}]', 'no call used' in got and '2' in got); shot('20c_solved'); ev("AMANI.put('mode','hint')")
     adb('shell', 'input', 'keyevent', '4'); time.sleep(1.5); check('0.32.0: Back folds her into the icon', ev("document.querySelector('.am-sheet').getAttribute('aria-hidden')") == 'true')
+    # the class maker (0.35.0): her voice's own door with a made-up key, which Google must refuse, and whether this WebView can make the small sound
+    got = ev("(async()=>{const m=await import('./js/ai.js'),A=window.AI||m.AI;await A.ready;const n=Capacitor.Plugins.StudyFolioAI;await n.setKey({id:'gemini',key:'AIzaSyMadeUpKeyForTheEmulator000000000'}).catch(()=>{});let r;try{await A.speak({model:'gemini-3.8-flash-tts',input:'hello',stream:true});r='spoke'}catch(e){r=e.code||String(e)}await n.removeKey({id:'gemini'}).catch(()=>{});let o='no encoder';try{o=(await AudioEncoder.isConfigSupported({codec:'opus',sampleRate:24000,numberOfChannels:1,bitrate:32000})).supported?'opus':'no opus'}catch(e){}return [r,o]})()"); check(f'0.35.0: her voice is asked for through its own door, and refuses a made-up key {got}', got[0] == 'key_refused')
     # Android may close the app at any moment (memory, or Play services restarting: see below). What was written must be there
     # after it: write, kill the process without warning, start the app again, open the same page.
     ev("S.screen==='book2'&&closeBook()"); time.sleep(1.5)

@@ -210,6 +210,7 @@ function AmaniPage() {
       {open === 'model' && <div className="am-models"><ModelList api={api} done={() => setOpen('')} /></div>}
       <Row title="How she teaches" sub={`${name('chr')}, ${name('lang')}, ${name('len').toLowerCase()}, ${name('way').toLowerCase()}`} onClick={() => setOpen(open === 'teach' ? '' : 'teach')} />
       {open === 'teach' && <Teaching api={api} />}
+      <Row title="What she remembers" sub={api.set().mem === 'off' ? 'Switched off' : 'Read it, change it, take it away'} onClick={() => push({ kind: 'memory' })} />
       <Row title="AI keys" sub="Kept on this phone only" onClick={() => push({ kind: 'ai' })} />
       <p className="sh-note">Without any AI, on this phone and offline, she checks your working line by line, solves sums and equations, gives the next step, and takes you to a page, a topic or a class.</p>
     </>
@@ -225,7 +226,7 @@ export const SETS: readonly Section[] = [
   { id: 'note', t: 'Notebook', pic: 'i_book', s: 'Its look, page and turning', page: () => <Note />, find: 'The new look, or as it was|Light or dark page|Turning a page' },
   { id: 'tools', t: 'Tools', pic: 'i_calc', s: 'Calculator, rough paper, shapes', page: () => <Tools />, find: 'Calculator design|Degrees or radians|Decimal places|Rough paper|Shapes: units, size, names|Finger drawing' },
   { id: 'class', t: 'Classroom', pic: 'i_board', s: 'Board, voice, speed', page: () => <Class />, find: 'Blackboard, notebook, whiteboard|Her voice|Speed of the class' },
-  { id: 'ai', t: 'Amani', pic: 'i_talk', s: 'When she speaks, who answers', page: () => <AmaniPage />, find: 'She speaks up|Thought or speech bubble|Who answers: the AI model|How she teaches|AI keys: Gemini, Groq, OpenRouter' },
+  { id: 'ai', t: 'Amani', pic: 'i_talk', s: 'When she speaks, who answers', page: () => <AmaniPage />, find: 'She speaks up|Thought or speech bubble|Who answers: the AI model|How she teaches|What she remembers: memory|AI keys: Gemini, Groq, OpenRouter' },
   { id: 'safe', t: 'Copies', pic: 'i_safe', s: 'Copies, and what you deleted', page: () => <Copies />, find: 'Save a copy of all|Send a copy|Open a saved copy|Daily copies|Recently deleted|Notebooks from the old app' },
   { id: 'packs', t: 'On this phone', pic: 'i_down', s: 'Lessons you can open offline', go: 'packs', find: 'Lessons on this phone|Look for newer lessons' },
   { id: 'app', t: 'The app', pic: 'i_gear', s: 'Updates, the welcome tour', page: () => <App />, find: 'Updates|Version|Watch the welcome tour again|For testing' },

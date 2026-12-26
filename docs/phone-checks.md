@@ -255,3 +255,8 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Watch it: is it her voice, and does the pen write when she says it? Tell me any sentence that sounds wrong or unlike her.
 - [ ] Close the app, turn off the internet, open Class: it plays under Made for you.
 - [ ] Optional: add a free Groq key (Settings, Amani, AI keys), make another class, and compare how the pen follows her.
+
+## 0.36.0: Amani remembers
+- [ ] Tell her "Remember that ..." something true about how you study. Close the app, open it, ask her "What do you know about me?"
+- [ ] Have a long talk (ten questions or more), then ask about the first one. Does she still know?
+- [ ] Settings, Amani, What she remembers: is anything there wrong, or something you would not want kept?
