@@ -6,7 +6,7 @@
   python3 tools/voice/record.py cut  <lesson> <work> part ...        the waits put in, the sound and its times written into the app
   python3 tools/voice/record.py weave <lesson> <work> <old.json> <old work> old+group new+group ... : part part ...   new sentences set into a part that
        was recorded before; README.md says how
-<work> is a folder outside the repo; it keeps the raw sound. The key is read from GEMINI_API_KEY2 and never written anywhere. README.md has the rest."""
+<work> is a folder outside the repo; it keeps the raw sound. The key is read from GEMINI_API_KEY2 (or from the variable that SF_VOICE_KEY names) and never written anywhere. README.md has the rest."""
 import base64, difflib, json, os, re, subprocess, sys, time, urllib.error, urllib.request, wave
 import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -27,7 +27,7 @@ def write(a, sr, f):
 def say(les, work, parts):
     T = node('say', les); turns = [t for p in parts for t in T[p]['turns']]
     body = {'model': 'gemini-3.8-flash-tts', 'input': [{'type': 'user_input', 'content': [{'type': 'text', 'text': t['text'] + ' <short pause>', 'annotations': [{'type': 'speech_metadata', 'style': BASE + t['style']}]} for t in turns]}], 'response_format': {'type': 'audio'}, 'generation_config': {'speech_config': [{'voice': VOICE}]}}
-    q = urllib.request.Request('https://generativelanguage.googleapis.com/v1beta/interactions', data=json.dumps(body).encode(), headers={'Content-Type': 'application/json', 'x-goog-api-key': os.environ['GEMINI_API_KEY2']}); t0 = time.time()
+    q = urllib.request.Request('https://generativelanguage.googleapis.com/v1beta/interactions', data=json.dumps(body).encode(), headers={'Content-Type': 'application/json', 'x-goog-api-key': os.environ[os.environ.get('SF_VOICE_KEY', 'GEMINI_API_KEY2')]}); t0 = time.time()
     try: r = json.load(urllib.request.urlopen(q, timeout=590))
     except urllib.error.HTTPError as e: sys.exit(f'{e.code} {e.read().decode()[:700]}')
     d = [p['data'] for s in r.get('steps', []) for p in (s.get('content') or []) if p.get('data')]
