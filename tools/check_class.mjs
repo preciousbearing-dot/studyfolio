@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { faults, parse, bind, lasts, sign, isLine, wordsOf } from '../engine/boards.js';
 import { check as follow } from '../engine/working.js';
 import { mathify } from '../engine/mathify.js';
+import { guessed, showFile, timed } from './voice/shows.mjs';
 import { lessonOf } from './voice/from.mjs';
 
 const R = t => mathify(t) || [...t].map(v => (v === ' ' ? { type: 'space' } : { type: 'char', v, mode: 'math' })), js = f => JSON.parse(readFileSync(f, 'utf8'));
@@ -63,7 +64,7 @@ export function checkSound(dir, p, boards) {
 if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   const [dir, ...only] = process.argv.slice(2), all = await lessonOf(dir); let bad = 0, said = 0; const names = only.length ? only : Object.keys(all);
   for (const p of names) {
-    if (!all[p]) { console.log(`${p}: no such file`); bad++; continue; } const w = checkWords(all[p]), s = w.fix.length ? { none: true, fix: [] } : checkSound(dir, p, all[p]); bad += w.fix.length + s.fix.length ? 1 : 0; if (!s.none && !s.fix.length) said++;
+    if (!all[p]) { console.log(`${p}: no such file`); bad++; continue; } const w = checkWords(all[p]), S = showFile(dir, p), T = existsSync(join(dir, `${p}.take.json`)) ? js(join(dir, `${p}.take.json`)) : null; if (S.length && !w.fix.length) { const q = timed(all[p], S, T ?? guessed(all[p], S)); w.fix.push(...q.fix); w.look.push(...q.look); } const s = w.fix.length ? { none: true, fix: [] } : checkSound(dir, p, all[p]); bad += w.fix.length + s.fix.length ? 1 : 0; if (!s.none && !s.fix.length) said++;
     console.log(`${p}: ${w.fix.length + s.fix.length ? 'NOT YET' : s.none ? 'words PASSED, not recorded' : 'PASSED, recorded'}${w.n.secs ? `  (${w.n.boards} boards, ${w.n.words} words, about ${w.n.secs} s, ${w.n.lines} lines, pen on ${w.n.tied}% of the words)` : ''}`);
     for (const x of [...w.fix, ...s.fix]) console.log('   FIX   ' + x); for (const x of [...w.look, ...(s.look || [])]) console.log('   LOOK  ' + x);
   }

@@ -99,8 +99,9 @@ function lay(lab, board) {
     (g.dots || []).forEach((v, i) => { const p = [px(v), py(f(g.c[0], v))]; parts['dot' + (i + 1)] = { strokes: [{ pts: [p, [p[0] + 0.6, p[1] + 0.3], [p[0], p[1] + 0.6], p], w: 7, c: 'p' }], box: [p[0] - 5, p[1] - 5, p[0] + 5, p[1] + 5] }; }); if (g.dots) { const ds = g.dots.map((_, i) => parts['dot' + (i + 1)]); parts.dots = { strokes: ds.flatMap(d => d.strokes), box: join(ds.map(d => d.box)) }; }
     return { kind: 'g' };
   }
+  let place = null;
   function figure(f) {
-    const [x, y0] = block(f.w, f.h + 12), t0 = y0 + 10; parts = {};
+    const [x, y0] = block(f.w, f.h + 12), t0 = y0 + 10; parts = {}; if (f.parts.scene) place = { x: 0, y: t0 - 2, h: f.h };
     for (const [n, q] of Object.entries(f.parts)) {
       const c = q.c || 'ink', at = p => [x + p[0], t0 + p[1]];
       if (q.t) { const p = at(q.at), w = writing(lab, /[\^√/]/.test(q.t) ? lineNodes(['w', q.t]) : wordNodes(q.t), q.size || 21, p[0], p[1], 200); parts[n] = { strokes: strokesOf(w).map(s => ({ ...s, c })), box: w.box }; none += w.lost; }
@@ -113,6 +114,8 @@ function lay(lab, board) {
     const A = m.act < 0 ? null : board.s[m.step][m.act + 1];
     /* a figure stands before the first mark that comes after it */
     if (A) board.s[m.step].slice(1, m.act + 1).forEach((q, i) => { const id = m.step + ':' + i; if (q[0] === 'f' && !made[id]) { made[id] = { kind: 'f' }; figure(q[1]); } });
+    /* the place of what moves is kept from the beginning, right under the title */
+    if (!A) board.s.forEach((q, k) => q.slice(1).forEach((x, i) => { if (x[0] === 'f' && x[1].parts.scene) { made[k + ':' + i] = { kind: 'f' }; figure(x[1]); } }));
     if (!A) return pen('title', { strokes: strokesOf(title), c: 'v', box: title.box });
     if (isLine(A)) { const it = start(m), cs = it.chars.slice(m.from, m.to === Infinity ? undefined : m.to); return pen(A[0], { strokes: cs.flatMap(c => c.strokes), c: it.c, box: join(cs.map(c => c.box)) }); }
     if (A[0] === 'g') { start(m); return pen('g', { ...parts.axes, c: 'num' }); }
@@ -128,7 +131,7 @@ function lay(lab, board) {
     const cy = (L.box[1] + L.box[3]) / 2, free = x => x > 28 && x < RIGHT && !taken.some(b => b[0] < x + 13 && b[2] > x - 13 && b[1] < cy + 12 && b[3] > cy - 12) && !asks.some(q => hyp(q.x - x, q.y - cy) < 26); const x = [L.box[2] + 17, L.box[0] - 17].find(free) ?? 13; asks.push({ step: k, aloud: a[0] === '?', id: a[1], x, y: cy });
   }));
   const bottom = Math.max(y, ...rough.map(r => r.rows[1])) * ROW + 12;
-  return { pens, asks, h: bottom, lines: seen.map(l => [l.text, l.all === 'title' ? flat(heading()) : flat(l.words ? wordNodes(l.src) : lineNodes(['w', l.src]))]), lost: seen.map(l => l.lost).join('') + none, boxes: [...things, ...rough].map(t => ({ box: t.box, room: t.room, t: t.text || '' })) };
+  return { pens, asks, place, h: bottom, lines: seen.map(l => [l.text, l.all === 'title' ? flat(heading()) : flat(l.words ? wordNodes(l.src) : lineNodes(['w', l.src]))]), lost: seen.map(l => l.lost).join('') + none, boxes: [...things, ...rough].map(t => ({ box: t.box, room: t.room, t: t.text || '' })) };
 }
 
 /* ---------- a mark of the pen: where the nib is at p from 0 to 1, and how much is drawn ---------- */
@@ -168,8 +171,17 @@ export function createBoard(host, boards, { say = () => {}, take = null, src = '
   const tell = force => { if (dead) return; const s = state(), k = JSON.stringify(s); if (force || k !== told) { told = k; say(s); } };
 
   /* ---------- the demonstration table: under the ink, held to her voice like the pen ---------- */
-  const films = shows.filter(s => T[s.b]).map(s => { const v = el('video', 'bd-film', host); host.insertBefore(v, cv); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.setAttribute('role', 'img'); v.setAttribute('aria-label', s.say); v.hidden = true; v.disableRemotePlayback = true; v.src = s.src; v.onerror = () => { f.lost = true; v.hidden = true; }; const f = { s, v }; v.onloadeddata = () => { if (!playing) draw(); }; return f; });
-  function table(t, still) {
+  const films = shows.filter(s => T[s.b] && s.src).map(s => { const v = el('video', 'bd-film', host); host.insertBefore(v, cv); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.setAttribute('role', 'img'); v.setAttribute('aria-label', s.say); v.hidden = true; v.disableRemotePlayback = true; v.src = s.src; v.onerror = () => { f.lost = true; v.hidden = true; }; const f = { s, v }; v.onloadeddata = () => { if (!playing) draw(); }; return f; });
+  /* scenes worked out live share one drawing surface; three.js comes only when a class has one */
+  const lives = shows.filter(s => T[s.b] && s.live), glass = lives.length ? el('canvas', 'bd-film bd-live', host) : null; let stage = null, shown = '';
+  if (glass) { host.insertBefore(glass, cv); glass.hidden = true; glass.setAttribute('role', 'img'); import('./show/stage.js').then(async m => { const s = await m.createStage(glass); if (dead) { s.end?.(); return; } if (!s.ok) return; for (const l of lives) await s.set(l); stage = s; draw(); }).catch(e => { console.warn('the scene cannot be shown', e); }); }
+  function act(t, still, away) {
+    const n = boardAt(t), s = stage && lives.find(l => l.b === n && t >= l.from && t < l.to + 0.7), at = s && B[s.b].place; if (glass.hidden === !!at) glass.hidden = !at; if (!at) return;
+    const w = WIDE * z[s.b], h = s.h * z[s.b], come = still ? 1 : soft(clamp((t - s.from) / 0.7)), go = still ? 0 : soft(clamp((t - s.to) / 0.7)); if (shown !== s.live + s.b) { shown = s.live + s.b; glass.setAttribute('aria-label', s.say); }
+    glass.style.opacity = (come * (1 - go)).toFixed(3); glass.style.width = w + 'px'; glass.style.height = h + 'px'; glass.style.transform = `translate(${(ox[s.b] - away).toFixed(1)}px,${(at.y * z[s.b] + (1 - come) * 14).toFixed(1)}px)`; if (!stage.draw(s, t, Math.round(w), Math.round(h), still)) glass.hidden = true;
+  }
+  function table(t, still, away) {
+    if (glass) act(t, still, away);      /* the page is turned with everything on it */
     for (const f of films) {
       const { s, v } = f, on = !f.lost && t >= s.from && t < s.to + 0.8; if (v.hidden === on) v.hidden = !on; if (!on) { if (!v.paused) v.pause(); continue; }
       const come = soft(clamp((t - s.from) / 0.8)), go = still ? 0 : soft(clamp((t - s.to) / 0.8)), at = still ? s.still : clamp(t - s.at, 0, s.len - 0.04);
@@ -195,13 +207,13 @@ export function createBoard(host, boards, { say = () => {}, take = null, src = '
   /* ---------- the pen's journey, sixty times a second, in units of the page ---------- */
   const N = Math.ceil(END * HZ) + 2, X = new Float32Array(N), Y = new Float32Array(N), L = new Float32Array(N), S = new Float32Array(N), H = n => B[n].h;
   /* she comes in from the side; when the first word is written at once, her hand is by its place already */
-  { let i = 0; const far = [WIDE + 90, 400, 1], b0 = acts[0], soon = b0 ? clamp(b0.t0 / 0.9) : 1, p0 = b0 ? b0.at(0) : far, near = [Math.min(p0[0] + 60, WIDE), p0[1] + 30, 1], off = far.map((v, k) => near[k] + (v - near[k]) * soon), rest = a => { const q = a.at(1), b = a.box; return [clamp(Math.max(q[0], b[2]) + 16, 0, WIDE - 40), q[1] + 15, 1]; };
+  { let i = 0; const far = [WIDE + 90, 400, 1], b0 = acts[0], soon = b0 ? clamp(b0.t0 / 0.9) : 1, p0 = b0 ? b0.at(0) : far, near = [Math.min(p0[0] + 60, WIDE), p0[1] + 30, 1], off = far.map((v, k) => near[k] + (v - near[k]) * soon), rest = (a, c) => { const q = a.at(1), b = a.box, l = B[a.b].place; if (l && b[1] < l.y) { const w = c && c.b === a.b ? c.at(0) : null; return w ? [w[0] + 18, w[1] + 16, 1] : [WIDE + 130, q[1], 1]; } /* what moves is never under her hand: she waits below it, where she writes next, or goes off the board and watches */ const x = Math.max(q[0], b[2]) + 16; /* no room beside it: she waits under it, so that its end can be read */ return x > WIDE - 40 ? [WIDE - 70, b[3] + 24, 1] : [Math.max(0, x), q[1] + 15, 1]; };
     const go = (A, C, e) => { const k = soft(e), up = Math.sin(e * Math.PI) * 0.6; return [A[0] + (C[0] - A[0]) * k, A[1] + (C[1] - A[1]) * k - up * 5, Math.min(1.2, Math.max(A[2] + (C[2] - A[2]) * k, up + 0.15))]; };
     for (let n = 0; n < N; n++) {
       const t = n / HZ; while (i < acts.length && t >= acts[i].t1) i++; const b = acts[i], a = acts[i - 1]; let q, still = 0;
       if (b && t >= b.t0) q = b.at((t - b.t0) / (b.t1 - b.t0));
       else {
-        const A0 = a ? a.at(1) : off, R = a ? rest(a) : off, to = b ? b.at(0) : null, flip = b && a && b.b !== a.b, A = a ? a.t1 : 0, dist = to ? hyp(to[0] - A0[0], to[1] - A0[1]) : 0, gap = (b ? b.t0 : END) - A, trip = Math.min(gap, a ? clamp(0.16 + dist * 0.0021, 0.18, 0.62) : 1.5) || 0.01;
+        const A0 = a ? a.at(1) : off, R = a ? rest(a, b) : off, to = b ? b.at(0) : null, flip = b && a && b.b !== a.b, A = a ? a.t1 : 0, dist = to ? hyp(to[0] - A0[0], to[1] - A0[1]) : 0, gap = (b ? b.t0 : END) - A, trip = Math.min(gap, a ? clamp(0.16 + dist * 0.0021, 0.18, 0.62) : 1.5) || 0.01;
         if (to && gap < trip + 0.7) q = go(A0, to, clamp((t - (b.t0 - Math.min(gap, trip * 1.25))) / (Math.min(gap, trip * 1.25) || 0.01)));
         else { const back = 0.5, left = b ? b.t0 - trip - t : 9; q = t - A < back && a ? go(A0, R, (t - A) / back) : [...R]; if (to && left < 0) q = go(R, to, clamp((t - b.t0 + trip) / trip)); else still = clamp((t - A) / back) * clamp(left / 0.3); if (!b) { const o = clamp((t - (END - 1.2)) / 0.9); q = [q[0] + soft(o) * (WIDE + 90 - q[0]), q[1], q[2]]; } }
         if (flip) { const o = soft(clamp(1 - Math.abs(t - T[b.b].t) / 0.45)); q = [q[0] + o * 150, q[1] + o * 30, Math.max(q[2], o)]; }
@@ -242,7 +254,7 @@ export function createBoard(host, boards, { say = () => {}, take = null, src = '
       for (const [f, c] of a.fills || []) { g.globalAlpha = p * 0.16; g.fillStyle = col(c); g.beginPath(); f.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.fill(); g.globalAlpha = 1; }
       if (a.glow && fade > 0) { const [l, u, r, b] = a.glow; g.globalAlpha = Math.min(1, fade) * 0.34; g.fillStyle = col('glow'); g.beginPath(); g.roundRect(l - 4, u - 4, r - l + 8, b - u + 8, 7); g.fill(); g.globalAlpha = 1; }
       if (a.slide && fade > 0) { g.globalAlpha = Math.min(1, fade) * 0.55; g.strokeStyle = col('glow'); g.lineWidth = 7; g.beginPath(); a.upto(p).forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.stroke(); g.globalAlpha = 1; } }
-    for (const a of mine) if (a.seg) ink(a, pOf(a)); place(t, n); putMarks(n); if (films.length) table(t, still);
+    for (const a of mine) if (a.seg) ink(a, pOf(a)); place(t, n); putMarks(n); if (films.length || glass) table(t, still, still ? 0 : gone * host.clientWidth);
   }
   function fit() {
     const w = host.clientWidth, h = host.clientHeight, dpr = Math.min(2.5, devicePixelRatio || 1); if (!w || !h) return; z = B.map(b => Math.min(w / WIDE, h / b.h, 1.6)); ox = z.map(s => (w - WIDE * s) / 2);
@@ -256,7 +268,7 @@ export function createBoard(host, boards, { say = () => {}, take = null, src = '
   const api = {
     state,
     play() { if (playing) return; if (over) { over = false; now = 0; } run(); },
-    pause() { if (!playing) return; playing = false; cancelAnimationFrame(raf); raf = 0; if (!broken) au.pause(); VOICE.awake(false); draw(); tell(); }, films: () => films.map(f => ({ at: f.v.currentTime, on: !f.v.hidden, lost: !!f.lost, ready: f.v.readyState })),
+    pause() { if (!playing) return; playing = false; cancelAnimationFrame(raf); raf = 0; if (!broken) au.pause(); VOICE.awake(false); draw(); tell(); }, scene: () => (glass ? { ready: !!stage, on: !glass.hidden, lost: !!stage?.lost(), sharp: stage?.sharp() } : null), films: () => films.map(f => ({ at: f.v.currentTime, on: !f.v.hidden, lost: !!f.lost, ready: f.v.readyState })),
     seek(t) { const on = playing || over; over = false; now = clamp(t, 0, END - 0.03); if (on) run(); else { draw(); tell(); } },
     go(n, k = 0) { n = clamp(n, 0, T.length - 1); api.seek(T[n].s[clamp(k, 0, T[n].s.length - 1)] || T[n].t); },
     next() { const { board: n, step: k, steps } = state(); if (over) return; if (k < steps - 1) api.go(n, k + 1); else if (n < T.length - 1) api.go(n + 1, 0); else finish(); },
@@ -268,7 +280,7 @@ export function createBoard(host, boards, { say = () => {}, take = null, src = '
     whole(n) { api.pause(); over = false; now = doneAt(n); draw(); tell(); },
     redraw() { css = {}; draw(); }, fit,
     now: () => now, length: END, take, needs: () => needs, lost: () => B.map(b => b.lost).join(''), lines: () => B.flatMap(b => b.lines), pages: () => B.map(b => ({ h: b.h, boxes: b.boxes })), asks: () => B.map(b => b.asks), heard: () => (au ? au.currentTime - SKIP : 0), voice: () => (broken ? 'none' : au.error ? 'error' : 'here'),
-    end() { dead = true; playing = false; cancelAnimationFrame(raf); for (const { v } of films) { v.onerror = v.onloadeddata = null; v.pause(); v.removeAttribute('src'); v.load(); } if (au) { au.onpause = au.onerror = null; au.pause(); au.removeAttribute('src'); au.load(); } VOICE.awake(false); eye.disconnect(); host.textContent = ''; },
+    end() { dead = true; playing = false; cancelAnimationFrame(raf); stage?.end(); stage = null; for (const { v } of films) { v.onerror = v.onloadeddata = null; v.pause(); v.removeAttribute('src'); v.load(); } if (au) { au.onpause = au.onerror = null; au.pause(); au.removeAttribute('src'); au.load(); } VOICE.awake(false); eye.disconnect(); host.textContent = ''; },
   };
   const eye = new ResizeObserver(fit); fit(); eye.observe(host); return api;
 }

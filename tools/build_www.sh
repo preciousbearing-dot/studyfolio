@@ -11,6 +11,8 @@ mkdir -p "$OUT/engine"; cp engine/*.js "$OUT/engine/"
 node --no-warnings conduit/build.ts "$OUT/conduit"
 cp "$NM/katex/dist/katex.min.js" "$NM/katex/dist/katex.min.css" "$OUT/vendor/katex/"
 cp -r "$NM/katex/dist/fonts" "$OUT/vendor/katex/"
+# three.js (MIT), for the scenes on her board; read only when a class has one
+mkdir -p "$OUT/vendor/three"; cp "$NM"/three/build/three.{module,core}.min.js "$NM/three/LICENSE" "$OUT/vendor/three/"
 for f in inter-latin-{400,500,600}-normal playfair-display-latin-600-normal kalam-latin-400-normal patrick-hand-latin-400-normal caveat-latin-500-normal \
          fraunces-latin-{400,600}-normal fraunces-latin-400-italic; do
   pkg="${f%-latin-*}"; src="$NM/@fontsource/$pkg/files/$f.woff2"

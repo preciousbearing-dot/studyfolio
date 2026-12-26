@@ -1,5 +1,9 @@
 {"v":1,"classes":{
+"bearings/journeys":{"t":"Journeys of two legs","secs":147,"n":6594,"sha":"fbad431f5c45f69e7ee5f6105c777d907400bac65b29a936a7804ea1f7fdd656","on":567889,"osha":"6c244e2383d58f5a5898f232f21607681bb1b824b3e1509fb41d63fa6e9a2459","show":1},
 "indices/divide":{"t":"Dividing powers","secs":161,"n":7630,"sha":"effb35c8176e131caa1521bc10af1e7777a8ac3c85942cffedca80157cc148ff","on":615322,"osha":"00b9d09a560b32c5e0c7870c8273f079e43247ef1c4465919a0d66e809ab962f"},
 "indices/multiply":{"t":"Multiplying powers","secs":166,"n":7968,"sha":"acbc9b82ecc011c58623df8edfc7e55d8331b8cec63e81f5eab2dc2dadb7902d","on":639663,"osha":"babe5be7559aebf674c9bf8f46e8884ef94c648e0582924ef044584b587eaeff"},
-"indices/what":{"t":"Powers: the short way","secs":177,"n":360994,"sha":"a7e6d584c75143335687292c11fe2cb601caf7b917b19ac5c9521f504d378b66","on":685076,"osha":"783fa2ac9f0f772256d844edf8f48c71d82711d91fa21753a93e0cd4d929a0a5","show":1}
+"indices/what":{"t":"Powers: the short way","secs":177,"n":360994,"sha":"a7e6d584c75143335687292c11fe2cb601caf7b917b19ac5c9521f504d378b66","on":685076,"osha":"783fa2ac9f0f772256d844edf8f48c71d82711d91fa21753a93e0cd4d929a0a5","show":1},
+"linear-equations/what":{"t":"What solving an equation means","secs":150,"n":6570,"sha":"5a38d74ef69aabae1bda96008551f0a3eef3485aa6eb98f51251fe188c9a8d97","on":571456,"osha":"df55d1fa6fadde97978deddb459549bbc16498fe931b4b4a07577b24bc9fd33e","show":1},
+"probability/likely":{"t":"Equally likely outcomes","secs":129,"n":6063,"sha":"ce01c1e95997fe45c6a8091e04311462111346870160dec2953ac58393445dbf","on":481428,"osha":"5204ba7eb0a64ec8fae80767c0cf60dec8a6716f7376ee94d62aaa8bc4e8a32a","show":1},
+"solids/cones":{"t":"Cones","secs":132,"n":5781,"sha":"d2242cd3842312b52f8819def4cebe71d75e2fa3d89a93d05b41451325ff9823","on":512076,"osha":"545f1c37e730c5540f59e067097d5eeea40e9ccc2576d322fa0762b38addcea3","show":1}
 }}

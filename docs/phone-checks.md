@@ -299,6 +299,11 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Indices, Powers: the short way: take the class off the phone and get it again, then watch it. Does the paper fold smoothly, with 2, 4 and 8 in time, and is there no box or black square around it?
 - [ ] Stop her in the middle of a fold, go back, go on: does the paper follow?
 - [ ] Is the class still smooth on your phone while the paper moves?
+- [ ] Simple equations, What solving an equation means: does the balance tip when she says so, and does it feel as if she watches it with you?
+- [ ] Probability, Equally likely outcomes: does the coin land exactly when she says Tails? Do the die and the jar look right?
+- [ ] Surface areas and volumes, Cones: is it clear how the cone opens and closes?
+- [ ] Bearings, Journeys of two legs: can you read every angle and distance on the water?
+- [ ] In all four: is it smooth, does the phone stay cool, and is her hand never over the picture?
 
 ## 0.42.0: recorded classes, whole classes, the Night Dial
 - [ ] School, Indices and standard form: get Amani's three recorded classes. Is every word there, and is the pen with her?

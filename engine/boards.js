@@ -22,6 +22,7 @@
 import { nodes } from './formulas.js';
 import { mathify } from './mathify.js';
 import { revision } from './basics.js';
+import { wrong } from './scenes.js';
 
 const LIST = { quad: () => import('./boardquad.js').then(m => m.BOARDS), basic: () => import('./boardbasic.js').then(m => m.BOARDS) };
 export const hasBoards = id => Object.hasOwn(LIST, id);
@@ -101,13 +102,22 @@ export const lasts = boards => boards.reduce((a, b) => a + b.s.reduce((c, s) => 
 /* the words of a part and their marks, as one number: a recording belongs to the words it was made from */
 export function sign(boards) { let h = 2166136261; for (const c of JSON.stringify(boards.map(b => ({ ...b, s: b.s.map(s => s.filter(a => typeof a === 'string' || !isAsk(a))) })))) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 
-/* Things shown on a board while she talks (the demonstration table): a sheet that folds itself. They are laid over a finished class and are no part of its
-   words or of its sign, so nothing is recorded again. A show is { b: board, from, to: seconds of the recording in which it is seen, at: the second in which its
-   film begins, len: how long that is, still: the second of the film that says it all (for a phone without motion), y, h: its place on the page of 360,
-   say: what is seen, for a screen reader, film: a WebM with a see-through ground, in base64 }. Anything else is left out: the class is whole without it. */
+/* Things shown on a board while she talks (the demonstration table). They are laid over a finished class and are no part of its words or of its sign, so
+   nothing is recorded again. A show is { b: board, from, to: seconds of the recording in which it is seen, h: its height, say: what is seen, for a screen
+   reader } and either a film:   y, at: the second in which it begins, len: how long, still: the second of it that says it all (for a phone without
+   motion), film: a WebM with a see-through ground, in base64
+   or a scene worked out live:   live, data, acts (engine/scenes.js; its seconds are the recording's). It stands where the board keeps a place for it: a
+   figure with a part named 'scene', ['f', stand(h)]. Anything that is not in order is left out: the class is whole without it. */
 const FILM = /^GkXfo[A-Za-z0-9+/]{100,}={0,2}$/;      /* how every WebM begins */
-export const goodShow = (s, boards, take) => { const n = v => typeof v === 'number' && Number.isFinite(v) && v >= 0; if (!s || ![s.b, s.from, s.to, s.at, s.len, s.still, s.y, s.h].every(n) || !Number.isInteger(s.b) || !boards[s.b]) return false; const t = take.boards[s.b].t, end = take.boards[s.b + 1]?.t ?? take.end; return s.from >= t && s.to <= end && s.from + 0.5 < s.to && s.at >= s.from - 5 && s.len > 0 && s.len < 90 && s.still <= s.len && s.h >= 40 && s.h <= 400 && s.y <= 700 && typeof s.say === 'string' && s.say.length < 200 && typeof s.film === 'string' && FILM.test(s.film); };
-export const showsOf = c => (Array.isArray(c?.show) ? c.show.slice(0, 6).filter(s => goodShow(s, c.boards, c.take)).map(({ b, from, to, at, len, still, y, h, say, film }) => ({ b, from, to, at, len, still, y, h, say, film })) : []);
+export const stand = (h = 232) => ({ w: 326, h, parts: { scene: { way: [[0, 0], [326, h]] } } });
+export const standsOn = board => { for (const s of board.s) for (const a of s.slice(1)) if (a[0] === 'f' && a[1]?.parts?.scene?.way) return a[1]; return null; };
+export const goodShow = (s, boards, take) => {
+  const n = v => typeof v === 'number' && Number.isFinite(v) && v >= 0; if (!s || ![s.b, s.from, s.to, s.h].every(n) || !Number.isInteger(s.b) || !boards[s.b]) return false; const t = take.boards[s.b].t, end = take.boards[s.b + 1]?.t ?? take.end;
+  if (s.from < t || s.to > end || s.from + 0.5 >= s.to || s.h < 40 || s.h > 400 || typeof s.say !== 'string' || s.say.length >= 200) return false;
+  if (s.live !== undefined) return !wrong(s) && !!standsOn(boards[s.b]);
+  return [s.y, s.at, s.len, s.still].every(n) && s.at >= s.from - 5 && s.len > 0 && s.len < 90 && s.still <= s.len && s.y <= 700 && typeof s.film === 'string' && FILM.test(s.film);
+};
+export const showsOf = c => (Array.isArray(c?.show) ? c.show.slice(0, 8).filter(s => goodShow(s, c.boards, c.take)).map(({ b, from, to, at, len, still, y, h, say, film, live, data, acts }) => (live ? { b, from, to, h, say, live, data, acts } : { b, from, to, at, len, still, y, h, say, film })) : []);
 
 /* what is wrong with a lesson for the board: [] when nothing is. A lesson made by an AI must pass this before it is shown. */
 export function faults(boards) {

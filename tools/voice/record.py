@@ -140,7 +140,7 @@ def cut(les, work, parts):
             c = z[u:v].copy(); k = min(f, len(c) // 2)
             if k: c[:k] *= np.linspace(0, 1, k); c[-k:] *= np.linspace(1, 0, k)
             return c
-        waits = sorted(r.pop('waits'))
+        waits = sorted(r.pop('waits')); r['w'] = [round(on[i] - t0 + sum(g for s, g in waits if s <= on[i] - t0 + 1e-3), 2) for i in range(i0, i1)]
         for s, g in waits: y = int(s * sr); P += [piece(x, y), np.zeros(int(g * sr), np.float32)]; x = y
         P += [piece(x, len(z)), np.zeros(int(1.3 * sr), np.float32)]; o = np.concatenate(P); r['end'] = round(len(o) / sr - .05, 2); write(o, sr, f'{work}/{p}.wav')
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{work}/{p}.wav', '-c:a', 'libopus', '-b:a', '32k', '-ac', '1', '-application', 'voip', f'{out}/{p}.ogg'], check=True)

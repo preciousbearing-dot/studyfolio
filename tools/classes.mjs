@@ -1,12 +1,13 @@
 /* Gives recorded classes out to the app:   node tools/classes.mjs <folder of classes> [part ...]        (../studyfolio-topics/classes/indices)
    Every class that passes tools/check_class.mjs, sound and all, goes into classes/<pack>/ and into classes/index.json, which the app reads. One that does not
    pass is left out and named. Things that move on a board while she talks (showsOf in engine/boards.js) wait in tools/shows/<pack>-<part>.json with their
-   films, and go into the class here. With no folder: every line of the list against its files. Pushed with [skip ci] it reaches the test app without a new version. */
+   films, and go into the class here; the scenes worked out live come from <part>.show.json beside the class (tools/voice/shows.mjs). With no folder: every line of the list against its files. Pushed with [skip ci] it reaches the test app without a new version. */
 import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync, readdirSync, realpathSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { basename, join, resolve } from 'node:path';
 import { showsOf } from '../engine/boards.js';
+import { showFile, timed } from './voice/shows.mjs';
 import { checkWords, checkSound } from './check_class.mjs';
 import { lessonOf } from './voice/from.mjs';
 const js = f => JSON.parse(readFileSync(f, 'utf8')), sha = b => createHash('sha256').update(b).digest('hex');
@@ -24,6 +25,7 @@ export async function giveOut(folder, out, topics, only = [], shows = '') {
     if (only.length && !only.includes(part)) continue; const p = P.parts.find(x => x.id === part), k = `${id}/${part}`; if (!p) { no.push(`${k}: the topic has no such part`); continue; }
     const w = checkWords(boards), s = w.fix.length ? { fix: [] } : checkSound(folder, part, boards), bad = [...w.fix, ...s.fix, ...(s.none ? ['not recorded'] : [])]; if (bad.length) { no.push(`${k}: ${bad[0]}`); continue; }
     const take = js(join(folder, `${part}.take.json`)), S = shows ? shown(shows, k, boards, take) : { show: [] }; if (S.why) { no.push(`${k}: ${S.why}`); continue; }
+    const live = timed(boards, showFile(folder, part), { w: [], ...take }); if (live.fix.length) { no.push(`${k}: ${live.fix[0]}`); continue; } S.show.push(...live.show); delete take.w; delete take.hold;
     const text = JSON.stringify({ t: p.t, topic: P.plan.topic, boards, take, ...(S.show.length ? { show: S.show } : {}) }), ogg = readFileSync(join(folder, `${part}.ogg`)); if (Buffer.byteLength(text) > 39e4) { no.push(`${k}: ${Buffer.byteLength(text)} bytes, more than a phone takes`); continue; } mkdirSync(join(out, id), { recursive: true });
     const e = { t: p.t, secs: Math.round(take.end), n: Buffer.byteLength(text), sha: sha(text), on: ogg.length, osha: sha(ogg), ...(S.show.length ? { show: 1 } : {}) }; if (JSON.stringify(l.classes[k]) === JSON.stringify(e)) continue;
     writeFileSync(join(out, id, part + '.json'), text); copyFileSync(join(folder, `${part}.ogg`), join(out, id, part + '.ogg')); l.classes[k] = e; given.push(k);

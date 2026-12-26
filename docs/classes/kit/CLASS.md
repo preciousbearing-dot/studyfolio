@@ -31,9 +31,16 @@ A brilliant friend of about twenty, Nigerian, sitting beside the student. Warm, 
     - If a part has a picture in the lesson, its class has it too. If a part has none and a picture would explain better than words, give the facts of one yourself. A part that is only algebra needs none.
     - Mend each LOOK: move the word by its `at`, or leave it out. Two states of one drawing (before and after) are two figures on two boards.
     - Only small things, such as an arrow or a bracket, are drawn with lines of your own, and only with points that you have worked out.
-15. **Things that move on the board.** Some ideas are best seen done: a sheet of paper folded, a coin thrown, an orange cut, a cone opened flat, a ladder against a wall. They move by themselves beside her writing hand; no other hand is ever seen. The first, the folding sheet of Indices, is in the app. They are laid over a finished class later, tied to words she already says, so nothing is recorded again. What you do now:
-    - Where she would do such a thing, let her say it plainly and in order, one short sentence for each movement: "We fold the paper once. Now it has two layers." Leave a breath there.
-    - Write it in `CLASSES.md` under "Demonstrations wanted": topic, part, board, the words, and what should be seen. Do not wait for it, and let the class make full sense without it.
+15. **Things that move on the board.** Some ideas are best seen done. Four kinds can be shown, and you write them yourself: a **balance** (equations), **coins, dice or a jar of balls** (probability), a **cone, cylinder or box** that opens flat (surface area), a **ship** on its bearings. They move by themselves; the only hand is hers, and it writes. Use one only where seeing it carries the idea of the part: one part in three at most, never two on one board.
+    - **She presents it.** She stands beside her friend, sees it at the same moment, and talks over it: what is coming ("only this side. Watch."), what matters in it ("the bottom swings out, and the side rolls open"), and what she feels ("Ah! It tipped."). She never describes for the sake of describing: every sentence serves the idea of the part.
+    - **She writes under it while it moves**: the equation, the fraction, the sum that belongs to what has just been seen. Then she goes on from there to the plain teaching, on the next board, with a sentence that joins the two ("That is all an equation is. Now the same thing on paper.").
+    - **Silence only where watching is enough**: half a second to a second and a half, just before the thing is decided (the coin in the air, the beam still swinging). Never more than two on a board.
+    - **Everything she says is true of what is seen.** If the die shows two, she says two. Do not promise what comes later in a sentence that ends before it comes.
+    - Its place is in the first step of the board: `["f", {"w":326,"h":232,"parts":{"scene":{"way":[[0,0],[326,232]]}}}]`. It stands right under the title, all writing goes below it (at most four or five lines), and her hand never covers it.
+    - What is seen, and at which words, is `<part>.show.json` beside `<part>.json`. The acts and their data are at the top of `engine/scenes.js`; how a cue is written is at the top of `tools/voice/shows.mjs`. In short: `"take three off"` begins with these words, `">tails"` is done exactly at that word, `["ah you see", "hold", 1.1]` is a silence before those words. **You never write a second.**
+    - `node tools/voice/shows.mjs told C part` prints her words with what is seen between them. Read it as her friend, from the first word to the last: does she speak about what is there, at that moment? Mend every FIX and read every LOOK. It runs again after the recording, with the real times.
+    - Four finished ones to learn from: `linear-equations/what`, `probability/likely`, `solids/cones`, `bearings/journeys`.
+    - Anything else that ought to move goes into `CLASSES.md` under "Demonstrations wanted": topic, part, board, the words, and what should be seen. Do not wait for it, and let the class make full sense without it.
 
 ## What she says is written as it is spoken
 Words only, no figures and no signs: "x squared minus five x", "three over four", "a to the power m plus n". Write a letter as itself. "a" is read as the letter before squared, cubed, to the, times, over, equals, is, plus and minus; anywhere else, listen for it. Money: "five hundred naira". Write 2.5 as "two point five".
@@ -57,4 +64,4 @@ python3 tools/voice/klass.py status ../studyfolio-topics/classes ../studyfolio-t
 - Finished sound is never edited by hand, and `.take.json` and `.report.json` are never written by hand.
 
 ## Saving
-`classes/<topic>/<part>.json` the words, `.ogg` the sound, `.take.json` the pen's times, `.report.json` the proof. Commit and push after every recording, never only at the end of the day. The raw sound in W is not committed.
+`classes/<topic>/<part>.json` the words, `.ogg` the sound, `.take.json` the pen's times, `.report.json` the proof, `.show.json` what moves. Commit and push after every recording, never only at the end of the day. The raw sound in W is not committed.

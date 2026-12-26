@@ -14,6 +14,6 @@ export const MADE = {
   /* → { boards, take, src, shows }; a class whose sound is gone is forgotten, so that it can be made again */
   async open(key) {
     const c = await get('classes', key); if (!c || faults(c.boards).length || c.take?.sign !== sign(c.boards)) { if (MADE.has(key)) { delete DATA.classes[key]; save(); } return null; }
-    if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(new Blob([c.sound], { type: c.mime })); films.forEach(u => URL.revokeObjectURL(u)); films = []; return { boards: c.boards, take: c.take, src: url, shows: showsOf(c).map(({ film: f, ...s }) => ({ ...s, src: film(f) })) };
+    if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(new Blob([c.sound], { type: c.mime })); films.forEach(u => URL.revokeObjectURL(u)); films = []; return { boards: c.boards, take: c.take, src: url, shows: showsOf(c).map(({ film: f, ...s }) => (f ? { ...s, src: film(f) } : s)) };
   },
 };

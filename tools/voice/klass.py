@@ -144,10 +144,16 @@ def report(d, p, marks):
     o = {'sign': J['sign'], 'bytes': os.path.getsize(f), 'secs': round(J['end']), 'heard': round(share, 3), 'marks': len(M), 'late': round(late, 2), 'fix': fix, 'look': look}; json.dump(o, open(f'{d}/{p}.report.json', 'w'), indent=1, ensure_ascii=False)
     print(f'{p}: {o["secs"]} s, {share * 100:.1f}% of the words heard, the pen at most {late:.2f} s behind: {"PASSED" if not fix else "NOT YET"}', *['   FIX   ' + x for x in fix], *['   LOOK  ' + x for x in look], sep='\n', flush=True); return not fix, bad
 
+def silences(d, p):
+    """where she is silent and watches what moves (shows.mjs): [[word of the class, seconds]]"""
+    if not os.path.exists(f'{d}/{p}.show.json'): return []
+    o = subprocess.run(['node', f'{r.ROOT}/tools/voice/shows.mjs', 'holds', d, p], capture_output=True, text=True)
+    if o.returncode: sys.exit(f'{p}.show.json: {o.stderr}')
+    return json.loads(o.stdout)
 def finished(d, p, sign):
     f = lambda x: f'{d}/{p}.{x}'
     if not all(os.path.exists(f(x)) for x in ('ogg', 'take.json', 'report.json')): return False
-    o = r.load(f('report.json')); return o['sign'] == sign and o['bytes'] == os.path.getsize(f('ogg')) and not o['fix'] and r.load(f('take.json'))['sign'] == sign
+    o = r.load(f('report.json')); return o['sign'] == sign and r.load(f('take.json')).get('hold', []) == silences(d, p) and o['bytes'] == os.path.getsize(f('ogg')) and not o['fix'] and r.load(f('take.json'))['sign'] == sign
 talk = lambda T, p: hash_(json.dumps([[t['style'], t['text']] for t in T[p]['turns']]))      # what is drawn may change without a new recording, what is said may not
 def said(les, work, parts, T):
     """says these parts in one request, but for what is said already"""
@@ -167,6 +173,10 @@ def record(les, work, parts, only_words=False):
     for p, c in json.loads(o):
         print(f'{p}: {c["n"]}'); [print('   FIX   ' + x) for x in c['fix']]; [print('   LOOK  ' + x) for x in c['look']]; bad += len(c['fix'])
     if bad: return 1
+    for p in parts:
+        if os.path.exists(f'{les}/{p}.show.json'):
+            o = subprocess.run(['node', f'{r.ROOT}/tools/voice/shows.mjs', 'told', les, p], capture_output=True, text=True); print(o.stdout); 
+            if o.returncode: return 1
     import needs; b = needs.needs(les, work); b = [x for x in b if x.split(':')[0].split(' ')[0] in parts]
     if b: print('\n'.join('   FIX   ' + x for x in b)); return 1
     if only_words: print('the words are fit to be recorded'); return 0
@@ -192,7 +202,7 @@ def record(les, work, parts, only_words=False):
             fixes.append((key, {t['text'] for k, t in enumerate(turns) if k not in bad})); missing = {turns[k]['text']: turns[k] for k in bad}
         return missing
     def finish(p):
-        weave(les, work, W, names, fixes, p, T); r.cut(les, W, [p]); return report(les, p, r.node('marks', les)[p])
+        weave(les, work, W, names, fixes, p, T); r.cut(les, W, [p]); J = r.load(f'{les}/{p}.take.json'); J['hold'] = silences(les, p); r.save(J, f'{les}/{p}.take.json'); return report(les, p, r.node('marks', les)[p])
     missing = mend(missing, 3); ok = True; late = {}; todo = [p for g in G for p in g if p in parts]
     for p in todo:
         if any(t['text'] in missing for t in T[p]['turns']): print(f'{p}: a sentence was wrong three times. Say it in other words, then record again'); ok = False; continue
@@ -210,7 +220,7 @@ def hash_(t):
     return h
 def weave(les, work, W, names, fixes, p, T):
     """one part out of the recordings: every sentence from where it was said well"""
-    P, out, x, sr = [], [], 0, 24000; lay = {}
+    P, out, x, sr = [], [], 0, 24000; lay = {}; hold = dict(map(tuple, silences(les, p))); said = 0
     def group(w, n, src): 
         if n not in lay:
             A, own, at, onset, _, a, s, e, quiet = r.lay(src, w, n.split('+')); S = r.node('say', src); level = np.sqrt((a[np.abs(a) > 300] ** 2).mean()) or 1; at0 = [i for i, o in enumerate(own) if not i or own[i - 1] != o]; on = [max(0, onset(i) - .06) for i in at0]; lay[n] = {}
@@ -219,7 +229,12 @@ def weave(les, work, W, names, fixes, p, T):
     for t in T[p]['turns']:
         k = next((k for k, good in reversed(fixes) if t['text'] in good), None); n = next(n for n in names if p in n.split('+'))
         z, ws, sr = group(W, k, f'{W}/{k}.json')[(k, t['text'])] if k else group(work, n, les)[(p, t['text'])]
-        z = z.copy(); f = int(sr * .012); z[:f] *= np.linspace(0, 1, f); z[-f:] *= np.linspace(1, 0, f); P.append(z); out += [[round(b + x, 3), round(c + x, 3), w] for b, c, w in ws]; x += len(z) / sr
+        z = z.copy(); f = int(sr * .012); z[:f] *= np.linspace(0, 1, f); z[-f:] *= np.linspace(1, 0, f)
+        for i in range(len(ws)):        # the silence goes in at the quietest moment before the word
+            g = hold.get(said + i)
+            if not g: continue
+            lo, hi = max(0, ws[i - 1][1] - .06) if i else 0, ws[i][0] + .04; q = int(lo * sr); e = z[q:max(q + sr // 50, int(hi * sr))]; w = sr // 100; k = q + (int(np.argmin([np.abs(e[u:u + w]).mean() for u in range(0, max(1, len(e) - w), w // 2)])) * (w // 2) if i else 0); z = np.concatenate([z[:k], np.zeros(int(g * sr), z.dtype), z[k:]]); ws = [[b + g, c + g, t2] if n >= i else [b, min(c, k / sr), t2] for n, (b, c, t2) in enumerate(ws)]
+        said += len(ws); P.append(z); out += [[round(b + x, 3), round(c + x, 3), w] for b, c, w in ws]; x += len(z) / sr
     r.write(np.concatenate(P), sr, f'{W}/{p}.wav'); r.save(out, f'{W}/{p}.words.json'); r.save({'parts': [p], 'sign': {p: T[p]['sign']}}, f'{W}/{p}.req.json')
 
 def status(classes, topics):

@@ -80,6 +80,7 @@ jobs:
           node tests/engine/amani.mjs
           node tests/engine/heard.mjs
           node tests/engine/klass.mjs
+          node tests/engine/scenes.mjs
           node tools/classes.mjs
           node tools/topics.mjs
           node tests/engine/quads.mjs 60

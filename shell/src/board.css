@@ -19,6 +19,8 @@
 /* a thing she shows (a sheet that folds itself): under the ink */
 .bd-film { position: absolute; left: 0; top: 0; display: block; pointer-events: none; will-change: transform, opacity; }
 .bd-film[hidden] { display: none; }
+/* the table a live scene stands on fades into the board on every side */
+.bd-live { -webkit-mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(transparent, #000 6%, #000 88%, transparent); -webkit-mask-composite: source-in; mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent) intersect, linear-gradient(transparent, #000 6%, #000 88%, transparent); }
 .bd-hand { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; will-change: transform; pointer-events: none; }
 .bd-hand img { position: absolute; left: 0; top: 0; max-width: none; display: block; }
 .bd-shade { position: absolute; left: -7px; top: -3px; width: 26px; height: 11px; border-radius: 50%; background: radial-gradient(#000 0, transparent 68%); pointer-events: none; }

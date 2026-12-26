@@ -99,6 +99,28 @@ def show(p):
     A.back(); A.w(400); check('nothing is left behind', pg.locator('.bd-film').count() == 0)
     ev(f"(()=>{{delete DATA.classes['{k}'].show;return 0}})()"); check('a class kept by an older app is asked for again', ev(f"import('./js/recorded.js').then(m=>m.REC.here('{k}'))") is False); A.done('show')
 
+def live(p):
+    """what moves worked out live: beside her words, stopped and moved with her voice, her writing and her hand under it; and a phone that cannot draw it still has the class"""
+    import base64
+    ix = json.loads((ROOT / 'topics/index.json').read_text())['topics']; e = max((t for t in ix if t['id'] == 'linear-equations'), key=lambda t: t['version']); C = ROOT / 'classes'; k = 'linear-equations/what'
+    def go(flat=False, **o):
+        A = app(p, {}, {'index.json': (ROOT / 'topics/index.json').read_text(), e['file']: (ROOT / 'topics' / e['file']).read_text()}, **o); ev = A.ev; pg = A.pg; A.got = []; pg.on('request', lambda r: A.got.append(r.url) if '/vendor/three/' in r.url else None)
+        if flat: ev("(()=>{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){return /webgl/.test(k)?null:g.call(this,k,...a)};return 0})()")
+        ev("([r,o])=>{Capacitor.Plugins.StudyFolioTopics.recorded=async({name})=>name.endsWith('.ogg')?{data:o}:{text:r[name]}}", [{'index.json': (C / 'index.json').read_text(), k + '.json': (C / (k + '.json')).read_text()}, base64.b64encode((C / (k + '.ogg')).read_bytes()).decode()])
+        A.school(); A.topic('Simple equations'); A.tap('Get the lesson', 1500); pg.click('.sh-lescard'); A.w(700); check('no 3D is loaded before it is needed', not A.got); pg.locator('.sh-part').nth(0).click(); A.w(700); A.tap('Get it and watch', 700); A.wait(f"DATA.classes&&DATA.classes['{k}']", 9000); A.w(600)
+        if pg.locator('.sh-board').count() == 0: pg.click('.sh-read .sh-watch')
+        A.wait('!!window.BOARD&&BOARD.now()>1', 20000); return A, ev, pg
+    dots = "(()=>{const c=document.querySelector('.bd-live'),k=document.createElement('canvas');k.width=90;k.height=64;const g=k.getContext('2d');BOARD.seek(BOARD.now());g.drawImage(c,0,0,90,64);const d=[...g.getImageData(0,0,90,64).data];return d})()"
+    far = lambda a, b: sum(abs(x - y) for x, y in zip(a, b)) / len(a); box = "(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]})"
+    A, ev, pg = go(); c = json.loads((C / (k + '.json')).read_text()); s = c['show'][0]; act = s['acts']; A.wait('BOARD.scene().ready', 20000); check('it is there with her voice', ev('BOARD.scene()')['ready'] and len(A.got) == 2, [ev('BOARD.scene()'), A.got]); ev('BOARD.pause()')
+    ev(f"BOARD.seek({act[0][0] - .4})"); A.w(300); a = ev(dots); check('it is seen', ev('BOARD.scene().on') and max(a) > 150, max(a)); A.pic('l1'); A.w(600); check('stopped, it stands still', far(a, ev(dots)) < .01); ev(f"BOARD.seek({act[0][0] + 1.6})"); A.w(300); b = ev(dots); check('the scale tips', far(a, b) > 1, far(a, b)); A.pic('l2')
+    ev(f"BOARD.seek({act[0][0] - .4})"); A.w(200); check('back is back', far(a, ev(dots)) < .3, far(a, ev(dots))); ev('BOARD.play()'); A.w(1900); ev('BOARD.pause()'); check('it moves while she talks', far(a, ev(dots)) > .5)
+    ev(f"BOARD.seek({s['to'] - .8})"); A.w(300); g = ev(box + "('.bd-live')"); h = ev(box + "('.bd-hand img')"); check('her hand is below it', h[1] > g[3] - 12, [g, h]); pp = ev('BOARD.pages()[0]'); w = [x['box'] for x in pp['boxes'][1:]]; check('and so is all she writes', all(x[1] > 250 for x in w if x[2] - x[0] < 320), w); A.pic('l3')
+    check('it says what is seen', 'balance' in ev("document.querySelector('.bd-live').getAttribute('aria-label')")); ev('BOARD.seek(BOARD.take.boards[1].t-.2)'); A.w(200); check('it goes with its page', ev(box + "('.bd-live')")[0] < g[0] - 40); ev('BOARD.go(1,0)'); A.w(500); check('not on the next board', not ev('BOARD.scene().on')); ev('BOARD.go(0,0)'); ev('BOARD.rate(1.5)'); ev('BOARD.play()'); A.w(4000); check('and there again', ev('BOARD.scene().on')); ev('BOARD.rate(1)')
+    pg.emulate_media(reduced_motion='reduce'); ev('BOARD.pause()'); ev(f"BOARD.seek({act[0][0] + .1})"); A.w(400); m = ev(dots); ev(f"BOARD.seek({act[0][0] + .5})"); A.w(300); check('without motion: what comes of it, still', far(m, ev(dots)) < .01 and far(m, a) > .5, far(m, a)); pg.emulate_media(reduced_motion='no-preference')
+    ev("(()=>{document.querySelector('.bd-live').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext();return 0})()"); A.w(500); ev('BOARD.go(0,1)'); ev('BOARD.play()'); A.w(1200); check('the drawing is lost: the class goes on', ev('BOARD.state().playing') and not ev('BOARD.scene().on'), ev('BOARD.scene()')); A.back(); A.w(400); check('nothing is left behind', pg.locator('.bd-live').count() == 0); A.done('live')
+    A, ev, pg = go(flat=True); A.w(1500); check('a phone that cannot draw it: the class plays', ev('BOARD.state().playing') and not ev('BOARD.scene().ready') and not ev('BOARD.scene().on')); A.pic('l4'); A.done('live, no drawing')
+
 def every(k):
     def run(p):
         """the real topics: every class of every part, its boards laid out by the board itself"""
@@ -111,7 +133,7 @@ def every(k):
         check(f'every class of {n} parts can be laid out', not bad, bad[:14]); check(f'few have a sign her pen does not know ({left}; the maker leaves those steps out)', left < n / 6); A.done('all')
     return run
 if __name__ == '__main__':
-    todo = {'make': make, 'bad': bad, 'line': line, 'recorded': recorded, 'old': old, 'show': show, **{f'all{i + 1}': every(i) for i in range(4)}}; pick = sys.argv[1:] or list(todo)
+    todo = {'make': make, 'bad': bad, 'line': line, 'recorded': recorded, 'old': old, 'show': show, 'live': live, **{f'all{i + 1}': every(i) for i in range(4)}}; pick = sys.argv[1:] or list(todo)
     with sync_playwright() as p:
         for k in pick: print('##', k); todo[k](p)
     print(f'{len(fails)} FAILED' if fails else 'ALL PASSED'); sys.exit(1 if fails else 0)
