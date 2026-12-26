@@ -70,10 +70,13 @@ export interface LessonData { id: string; topic: string; parts: LessonPart[]; ne
   pack?: boolean; version?: number; changed?: string[]; news?: { list: string[]; put: number } }
 /** Topics that come as packs (src/js/topics.js). */
 export interface PackInfo { id: string; topic: string; version: number; bytes: number; at: number; newer: boolean }
-export interface PackOffer { id?: string; topic?: string; bytes?: number; parts?: number; busy?: boolean; newer?: boolean }
+export interface PackOffer { id?: string; topic?: string; bytes?: number; parts?: number; busy?: boolean; newer?: boolean; more?: boolean }
+export interface TopicState { here: boolean; get: string[]; bytes: number; busy: boolean; exams: string[] }
 export interface TopicsApi {
   look(byHand?: boolean): Promise<void>;
   offer(topic: string): Promise<PackOffer | null>;
+  states(topics: string[]): Promise<Record<string, TopicState>>;
+  getAll(ids: string[]): Promise<string>;
   get(id: string): Promise<string>;
   others(): Promise<string[]>;
   all(): Promise<PackInfo[]>;

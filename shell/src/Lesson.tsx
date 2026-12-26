@@ -48,7 +48,7 @@ export function useTopics(live = true): number {
 /** When a part was read, under the id it has now or one it had before. */
 const readAt = (l: LessonData, p: LessonData['parts'][number]) => { const r = readOf(l.id); return [p.id, ...(p.was ?? [])].map(k => r[k]).find(Boolean); };
 const keysOf = (api: LessonApi, l: LessonData, p: LessonData['parts'][number]) => [p.id, ...(p.was ?? [])].map(k => api.key(l.id, k));
-const kb = (n: number) => `${Math.max(1, Math.round(n / 1000))} KB`;
+export const kb = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1000))} KB`);
 
 /** On the topic's page: the way into its lessons, or, when one can be had and is not here, the button that fetches it. */
 export function LessonCards({ topic }: { topic: string }) {
@@ -58,23 +58,24 @@ export function LessonCards({ topic }: { topic: string }) {
   useEffect(() => {
     let on = true;
     lessons()
-      .then(async api => { const list = await api.all(topic); return { list, offer: list.length ? null : await api.topics.offer(topic) }; })
+      .then(async api => { const list = await api.all(topic); return { list, offer: await api.topics.offer(topic) }; })
       .catch(() => ({ list: [], offer: null }))
       .then(x => on && setSt(x));
     return () => { on = false; };
   }, [topic, turn]);
   if (!st) return null;
-  if (st.list.length) return <>{st.list.map(w => <LessonCard key={w} topic={w} many={st.list.length > 1} />)}</>;
-  const o = st.offer;
+  const o = st.offer, cards = st.list.map(w => <LessonCard key={w} topic={w} many={st.list.length > 1 || !!o?.more} />);
+  if (cards.length && (!o || o.newer)) return <>{cards}</>;
   if (!o) return <p className="sh-note">The lesson on this topic comes later.</p>;
   if (o.newer) return <p className="sh-note">The lesson on this topic needs the newest StudyFolio. Update the app in Settings.</p>;
   const fetch = async () => { setMsg(''); setMsg(await (await lessons()).topics.get(o.id!)); };
   return (
     <>
+      {cards}
       <button className="sh-row sh-lescard" disabled={o.busy} onClick={() => void fetch()}>
         <span className="sh-row-text">
           <b>{o.busy ? 'Getting the lesson…' : 'Get the lesson'}</b>
-          <small>{[o.parts ? `${o.parts} short parts` : '', o.bytes ? kb(o.bytes) : '', 'then it opens without internet'].filter(Boolean).join(', ')}</small>
+          <small>{[o.more ? o.topic : '', o.parts ? `${o.parts} short parts` : '', o.bytes ? kb(o.bytes) : '', 'then it opens without internet'].filter(Boolean).join(', ')}</small>
         </span>
         <span className="sh-round"><Icon name="down" size={20} width={1.9} /></span>
       </button>

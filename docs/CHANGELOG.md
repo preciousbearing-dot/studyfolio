@@ -2,6 +2,15 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.34.0 (26 December 2026, test app): the topics can be downloaded
+His word of 26 December: "it's time for you to integrate the download system, so I'll be able to download the topics".
+- **All 34 topics are given out** (`topics/`, `tools/topics.mjs`). The checker passed every one with the app's code of the day; Nigeria's VAT rate in `money` was held against the Nigeria Tax Act 2025 (7.5%). The app carries only the list (`known.json` in www, written by `tools/build_www.sh`), so that School can say without internet what there is; no pack is built into it.
+- **School's list** (`School.tsx`): an arrow beside a topic whose lesson is not here (the tick takes its place when it has come), "Download all of SS1" with its size and how far it is, the exams that ask for each topic (SCH-03; from the index). `TOPICS.states`, `getAll`.
+- **Six topics had no place** (fault 9): they stand in `topics.ts` and in `AT` of `engine/pack.js`.
+- **A topic with two lessons offered only the first** (Simple equations and variation; Differentiation): after one had come, the other was never offered. Mended (`offer`, `LessonCards`).
+- The emulator job runs four ways side by side (plain, without WebGL, the old notebook, another graphics driver) to find why the emulator itself went away in 0.32.0 and 0.33.0. He opened a notebook and typed on 0.33.0 on his phone: no freeze, no crash.
+- `python3 tests/test_topics.py shelf` holds it, with the real shelf.
+
 ## 0.33.0 (25 December 2026, test app): every screen as it was designed
 His word of 25 December, with four pictures of 0.32.0: "you haven't really designed the screens, all the screens to the new look ... the book aren't as polished as it is in the artifacts". He was right: 0.31.0 had taken the brand's colours and letters, but Home, the books, the tour and several inner screens were still arranged as before. Each screen of the prototype (`docs/design/new-look-2`) was photographed beside the same screen of the app, and what differed was changed.
 - **The books** (`covers.tsx`, `.vb`): a block of pages at the right and the foot, a shadow, round corners, taller alcoves, plates without numbers. Android makes every letter under 8 px bigger, which pushed the small print out of its label; `MainActivity.smallPrint` turns that off, and the covers hold even when it is on. The label of the exercise book had the class `label`, which `src/css/app.css` owns; it is `card0` now.

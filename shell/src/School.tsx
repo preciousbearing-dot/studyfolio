@@ -1,14 +1,14 @@
 /* School: its subjects, what he is in the middle of and his exercises. A subject's own page lists the usual SS1 to SS3 topics by term: tick a
    topic when it is done; touch its name for its lesson, notes, practice and exercise (Topic.tsx); "Notebook" opens the subject's own notebook
    where he left it. Classroom: the class to go on with, the board she teaches on, and every class there is. */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CLASSES, changed, useData } from './data';
 import { openBook } from './Fly';
 import { ART, topicArt } from './art';
 import { BASICS, BOARDS, Lessons, boardNow, room } from './Board';
-import { readOf, useLesson, useTopics } from './Lesson';
+import { kb, readOf, useLesson, useTopics } from './Lesson';
 import { Icon } from './icons';
-import { data, exer, lessons } from './legacy';
+import { data, exer, lessons, type TopicState } from './legacy';
 import { push } from './state';
 import { inkText } from './ink';
 import { TOPICS } from './topics';
@@ -85,6 +85,8 @@ function GoOn() {
 export function Subject() {
   useData();
   const cls = TOPICS[school().cls ?? ''] ? school().cls! : 'SS1';
+  const st = useStates(cls);
+  const [msg, setMsg] = useState('');
   const done = school().topics ?? {};
   const all = TOPICS[cls].flatMap(([, t]) => t).length;
   const count = TOPICS[cls].flatMap(([term, t]) => t.map(x => `${cls}|${term}|${x}`)).filter(k => done[k]).length;
@@ -105,6 +107,8 @@ export function Subject() {
         </span>
         <button className="sh-pill" onClick={() => toNotebook('')}>Notebook</button>
       </div>
+      <GetAll cls={cls} st={st} say={setMsg} />
+      {msg && <p className="sh-note" role="status">{msg}</p>}
       <Basics />
       {TOPICS[cls].map(([term, list]) => (
         <section key={term}>
@@ -116,11 +120,11 @@ export function Subject() {
                 <div key={k} className={'sh-topic' + (done[k] ? ' done' : '')}>
                   <button className="sh-topicgo" onClick={() => push({ kind: 'topic', what: t })}>
                     <img src={topicArt(t)} alt="" loading="lazy" />
-                    <span>{t}</span>
+ <span>{t}{st[t] && st[t].exams.length > 0 && <small>{st[t].exams.join(', ')}</small>}</span>
                   </button>
-                  <button className="sh-tick" role="checkbox" aria-checked={!!done[k]} aria-label={`${t} done`} onClick={() => tick(k)}>
+                  {st[t] && !st[t].here && st[t].get.length > 0 && !done[k] ? <GetOne t={t} s={st[t]} say={setMsg} /> : <button className="sh-tick" role="checkbox" aria-checked={!!done[k]} aria-label={`${t} done`} onClick={() => tick(k)}>
                     <Icon name="check" size={18} width={2.4} />
-                  </button>
+                  </button>}
                 </div>
               );
             })}
@@ -130,6 +134,44 @@ export function Subject() {
       <Others />
       <p className="sh-note">The topics follow the usual senior secondary scheme; your school’s order may be a little different.</p>
     </Panel>
+  );
+}
+
+/** Which lessons of a class are on this phone, and which can be had. */
+function useStates(cls: string): Record<string, TopicState> {
+  const turn = useTopics();
+  const [st, setSt] = useState<Record<string, TopicState>>({});
+  useEffect(() => {
+    let on = true;
+    lessons().then(a => a.topics.states([...new Set(TOPICS[cls].flatMap(([, l]) => l))])).then(x => on && setSt(x)).catch(() => undefined);
+    return () => { on = false; };
+  }, [cls, turn]);
+  return st;
+}
+/** Beside a topic whose lesson is not here yet: one touch fetches it. The tick takes this place when it has come. */
+function GetOne({ t, s, say }: { t: string; s: TopicState; say: (m: string) => void }) {
+  const go = async () => { const e = await (await lessons()).topics.getAll(s.get); say(e); };
+  return (
+    <button className={'sh-get' + (s.busy ? ' busy' : '')} disabled={s.busy} aria-label={s.busy ? `Getting ${t}` : `Download ${t}, ${kb(s.bytes)}`} onClick={() => void go()}>
+      <Icon name="down" size={20} width={1.9} />
+    </button>
+  );
+}
+/** Every lesson of the class at once. */
+function GetAll({ cls, st, say }: { cls: string; st: Record<string, TopicState>; say: (m: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const l = Object.values(st), ids = [...new Set(l.flatMap(x => x.get))], first = useRef(0);
+  if (!busy) first.current = ids.length;
+  if (ids.length < 2 && !busy) return null;
+  const go = async () => { setBusy(true); say(''); const e = await (await lessons()).topics.getAll(ids); setBusy(false); say(e || `The lessons of ${cls} are on your phone.`); };
+  return (
+    <button className="sh-row sh-getall" disabled={busy} onClick={() => void go()}>
+      <span className="sh-row-text">
+        <b>{busy ? `Getting them: ${first.current - ids.length} of ${first.current}` : `Download all of ${cls}`}</b>
+        <small>{busy ? 'You can go on reading' : `${ids.length} lessons, ${kb(l.reduce((n, x) => n + x.bytes, 0))}. They then open without internet.`}</small>
+      </span>
+      <span className="sh-round"><Icon name="down" size={20} width={1.9} /></span>
+    </button>
   );
 }
 

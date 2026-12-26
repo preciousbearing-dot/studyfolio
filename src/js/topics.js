@@ -72,8 +72,16 @@ export const TOPICS = {
   start, look, pack,
   /* School's topic → the packs that teach it: here, or to be had */
   async forTopic(topic) { await start(); await settle(); const ids = new Set([...T.list.values(), ...T.shipped, ...T.index].filter(p => P.teaches(p, topic)).map(p => p.id)); return [...ids].filter(id => T.list.has(id)); },
-  /* a topic whose lesson is not here: { id, topic, bytes, parts, busy }, { newer: true } when only a newer app can read it, or null */
-  async offer(topic) { await start(); const l = [...T.shipped, ...T.index].filter(p => P.teaches(p, topic) && !T.list.has(p.id)); if (!l.length) return null; const e = best(l[0].id); return e ? { id: e.id, topic: e.topic, bytes: e.bytes, parts: e.parts, busy: T.busy.has(e.id) } : { newer: true }; },
+  /* a lesson of this topic that is not here: { id, topic, bytes, parts, busy, more: the topic has several }, { newer: true } when only a newer app can read it, or null */
+  async offer(topic) { await start(); const all = new Set([...T.shipped, ...T.index].filter(p => P.teaches(p, topic)).map(p => p.id)), l = [...all].filter(id => !T.list.has(id)); if (!l.length) return null; const e = l.map(best).find(Boolean); return e ? { id: e.id, topic: e.topic, bytes: e.bytes, parts: e.parts, busy: T.busy.has(e.id), more: all.size > 1 } : { newer: true }; },
+  /* the topics of School's list, each with what is here, what can be had, and the exams that ask for it: { [topic]: { here, get: [id], bytes, busy, exams } } */
+  async states(topics) {
+    await start(); const out = {};
+    for (const t of topics) { const l = [...T.shipped, ...T.index].filter(p => P.teaches(p, t)), ids = [...new Set(l.map(p => p.id))], miss = ids.filter(id => !T.list.has(id)).map(best).filter(Boolean); out[t] = { here: [...T.list.values()].some(p => P.teaches(p, t)), get: miss.map(e => e.id), bytes: miss.reduce((n, e) => n + e.bytes, 0), busy: miss.some(e => T.busy.has(e.id)), exams: ['WAEC', 'NECO', 'JAMB'].filter(x => l.some(e => (e.exams || []).includes(x))) }; }
+    return out;
+  },
+  /* several, one after another; what came through stays when a later one fails → '' or what went wrong */
+  async getAll(ids) { let bad = ''; for (const id of ids) if (!T.list.has(id)) { const e = await TOPICS.get(id); if (e) { bad = e; if (/internet/.test(e)) break; } } return bad; },
   /* he asks for one → '' or what went wrong */
   async get(id) { await start(); const e = best(id); if (!e || T.busy.has(id)) return ''; T.busy.add(id); tell(); try { await fetchOne(e, e.far ? far : local); return ''; } catch (x) { return x.message === 'newer' ? 'This lesson needs the newest StudyFolio. Update the app first.' : ['damaged', 'bad', 'another', 'too long'].includes(x.message) ? 'It did not come through whole. Try again.' : 'It could not be fetched. Is your internet on?'; } finally { T.busy.delete(id); tell(); } },
   /* packs that no topic in School's list asks for: they are listed by themselves */

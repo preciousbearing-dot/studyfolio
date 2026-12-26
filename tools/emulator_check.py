@@ -53,6 +53,7 @@ def app_page(port, tries=30):
     raise RuntimeError('no page to attach to')
 
 apk, app, out = sys.argv[1], sys.argv[2], pathlib.Path(sys.argv[3])
+WAY = sys.argv[4] if len(sys.argv) > 4 else 'plain'   # plain, nogl, oldlook or driver: see the job in .github/workflows/android.yml
 out.mkdir(parents=True, exist_ok=True)
 GONE = []   # the emulator itself has stopped answering: nothing more is asked of it
 def adb(*a, check=True, raw=False, wait=90):
@@ -124,7 +125,11 @@ def tap(x, y):  # css pixels -> screen pixels (density 2)
 
 if True:
     ev = pg.evaluate
+    if WAY == 'nogl':      # Amani's icon without its WebGL: the page is loaded again with a canvas that has none
+        pg.send('Page.enable'); pg.send('Page.addScriptToEvaluateOnNewDocument', source="const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){return /webgl/.test(k)?null:g.call(this,k,...a)}")
+        pg.send('Page.reload'); time.sleep(6)
     enter(pg, 30000)
+    if WAY == 'oldlook': ev("DATA.look={...(DATA.look||{}),nb:'old'};save();SHELL.applyTheme()")
     shot('01_home')
     check('Home is showing', ev("S.screen==='home'"))
     vw, vh = ev('[innerWidth, innerHeight]')

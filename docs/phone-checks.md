@@ -199,6 +199,12 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Answer a money question with ₦54 600, and a number bases question with 44₅.
 - [ ] An exercise with the answer 36.9°: submit 36°52′ (the ′ is held under the degree key): marked right.
 
+## 0.34.0 The topics
+- [ ] School, Mathematics, SS1: touch the arrow beside Sets. It comes in a moment, and the tick stands in its place.
+- [ ] Download all of SS1: it counts as they come. Turn off the internet and open one: it reads as usual.
+- [ ] Simple equations and variation: both lessons are there.
+- [ ] Practise a part of a downloaded lesson in your notebook, submit it, and look at the full solution.
+
 ## 0.33.0 Every screen as designed
 - [ ] The books, on Home and in the Library: the edge of the pages shows, the small print stays inside its label, nothing is cut.
 - [ ] Home beside the picture you chose: anything that still differs?

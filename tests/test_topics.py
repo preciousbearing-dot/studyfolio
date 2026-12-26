@@ -47,9 +47,22 @@ def newer(p):
     ev("""(()=>{const q=(n,t,a,o)=>({id:'q'+n,t,a,st:2,...o});DATA.books[0].sets={s1:{topic:'Indices',at:1,key:'indices-zero',sub:9,qs:[q(1,'x^2 + 5x + 6 = 0','x = 1',{src:'indices/monic-1',mk:'r',first:'r'}),q(2,'x^2 - 9x + 14 = 0','x = 99',{src:'indices/monic-2',mk:'w',first:'w'}),q(3,'2 + 2','4',{mk:'r',first:'r'})]}};save()})()""")
     A.back(); f2 = FAR['2']; A.far(f2); ev("LESSONS_MOD=import('./js/topics.js').then(m=>m.TOPICS.look(true))"); until(pg, "window.TOPICS.msg()==='One topic is newer now.'"); A.w(300); check('the newer printing came by itself; what he does not have was not taken', ev('ASKED').count('indices.2.json') == 1 and not any('binary' in n for n in ev('ASKED')))
     q = ev('DATA.books[0].sets.s1.qs'); check('an answer that was put right, to be marked again', q[1]['a'] == 'x = 2 or x = 7' and 'mk' not in q[1] and 'first' not in q[1], q); check('the rest stays', q[2]['mk'] == 'r' and q[0]['mk'] == 'r', q); check('what he read is noted as changed', ev('DATA.packs.indices.up') == ['factor'], ev('DATA.packs.indices'))
-    check('a topic School does not list stands by itself', 'MORE TOPICS' in A.txt().upper() and 'Binary operations' in A.txt(), [ev('TOPICS.others()'), A.txt()[-300:]]); A.topic(); check('progress stays, also of a part with another name', '3 of 15 parts read' in A.txt(), A.txt()); pg.click('.sh-lescard'); A.w(700); t = A.txt(); check('it says what was improved', 'This lesson was improved' in t and 'one answer was put right' in t and 'The answer of one question in your notebook was put right' in t, t[:700]); A.pic('t5')
+    check('a topic School does not list stands by itself', 'MORE TOPICS' in A.txt().upper() and 'Vectors in a plane' in A.txt(), [ev('TOPICS.others()'), A.txt()[-300:]]); A.topic(); check('progress stays, also of a part with another name', '3 of 15 parts read' in A.txt(), A.txt()); pg.click('.sh-lescard'); A.w(700); t = A.txt(); check('it says what was improved', 'This lesson was improved' in t and 'one answer was put right' in t and 'The answer of one question in your notebook was put right' in t, t[:700]); A.pic('t5')
     check('the changed part says so', 'Changed since you read it' in pg.locator('.sh-part').nth(2).inner_text() and 'Changed' not in pg.locator('.sh-part').nth(0).inner_text()); check('the score kept under the old name', pg.locator('.sh-part').nth(1).locator('em').inner_text() == '2/3', pg.locator('.sh-part').nth(1).inner_text()); A.tap('All right', 300); check('put away', 'improved' not in A.txt()); pg.locator('.sh-part').nth(2).click(); A.w(700); check('the new words are there', 'new in the second printing' in A.txt()); pg.locator('.sh-lesend').scroll_into_view_if_needed(); A.w(500); A.back(); check('read again: no longer marked', 'Changed' not in A.txt() and 'improved' not in A.txt())
     sol = ev("TOPICS.solution('indices/monic-1','x^2 + 5x + 6 = 0').then(s=>s&&s.a)"); check('the replaced question still has its own solution', sol == 'x = -2 or x = -3', sol); A.back(); A.back(); ev('window.FAR=null'); pg.reload(); from_start(A); ev("window.FAR=null"); pg.click('#shell .sh-tab >> text=School'); A.w(500); pg.click('#shell .sh-mathtile'); A.w(600); A.topic(); check('all of it is there after closing the app, without internet', '3 of 15 parts read' in A.txt(), A.txt()); ev("goBack()"); A.done('newer')
+def shelf(p):
+    """School's list with the real shelf (topics/): what is not here has a button, the exams that ask for it, a whole class at once, two lessons of one topic"""
+    real = {f.name: f.read_text() for f in (ROOT / 'topics').glob('*.json')}; A = app(p, real); ev = A.ev; pg = A.pg
+    check('the app carries none of them, only the list', ev("fetch('topics/index.json').then(r=>r.json()).then(j=>j.topics.length)") == 0 and ev("fetch('topics/known.json').then(r=>r.json()).then(j=>j.topics.length)") > 30 and ev("fetch('topics/surds.1.json').then(r=>r.ok).catch(()=>false)") is False)
+    A.school(); A.w(700); check('no topic is left without a place', 'More topics' not in A.txt() and ev('TOPICS.others()') == []); row = lambda t: pg.locator('.sh-topic', has_text=t).first
+    check('the exams stand under a topic', 'WAEC, NECO, JAMB' in row('Number bases').inner_text(), row('Number bases').inner_text()); check('no lesson to be had: the tick', row('Modular arithmetic').locator('.sh-tick').count() == 1 and row('Modular arithmetic').locator('.sh-get').count() == 0)
+    box = row('Sets').locator('.sh-get').bounding_box(); check('the button is big enough for a finger', box['width'] >= 44 and box['height'] >= 44, box); check('nothing is wider than the screen', ev("[...document.querySelectorAll('.sh-topic,.sh-getall')].every(e=>e.getBoundingClientRect().right<=innerWidth&&e.scrollWidth<=e.clientWidth+1)")); A.pic('topics_list')
+    row('Sets').locator('.sh-get').click(); until(pg, "TOPICS.all().then(l=>l.length===1)"); A.w(300); check('one touch, and the tick stands there', row('Sets').locator('.sh-tick').count() == 1 and row('Sets').locator('.sh-get').count() == 0)
+    A.topic('Simple equations'); check('a topic with two lessons offers the first', 'Get the lesson' in A.txt()); A.tap('Get the lesson', 900); check('then the second too, beside it', pg.locator('.sh-lescard').count() == 2 and 'Get the lesson' in A.txt(), A.txt()); A.tap('Get the lesson', 900); check('both are here, each by its name', pg.locator('.sh-lescard').count() == 2 and 'Variation' in A.txt() and 'change of subject' in A.txt() and 'Get the lesson' not in A.txt(), A.txt()); A.pic('topics_two'); A.back()
+    A.tap('Download all of SS1', 300); until(pg, "document.querySelector('.sh-getall')===null", 20000); check('a whole class at once', pg.locator('.sh-get').count() == 0 and 'The lessons of SS1 are on your phone' in A.txt(), A.txt()[:300]); A.pic('topics_all')
+    ev('window.FAR=null'); A.tap('SS3', 500); row('Surds'); pg.locator('.sh-get').first.click(); A.w(500); check('no internet: he is told, nothing is lost', 'internet' in A.txt() and pg.locator('.sh-get').count() > 3)
+    A.done('shelf')
+
 def from_start(A):
     from sfenter import enter
     enter(A.pg); A.w(500)
@@ -83,7 +96,7 @@ def pics(p):
     A.done('pics')
 
 if __name__ == '__main__':
-    P = dict(here=here, newer=newer, get=get, look=look, pics=pics)
+    P = dict(here=here, newer=newer, get=get, look=look, pics=pics, shelf=shelf)
     with sync_playwright() as p:
         for n in sys.argv[1:] or P: P[n](p)
     print('FAILED ' + ', '.join(fails) if fails else 'ALL PASSED'); sys.exit(bool(fails))
