@@ -42,7 +42,7 @@ Proposed by Claude; his word the same evening: build all of them, one after anot
 6. **Ready for others.** D-28 the guided tour and AI-03 (Cohere and Z.ai): built in 0.41.0. Google's terms are read: Gemini may not be used in an app likely to be used by people under 18, so there is none in the public app; until he launches it, Gemini stays (his word, 26 December). `main` after his phone checks.
 7. **Only on his word:** ROOM-03 interactive mode, ROOM-02 the other characters.
 
-Beside the stages: the posts and the motion video. The material is kept in `archive/` (the app before the new look, with its pictures) and in `design/` (each round of the design).
+Beside the stages: the posts and the motion video. (A first film was made on 26 December and not accepted; how the next one begins is in `design/film/README.md`.) The material is kept in `archive/` (the app before the new look, with its pictures) and in `design/` (each round of the design).
 
 ## Small things in the notebook (`spec/notebook.md`)
 Not built, all Later: TYPE-04, LINE-08, NUM-12, NUM-13, A11Y-09, A11Y-10, SAVE-14. SAVE-15 (AI never overwrites his work) is a rule for Amani; snapping keeps it already.

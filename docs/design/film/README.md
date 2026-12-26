@@ -1,4 +1,17 @@
 # The first film (26 December 2026, 68 seconds)
+
+**First try, not accepted (his word, 26 December): never post it, and do not mend it.** The start with the boat was promising. The music and the sounds made with code are flat, some sounds do not fit the picture, the voice was not what he expected, and the film looks cheaper than the app.
+
+For the next one, in this order:
+1. He brings examples; look at them together first.
+2. One idea, not a list of features (this one showed fourteen things).
+3. Real recorded music with a free licence, chosen by him out of two or three tracks. No music from `snd.py`.
+4. A script written for the film and recorded for it in her voice, not lines cut out of classes.
+5. Few sounds, only real recordings, each checked against its picture. None made with code.
+6. Ten finished seconds with sound shown to him before the rest is made: Claude cannot hear, a measured level says nothing about whether it is good.
+
+What follows says how the first one was made.
+
 For LinkedIn (1080 x 1350, cut from the middle) and WhatsApp status (1080 x 1920). Everything in it is ours: the sea and the boat are drawn in code, the music is worked out by `snd.py`, the voice is Amani's own from seven recorded classes, and every phone screen is the real app with a sample student ("Amara", made-up notebooks and times).
 
 - `film.js`: `frame(t)` draws the picture at second t (three.js and canvas); `render.py <scale> "<list of seconds>" <folder/>` writes the frames.
