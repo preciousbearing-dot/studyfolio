@@ -26,6 +26,8 @@ A brilliant friend of about twenty, Nigerian, sitting beside the student. Warm, 
 11. Small sums go to the side with `['k', ...]`. Where a step leans on the basics, put `['i', 'basic.signs.3']` (the list is in `engine/basics.js`). It is not said, so it may be changed later without recording again.
 12. Shapes, graphs and diagrams: `f` and `d`, `g` and `d`, as in the parts `square` and `graph` of the model. Draw where a picture explains better than words. Geometry is taught on the picture.
 
+13. **Bearings and compass directions** are drawn with `node tools/voice/compass.mjs P Q:125:"10 km" --back`: it works out every angle, the four poles N E S W at every place, the turn from north with its arrow, and a free place for every word. Its head names the parts. Never guess such a drawing, and never draw it at once: the poles one by one while she names them, then the turn, then the way.
+
 ## What she says is written as it is spoken
 Words only, no figures and no signs: "x squared minus five x", "three over four", "a to the power m plus n". Write a letter as itself. "a" is read as the letter before squared, cubed, to the, times, over, equals, is, plus and minus; anywhere else, listen for it. Money: "five hundred naira". Write 2.5 as "two point five".
 Brackets of a fraction's top and bottom are not pieces of their own: the line `(15a^6b^4)/(5a^2b)` is written with `{15a^6b^4|...}` and then `{5a^2b|all over five a squared b}`.
