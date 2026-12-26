@@ -1,11 +1,20 @@
 {
- "version": "0.38.0",
+ "version": "0.39.0",
  "notes": [
-  "Questions that come back: a question you got wrong returns some days later with other numbers. It stands in Home, For today. Right, and it rests longer; wrong, and it comes sooner.",
-  "Topics you finish by solving: a part counts when two of every three answers are right the first time. School shows how many parts are solved, and ticks the topic by itself. You can still tick one yourself.",
-  "Let Amani explain it: touch a question that is marked. She shows the line where your working turned, then goes on step by step, with the reason for each line. No internet needed for most."
+  "Test yourself: in School there is now a test against the clock. Choose the exam, the class and how long. The questions come from the topics on your phone, mixed, easy and hard.",
+  "A real test: while the clock runs, the calculator, the formulas, the checker and Amani rest. You can allow the calculator before you begin. The clock waits when you leave the test.",
+  "What to study next: when you hand in, you see your score, how long you took, how each topic went, and up to three parts of lessons to open with one touch. What you missed comes back later.",
+  "Integrals: the square bracket with limits, as in [x²] from 1 to 3, is now read by the checker."
  ],
  "older": [
+  {
+   "version": "0.38.0",
+   "notes": [
+    "Questions that come back: a question you got wrong returns some days later with other numbers. It stands in Home, For today. Right, and it rests longer; wrong, and it comes sooner.",
+    "Topics you finish by solving: a part counts when two of every three answers are right the first time. School shows how many parts are solved, and ticks the topic by itself. You can still tick one yourself.",
+    "Let Amani explain it: touch a question that is marked. She shows the line where your working turned, then goes on step by step, with the reason for each line. No internet needed for most."
+   ]
+  },
   {
    "version": "0.37.0",
    "notes": [

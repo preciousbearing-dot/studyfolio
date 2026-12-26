@@ -142,6 +142,19 @@ export interface LessonApi {
   /** The facts of a picture → the drawing, or why there is none. */
   picture(type: string, data: unknown): Pic | { why: string };
 }
+/** Tests against the clock (src/js/examroom.js), loaded when one is asked for. */
+export interface ExamApi {
+  KEY: string;
+  SIZES: [string, string, number][];
+  EXAMS: string[];
+  spent(seconds: number): string;
+  result(set: unknown): { right: number; after: number; of: number };
+  topics(o: { cls: string; exam: string }): Promise<string[]>;
+  make(o: { cls: string; exam: string; size: string }): Promise<{ qs: Question[]; mins: number }>;
+  open(): { id: number; sid: string } | null;
+}
+let examModule: Promise<ExamApi> | null = null;
+export const examroom = (): Promise<ExamApi> => (examModule ??= (import(/* @vite-ignore */ new URL('js/examroom.js', document.baseURI).href) as Promise<{ EXAMROOM: ExamApi }>).then(m => m.EXAMROOM));
 /** One notebook for each subject (src/js/study.js). */
 interface StudyApi {
   SIZES: number[];
@@ -152,7 +165,7 @@ interface StudyApi {
   history(b: Book, topic: string): Done[];
   enter(b: Book, topic: string, kind: string | undefined, sub: string): number;
   look(sheet: string): void;
-  practise(b: Book, topic: string, sub: string, key: string, qs: () => Question[], part?: string): number;
+  practise(b: Book, topic: string, sub: string, key: string, qs: () => Question[], part?: string, exam?: { mins: number; calc?: boolean; name?: string }): number;
   best(...keys: string[]): { n: number; of: number } | null;
 }
 export const study = (): StudyApi | undefined => (window as unknown as { STUDY?: StudyApi }).STUDY;

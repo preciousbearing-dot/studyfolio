@@ -29,6 +29,8 @@ function signs(r) {
 }
 /* a row that says what a derivative is, dy/dx = … or f'(x) = … */
 export const slopeLine = r => { const s = cut(trim(r)); if (s.length < 2) return false; const p = s[0].length === 1 ? rate(s[0][0]) : prime([...s[0], C('=')]); return !!p && p.n > 0; };
+/* a square bracket that closes with two limits, [x²]₁³ */
+export const limits = n => !!n && (isC(n, ']') || n.type === 'paren' && n.open === '[') && !!(n.sub && n.sub.length) && !!(n.sup && n.sup.length);
 export const calculus = r => deep(r, n => isC(n, '∫') || !!rate(n)) || !!(prime(trim(r)) || {}).n;
 
 export function calcLines({ value, lettersOf, rnd, own, hintFor, words, compare }, ask = '', askedRows = [], askRate = null) {
@@ -93,9 +95,21 @@ export function calcLines({ value, lettersOf, rnd, own, hintFor, words, compare 
   function area(f, a, b) { const go = n => { let s = 0; for (let i = 0; i < n; i++) { const l = a + (b - a) * i / n, h = (b - a) / n / 2, m = l + h; GX.forEach((x, k) => { s += GW[k] * h * (f(m - h * x) + f(m + h * x)); }); } return s; }, p = go(40), q_ = go(80); return Number.isFinite(q_) && Math.abs(p - q_) <= 1e-5 * Math.max(1, Math.abs(q_)) ? q_ : NaN; }
   /* √x has no slope at 0: x = t⁴ takes that away, at the end that needs it */
   const smooth = (f, a, b) => { const v = area(f, a, b), w = area(t => f(a + (b - a) * t ** 4) * (b - a) * 4 * t ** 3, 0, 1); return Number.isFinite(w) && Math.abs(v - w) > 1e-10 * Math.max(1, Math.abs(w)) || !Number.isFinite(v) ? w : v; };
+  /* a number as it stands in a line */
+  const lit0 = w => { const z = Math.round(w * 1e9) / 1e9; if (Math.abs(w) < 1e-9) w = 0; return P([...(w < 0 ? [C('−')] : []), ...[...(Number.isInteger(z) ? String(Math.abs(z)) : Math.abs(w).toFixed(9))].map(C)]); };
+  /* [x²] with limits 1 and 3: what is inside at 3, less what is inside at 1. null when it cannot be worked out */
+  function square(row) {
+    const o = []; for (let i = 0; i < row.length; i++) {
+      const n = row[i]; let body = null, end = i; if (n.type === 'paren' && limits(n)) body = n.body; else if (isC(n, '[')) { let d = 0, j = i; for (; j < row.length; j++) { if (isC(row[j], '[')) d++; else if (isC(row[j], ']') && !--d) break; } if (j < row.length && limits(row[j])) { body = row.slice(i + 1, j); end = j; } }
+      if (!body) { o.push(n); continue; }
+      const m = row[end], l = lettersOf(body), a = value(m.sub, {}), b = value(m.sup, {}); if (!l || l.length > 1 || !Number.isFinite(a) || !Number.isFinite(b)) return null;
+      const f = x => value(body, l.length ? { [l[0]]: x } : {}), w = f(b) - f(a); if (!Number.isFinite(w)) return null; o.push(lit0(w)); i = end;
+    } return o;
+  }
   function clear(row) {
+    if (row.some(limits)) { any = true; row = square(row); if (!row) return null; }
     if (!deep(row, n => isC(n, '∫'))) return row; any = true; const l = signs(row); if (!l || l.some(k => !k.lo)) return l && !l.length ? null : l ? row : null; const out = []; let at = 0;
-    for (const k of l) { const v = lettersOf(k.body), a = value(k.lo, {}), b = value(k.hi, {}); if (!v || v.some(z => z !== k.x) || !Number.isFinite(a) || !Number.isFinite(b)) return null; let w = smooth(x => value(k.body, { [k.x]: x }), a, b); if (!Number.isFinite(w)) return null; const z = Math.round(w * 1e9) / 1e9; w = Math.abs(w) < 1e-9 ? 0 : w; out.push(...trim(row.slice(at, k.from)).length ? row.slice(at, k.from) : [], P([...(w < 0 ? [C('−')] : []), ...[...(Number.isInteger(z) ? String(Math.abs(z)) : Math.abs(w).toFixed(9))].map(C)])); at = k.to; }
+    for (const k of l) { const v = lettersOf(k.body), a = value(k.lo, {}), b = value(k.hi, {}); if (!v || v.some(z => z !== k.x) || !Number.isFinite(a) || !Number.isFinite(b)) return null; let w = smooth(x => value(k.body, { [k.x]: x }), a, b); if (!Number.isFinite(w)) return null; out.push(...trim(row.slice(at, k.from)).length ? row.slice(at, k.from) : [], lit0(w)); at = k.to; }
     return [...out, ...row.slice(at)];
   }
   /* what is under each ∫ is a curve that is known, so A = ∫… is not out of nowhere */

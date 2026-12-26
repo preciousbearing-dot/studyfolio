@@ -7,7 +7,6 @@ The clean sweep of 24 December 2026, on his word: everything Precious asked for 
 |---|---|---|
 | SCH-01 | School asks **department**, **subject**, then class (his order of 25 December; design in `docs/design/new-look/`); topics are listed and downloaded, not in the app. Today it has only Mathematics. | plan-school-classroom.md, He said |
 | SCH-02 | **The whole curriculum** of each subject, old and new. Today: the usual mathematics topics by term. | the same |
-| SCH-08 | **Exams and tests** with a timer (REF-04) and no calculator (CALC-09). Today: a mixed test for Quadratic equations, with no timer. | the same |
 | AI-03 | **More services than the five.** The list is fixed in the app; the Tavily key is kept but nothing uses it yet. | his answer 7, 23 December |
 
 ## Planned, waiting for its turn
@@ -18,7 +17,7 @@ The clean sweep of 24 December 2026, on his word: everything Precious asked for 
 | SCH-09 | The app as a monitor, with notifications. | **Built 0.37.0** (test app, his word of 26 December): what is ready, and one word a day |
 | LSN-03 | The class maker: a class for any part of a downloaded lesson, made on the phone with his keys, in Amani's voice. | **Built 0.35.0** (test app). Open: a better pen without a Groq key, and classes for the built-in Basics are already there |
 | AMA-07 | Amani's memory: what she knows of him and of earlier talks, which he can see, correct and forget; long talks kept whole by a summary. | **his word of 26 December: build it** (0.36.0) |
-| LSN-04 | In lessons: charts, number lines, Venn, shapes, bearings, constructions. The notebook has them, lessons cannot show them yet. Solids, tree diagrams and the Earth are nowhere yet. | before the topics that need them |
+| LSN-04 | **Built** (0.30.0 and 0.39.0): lessons show graphs, charts, number lines, Venn diagrams, trees, shapes, bearings, constructions, solids and the Earth (`engine/pictures.js`). Open: pictures in *questions*. | with the topics that need them |
 | LSN-05 | Topic packs. Made 24 December: the exact form, the checker, the writer's kit (`topics/kit/`). The private repository `studyfolio-topics` is there. Packs in the app, downloading and updating them: 0.29.0. Open: the voice of a topic as a download of its own (needed before a second topic is recorded), and drawing the `pic` blocks (told in words until then). | the voice: before the second topic is recorded |
 | LSN-06 | Quadratic equations: full worked solutions behind the practice, the new reasons in her twelve older classes, a second reader. | see its plan.md |
 | ROOM-02 | Five more characters, three accents, Pidgin as a choice. | later |
@@ -32,12 +31,12 @@ The clean sweep of 24 December 2026, on his word: everything Precious asked for 
 | | Posts and motion videos for his portfolio. | when he says the app is ready to be shown |
 
 ## The stages proposed (26 December 2026, after his "look back at everything")
-Proposed by Claude; he has not answered yet. Each stage is one release to the test app; what is in a stage belongs together.
+Proposed by Claude; his word the same evening: build all of them, one after another. Each stage is one release to the test app; what is in a stage belongs together.
 
-1. **Learning that comes back.** SCH-07 (a wrong answer returns some days later as a similar question; a topic is finished by solving), and "Let Amani explain it" on an exercise's page and on a topic's page. Her memory (0.36.0) already keeps the slips this needs.
-2. **Exams.** SCH-08 with REF-04 and CALC-09: a timed test out of the downloaded topics, no calculator where the exam allows none, marked by the app, with what to study next.
+1. **Done in 0.38.0. Learning that comes back.** SCH-07 (a wrong answer returns some days later as a similar question; a topic is finished by solving), and "Let Amani explain it" on an exercise's page and on a topic's page. Her memory (0.36.0) already keeps the slips this needs.
+2. **Done in 0.39.0. Exams.** SCH-08 with REF-04 and CALC-09: a timed test out of the downloaded topics, no calculator where the exam allows none, marked by the app, with what to study next.
 3. **Done in 0.37.0. Amani outside the app.** One message a day at most, only when there is something to say, off with one switch (the harmless part of SCH-09).
-4. **Lighter and wider.** LSN-05: the built-in Quadratic class (13 MB) becomes a download; LSN-04 with DIA-06: solids and the missing pictures; faults 42 and 47; Duet's second list of topics.
+4. **Lighter and wider.** LSN-05: the built-in Quadratic class (13 MB) becomes a download; DIA-06: solids in the notebook (lessons have them); faults 42 and 47 (done in 0.39.0); Duet's second list of topics.
 5. **The notebook's own gaps.** PDF export, word suggestions on the ABC tab, Add a file; then KEYS-S1, its design first.
 6. **Ready for others.** D-28 the guided tour, AI-03, what Google's terms say about users under 18, `main` after his phone checks.
 7. **Only on his word:** ROOM-03 interactive mode, ROOM-02 the other characters.

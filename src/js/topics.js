@@ -129,6 +129,8 @@ export const TOPICS = {
   stopAll() { DATA.want = want().filter(id => T.busy.has(id)); T.all = 0; save(); tell(); line(); },
   /* packs that no topic in School's list asks for: they are listed by themselves */
   async others() { await start(); const l = new Map(); for (const e of [...T.index, ...T.shipped, ...T.list.values()]) if (!P.inSchool(e)) l.set(e.id, e.topic); return [...l.values()]; },
+  /* the lessons that are here, with their classes and the exams that ask for them */
+  async heads() { await start(); return [...T.list.values()].map(h => { const e = [...T.index, ...T.shipped].find(x => x.id === h.id) || {}; return { id: h.id, topic: h.topic, classes: e.classes || [], exams: e.exams || [] }; }); },
   /* Settings: all that is here */
   async all() { await start(); return [...T.list.values()].map(h => { const o = P.offer(T.index, h.id); return { ...h, newer: o.newer }; }).sort((a, b) => a.topic.localeCompare(b.topic)); }, msg: () => T.msg, clear() { T.msg = ''; },
   changed: id => (DATAP(id) && Array.isArray(DATAP(id).up) ? DATAP(id).up : []),

@@ -87,7 +87,7 @@ export function scores(): Map<string, Score> {
   const m = new Map<string, Score>(), x = exer();
   for (const b of data().books) for (const [sid, s] of Object.entries(b.sets ?? {})) {
     if (!s.sub || !x) continue;
-    if ((s as unknown as { key?: string }).key === 'again') { /* these came back from several topics: each counts for its own */
+    if (['again', 'exam'].includes((s as unknown as { key?: string }).key ?? '')) { /* these came back from several topics: each counts for its own */
       for (const q of s.qs as { first?: string; mk?: string; st?: number; on?: string }[]) {
         if (!q.first || !q.on) continue;
         const o = m.get(same(q.on)) ?? { topic: q.on, first: 0, of: 0, right: 0, open: 0, at: 0 }, r = q.first === 'r', now = r || (q.mk === 'r' && q.st === 2);

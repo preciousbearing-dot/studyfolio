@@ -62,6 +62,8 @@ export const GOOD = [
   ['construction', { names: 'ABC', sides: { AB: '6 cm', BC: '7 cm', CA: '5 cm' }, make: [['arc', 'B', 'AB', 45, 65], ['arc', 'C', 'AC', 110, 135]] }, 'triangle'],
   ['construction', { names: 'AB', sides: { AB: '6 cm' }, make: [['circle', 'A', '3.5 cm'], ['bisect line', 'AB', { names: 'PQ' }]] }, 'loci'],
   ['construction', { names: 'AB', sides: { AB: '6 cm' }, make: [['beside line', 'AB', '2 cm']] }, 'beside'],
+  ['construction', { names: 'AB', sides: { AB: '6 cm' }, make: [['beside line', 'AB', '2 cm', { endless: 1 }]] }, 'endless'],
+  ['construction', { names: 'AB', points: { P: ['from', 'A', 65, 0.6] }, make: [['parallel', 'P', 'AB', { names: 'Q' }]] }, 'parallel'],
   ['solid', { shape: 'cuboid', length: '8 cm', width: '5 cm', height: '6 cm' }],
   ['solid', { shape: 'cylinder', radius: '7 cm', height: '20 cm' }, 'cylinder'],
   ['solid', { shape: 'cone', radius: '5 cm', height: '12 cm', slant: '13 cm' }, 'cone'],

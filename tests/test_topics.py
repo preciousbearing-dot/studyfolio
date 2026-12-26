@@ -22,7 +22,9 @@ class To(Ex):
         return out
     def pic(self, n):
         if PIC: self.pg.screenshot(path=f'{PIC}/{n}.png')
-    def tap(self, t, w=600): self.pg.locator(f'#shell >> text={t}').last.click(); self.w(w)
+    def tap(self, t, w=600):
+        if not isinstance(t, str): return super().tap(t)   # a place on the page
+        self.pg.locator(f'#shell >> text={t}').last.click(); self.w(w)
     def back(self): self.ev('goBack()'); self.w(400)
     def txt(self): return self.pg.inner_text('#shell')
     def school(self): self.ev('goBack()'); self.w(300); self.ev("S.screen==='book2'&&goBack()"); self.w(1700); self.pg.click('#shell .sh-tab >> text=School'); self.w(500); self.pg.click('#shell .sh-mathtile'); self.w(600)

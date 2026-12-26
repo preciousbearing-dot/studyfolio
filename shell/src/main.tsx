@@ -36,6 +36,7 @@ import { Splash } from './Splash';
 import { bump, get, pop, push, set, top, useShell, type Layer, type Panel, type Phase } from './state';
 import { apply } from './theme';
 import { HomeBook, SizeSheet, toAgain, Topic } from './Topic';
+import { Exam } from './Exam';
 import { Welcome } from './Welcome';
 
 const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -86,6 +87,7 @@ function LayerView({ l }: { l: Layer }) {
     case 'trash': return <Trash />;
     case 'ai': return <AiKeys />;
     case 'memory': return <Memory />;
+    case 'exam': return <Exam />;
     case 'aikey': return <AiKey id={l.what ?? ''} />;
     case 'old': return <OldBooks />;
     case 'packs': return <Packs />;
@@ -199,6 +201,7 @@ export interface Shell {
   /** Resolves when the splash and the welcome tour are over (the update check waits for it). */
   whenApp(): Promise<void>;
   explain(o: unknown): void;
+  learn(topic: string, part: string): void;
 }
 
 
@@ -250,6 +253,9 @@ const shell: Shell = {
     endSplash();
   },
   explain,
+  learn(topic, part) {
+    leave('school', [{ kind: 'subject' }, { kind: 'topic', what: topic }, ...(part ? [{ kind: 'lesson', what: topic }, { kind: 'part', what: topic, k: part }] as const : [])]);
+  },
   whenApp: () => inApp,
   go(to) {
     const [k, v = ''] = to.split(':'), subject = { kind: 'subject' } as const;

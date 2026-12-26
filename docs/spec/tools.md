@@ -138,7 +138,8 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
   - Rule: an answer already on the page is never changed. If its side changes later, a small mark on the answer offers to update it.
 - [x] **CALC-08** History · MVP · T2 · Built · auto
   - Rule: the last 50, kept after a restart; a tap brings one back.
-- [ ] **CALC-09** Off in tests · Later · with School · Not built · auto
+- [x] **CALC-09** Off in tests · Later · with School · Built 0.39.0 · auto
+  - Rule: it rests while a test runs, unless he allowed it when he began.
 
 ### 3.5 FIG: what a figure is
 - [x] **FIG-01** A block on the page · MVP · T3 · Built · both
@@ -244,7 +245,8 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
   - Rule: read as the printed tables are, with rows, columns and differences. The values are worked out by us and checked against a printed set.
 - [x] **REF-03** Question card · Next · T4 · Built 0.17.0 · both
   - Rule: the question stays at the top of the page while he works, folded to one line by a tap.
-- [ ] **REF-04** Exam timer · Later · with School · Not built · auto
+- [x] **REF-04** Exam timer · Later · with School · Built 0.39.0 · auto
+  - Rule: `docs/spec/exercises.md`, EX-17.
 
 ### 3.12 AMA: Amani
 - [ ] **AMA-01** Only when asked · Next · T5 · Not built · auto

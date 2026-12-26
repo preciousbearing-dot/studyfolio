@@ -429,7 +429,7 @@ const CSS = new Promise((ok, no) => { const l = document.createElement('link'); 
 function away() { stopHolds(); if (S.kb) K.kb = true; S.kb = false; S.cur = true; S.bars = false; }
 const CALC = {
   ready: CSS, state: K, press, result: () => faces(result()), KEYS,
-  toggle() { if (S.calc === 'open') return CALC.close(); if (S.calc === 'fold') return CALC.unfold(); CALC.open(); },
+  toggle() { if (!S.calc && window.EXER && EXER.resting('calc')) return; if (S.calc === 'open') return CALC.close(); if (S.calc === 'fold') return CALC.unfold(); CALC.open(); },
   open() {
     if (!K.ed) read();
     if (!K.el) { K.el = document.createElement('div'); K.el.id = 'calc'; K.el.setAttribute('role', 'dialog'); bind(K.el); }

@@ -137,10 +137,12 @@ Bearings and heights. `back` shows another bearing, `"of": "QP"` from Q to P. Fo
 ["pic", { "type": "height", "data": { "angle": "30°", "height": "h", "second": { "from": "D", "angle": "60°", "gap": "40 m" }, "thing": "mast" }, "say": "40 m nearer, the angle is 60°." }]
 ```
 
-Constructions and loci: a line (`"AB"`) or a triangle, and what is made on it: `["bisect line", "AB"]`, `["bisect angle", "ABC"]`, `["angle", "A", "AB", 60]` (30, 45, 60, 75, 90, 105, 120, 135, 150), `["perpendicular at", "P", "AB"]`, `["perpendicular from", "P", "AB"]`, `["parallel", "P", "AB"]`, `["arc", "B", "AB", 45, 65]` (from and to in degrees), `["circle", "A", "3 cm"]` (as far from a point), `["beside line", "AB", "2 cm"]` (as far from a line). The new points get names with `{ "names": "PQ" }` at the end.
+Constructions and loci: a line (`"AB"`) or a triangle, and what is made on it: `["bisect line", "AB"]`, `["bisect angle", "ABC"]`, `["angle", "A", "AB", 60]` (30, 45, 60, 75, 90, 105, 120, 135, 150), `["perpendicular at", "P", "AB"]`, `["perpendicular from", "P", "AB"]`, `["parallel", "P", "AB"]`, `["arc", "B", "AB", 45, 65]` (from and to in degrees), `["circle", "A", "3 cm"]` (as far from a point), `["beside line", "AB", "2 cm"]` (as far from a line; with `{ "endless": 1 }` at the end, a line that goes on for ever). A point that is not on the line is put there with `points`: `["from", "A", 50, 0.8]` is 50° up from A, 0.8 of AB away. The new points get names with `{ "names": "PQ" }` at the end.
 
 ```
 ["pic", { "type": "construction", "data": { "names": "AB", "make": [["bisect line", "AB", { "names": "PQ" }]] }, "say": "PQ cuts AB in half at a right angle." }]
+["pic", { "type": "construction", "data": { "names": "AB", "points": { "P": ["from", "A", 50, 0.8] }, "make": [["perpendicular from", "P", "AB"]] }, "say": "The shortest way from P to AB." }]
+["pic", { "type": "construction", "data": { "names": "AB", "sides": { "AB": "6 cm" }, "make": [["beside line", "AB", "2 cm", { "endless": 1 }]] }, "say": "Every point 2 cm from the line AB, which has no ends." }]
 ["pic", { "type": "construction", "data": { "names": "AB", "sides": { "AB": "6 cm" }, "make": [["circle", "A", "3.5 cm"], ["bisect line", "AB", { "names": "PQ" }]] }, "say": "Where the circle and PQ cross, both are true." }]
 ```
 

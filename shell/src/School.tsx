@@ -38,6 +38,12 @@ export function School() {
       </button>
       <CameBack />
       <GoOn />
+      <section>
+        <div className="sh-hd"><h2>Test yourself</h2></div>
+        <div className="sh-group">
+          <Row className="sh-examgo" pic={ART('dice')} title="A test against the clock" sub="Questions from your topics, marked when you hand in" onClick={() => push({ kind: 'exam' })} />
+        </div>
+      </section>
       <Exercises />
       <section>
         <div className="sh-hd"><h2>Coming next</h2></div>

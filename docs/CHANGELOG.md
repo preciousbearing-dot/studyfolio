@@ -2,6 +2,16 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.39.0 (26 December 2026, test app): a test against the clock
+Stage 2 of the list he said yes to on 26 December (SCH-08, REF-04, CALC-09).
+- **Test yourself** in School (`shell/src/Exam.tsx`): exam (any, WAEC, NECO, JAMB), class, length (8, 16 or 30 questions), calculator yes or no. The questions are taken from the topics on the phone, and from what the app makes for Quadratic equations (`src/js/examroom.js`, `engine/exam.js`): spread over the topics, no kind twice while there is another, new ones before those he met, the easy ones first. The clock is set by how hard they are, in steps of five minutes.
+- **The clock** (`src/js/exercise.js`) stands in the bar of the list and of every question. It counts only while he is on the test and the app is in front; it is kept every 15 seconds, so a closed app costs nothing. The last five minutes are in the colour of danger. When it is over he chooses: hand in, or go on without it; what he does after that is counted apart.
+- **What would solve it for him rests** until he hands in: the calculator (unless he allowed it), the formulas, Check my working, and Amani, who says so. The four-figure tables stay: an exam gives them.
+- **The result**: right in the time, right after it, the time spent, how each topic went, and up to three parts of lessons to study next, each opened with one touch. What was not done counts as not right. What was wrong comes back after some days, as from any exercise.
+- **[x²] with limits** is read by Check my working and the marking (fault 42). For the lessons' pictures: a line that goes on for ever in the locus beside a line, and a point off the line is now in the writer's kit (fault 47).
+- Choices of ours: the three lengths, the minutes for each level, the clock that waits when he leaves (an exam's would not; but a phone rings), the questions in one order for everybody: easy to hard.
+- Tests: `tests/engine/exam.mjs` (all 34 topics), `tests/test_exam.py`. Not tried: a real phone, and a whole test of 30 questions by a person.
+
 ## 0.38.0 (26 December 2026, test app): learning that comes back
 Stage 1 of the list he said yes to on 26 December (SCH-07, and the last piece of AMA-04).
 - **A wrong answer comes back** (`engine/again.js`, pure): after 3 days as another question of its kind; right, and it rests 7 days, then 21, then it is learnt; wrong again, and it begins from 3. Everything is worked out from the exercises he handed in, so there is no second book. What counts is the first marking. A right answer the same evening does not count as known. At most six a day, mixed.

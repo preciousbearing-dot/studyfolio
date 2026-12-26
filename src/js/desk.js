@@ -79,6 +79,7 @@ const DESK = {
   async act(a) {
     if (Date.now() - opened < 350) return;                /* the click that follows the tap which opened it, on whatever now lies there */
     if (a === 'toggle') return DESK.toggle();
+    if (window.EXER && EXER.resting(a)) { S.desk = false; return render(); }
     if (a === 'close') return DESK.close();
     if (a === 'up' || a === 'down') { const l = g$('.dkl'); if (l) l.scrollBy({ top: (a === 'up' ? -2 : 2) * oneTool(l), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); return; }
     if (a === 'rough') {

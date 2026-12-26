@@ -24,6 +24,8 @@ for (const [l, want, ask] of [
   [['∫(6x^2-4x+5)dx=2x^3-2x^2+5x+c'], 'ok'], [['∫(3x^2)dx=x^3'], 'maybe'], [['∫(3x^2)dx=6x+c'], 'wrong'], [['∫(sin(x))dx=cos(x)+c'], 'wrong'], [['∫(2x+1)^3dx=(2x+1)^4/(4×2)+c', '(2x+1)^4/(4×2)+c=(2x+1)^4/8+c'], 'ok first'],
   [['y=∫(3x^2-4x)dx', 'y=x^3-2x^2+c', '1=2^3-2×2^2+c', 'c=1'], 'ok ok ok ok', 'A curve has gradient dy/dx = 3x² − 4x and passes through (2, 1). Find its equation.'], [['y=∫(4x)dx', 'y=4x^2+c'], 'first wrong'],
   [['∫_1^3(2x)dx=3^2-1^2', '3^2-1^2=8'], 'first ok'], [['∫_1^3(2x)dx=9'], 'wrong'], [['∫_1^4(x^(1/2))dx=14/3'], 'first'], [['∫_0^4(x^2-4x)dx=-32/3'], 'first'], [['∫_0^(π/2)(cos(x))dx=sin(90°)-sin(0°)'], 'first'], [['∫_0^(π/2)(cos(x))dx=sin(π/2)-sin(0)'], 'first'],
+  /* the square bracket with limits */
+  [['∫_1^3(2x)dx=[x^2]_1^3', '[x^2]_1^3=3^2-1^2', '3^2-1^2=8'], 'first ok ok'], [['∫_1^3(2x)dx=[x^3]_1^3'], 'wrong'], [['A=∫_0^2(x^2+1)dx', 'A=[x^3/3+x]_0^2', 'A=8/3+2', 'A=14/3'], 'first ok ok ok'], [['A=∫_0^2(x^2+1)dx', 'A=[x^3/3+x]_0^2', 'A=8/3+1'], 'first ok wrong'], [['∫_0^π(sin(x))dx=[-cos(x)]_0^π', '=1+1', '=2'], 'first ok ok'], [['V=π[x^3/3]_0^3', 'V=9π'], 'first ok'],
   /* an angle written with π is in radians; one that is not stays in degrees */
   [['sin(π/2)-sin(0)=1'], 'first'], [['sin(π/2)=0.5'], 'wrong'], [['sin(30)=0.5'], 'first'], [['cos(π/3)', '=1/2'], 'first ok'], [['x²=9', 'x=3 or x=-3'], 'first ok'],
   /* ways of counting: 9C7 is a number, not 9 × C × 7; 4!=24 is a factorial */

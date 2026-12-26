@@ -571,3 +571,7 @@ html[data-dark] .sh-app .sh-clay img:first-child { filter: grayscale(1) brightne
 #update .actions .chip { min-height: 54px; padding: 0 22px; border: 0; border-radius: 27px; background: color-mix(in srgb, var(--fg) 8%, transparent); color: var(--fg); font: 600 16px var(--ui); }
 .sh-group > .sh-row.still + .sh-row.still { border-top: 0; }
 .sh-group > .sh-row.still:last-child { border-bottom: 0 !important; }
+
+/* ---------- a test against the clock ---------- */
+.sh-examfrom { margin: 18px 0 14px; }
+.sh-examcta { width: 100%; margin: 0 0 26px; }

@@ -47,12 +47,12 @@ Mended means: tested here, not yet run by CI, not on any phone.
 | 39 | **Answers that could not be marked:** "M(5, 5)", "AB = 5, BC = 5", two points, "minimum (1, −2)", "Maximum", "36π cm²/s". | Straight line, Rates of change | yes | mended (`engine/several.js`, `engine/marking.js`) |
 | 40 | **x² typed with a raised 2** was not read as a power; 10 m/s² was wrong against 10 m/s^2. | found while mending 35 | yes | mended (`lift` in `engine/working.js`) |
 | 41 | **"y = x^2" stood as typed** under a picture. | drawing Differentiation | yes | mended (`engine/picdata.js`) |
-| 42 | **`[x^2]_1^3`**, the square bracket with limits, is not read. | Integration | yes | open: the values are written out instead |
+| 42 | **`[x^2]_1^3`**, the square bracket with limits, is not read. | Integration | yes | mended: worked out like any number, 26 Dec |
 | 43 | **`9C7=36`, then `9C2=36`, was called wrong:** the C was read as a letter; so with nPr. | Permutation and combination | yes | mended (`counted` in `engine/working.js`) |
 | 44 | **`4!=24` was read as "not equal".** | Permutation and combination | yes | mended (`engine/mathify.js`) |
 | 45 | **`5×2=10`, then `5×2=11`, was "an answer is missing".** | found while mending 43 | yes | mended: the two sides are not equal |
 | 46 | **"No" in a table stood as slanted letters**, and ≈ had no air round it. | drawing Permutation and Spread | yes | mended (`cell` in `Lesson.tsx`, `SPACED` in `render.js`) |
-| 47 | **A construction on a line cannot show a point off it** (only as the top of a triangle), and the locus beside a line that goes on for ever cannot be drawn. | Construction | yes | open: the lesson says it in words |
+| 47 | **A construction on a line cannot show a point off it** (only as the top of a triangle), and the locus beside a line that goes on for ever cannot be drawn. | Construction | yes | mended 26 Dec: `points` with `from`, and `endless` for the line (FORM.md) |
 
 ## To look at before a topic is given out
 - `money` states Nigeria's VAT rate (7.5%, from tax firms' pages): check it against the law itself.

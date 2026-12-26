@@ -11,7 +11,7 @@ case "${1:?which quarter, 1 to 4}" in
   1) L="again at classes cons ink lesson lines notes num pill safe topics wrap write" ;;
   2) L="ai app bear chart exercise land look paper rough save setkit shell spec toolset work" ;;
   3) L="board check circ colours keys names nb2 pages phone question refs shapes skin snap" ;;
-  4) L="amani calc draw graph home lab maths nline pagenav select starters stress study tables venn" ;;
+  4) L="amani calc draw exam graph home lab maths nline pagenav select starters stress study tables venn" ;;
   *) echo "1 to 4"; exit 2 ;;
 esac
 fail=0

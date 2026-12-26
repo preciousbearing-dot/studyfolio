@@ -176,7 +176,7 @@ const TABS: { id: View; name: string; icon: IconName }[] = [
 ];
 
 /** The pages of a tab that keep the bar: it lies over them. Sheets come over the bar; a lesson, a class and the like have the screen alone. */
-const UNDER = new Set<LayerKind>(['settings', 'set', 'appearance', 'backups', 'trash', 'old', 'ai', 'packs', 'subject', 'topic', 'lesson', 'progress', 'collection', 'contents']);
+const UNDER = new Set<LayerKind>(['settings', 'set', 'appearance', 'backups', 'trash', 'old', 'ai', 'packs', 'subject', 'topic', 'lesson', 'progress', 'collection', 'contents', 'exam']);
 const SHEETS = new Set<LayerKind>(['plus', 'menu', 'rename', 'cover', 'move', 'delete', 'size', 'name', 'homebook', 'soon', 'questions', 'guess', 'find']);
 export function navOver(l: Layer[]): boolean {
   const pages = l.filter(x => !SHEETS.has(x.kind));

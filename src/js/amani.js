@@ -199,8 +199,11 @@ const small = async url => { try { const im = new Image(); im.src = url; await i
 
 /* ---------- what he sends, and what he taps ---------- */
 async function names() { await lessons(); const l = ['Quadratic equations', 'The basics']; try { for (const p of await LESSONS.topics.all()) l.push(p.topic); } catch (e) { /* none came */ } return l; }
+/* a test is running on his page: she says so, and nothing else */
+function quiet(t) { if (!(window.EXER && EXER.exam())) return false; const w = answer(t.slice(0, 4000)); w.say('The clock is running, so I stay quiet until you hand in. After that we go through every question together, as slowly as you like.'); w.end([]); return true; }
 /* → what the shell must do ({ do: 'go', ... }), or nothing when it is a matter of the talk */
 async function send(t, o = {}) {
+  if (quiet(String(t || '').trim() || 'Look at this photo')) return null;
   t = String(t || '').trim().slice(0, 4000); if (!t && !o.pic) return null; if (o.pic) { const url = o.pic; think(t || 'Look at this photo. What does the question ask, and how do I begin?', { url, small: await small(url) }); return null; }
   const mind = M.asked(t); if (mind) { minds(t, mind); return null; }
   const topics = [...new Set([...(o.topics || []), ...(await names())])]; await maths(); const i = A.intent(t, { topics, books: DATA.books, solve: SUM.solve }); if (!i) { think(t); return null; }
@@ -208,6 +211,7 @@ async function send(t, o = {}) {
   const w = answer(t); w.say({ go: 'Going there.', topic: `${i.topic}, here it is.`, book: `${i.title}, here it is.`, dark: 'Lights down.', light: 'Light again.' }[i.do]); w.end([]); return i;
 }
 function act(a, t) {
+  if (['check', 'hint', 'teach', 'more', 'all', 'class', 'again', 'mend', 'put'].includes(a.do) && quiet(t || 'Help me')) return null;
   switch (a.do) {
     case 'check': check(t); return null; case 'hint': hint(t); return null; case 'teach': teach(t); return null; case 'more': more(t); return null; case 'all': more(t, true); return null; case 'class': toClass(t, a.topic); return null; case 'can': can(t); return null; case 'forgetall': { const w = answer(t); forgetAll().then(() => { w.say('Done. I start fresh with you.'); w.end([]); }); return null; }
     case 'again': think(a.t, null, { ...(a.o || {}), again: true }); return null; case 'mend': think(t, null, { plain: 'The checker in the app cannot follow one of the lines of working you just gave. Work it out again from the beginning, check every line, and say plainly what was wrong if something was.' }); return null;

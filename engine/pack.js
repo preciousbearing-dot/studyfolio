@@ -70,7 +70,7 @@ export function ready(raw) {
 export function cleanIndex(raw) {
   const l = obj(raw) ? arr(raw.topics) : [];
   return l.filter(e => obj(e) && okId(e.id) && say(e.topic, 60) && Number.isInteger(e.version) && e.version > 0 && Number.isInteger(e.form) && e.form > 0 && /^[a-z-]{1,40}\.\d{1,5}\.json$/.test(e.file) && /^[0-9a-f]{64}$/.test(e.sha)).slice(0, 2000)
-    .map(e => ({ id: e.id, topic: say(e.topic, 60), version: e.version, form: e.form, file: e.file, sha: e.sha, bytes: num(e.bytes) && e.bytes > 0 ? Math.round(e.bytes) : 0, parts: Number.isInteger(e.parts) ? e.parts : 0, exams: says(e.exams, 6, 12).filter(Boolean), note: say(e.note, 300) }));
+    .map(e => ({ id: e.id, topic: say(e.topic, 60), version: e.version, form: e.form, file: e.file, sha: e.sha, bytes: num(e.bytes) && e.bytes > 0 ? Math.round(e.bytes) : 0, parts: Number.isInteger(e.parts) ? e.parts : 0, exams: says(e.exams, 6, 12).filter(Boolean), classes: says(e.classes, 6, 12).filter(Boolean), note: say(e.note, 300) }));
 }
 /* the best printing of a topic this app can read, and whether a still newer one waits for a newer app */
 export function offer(index, id, form = FORM) { const l = index.filter(e => e.id === id).sort((a, b) => b.version - a.version), e = l.find(x => x.form <= form) || null; return { e, newer: !!l.length && l[0] !== e }; }

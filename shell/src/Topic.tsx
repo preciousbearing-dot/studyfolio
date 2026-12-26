@@ -7,7 +7,7 @@ import { topicArt, topicSay } from './art';
 import { Watch, room } from './Board';
 import { LessonCards, Needs, useLesson } from './Lesson';
 import { solvedOf } from './again';
-import { exer, lessons, study, type Book } from './legacy';
+import { data, examroom, exer, lessons, study, type Book } from './legacy';
 import { get, pop, push, type Layer } from './state';
 import { Chips, Panel, Row, Sheet } from './ui';
 
@@ -21,7 +21,7 @@ function enter(b: Book, topic: string, k?: Kind, pg?: number) {
   const at = api.enter(b, topic, k, SUBJECT);
   openBook(b.id, null, pg ?? at, get().layers.filter(l => l.kind === 'subject' || l.kind === 'topic'));
 }
-const back = () => get().layers.filter(l => l.kind === 'subject' || l.kind === 'topic' || l.kind === 'lesson' || l.kind === 'part' || l.kind === 'board');
+const back = () => get().layers.filter(l => l.kind === 'subject' || l.kind === 'topic' || l.kind === 'lesson' || l.kind === 'part' || l.kind === 'board' || l.kind === 'exam');
 /** A lesson's practice: new questions for one of its parts, on real pages of the subject's own notebook. Closing it comes back to the lesson. */
 export async function toPractice(topic: string, part: string) {
   const api = study();
@@ -44,6 +44,20 @@ export async function toAgain() {
   const qs = await les.questions(), at = qs.length ? api.practise(b, les.TITLE, SUBJECT, les.KEY, () => qs) : -1;
   if (at >= 0) openBook(b.id, null, at, back());
 }
+/** A test, made of the topics on this phone and put into the subject's own notebook. What he chose is kept for the next one. */
+export interface Paper { cls: string; exam: string; size: string; calc: boolean }
+export const paper = (): Paper => ({ cls: '', exam: '', size: 'short', calc: false, ...(data() as unknown as { exam?: Partial<Paper> }).exam });
+export async function beginExam(): Promise<string> {
+  const api = study(), room0 = await examroom(), was = room0.open(), b = api?.home(SUBJECT);
+  if (was && bookById(was.id)) { openBook(was.id, null, exer()?.listPages(bookById(was.id)!, was.sid)[0], back()); return ''; }
+  if (!api) return '';
+  if (!b) { push({ kind: 'homebook', what: '', k: 'exam' }); return ''; }
+  const o = paper(), { qs, mins } = await room0.make(o);
+  if (!qs.length) return 'There is no question for this yet. Download a topic, or choose another exam.';
+  const at = api.practise(b, ['Test', [o.exam, o.cls].filter(Boolean).join(', ')].filter(Boolean).join(': '), SUBJECT, room0.KEY, () => qs, undefined, { mins, calc: o.calc, name: o.exam });
+  if (at >= 0) openBook(b.id, null, at, back());
+  return '';
+}
 /** The name of a topic, without the id of the lesson when there is more than one. */
 export const topicName = (what: string) => what.split('#')[0];
 /** The subject's own notebook, or first the question which one that is. */
@@ -64,6 +78,7 @@ export function HomeBook({ l }: { l: Layer }) {
     changed();
     pop();
     if (l.k === 'again') void toAgain();
+    else if (l.k === 'exam') void beginExam();
     else if (l.k?.startsWith('do:')) void toPractice(l.what ?? '', l.k.slice(3));
     else enter(b, l.what ?? '', l.k as Kind | undefined);
   };

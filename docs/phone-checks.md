@@ -273,3 +273,9 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] A few days after an exercise with a wrong answer: is there a new question on Home, For today? Is it like the one you missed?
 - [ ] Touch a marked question, Let Amani explain it. Does she point at the right line of yours?
 - [ ] School: is "parts solved" right for the topics you practised?
+
+## 0.39.0: a test against the clock
+- [ ] School, Test yourself: a short test, whole, on your own. Is the time fair? Tell me if a question does not belong in an exam.
+- [ ] In the middle of it, open Amani and the calculator: do they rest?
+- [ ] Leave the test, come back an hour later: did the clock wait?
+- [ ] Hand in: do the three parts under "To study next" fit what you got wrong?

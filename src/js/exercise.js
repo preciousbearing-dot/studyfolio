@@ -8,6 +8,7 @@ import { freeCursor } from '../engine/doc.js';
 import * as PL from '../engine/pagelist.js';
 import { PAGE_MAX } from '../engine/blocks.js';
 import { pieces } from '../engine/lessons.js';
+import * as EX from '../engine/exam.js';
 const drawnWords = t => { const go = l => l.map(p => (p.sup ? `<sup>${go(p.of)}</sup>` : p.sub ? `<sub>${go(p.of)}</sub>` : p.bar ? `<span class="exover">${esc(p.t)}</span>` : p.b ? `<b>${esc(p.t)}</b>` : p.i ? `<i>${esc(p.t)}</i>` : esc(p.t))).join(''); return t.includes('$') || t.includes('**') ? go(pieces(t)) : typed(t); };   /* maths between two $, or typed as in a question */
 
 const g$ = s => document.querySelector(s), bk = () => DATA.books.find(b => b.id === S.bookId);
@@ -129,7 +130,7 @@ function nextPage() {
 function finish(done) {
   const h = now(); if (!h || h.kind !== 'work' || ro()) return; settle(); const b = bk(), any = X.worked(b, h.sid, h.q.id);
   if (done && !any) return NB2.hint('Nothing is written for this question yet. Touch Unfinished to come back to it.');
-  h.q.st = done ? 2 : 1; delete h.q.mk; if (done && h.set.sub) judge(b, h.sid, h.q); toList(h.sid, h.q.id);
+  if (done && h.q.st !== 2 && EX.running(h.set) && h.set.exam.over) h.q.late = true; h.q.st = done ? 2 : 1; delete h.q.mk; if (done && h.set.sub) judge(b, h.sid, h.q); toList(h.sid, h.q.id);
   if (done && h.set.sub) NB2.hint({ r: `Question ${h.n} is right now.`, w: `Question ${h.n}: ${E.why.get(h.sid + h.q.id) || 'not right yet.'}`, u: `Question ${h.n} is for you to mark. Touch it.` }[h.q.mk]);
 }
 
@@ -138,18 +139,37 @@ let MK = null; const marking = async () => (MK = MK || await import('../engine/m
 function judge(b, sid, q) { const r = MK ? MK.mark(q, X.workPages(b, sid, q.id).map(i => b.pages[i])) : { is: 'u' }; q.mk = r.is; delete q.self; E.why.set(sid + q.id, r.say || ''); if (!q.first && r.is !== 'u') q.first = r.is; return r; }
 async function submit() {
   const b = bk(), h = now(); if (!h || E.busy || ro()) return; E.busy = true; const l = h.set.qs.filter(q => q.st === 2); let t = performance.now();
-  try { await marking(); for (let i = 0; i < l.length; i++) { if (!l[i].self || !l[i].mk) judge(b, h.sid, l[i]); if (performance.now() - t > 30) { const s = g$('#exbusy'); if (s) s.textContent = `Marking ${i + 1} of ${l.length}…`; await new Promise(r => setTimeout(r)); t = performance.now(); } } h.set.sub = Date.now(); S.sheet = 'exres'; }
+  try { await marking(); for (let i = 0; i < l.length; i++) { if (!l[i].self || !l[i].mk) judge(b, h.sid, l[i]); if (performance.now() - t > 30) { const s = g$('#exbusy'); if (s) s.textContent = `Marking ${i + 1} of ${l.length}…`; await new Promise(r => setTimeout(r)); t = performance.now(); } } h.set.sub = Date.now(); S.sheet = 'exres'; if (h.set.exam) studyNext(h.set); }
   catch (e) { S.sheet = null; NB2.hint('The marking could not be opened. Close the app and open it again.'); }
   E.busy = false; save(); if (S.bookId === b.id && S.screen === 'book2') render();
+}
+
+/* ---------- a test against the clock (engine/exam.js) ---------- */
+/* it counts while he is on one of its pages and the app is in front; what would solve it for him rests until he hands in */
+const C = { at: 0, kept: 0 }, exam = () => { const h = now(); return h && EX.running(h.set) ? h : null; };
+const clockSay = e => (e.over ? 'Time is up' : `${EX.clock(EX.left(e))} left`);
+function tick() {
+  const h = document.hidden ? null : exam(), t = performance.now(), d = C.at && h ? Math.min(3, (t - C.at) / 1000) : 0; C.at = h ? t : 0; if (!h) return; const e = h.set.exam;
+  e.used += d; const c = g$('#exclock'); if (c) { const s = clockSay(e); if (c.textContent !== s) c.textContent = s; c.classList.toggle('few', !e.over && EX.left(e) < 300); } if (Math.abs(e.used - C.kept) > 15) { C.kept = e.used; save(); }
+  if (!e.over && EX.left(e) <= 0 && !S.sheet && !E.busy) { e.over = 1; stopHolds(); S.sheet = 'exup'; save(); render(); }
+}
+setInterval(tick, 1000);
+async function studyNext(set) { E.next = null; try { E.next = { set, l: await (await import('./examroom.js')).EXAMROOM.next(set) }; } catch (e) { E.next = null; } if (S.sheet === 'exres') render(); }
+const RESTS = { calc: 'The calculator rests', check: 'The checker rests', formulas: 'The formulas rest' };
+/* the tool asked for rests now: says so → true */
+function resting(k) { const h = exam(); if (!h || !RESTS[k] || k === 'calc' && h.set.exam.calc) return false; NB2.hint(RESTS[k] + ' until you hand in your test.'); return true; }
+function examResult(h) {
+  const r = EX.result(h.set), n = E.next && E.next.set === h.set ? E.next.l : null, t = r.topics.filter(x => x.right < x.of);
+  return `<div class="exscore"><b>${r.right}</b><span>of ${r.of} right<br>in ${EX.spent(Math.min(h.set.exam.used, h.set.exam.mins * 60))}${r.after ? `<br>${r.after} more after the time` : ''}</span></div>${n && n.length ? `<div class="exgrp exnext"><b>To study next</b>${n.map((x, i) => `<button data-do="ex" data-arg="learn ${i}"><b>${esc(x.t || x.topic)}</b>${x.t ? `<i>${esc(x.topic)}</i>` : ''}</button>`).join('')}</div><p class="hint">What you missed also comes back in a few days, with other numbers.</p>` : ''}${t.length > 1 ? `<div class="exgrp"><b>By topic</b><ul class="exby">${r.topics.map(x => `<li><span>${esc(x.topic)}</span><em>${x.right} of ${x.of}</em></li>`).join('')}</ul></div>` : ''}`;
 }
 
 /* ---------- the bar over the page ---------- */
 const btn = (a, label, inner, cls = '') => `<button class="${cls}" data-do="ex" data-arg="${a}" aria-label="${label}">${inner}</button>`;
 function bar() {
-  const h = now(); if (!h || S.pnav) return '';
-  if (h.kind === 'work') return `<div id="exbar" role="toolbar" aria-label="Question ${h.n}">${btn('back', 'Back to the questions', IC.back)}<div class="ext"><b>Question ${h.n}</b>${h.of > 1 ? `<span>page ${h.part} of ${h.of}</span>` : ''}</div>${btn('page', h.part < h.of ? 'Next page of this question' : 'Another page for this question', h.part < h.of ? IC.next : IC.page)}${btn('later', 'Unfinished: keep it for later', 'Unfinished', 'exw')}${btn('done', 'Done with this question', 'Done', 'exw exgo')}</div>`;
+  const h = now(); if (!h || S.pnav) return ''; const ck = EX.running(h.set) ? `<time id="exclock"${!h.set.exam.over && EX.left(h.set.exam) < 300 ? ' class="few"' : ''}>${clockSay(h.set.exam)}</time>` : '';
+  if (h.kind === 'work') return `<div id="exbar" role="toolbar" aria-label="Question ${h.n}">${btn('back', 'Back to the questions', IC.back)}<div class="ext"><b>Question ${h.n}</b>${ck || h.of > 1 ? `<span>${ck}${ck && h.of > 1 ? ', ' : ''}${h.of > 1 ? `page ${h.part} of ${h.of}` : ''}</span>` : ''}</div>${btn('page', h.part < h.of ? 'Next page of this question' : 'Another page for this question', h.part < h.of ? IC.next : IC.page)}${btn('later', 'Unfinished: keep it for later', 'Unfinished', 'exw')}${btn('done', 'Done with this question', 'Done', 'exw exgo')}</div>`;
   const t = X.tally(bk(), h.sid), s = h.set.sub ? `${t.score} of ${t.all} right${t.fixed ? `, ${t.fixed} corrected` : ''}` : `${t.finished} of ${t.all} done${t.part ? `, ${t.part} unfinished` : ''}`;
-  return `<div id="exbar" role="toolbar" aria-label="Questions">${S.study ? `<button data-do="study" data-arg="back" aria-label="Back to ${esc(S.study.t)}">${IC.back}</button>` : ''}<div class="ext${S.study ? '' : ' exl'}"><b>${esc(h.set.topic || 'Questions')}</b><span>${s}</span></div>${btn(h.set.sub && !waiting(h) ? 'results' : 'submit', h.set.sub && !waiting(h) ? 'See the results' : 'Submit for marking', h.set.sub && !waiting(h) ? 'Results' : 'Submit', 'exw exgo')}${btn('more', 'More: add, change the topic, take away', IC.more)}</div>`;
+  return `<div id="exbar" role="toolbar" aria-label="Questions">${S.study ? `<button data-do="study" data-arg="back" aria-label="Back to ${esc(S.study.t)}">${IC.back}</button>` : ''}<div class="ext${S.study ? '' : ' exl'}"><b>${esc(h.set.topic || 'Questions')}</b><span>${ck ? ck + ', ' : ''}${s}</span></div>${btn(h.set.sub && !waiting(h) ? 'results' : 'submit', h.set.sub && !waiting(h) ? 'See the results' : 'Submit for marking', h.set.sub && !waiting(h) ? 'Results' : 'Submit', 'exw exgo')}${btn('more', 'More: add, change the topic, take away', IC.more)}</div>`;
 }
 /* done since the last marking, and not marked */
 const waiting = h => h.set.qs.some(q => q.st === 2 && !q.mk);
@@ -175,7 +195,7 @@ const typed = t => (t ? QCARD.words(t) : ''), full = q => (q.lead ? q.lead + ' '
 const acts = (l, r) => `<div class="shacts">${l}<span></span>${r}</div>`, chip = (a, t, on) => `<button class="chip${on ? ' on' : ''}" data-do="ex" data-arg="${a}">${t}</button>`;
 function found() { const r = X.split(E.draft), n = r.qs.length; if (!E.own) { E.topic = X.cleanTopic(X.topicFor(r.qs) || r.head); const i = g$('#extopic'); if (i) i.value = E.topic; } const h = now(), room = X.QS_MAX - (h && h.kind === 'list' ? h.set.qs.length : 0); return !n ? 'Paste or type. Numbered questions are taken apart by themselves.' : `${many(n, 'question')} found${n > room ? `. Only ${room} fit in this set` : ''}.`; }
 const picked = () => { const h = now(); return h && E.q ? { ...h, q: h.set.qs.find(q => q.id === E.q), i: h.set.qs.findIndex(q => q.id === E.q) } : null; };
-Object.assign(SHEET_NAMES, { exadd: 'Questions to solve', exq: 'Question', exsub: 'Submit', exres: 'Results', exmore: 'Questions', exedit: 'Change the question', extop: 'Topic', exgone: 'Take the questions away', exsol: 'The full solution' });
+Object.assign(SHEET_NAMES, { exadd: 'Questions to solve', exq: 'Question', exsub: 'Submit', exres: 'Results', exmore: 'Questions', exedit: 'Change the question', extop: 'Topic', exgone: 'Take the questions away', exsol: 'The full solution', exup: 'Time is up' });
 Object.assign(SHEETS, {
   exadd: () => { const h = now(), more = h && h.kind === 'list'; return `<h3>${more ? 'Add questions' : 'Questions to solve'}</h3>${window.SNAP ? SNAP.strip() : ''}<textarea id="exin" rows="6" maxlength="40000" placeholder="1. Solve x^2 - 5x + 6 = 0&#10;2. Simplify √50" aria-label="The questions" autocomplete="off" autocapitalize="sentences">${esc(E.draft)}</textarea><div class="exline"><p id="exfound" class="hint" role="status">${esc(found())}</p>${chip('paste', 'Paste')}</div>${snapNote()}<div class="exsnap">${chip('snap', IC.cam + 'Snap a page')}${chip('pic', IC.pic + 'From a picture')}</div>${more ? '' : `<label class="exlab">Topic<input id="extopic" type="text" maxlength="60" value="${esc(E.topic)}" placeholder="Found from the questions" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"></label>`}${acts('', '<button class="chip" data-do="close">Cancel</button>' + chip('put', more ? 'Add them' : 'Put them in', true))}`; },
   exq: () => {
@@ -183,19 +203,20 @@ Object.assign(SHEETS, {
     return `<h3>Question ${h.set.at + h.i}<small class="exst ${st}">${SAYS[st]}</small></h3><div class="exqt">${typed(full(h.q))}</div>${why && ['wrong', 'unsure'].includes(st) ? `<p class="exwhy">${esc(why)}</p>` : ''}${mine ? `<div class="exself" role="group" aria-label="Mark it yourself"><b>${h.q.self ? 'You marked it' : 'Was it right?'}</b>${chip('self r', 'Right', h.q.self && h.q.mk === 'r')}${chip('self w', 'Wrong', h.q.self && h.q.mk === 'w')}</div>` : ''}
 ${X.worked(bk(), h.sid, h.q.id) ? `<button class="exbig" data-do="ex" data-arg="see">${IC.eye}<span><b>${openIn(S.bookId + ':' + h.sid).includes(h.q.id) ? 'Hide my working' : 'See my working'}</b><i>Here in the list, under the question</i></span></button>` : ''}
 ${h.set.sub && h.q.mk && h.q.src ? `<button class="exbig" data-do="ex" data-arg="sol">${IC.steps}<span><b>See the full solution</b><i>Every line of it, and why</i></span></button>` : ''}
-<button class="exbig" data-do="ex" data-arg="solve">${IC.pen}<span><b>${{ new: 'Solve it myself', part: 'Carry on solving', wrong: 'Correct it myself' }[st] || 'Open its page'}</b><i>${st === 'new' ? 'A clean page, with all your tools' : 'Your working is kept'}</i></span></button>${h.set.sub && (h.q.mk || h.q.first) ? `<button class="exbig amani" data-do="ex" data-arg="amani">${IC.ask}<span><b>Let Amani explain it</b><i>${st === 'right' ? 'Line by line, with the reasons' : 'Where it turns, then step by step'}</i></span></button>` : ''}${acts(chip('edit', 'Change'), '<button class="chip" data-do="close">Close</button>')}`;
+<button class="exbig" data-do="ex" data-arg="solve">${IC.pen}<span><b>${{ new: 'Solve it myself', part: 'Carry on solving', wrong: 'Correct it myself' }[st] || 'Open its page'}</b><i>${st === 'new' ? 'A clean page, with all your tools' : 'Your working is kept'}</i></span></button>${h.set.sub && (h.q.mk || h.q.first) ? `<button class="exbig amani" data-do="ex" data-arg="amani">${IC.ask}<span><b>Let Amani explain it</b><i>${st === 'right' ? 'Line by line, with the reasons' : 'Where it turns, then step by step'}</i></span></button>` : ''}${acts(EX.running(h.set) ? '' : chip('edit', 'Change'), '<button class="chip" data-do="close">Close</button>')}`;
   },
   /* the worked solution that came with the question's topic (src/js/topics.js); only after it is marked. Its lines are drawn by drawSol */
   exsol: () => {
     const h = picked(), s = E.sol; if (!h || !h.q) return ''; const n = h.set.at + h.i;
     return `<h3>Question ${n}, solved</h3><div class="exqt">${typed(full(h.q))}</div>${!s ? '<p class="exsay">Opening the solution…</p>' : s === 'none' ? '<p class="exsay">The solution of this question is not on this phone. It comes with its topic: open the topic in School, then look here again.</p>' : `<ol class="exsol">${s.steps.map(([m, why], i) => `<li><span class="exsl" data-i="${i}"><i aria-hidden="true"></i><span class="vh">${esc(m)}</span></span>${why ? `<small>${drawnWords(why.replace(/-/g, '−'))}</small>` : ''}</li>`).join('')}</ol>${s.catches ? `<div class="exsoln"><b>${s.catches.length > 1 ? 'Mistakes' : 'The mistake'} to watch for here</b><ul>${s.catches.map(c => `<li>${drawnWords(c)}</li>`).join('')}</ul></div>` : ''}`}${acts('', '<button class="chip on" data-do="ex" data-arg="pick ' + h.q.id + '">Back</button>')}`;
   },
-  exsub: () => { const h = now(); if (!h) return ''; const t = X.tally(bk(), h.sid), left = t.new + t.part; return `<h3>Submit</h3><p class="exsay">${t.finished ? `${many(t.finished, 'question')} will be marked.` : 'No question is done yet.'} ${left ? `${left === 1 ? '1 is' : left + ' are'} not finished: ${left === 1 ? 'it stays' : 'they stay'} here, and you can finish ${left === 1 ? 'it' : 'them'} later.` : 'All of them are done. Well done.'}</p><p id="exbusy" class="hint" role="status"></p>${acts('', '<button class="chip" data-do="close">Not yet</button>' + (t.finished ? chip('mark', 'Submit', true) : ''))}`; },
+  exsub: () => { const h = now(); if (!h) return ''; const t = X.tally(bk(), h.sid), left = t.new + t.part; return `<h3>Submit</h3><p class="exsay">${t.finished ? `${many(t.finished, 'question')} will be marked.` : 'No question is done yet.'} ${h.set.exam && left ? `${left === 1 ? '1 is' : left + ' are'} not done and will count as not right.` : left ? `${left === 1 ? '1 is' : left + ' are'} not finished: ${left === 1 ? 'it stays' : 'they stay'} here, and you can finish ${left === 1 ? 'it' : 'them'} later.` : 'All of them are done. Well done.'}</p><p id="exbusy" class="hint" role="status"></p>${acts('', '<button class="chip" data-do="close">Not yet</button>' + (t.finished ? chip('mark', 'Submit', true) : ''))}`; },
   exres: () => {
     const h = now(); if (!h) return ''; const b = bk(), t = X.tally(b, h.sid), open = h.set.qs.map((q, i) => ({ q, i, st: X.stateOf(b, h.sid, q) })).filter(x => x.st !== 'right'), box = (k, name) => { const l = open.filter(x => (k === 'left' ? ['new', 'part', 'done'].includes(x.st) : x.st === k)); return l.length ? `<div class="exgrp"><b>${name}</b><div>${l.map(x => `<button class="exn ${x.st}" data-do="ex" data-arg="pick ${x.q.id}" aria-label="Question ${h.set.at + x.i}: ${SAYS[x.st]}">${h.set.at + x.i}</button>`).join('')}</div></div>` : ''; };
-    return `<h3>Results</h3><div class="exscore"><b>${t.score}</b><span>of ${t.all} right the first time${t.fixed ? `<br>${t.fixed} corrected since` : ''}</span></div>${box('wrong', 'To correct')}${box('unsure', 'For you to mark')}${box('left', 'Not finished')}${open.length ? '<p class="hint">Touch a number to open that question.</p>' : '<p class="exsay">Every question is right.</p>'}${acts('', '<button class="chip on" data-do="close">Close</button>')}`;
+    return `<h3>Results</h3>${h.set.exam ? examResult(h) : `<div class="exscore"><b>${t.score}</b><span>of ${t.all} right the first time${t.fixed ? `<br>${t.fixed} corrected since` : ''}</span></div>`}${box('wrong', 'To correct')}${box('unsure', 'For you to mark')}${box('left', 'Not finished')}${open.length ? '<p class="hint">Touch a number to open that question.</p>' : '<p class="exsay">Every question is right.</p>'}${acts('', '<button class="chip on" data-do="close">Close</button>')}`;
   },
-  exmore: () => `<h3>Questions</h3><div class="exmenu">${chip('add', 'Add questions')}${chip('topic', 'Change the topic')}${chip('gone', 'Take them away')}</div>`,
+  exmore: () => { const h = now(); return `<h3>${h && h.set.exam ? 'Your test' : 'Questions'}</h3><div class="exmenu">${h && h.set.exam ? '' : chip('add', 'Add questions') + chip('topic', 'Change the topic')}${chip('gone', 'Take them away')}</div>`; },
+  exup: () => { const h = now(); if (!h) return ''; const t = X.tally(bk(), h.sid); return `<h3>Time is up</h3><p class="exsay">${t.finished} of ${t.all} are done. Hand in now, or go on without the clock: what you do from here is counted apart.</p>${acts('', '<button class="chip" data-do="close">Go on</button>' + chip('handin', 'Hand in', true))}`; },
   extop: () => { const h = now(); return h ? `<h3>Topic</h3><input id="extopic" type="text" maxlength="60" value="${esc(h.set.topic)}" placeholder="For example: Quadratic equations" aria-label="Topic" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">${acts('', '<button class="chip" data-do="close">Cancel</button>' + chip('topicOk', 'Done', true))}` : ''; },
   exedit: () => { const h = picked(); return h && h.q ? `<h3>Question ${h.set.at + h.i}</h3><textarea id="exone" rows="5" maxlength="${X.Q_LEN}" aria-label="The question" autocomplete="off">${esc(h.q.t)}</textarea>${acts(h.set.qs.length > 1 ? '<button class="chip quiet" data-do="ex" data-arg="offOne">Remove</button>' : '', '<button class="chip" data-do="close">Cancel</button>' + chip('editOk', 'Save', true))}` : ''; },
   exgone: () => `<h3>Take the questions away?</h3><p class="exsay">The list goes. Every page you worked on stays in the notebook as an ordinary page.</p>${acts('', '<button class="chip" data-do="close">Keep them</button><button class="chip quiet" data-do="ex" data-arg="goneOk">Take away</button>')}`,
@@ -228,7 +249,9 @@ async function act(a) {
   }
   if (!h) return;
   if (k === 'back') { settle(); return toList(h.sid, h.q.id); } if (k === 'page') return nextPage(); if (k === 'later') return finish(false); if (k === 'done') { if (h.set.sub) await marking().catch(() => {}); return finish(true); }
-  if (k === 'more') { S.sheet = 'exmore'; return render(); } if (k === 'gone') { S.sheet = 'exgone'; return render(); } if (k === 'topic') { if (ro()) return; S.sheet = 'extop'; render(); return g$('#extopic')?.focus(); } if (k === 'submit') { S.sheet = 'exsub'; return render(); } if (k === 'mark') return submit(); if (k === 'results') { S.sheet = 'exres'; return render(); }
+  if (k === 'more') { S.sheet = 'exmore'; return render(); } if (k === 'gone') { S.sheet = 'exgone'; return render(); } if (k === 'topic') { if (ro()) return; S.sheet = 'extop'; render(); return g$('#extopic')?.focus(); } if (k === 'submit') { S.sheet = 'exsub'; return render(); } if (k === 'mark') return submit(); if (k === 'results') { S.sheet = 'exres'; render(); if (h.set.exam && !(E.next && E.next.set === h.set)) studyNext(h.set); return; }
+  if (k === 'handin') { S.sheet = null; settle(); if (h.kind === 'work') toList(h.sid, h.q.id); S.sheet = 'exsub'; return render(); }
+  if (k === 'learn') { const x = E.next && E.next.l[+v]; S.sheet = null; render(); return x && window.SHELL && SHELL.learn && SHELL.learn(x.topic, x.id); }
   if (k === 'topicOk') { h.set.topic = X.cleanTopic(g$('#extopic').value); S.sheet = null; b.pages.forEach((_, i) => { const w = X.here(b, i); if (w && w.sid === h.sid && (w.kind === 'list' || w.part === 1)) setSheet(b, i, { title: h.set.topic }); }); save(); return render(); }
   if (k === 'goneOk') { if (ro()) return; h.set.qs.forEach((q, i) => release(b, h.sid, q, h.set.at + i)); const l = X.listPages(b, h.sid); if (b.pages.length === l.length) { const i = l.shift(); b.pages[i] = emptyDoc(); setSheet(b, i, { title: '', ex: null }); } for (const i of l.reverse()) drop(b, i); b.sets = { ...b.sets }; delete b.sets[h.sid]; if (!Object.keys(b.sets).length) delete b.sets; return go(Math.min(S.pg, b.pages.length - 1)); }
   if (k === 'pick') { E.q = v; S.sheet = 'exq'; return render(); } if (k === 'solve') return solve(h.sid, E.q); if (k === 'see') return toggle(h.sid, E.q);
@@ -263,11 +286,12 @@ window.EXER = {
   before() { const b = bk(); if (S.screen !== 'book2' || !b || !b.sets) return; syncPids(b); if (!b._sets && b.sets) { b.sets = X.cleanSets(b.sets); Object.defineProperty(b, '_sets', { value: 1, enumerable: false, configurable: true }); } const h = now(); if (!h || h.kind !== 'list') return; layList(b, h.sid); S.kb = false; S.cur = false; S.desk = false; S.panel = false; S.mark = false; },
   /* Home's "Questions to solve": the next notebook opened asks for them */
   want(topic) { E.want = true; E.wt = topic || ''; }, wanted() { const w = E.want && !RO; E.want = false; if (w) { Object.assign(E, { draft: '', topic: E.wt || '', own: !!E.wt, snap: '' }); if (window.SNAP) SNAP.forget(); } E.wt = ''; return !!w; },
+  exam: () => !!exam(), resting,
   isList: () => { const h = now(); return !!h && h.kind === 'list'; },
   text: () => { const h = now(); return h && h.kind === 'work' ? full(h.q) : ''; },
   /* Back, with nothing else open: from a question to the list */
   back() { const h = now(); if (!h || h.kind !== 'work') return false; settle(); toList(h.sid, h.q.id); return true; },
   /* nothing half made is left when the notebook closes */
-  leave() { const b = bk(), h = now(); if (b) for (const [id, l] of [...E.open]) { E.open.delete(id); const sid = id.slice(id.lastIndexOf(':') + 1); if (l.length && b.sets && b.sets[sid]) layList(b, sid); }   /* workings are folded back */
+  leave() { const b = bk(), h = now(); if (h && h.set.exam) save(); if (b) for (const [id, l] of [...E.open]) { E.open.delete(id); const sid = id.slice(id.lastIndexOf(':') + 1); if (l.length && b.sets && b.sets[sid]) layList(b, sid); }   /* workings are folded back */
     if (h && h.kind === 'work') { const pid = b.pids[S.pg]; if (!X.worked(b, h.sid, h.q.id)) { prune(b, h.sid, h.q.id); const i = b.pids.indexOf(pid); S.pg = i >= 0 ? i : Math.max(0, X.listPages(b, h.sid)[0] ?? 0); b.last = S.pg; } } },
 };

@@ -13,7 +13,7 @@ import { given, stated } from './given.js';
 import { mathify } from './mathify.js';
 import { matrixLines, dets } from './matrices.js';
 import { ineqLines, ineq, lineKey } from './ineq.js';
-import { calcLines, calculus, rateIn } from './calculus.js';
+import { calcLines, calculus, rateIn, limits } from './calculus.js';
 import { worded, namesFor, saidIn, unitLetters, changeOf } from './worded.js';
 
 const LET = [...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZθαβγλμφбвгдёзийклмнпртуфцчшщъыьэюя'], isC = (n, v) => !!n && n.type === 'char' && n.v === v, gap = n => n.type === 'space' || isC(n, ' '), C = v => ({ type: 'char', v, mode: 'math' });
@@ -308,7 +308,7 @@ function* lineByLine(rows, o, asked = []) {
   A.sol = Object.fromEntries([...new Set(A.flatMap(p => p.l))].map(x => [x, A.length > 1 ? pair(A.map(asEq), x) : null]));
   for (const [at, raw] of rows.entries()) {
     MX.inv(raw); let row = dets(raw, MX.names, MX.sole); const start = !before.length && !IQ.here && !MX.any; let area = null;
-    { const r = inside(row), k = r && (CX.take(r, start && !out.some(x => x.is !== 'skip'), env, x => (plain(x) && plain(x).includes('.') ? half(plain(x)) * 1.0001 : r.some(n => isC(n, '≈')) ? own({ row: x, ap: true }) : 0)) || (deep(r, n => isC(n, '∫')) && CX.whole(r, start))); if (k) { out.push(o.soft && o.soft.has(at) && told(k) ? { is: 'maybe' } : k); yield; continue; } const q = r && deep(r, n => isC(n, '∫')) ? CX.clear(r) : null; if (q) { area = CX.known(r); row = q; } }
+    { const r = inside(row), k = r && (CX.take(r, start && !out.some(x => x.is !== 'skip'), env, x => (plain(x) && plain(x).includes('.') ? half(plain(x)) * 1.0001 : r.some(n => isC(n, '≈')) ? own({ row: x, ap: true }) : 0)) || (deep(r, n => isC(n, '∫')) && CX.whole(r, start))); if (k) { out.push(o.soft && o.soft.has(at) && told(k) ? { is: 'maybe' } : k); yield; continue; } const q = r && deep(r, n => isC(n, '∫') || limits(n)) ? CX.clear(r) : null; if (q) { area = CX.known(r); row = q; } }
     const m = sets(setText(row)); if (m) { out.push(m); yield; continue; }
     const k = MX.take(row, start); if (k) { out.push(k); yield; continue; } MX.rest(); if (ineq(row)) { const q = { ...IQ.take(row) }; if (q.round) q.say = 'Rounded.'; delete q.round; out.push(q); yield; continue; }
     let S = read(row), j; if (S.skip) { out.push({ is: 'skip', say: S.skip }); continue; }

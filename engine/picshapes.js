@@ -131,7 +131,7 @@ export function height(d) {
 
 /* ---------- constructions: arcs of the compass, worked out ---------- */
 /* make: [["bisect line", "AB"], ["bisect angle", "ABC"], ["angle", "A", "AB", 60], ["perpendicular at", "P", "AB"], ["perpendicular from", "P", "AB"],
-   ["arc", "A", "5 cm" or "AB", from, to], ["circle", "A", "3 cm"], ["beside line", "AB", "2 cm"], ["parallel", "P", "AB"]]; any may end with { "names": "PQ" } */
+   ["arc", "A", "5 cm" or "AB", from, to], ["circle", "A", "3 cm"], ["beside line", "AB", "2 cm", { "endless": 1 } when the line has no ends], ["parallel", "P", "AB"]]; any may end with { "names": "PQ" } */
 function making(d) {
   const M = list(d.make, 8); if (!M.length) return null;
   return (pts, segs, arcs, need, two, hidden, dashed) => {
@@ -145,7 +145,7 @@ function making(d) {
       else if (k === 'perpendicular at' || k === 'perpendicular from') { const q = need(cut(a)[0]), [A, B] = two(b, k).map(n => pts[n]), F0 = foot(q, A, B), at = k.endsWith('at'), L = dist(A, B), u = polar(1, deg(A, B)); if (at && dist(q, F0) > L * .01) no(`${a} is not on ${b}`); const w = at ? Math.min(dist(q, A), dist(q, B), L * .3) : Math.min(L * .32, dist(q, F0) * .8), x = add(F0, u, -w), y = add(F0, u, w); if (at) { tick(q, w, x); tick(q, w, y); } else { const r = dist(q, x); arcs.push({ c: q, r, from: Math.min(deg(q, x), deg(q, y)) - 8, to: Math.max(deg(q, x), deg(q, y)) + 8 }); } const z = both(x, y, w * 1.45), e2 = at ? z[0] : z.sort((g, h) => dist(h, q) - dist(g, q))[0]; tick(x, w * 1.45, e2); tick(y, w * 1.45, e2); segs.push([cut(a)[0], put(o.names, 0, at ? add(q, sub(e2, q), 1.25) : e2)]); }
       else if (k === 'arc') { if (!fin(c) || !fin(f)) no('arc: ["arc", "A", "5 cm", from, to] in degrees'); arcs.push({ c: need(cut(a)[0]), r: size(b), from: c, to: f }); }
       else if (k === 'circle') arcs.push({ c: need(cut(a)[0]), r: size(b), from: 0, to: 360, look: 'l c0' });
-      else if (k === 'beside line') { const [A, B] = two(a, k).map(n => pts[n]), r = size(b), t = deg(A, B); arcs.push({ c: A, r, from: t + 90, to: t + 270, look: 'l c0' }, { c: B, r, from: t - 90, to: t + 90, look: 'l c0' }); for (const s of [90, -90]) segs.push([put('', 0, add(A, polar(r, t + s))), put('', 0, add(B, polar(r, t + s)))]); }
+      else if (k === 'beside line') { const [A, B] = two(a, k).map(n => pts[n]), r = size(b), t = deg(A, B); if (o.endless) { const e = dist(A, B) * .18, A2 = add(A, polar(e, t + 180)), B2 = add(B, polar(e, t)), [n0, n1] = two(a, k); segs.push([put('', 0, A2), n0], [n1, put('', 0, B2)]); for (const s of [90, -90]) segs.push([put('', 0, add(A2, polar(r, t + s))), put('', 0, add(B2, polar(r, t + s)))]); } else { arcs.push({ c: A, r, from: t + 90, to: t + 270, look: 'l c0' }, { c: B, r, from: t - 90, to: t + 90, look: 'l c0' }); for (const s of [90, -90]) segs.push([put('', 0, add(A, polar(r, t + s))), put('', 0, add(B, polar(r, t + s)))]); } }
       else if (k === 'parallel') { const q = need(cut(a)[0]), [A, B] = two(b, k).map(n => pts[n]), r = dist(q, A), z = add(q, sub(B, A)); tick(q, dist(A, B), z); tick(B, r, z); segs.push([cut(a)[0], put(o.names, 0, z)]); }
       else no(`there is no construction "${k}"`); }
     for (const a of arcs) if (!fin(a.r) || a.r <= 0 || a.r > far * 6) no('an arc is far too large for the drawing');

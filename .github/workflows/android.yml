@@ -66,6 +66,7 @@ jobs:
           node tests/engine/exercise.mjs
           node tests/engine/journal.mjs
           node tests/engine/again.mjs
+          node tests/engine/exam.mjs
           node tests/engine/snap.mjs
           node tests/engine/lessons.mjs
           node tests/engine/speak.mjs
