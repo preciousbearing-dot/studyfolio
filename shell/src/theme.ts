@@ -149,6 +149,8 @@ export interface LookChoice {
   read: ReadId;
   /** The notebook: the new look, or as it was. */
   nb: 'new' | 'old';
+  /** Its keyboard: in the colours of the theme, or the Night Dial, which is the same in every theme and in both looks. */
+  keys: 'theme' | 'dial';
   /** The sky over Home. */
   sky: boolean;
 }
@@ -157,7 +159,7 @@ export function lookNow(): LookChoice {
   const l = settings().look ?? {};
   return {
     face: faceById(l.face).id, accent: one(ACCENTS, l.accent), type: one(TYPES, l.type), hello: one(HELLOS, l.hello), read: one(READS, l.read),
-    nb: l.nb === 'old' ? 'old' : 'new', sky: l.sky !== 0,
+    nb: l.nb === 'old' ? 'old' : 'new', keys: l.keys === 'dial' ? 'dial' : 'theme', sky: l.sky !== 0,
   };
 }
 /** Saves a part of it and dresses the app at once. */
@@ -201,7 +203,7 @@ export function apply(): void {
   const { theme, mode } = choice(), l = lookNow();
   const dark = isDark(mode);
   const page = pageDark(pageLook(), dark);
-  const key = [theme, dark, page, l.face, l.accent, l.type, l.hello, l.read, l.nb].join('/');
+  const key = [theme, dark, page, l.face, l.accent, l.type, l.hello, l.read, l.nb, l.keys].join('/');
   if (key === applied) return;
   applied = key;
   const root = document.documentElement, face = faceById(l.face);
@@ -224,6 +226,7 @@ export function apply(): void {
     + (old ? `:root :is(${NOTEBOOK}){${css(variables(themeById(theme), dark, page))}}` : '');
   root.style.colorScheme = dark ? 'dark' : 'light';
   root.dataset.skin = l.nb;
+  root.dataset.dial = l.keys === 'dial' ? '1' : '0';
   root.dataset.theme = old ? theme : 'brand';
   root.toggleAttribute('data-dark', dark);
   /* the page's own dark (STYLE-07): the page's CSS goes by this, the rest of the app by data-dark */

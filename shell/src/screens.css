@@ -609,3 +609,7 @@ html[data-dark] .sh-app .sh-clay img:first-child { filter: grayscale(1) brightne
 .sh-reader > footer { flex: none; display: grid; grid-template-columns: 1.5fr 1fr; gap: 10px; padding: 12px 16px calc(env(safe-area-inset-bottom, 0px) + 14px); }
 .sh-reader > footer .sh-note { grid-column: 1 / -1; margin: 0; }
 .sh-reader > footer button { width: 100%; box-sizing: border-box; min-width: 0; margin: 0; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 12px !important; min-height: 50px; font-size: 15.5px; white-space: nowrap; }
+.sh-look .sh-mini.night .keys { background: #1b1b1d; }
+.sh-look .sh-mini.night .keys i { background: #505054; }
+.sh-look .sh-mini.night .keys i:nth-child(4) { background: #ff9500; }
+.sh-look .sh-mini.night .keys i:last-child { background: #fff; }

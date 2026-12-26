@@ -1,0 +1,14 @@
+/* The Night Dial (KEYS-S1, his word of 26 Dec 2026: this one only): the calculator's black and orange on the whole keyboard, in every theme and in both
+   looks of the notebook. Colour and shape only: every key keeps its box, so nothing moves (tests/test_skin.py). Off, the keyboard follows the theme.
+   The app's own colour names are turned dark here, so what else lives in the keyboard (tabs, words, the phone's keys, a held key's box) follows. */
+:root[data-dial="1"] :is(#kb,.tools,#fpop){--card:#1b1b1d;--fg:#fff;--mute:#b8b8b8;--forest:#ff9500;--onp:#1c1200;--brass:#ff9500;--act:#fff;--onact:#1b1b1d;--sunk:#2b2b2e;--bg:#1b1b1d;--chipbg:#3a3a3d;--key:#3a3a3d;--keyalt:#6a6a6f;--bar:#1b1b1d;--onbar:#fff;--rule:rgba(255,255,255,.14);--hair:rgba(255,255,255,.14);background:#1b1b1d!important;color:#fff}
+:root[data-dial="1"] #kb{box-shadow:none!important}:root[data-dial="1"] .tools{border-top:0;border-radius:24px 24px 0 0;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 -18px 40px -26px rgba(10,11,16,.7)!important}
+:root[data-dial="1"] .tools>.tb{color:#f4f4f4;border-color:transparent}:root[data-dial="1"] .tools>.kbx{background:#3a3a3d!important}:root[data-dial="1"] .tools .hlb[aria-pressed=true]{color:#1b1a10}
+:root[data-dial="1"] .tools .dot{box-shadow:0 0 0 1.25px rgba(255,255,255,.42)!important}:root[data-dial="1"] .tools .dot[aria-pressed=true]{box-shadow:0 0 0 3px #1b1b1d,0 0 0 5px #fff!important}
+:root[data-dial="1"] #tabs button{color:#b8b8b8;background:none;border-color:transparent}:root[data-dial="1"] #tabs .tscroll button.on{background:#fff!important;color:#1b1b1d!important;border-radius:17px}:root[data-dial="1"] #tabs .wsug button{color:#fff}
+:root[data-dial="1"] :is(#kb,#fpop) .k{border:0;border-radius:26px;background:#3a3a3d;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),inset 0 1px 0 rgba(255,255,255,.14)}
+:root[data-dial="1"] #kb .k:is([data-k="0"],[data-k="1"],[data-k="2"],[data-k="3"],[data-k="4"],[data-k="5"],[data-k="6"],[data-k="7"],[data-k="8"],[data-k="9"],[data-k="."]){background:#505054;font-weight:550}
+:root[data-dial="1"] #kb .k.f{background:#6a6a6f}
+:root[data-dial="1"] #kb .k:is([data-k="+"],[data-k="−"],[data-k="-"],[data-k="×"],[data-k="÷"],[data-k="="]){background:#ff9500;color:#1c1200;font-weight:650}
+:root[data-dial="1"] #kb .row.nav .k{background:#2b2b2e}:root[data-dial="1"] #kb .row.nav .k[data-k="↵ next line"]{background:#fff!important;color:#1b1b1d!important}
+:root[data-dial="1"] :is(#kb,#fpop) .k:active,:root[data-dial="1"] #fpop .k:is(.on,.hot){background:#ff9500;color:#1c1200}

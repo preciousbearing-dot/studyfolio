@@ -83,7 +83,7 @@ with sync_playwright() as p:
     ev("DATA.look={};DATA.mode='light';DATA.ink={...DATA.ink,on:1};render()"); pg.click('#shell [aria-label="Settings"]'); w(330)
     check('eleven cards, each with its picture, and none of the old list of rows', pg.locator('#shell .sh-sets button img').count() == 11 and pg.locator('#shell .sh-panel .sh-row').count() == 0)
     WANT = {'Look': ['Theme', 'Light or dark', 'Strong colour', 'The sky on Home'], 'Letters': ['Letters', 'The greeting on Home', 'Reading a lesson'],
-            'Handwriting': ['Handwriting', 'Smaller writing', 'Larger writing', 'The hand', 'Show the hand', 'Hand size', 'Writing hand', 'Speed', 'Pace', 'InkHand drawing'], 'Notebook': ['Your notebook', 'The page', 'Turning a page', 'Words while you write'],
+            'Handwriting': ['Handwriting', 'Smaller writing', 'Larger writing', 'The hand', 'Show the hand', 'Hand size', 'Writing hand', 'Speed', 'Pace', 'InkHand drawing'], 'Notebook': ['Your notebook', 'The keyboard', 'The Night Dial', 'The page', 'Turning a page', 'Words while you write'],
             'Tools': ['Calculator design', 'Angles', 'Decimal places', 'Rough paper', 'How wide it opens', 'Shapes are drawn', 'Unit to start with', 'Size on the page', 'Corner names', 'Drawn with a finger'], 'Classroom': ['Teach me on', 'Her voice', 'Speed'],
             'Amani': ['She speaks up', 'In a bubble', 'Hear from her now', 'She answers with', 'How she teaches', 'What she remembers', 'AI keys'], 'Copies': ['Save a copy of all', 'Send a copy', 'Open a saved copy', 'Daily copies on this phone', 'Recently deleted'], 'Messages': ['When something is ready', 'Amani, once a day', 'At what time'], 'On this phone': ['Download every topic', 'Make every class', 'Look for newer lessons'], 'The app': ['Updates', 'Watch the welcome again', 'Load test notebook', 'Load stress notebook', 'Key speed']}
     if ev('APP_CHANNEL') != 'test': WANT['The app'] = ['Updates', 'Watch the welcome again', 'Show me round a notebook']   # the rows for testing are only in the test app
@@ -108,6 +108,16 @@ with sync_playwright() as p:
             ev(f"document.querySelectorAll('#kb .tscroll button')[{t}].click()"); w(60); o['keys'][t] = ev(R, '#kb .k')
         ev("document.querySelectorAll('#kb .tscroll button')[0].click();S.kb=false;render()"); w(100); return o
     ev("DATA.look={nb:'new'};render()"); w(200); new = facts(); ev("DATA.look={nb:'old'};render()"); w(200); old = facts()
+    # the Night Dial (KEYS-S1): the same keys, in both looks and any theme
+    for lk, was in (('new', new), ('old', old)):
+        ev(f"DATA.look={{nb:'{lk}',keys:'dial'}};render()"); w(200); d = facts(); ev('S.kb=true;render()'); w(120)
+        moved = [t for t in was['keys'] if [k[0] for k in was['keys'][t]] != [k[0] for k in d['keys'][t]] or any(abs(x[1] - y[1]) > 1 or abs(x[2] - y[2]) > 1 for x, y in zip(was['keys'][t], d['keys'][t]))]
+        check(f'the Night Dial, {lk} look: not a key moved, the writing neither', not moved and d['writing'] == was['writing'] and [t[0] for t in d['tools']] == [t[0] for t in was['tools']], moved)
+        col = ev("(()=>{const c=k=>getComputedStyle(document.querySelector('#kb .k[data-k=\"'+k+'\"]'));const o=[];for(const th of ['harmattan','x']){DATA.look={...DATA.look,face:th};render();o.push(getComputedStyle(document.querySelector('#kb')).backgroundColor,c('=').backgroundColor,c('7').color)}return [...new Set(o)]})()")
+        check(f'the Night Dial, {lk} look: black, orange and white', col == ['rgb(27, 27, 29)', 'rgb(255, 149, 0)', 'rgb(255, 255, 255)'], col)
+        dim = ev("""(()=>{const rgb=s=>s.match(/[\\d.]+/g).map(Number),lum=c=>{const [r,g,b]=c.map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b};const out=[];for(const b of document.querySelectorAll('#kb .tscroll button')){b.click();for(const k of document.querySelectorAll('#kb .k,#kb .tscroll button')){const s=getComputedStyle(k),bg=rgb(s.backgroundColor),f=lum(rgb(s.color)),g=lum(bg.length>3&&bg[3]===0?[27,27,29]:bg);const r=(Math.max(f,g)+.05)/(Math.min(f,g)+.05);if(r<4.5)out.push([k.dataset.k||k.textContent,+r.toFixed(1)])}}document.querySelector('#kb .tscroll button').click();return out})()""")
+        check(f'the Night Dial, {lk} look: every key can be read', not dim, dim[:8]); ev('S.kb=false;render()')
+    ev("DATA.look={nb:'old'};render()"); w(100)
     tall = {}
     for lk in ('old', 'new'):
         ev(f"DATA.look={{nb:'{lk}'}};render()"); w(150)

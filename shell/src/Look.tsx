@@ -85,9 +85,9 @@ export function LettersPage() {
 }
 
 /** A corner of a notebook, small: its bar, a line of his writing and a few keys, in the look it would have. */
-function Mini({ old, style }: { old?: boolean; style: CSSProperties }) {
+function Mini({ old, night, style }: { old?: boolean; night?: boolean; style: CSSProperties }) {
   return (
-    <span className={'sh-mini' + (old ? ' was' : '')} style={style} aria-hidden="true">
+    <span className={'sh-mini' + (old ? ' was' : '') + (night ? ' night' : '')} style={style} aria-hidden="true">
       <i className="bar" />
       <em>x² − 5x + 6 = 0</em>
       <span className="keys">{[0, 1, 2, 3, 4, 5, 6, 7].map(k => <i key={k} />)}</span>
@@ -109,6 +109,16 @@ export function NotebookLook() {
             <Mini old style={vars(variables(themeById(now.theme), dark))} />
             <b>As it was</b>
           </button>
+        </div>
+      </Op>
+      <Op t="The keyboard" s="Every key stays in its place. The Night Dial is the same in every theme">
+        <div className="sh-looks" role="radiogroup" aria-label="The keyboard">
+          {(['theme', 'dial'] as const).map(k => (
+            <button key={k} role="radio" aria-checked={l.keys === k} className={'sh-look' + (l.keys === k ? ' on' : '')} onClick={() => set({ keys: k })}>
+              <Mini old={l.nb === 'old'} night={k === 'dial'} style={vars(l.nb === 'old' ? variables(themeById(now.theme), dark) : faceVars(faceById(l.face), dark, dark, l.accent))} />
+              <b>{k === 'dial' ? 'The Night Dial' : 'In your theme'}</b>
+            </button>
+          ))}
         </div>
       </Op>
       {l.nb === 'old' && (
