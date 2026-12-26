@@ -44,6 +44,8 @@ export interface JsonInput extends EmbeddedChatInput {
   name?: string;
   /** The app's own check (is the maths right?). Says what is wrong; nothing when all is well. */
   verify?: (value: unknown) => string[] | Promise<string[]>;
+  /** A long answer: taken as it comes, so that a service which does not begin soon is left for the next one. */
+  long?: boolean;
   /** How many times it may be asked in all. Default 3. */
   rounds?: number;
 }
@@ -258,7 +260,12 @@ export function createBrain(options: BrainOptions): Brain {
   }
 
   async function json<T>(input: JsonInput): Promise<{ value: T; provider: string; model: string; rounds: number }> {
-    const { shape, name, verify, rounds = 3, ...ask } = input;
+    const { shape, name, verify, rounds = 3, long = false, ...ask } = input;
+    const whole = async (q: EmbeddedChatInput): Promise<{ text: string; provider: string; model: string }> => {
+      if (!long) return chat(q);
+      for await (const e of stream(q)) if (e.type === 'done') return e;
+      throw new ConduitError(502, 'stream_interrupted', 'The answer broke off.');
+    };
     const system = [ask.system, `Answer with one JSON value and nothing else: no words around it, no code fence. It must match this JSON Schema:\n${JSON.stringify(shape)}`]
       .filter(Boolean)
       .join('\n\n');
@@ -268,13 +275,13 @@ export function createBrain(options: BrainOptions): Brain {
     let wrong: string[] = [];
     for (let round = 1; round <= rounds; round += 1) {
       const elsewhere = conduit.providers.filter((p) => !poor.includes(p) && !ask.exclude?.includes(p));
-      let answer: EmbeddedChatResult;
+      let answer: { text: string; provider: string; model: string };
       try {
-        answer = await chat({ ...ask, system, messages, format, exclude: [...(ask.exclude ?? []), ...(elsewhere.length > 0 && !ask.provider ? poor : [])] });
+        answer = await whole({ ...ask, system, messages, format, exclude: [...(ask.exclude ?? []), ...(elsewhere.length > 0 && !ask.provider ? poor : [])] });
       } catch (error) {
         // The others are out of reach: go back to the one that at least answers.
         if (poor.length === 0 || elsewhere.length === 0 || explain(error).code === 'stopped' || explain(error).code === 'offline') throw error;
-        answer = await chat({ ...ask, system, messages, format });
+        answer = await whole({ ...ask, system, messages, format });
       }
       const value = findJson(answer.text);
       wrong = value === undefined ? ['the answer was not JSON'] : misfits(value, shape);

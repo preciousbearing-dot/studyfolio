@@ -489,3 +489,17 @@ html[data-dark] .sh-app .sh-clay img:first-child { filter: grayscale(1) brightne
   .sh-date img { width: 38px; height: 38px; }
 }
 @media (max-width: 345px) { .sh-date { white-space: normal; text-align: left; line-height: 1.2; } }
+
+/* a class being made for a part (MakeClass.tsx) */
+.sh-making { margin: 22px 0; padding: 20px; border-radius: 26px; background: var(--card); }
+.sh-making h4 { margin: 0; font: 600 20px/1.2 var(--ui); letter-spacing: -0.02em; }
+.sh-read .sh-making p { margin: 8px 0 0; font: 400 16px/1.5 var(--ui); color: var(--ink2, inherit); }
+.sh-making small { display: block; margin-top: 12px; font: 400 14px/1.45 var(--ui); color: var(--mute); }
+.sh-making .sh-cta { margin-top: 16px; }
+.sh-making .sh-chip { margin-top: 14px; }
+.sh-mksteps { display: flex; gap: 8px; margin-top: 16px; }
+.sh-mksteps span { flex: 1; font: 500 13px var(--ui); color: var(--mute); }
+.sh-mksteps span.on, .sh-mksteps span.done { color: var(--ink); }
+.sh-mksteps i { display: block; height: 5px; margin-bottom: 7px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.sh-mksteps i b { display: block; height: 100%; border-radius: 3px; background: var(--forest); transform-origin: 0 50%; transition: transform 0.5s ease-out; }
+.sh-mkrow { display: flex; flex-wrap: wrap; gap: 8px; margin: -8px 0 22px; }

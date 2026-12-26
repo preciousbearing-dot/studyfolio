@@ -53,8 +53,10 @@ public class StudyFolioAIPlugin extends Plugin {
         HOSTS.put("nvidia", "https://integrate.api.nvidia.com/v1");
         HOSTS.put("tavily", "https://api.tavily.com");
     }
+    /** Amani's voice is a second door of Google's: another address, his Gemini key, and the key in a header of its own. */
+    private static final String VOICE = "voice", VOICE_KEY = "gemini", VOICE_HOST = "https://generativelanguage.googleapis.com/v1beta";
     private static final String ALIAS = "studyfolio-ai-keys";
-    private static final int LONGEST_ANSWER = 24 * 1024 * 1024;
+    private static final int LONGEST_ANSWER = 48 * 1024 * 1024;   // eight minutes of speech
 
     private final ExecutorService work = Executors.newCachedThreadPool();
     private final Map<String, HttpURLConnection> open = new ConcurrentHashMap<>();
@@ -179,29 +181,50 @@ public class StudyFolioAIPlugin extends Plugin {
     public void ask(PluginCall call) {
         String at = call.getString("call", ""), id = call.getString("id", ""), path = call.getString("path", "");
         String body = call.getString("body");
-        String host = HOSTS.get(id);
+        String host = id.equals(VOICE) ? VOICE_HOST : HOSTS.get(id);
+        // A recording to be listened to: its bytes, and the fields that go with it.
+        String sound = call.getString("sound"), mime = call.getString("mime", "audio/wav");
+        JSObject fields = call.getObject("fields");
+        if (sound != null && (!mime.matches("audio/[a-z0-9]{2,12}") || fields == null)) { call.reject("Not a request this app makes"); return; }
         if (at.isEmpty() || host == null || !path.matches("/[a-z/]{1,60}")) { call.reject("Not a request this app makes"); return; }
         live.put(at, true);
         call.resolve();
-        work.execute(() -> run(at, id, host + path, body));
+        work.execute(() -> run(at, id, host + path, body, sound, mime, fields));
     }
 
-    private void run(String at, String id, String url, String body) {
+    private void run(String at, String id, String url, String body, String sound, String mime, JSONObject fields) {
         HttpURLConnection c = null;
         try {
-            String key = read().optString(id, "");
+            String key = read().optString(id.equals(VOICE) ? VOICE_KEY : id, "");
             if (key.isEmpty()) { tell(at, "error", new JSObject().put("message", "There is no key for this service")); return; }
             c = (HttpURLConnection) new URL(url).openConnection();
             open.put(at, c);
             if (stopped.containsKey(at)) return;
             c.setInstanceFollowRedirects(false);   // a key must not follow a redirect to somewhere else
             c.setConnectTimeout(10000);
-            c.setReadTimeout(60000);
+            c.setReadTimeout(id.equals(VOICE) || sound != null ? 180000 : 60000);   // speech is long in coming
             c.setUseCaches(false);
-            c.setRequestProperty("Authorization", "Bearer " + key);
+            if (id.equals(VOICE)) c.setRequestProperty("x-goog-api-key", key);
+            else c.setRequestProperty("Authorization", "Bearer " + key);
             c.setRequestProperty("Accept", "application/json, text/event-stream");
             c.setRequestProperty("Accept-Encoding", "identity");   // packed, a streamed answer would arrive in lumps
-            if (body != null) {
+            if (sound != null) {
+                String edge = "studyfolio" + Long.toHexString(System.nanoTime());
+                java.io.ByteArrayOutputStream form = new java.io.ByteArrayOutputStream();
+                for (Iterator<String> it = fields.keys(); it.hasNext(); ) {
+                    String name = it.next();
+                    if (!name.matches("[a-z_\\[\\]]{1,40}")) continue;
+                    form.write(("--" + edge + "\r\nContent-Disposition: form-data; name=\"" + name + "\"\r\n\r\n" + fields.optString(name) + "\r\n").getBytes(StandardCharsets.UTF_8));
+                }
+                form.write(("--" + edge + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"class." + mime.substring(6) + "\"\r\nContent-Type: " + mime + "\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+                form.write(Base64.decode(sound, Base64.DEFAULT));
+                form.write(("\r\n--" + edge + "--\r\n").getBytes(StandardCharsets.UTF_8));
+                c.setRequestMethod("POST");
+                c.setDoOutput(true);
+                c.setFixedLengthStreamingMode(form.size());
+                c.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + edge);
+                try (OutputStream out = c.getOutputStream()) { form.writeTo(out); }
+            } else if (body != null) {
                 byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
                 c.setRequestMethod("POST");
                 c.setDoOutput(true);
@@ -220,7 +243,7 @@ public class StudyFolioAIPlugin extends Plugin {
             if (in != null) {
                 // Read as text, so that a letter of several bytes is never cut in two.
                 try (Reader r = new InputStreamReader(in, StandardCharsets.UTF_8)) {
-                    char[] buf = new char[8192];
+                    char[] buf = new char[id.equals(VOICE) ? 65536 : 8192];
                     int n, total = 0;
                     while ((n = r.read(buf)) > 0) {
                         if (stopped.containsKey(at)) return;

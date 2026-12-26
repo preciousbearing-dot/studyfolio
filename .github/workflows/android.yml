@@ -69,6 +69,7 @@ jobs:
           node tests/engine/lessons.mjs
           node tests/engine/speak.mjs
           node tests/engine/boards.mjs
+          node tests/engine/classplan.mjs
           node tests/engine/topic.mjs
           node tests/engine/pack.mjs
           node tests/engine/pictures.mjs

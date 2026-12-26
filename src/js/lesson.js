@@ -6,6 +6,7 @@ import { hasBoard } from '../engine/boards.js';
 import { BASICS } from '../engine/basics.js';
 import { toLesson, okId, schoolOf } from '../engine/pack.js';
 import { TOPICS } from './topics.js';
+import { MADE } from './made.js';
 import { show } from './oneline.js';
 import { picture } from '../engine/pictures.js';
 
@@ -23,6 +24,6 @@ async function load(what) {
   return { ...l, needs, pack: true, changed: TOPICS.changed(l.id), ...(news ? { news } : {}) };
 }
 export const LESSONS = {
-  all, load, board: hasBoard, key: keyOf, pieces, plain, show, picture, topics: TOPICS,
+  all, load, board: (id, part) => hasBoard(id, part) || (!!part && MADE.has(`${id}/${part}`)), maker: () => import('./maker.js').then(m => m.MAKER), key: keyOf, pieces, plain, show, picture, topics: TOPICS,
   practice: async what => { const o = own(what); if (o) { const make = await o.practice(); return async part => make(part); } const p = await packOf(what); return part => (p ? TOPICS.practice(p.pack.id, part) : []); },
 };

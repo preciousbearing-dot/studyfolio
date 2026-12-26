@@ -86,10 +86,20 @@ export interface TopicsApi {
   seen(id: string): void;
 }
 export interface Piece { t: string; b?: boolean; m?: boolean; i?: boolean; sup?: boolean; sub?: boolean; bar?: boolean; of?: Piece[]; open?: string; mat?: Piece[][][]; end?: string }
+/** The class maker (src/js/maker.js). */
+export interface MakerApi {
+  on(f: () => void): () => void;
+  can(): Promise<string>;
+  state(key: string): { job: { step: string; share: number; say: string } | null; busy: string; msg: string };
+  make(pack: string, part: string): Promise<void>;
+  stop(): void;
+  remove(key: string): Promise<void>;
+}
 /** The lessons of School (src/js/lesson.js), loaded the first time one is asked for. */
 export interface LessonApi {
   /** Is it taught in the Classroom too? */
   board(id: string, part?: string): boolean;
+  maker(): Promise<MakerApi>;
   /** The lessons of a topic of School, by the names they are asked for. */
   all(topic: string): Promise<string[]>;
   topics: TopicsApi;
@@ -296,7 +306,8 @@ export interface BoardPlayer {
 export interface BoardTake { take: { end: number }; src: string }
 export interface Revision { part: string; n: number; t: string; of: string }
 export interface BoardApi {
-  load(id: string): Promise<Record<string, BoardData[]>>;
+  /** part: for a class made on this phone, which is kept by itself. */
+  load(id: string, part?: string): Promise<Record<string, BoardData[]>>;
   minutes(id: string): Promise<Record<string, number>>;
   take(id: string, part: string): Promise<BoardTake | null>;
   create(host: HTMLElement, list: BoardData[], o: { say(s: BoardState): void; ask?(id: string): void; named?(id: string): string } & Partial<BoardTake>): BoardPlayer;

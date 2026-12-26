@@ -59,7 +59,8 @@ export function Board({ topic, id }: { topic: string; id: string }) {
     let on = true;
     boards()
       .then(async (api: BoardApi) => {
-        const all = await api.load(open.l.id);
+        const all = await api.load(open.l.id, id);
+        if (!all[id]) throw new Error('gone');
         const rec = await api.take(open.l.id, id);
         await document.fonts?.ready;
         if (!on || !host.current) return;

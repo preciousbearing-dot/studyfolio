@@ -1,0 +1,59 @@
+"""The class maker (0.35.0, src/js/maker.js): a class made out of a part of a downloaded lesson: written by a stand-in for a free model, spoken by a stand-in for
+her voice, tied, kept, played in the Classroom, made again, taken away; no key, a used-up voice (the words are kept), another account's voice, no model at all.
+Run after tools/build_www.sh: python3 tests/test_classes.py [make bad all]     (all: every part of every topic laid out on the board, in four pieces: all1 .. all4)"""
+import json, os, pathlib, sys
+from playwright.sync_api import sync_playwright
+from aiphone import PHONE
+from test_shapes import check, fails
+from test_topics import To, FAR
+from test_board import Bo
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent; PIC = os.environ.get('PIC')
+TOPICS = """window.FAR=%s;window.Capacitor.Plugins.StudyFolioTopics={async get({name}){if(!(name in FAR))throw new Error('no');return {text:FAR[name]}}};window.Capacitor.Plugins.StudyFolioVoice={addListener:async()=>{},speak:async()=>{},stop:async()=>{},awake:async o=>{(window.AWAKE??=[]).push(o.on)}};"""
+# a model that keeps the rules, but for one number that no fact holds, until it is told
+WORDS = r"""q=>{const u=q.messages.at(-1).content,t=JSON.stringify(q.messages);if(/You check what a tutor says/.test(t))return ['{"wrong":[{"n":2,"why":"no"}]}'];const n=(q.messages.find(m=>/The steps, in order/.test(m.content))?.content.match(/\n\d+\. \[/g)||[]).length,AB='Come Now See Right Let Good Watch Here So And Then Next Quiet Look Well Sure Yes Fine Calm Bright Once Again Soon Still Just Down'.split(' ');window.ASKS=(window.ASKS||0)+1;
+return [JSON.stringify({steps:Array.from({length:n},(_,i)=>({n:i+1,how:'warm, sure of herself',before:((i===3||i===5)&&ASKS===1?'There are ninety seven of them':AB[i%26]+' we take this one slowly together'),after:i%3?'':'Do you see it?'}))})]}"""
+class Cl(To, Bo): pass
+def app(p, keys, far=None, **o):
+    A = Cl(p, init=f'window.KEYS0={json.dumps(keys)};' + PHONE + TOPICS % json.dumps(far or FAR['1']), **o); A.ev(f'(PHONE.words={WORDS},0)'); return A
+def part(A):
+    A.school(); A.topic(); A.tap('Get the lesson', 1200); A.pg.click('.sh-lescard'); A.w(600); A.pg.locator('.sh-part').nth(2).click(); A.w(900)
+
+def make(p):
+    A = app(p, {'gemini': 'AIza-made-up-key-1234', 'groq': 'gsk_made-up-key-5678'}); ev = A.ev; pg = A.pg; part(A); check('a part of a lesson offers its class', 'Let Amani teach this part' in A.txt()); pg.locator('.sh-making').scroll_into_view_if_needed(); A.pic('c1')
+    A.tap('Make this class', 50); A.wait('MAKER.state("indices/factor").job'); A.pic('c2'); A.wait("DATA.classes['indices/factor']", 60000); A.w(500); c = ev("DATA.classes['indices/factor']"); check('it is made, by the model, with a listener', c['by'] == 'model' and c['sure'] == 1 and c['secs'] > 30, c)
+    asks = ev('PHONE.asks.map(a=>[a.id,a.path])'); check('one request for her voice', sum(a[1] == '/interactions' for a in asks) == 1, asks); check('a number out of nowhere was sent back', ev('ASKS') == 2, ev('ASKS'))
+    b = ev("PHONE.asks.find(a=>a.path==='/interactions').body"); b = json.loads(b); check('her own voice, her own way of speaking', b['generation_config']['speech_config'][0]['voice'] == 'voice_6puqmf9s42fm' and all(x['annotations'][0]['style'].startswith('a 20 year old bestie studying beside her friend; knows this fully') for x in b['input'][0]['content']))
+    check('the listener got the sound', ev('PHONE.wav') > 500000 and ev("PHONE.asks.find(a=>/transcriptions/.test(a.path)).fields['timestamp_granularities[]']") == 'word'); check('the screen stayed on meanwhile', ev('AWAKE')[0] is True and ev('AWAKE')[-1] is False and ev('AWAKE.some((x,i)=>i&&x&&!AWAKE[i-1])'), ev('AWAKE'))
+    A.pic('c3'); pg.click('.sh-read .sh-watch'); A.wait('!!window.BOARD&&BOARD.state().playing', 20000); A.wait('BOARD.now()>3'); check('it plays with its sound', ev('BOARD.voice()') == 'here' and abs(ev('BOARD.now()-BOARD.heard()')) < 0.25, ev('[BOARD.voice(),BOARD.now(),BOARD.heard()]'))
+    d = ev("(async()=>{const r=await new Promise(k=>{const q=indexedDB.open('studyfolio-classes');q.onsuccess=()=>{q.result.transaction('classes').objectStore('classes').getAll().onsuccess=e=>k(e.target.result[0])}});return [r.mime,r.sound.length,r.take.end]})()"); check('its sound is small', d[0] == 'audio/ogg' and d[1] < d[2] * 6000, d)
+    # the pen begins each piece when its first word is said (the hums tell where the words are)
+    ev('BOARD.go(1,1)'); A.w(1500); check('begun in the middle, the sound is there too', abs(ev('BOARD.now()-BOARD.heard()')) < 0.25); A.pic('c4'); A.back(); A.w(300)
+    A.back(); A.back(); A.back(); A.w(300); pg.click('#shell .sh-tab >> text=Class'); A.w(600); check('it stands in the Classroom', 'Made for you' in A.txt() and '1 class' in A.txt()); pg.locator('text=Made for you').scroll_into_view_if_needed(); A.pic('c5'); pg.reload(); A.w(2500)
+    ev("typeof SHELL"); pg.click('#shell .sh-tab >> text=Class'); A.w(600); pg.locator('.sh-classroom section', has_text='Made for you').locator('.sh-part').first.click(); A.wait('!!window.BOARD&&BOARD.now()>1', 20000); check('and plays after the app was closed, without internet', ev('BOARD.voice()') == 'here'); A.done('make')
+
+def bad(p):
+    A = app(p, {}); part(A); check('without a key it says which', 'your free Google key' in A.txt()); A.tap('Add a free key', 500); check('and leads there', 'Google Gemini' in A.txt()); A.done('no key')
+    A = app(p, {'gemini': 'AIza-made-up-key-1234'}); ev = A.ev; ev("PHONE.mode.voice='used'"); part(A); check('it says what a listener would add', 'free Groq key as well' in A.txt()); A.tap('Make this class', 300); A.wait('MAKER.state("indices/factor").msg', 40000); A.w(300)
+    check('a used-up voice is said plainly', 'come back tomorrow' in A.txt(), A.txt()[-400:]); n = ev('ASKS'); ev("PHONE.mode.voice='cut'"); A.tap('Make this class', 300); A.wait('/broke off/.test(MAKER.state("indices/factor").msg)', 40000); check('the words that were written are used again', ev('ASKS') == n, ev('ASKS'))
+    ev("PHONE.mode.voice='other'"); A.tap('Make this class', 300); A.wait("DATA.classes['indices/factor']", 40000); check('with another account her voice is set up there, once', ev('DATA.room.voice') == 'voice_ofhisown' and ev("PHONE.asks.filter(a=>a.path==='/voices').length") == 1); check('without a listener the pauses do', ev("DATA.classes['indices/factor'].sure") == 0)
+    t = ev("""(async()=>{const r=await new Promise(k=>{const q=indexedDB.open('studyfolio-classes');q.onsuccess=()=>{q.result.transaction('classes').objectStore('classes').getAll().onsuccess=e=>k(e.target.result[0])}});return r.take.boards.map(b=>b.s.every((x,i)=>!i||x>b.s[i-1]))})()"""); check('its steps go on in time', all(t), t)
+    A.w(300); A.tap('Delete the class', 500); check('taken away again', ev('Object.keys(DATA.classes).length') == 0 and 'Let Amani teach this part' in A.txt()); A.done('bad')
+    A = app(p, {'gemini': 'AIza-made-up-key-1234', 'groq': 'gsk_made-up-key-5678'}); ev = A.ev; ev("(PHONE.words=()=>['I would rather not.'],0)"); part(A); A.tap('Make this class', 300); A.wait("DATA.classes['indices/factor']", 60000); check('a model that talks nonsense: the lesson\'s own words', ev("DATA.classes['indices/factor'].by") == 'lesson'); A.done('nonsense')
+
+def every(k):
+    def run(p):
+        """the real topics: every class of every part, its boards laid out by the board itself"""
+        A = Cl(p, w=360, h=700); files = sorted(f for f in (ROOT / 'topics').glob('*.json') if f.name != 'index.json')[k::4]; bad = []; n = 0; left = 0
+        for f in files:
+            r = A.ev("""async t=>{const P=JSON.parse(t),C=await import('./engine/classplan.js'),{createBoard}=await import('./js/board.js');await document.fonts.ready;const out=[];
+              for(const q of P.parts){const m=C.make(q);if(m.why){out.push([q.id,'none',m.why[0]]);continue}const h=document.createElement('div');h.style.cssText='position:fixed;left:0;top:0;width:360px;height:560px;visibility:hidden';document.body.append(h);
+              try{const b=createBoard(h,m.boards),l=b.lost().trim(),pg=b.pages();if(l)out.push([q.id,'lost',l]);pg.forEach((x,i)=>{if(x.h>900)out.push([q.id,'tall',Math.round(x.h)]);x.boxes.forEach((a,j)=>{if(a.box[2]>356||a.box[0]<8)out.push([q.id,'out',a.t.slice(0,30)]);x.boxes.slice(j+1).forEach(c=>{if(a.box[0]<c.box[2]&&c.box[0]<a.box[2]&&a.box[1]+6<c.box[3]&&c.box[1]+6<a.box[3])out.push([q.id,'over',a.t+' '+c.t])})})});b.end()}catch(e){out.push([q.id,'broke',String(e)])}h.remove()}
+              return [P.parts.length,out]}""", f.read_text()); n += r[0]; left += len({x[0] for x in r[1] if x[1] == 'lost'}); bad += [[f.stem[:14], *x] for x in r[1] if x[1] != 'lost']; print(f.stem, r[0], [x for x in r[1] if x[1] == 'lost'][:6]) if os.environ.get('MORE') else 0
+        check(f'every class of {n} parts can be laid out', not bad, bad[:14]); check(f'few have a sign her pen does not know ({left}; the maker leaves those steps out)', left < n / 6); A.done('all')
+    return run
+if __name__ == '__main__':
+    todo = {'make': make, 'bad': bad, **{f'all{i + 1}': every(i) for i in range(4)}}; pick = sys.argv[1:] or list(todo)
+    with sync_playwright() as p:
+        for k in pick: print('##', k); todo[k](p)
+    print(f'{len(fails)} FAILED' if fails else 'ALL PASSED'); sys.exit(1 if fails else 0)

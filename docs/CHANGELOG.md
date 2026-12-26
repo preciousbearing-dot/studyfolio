@@ -2,6 +2,17 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.35.0 (26 December 2026, test app): the class maker
+His word of 26 December: "create classes with my bestie voice ... like it was you that did it", on free AI, with the same voice, delivery and direction (LSN-03).
+- **Make this class** on a part of a downloaded lesson (`shell/src/MakeClass.tsx`): writing, recording, tying the pen; then it plays there and in the Classroom ("Made for you"), without internet. It can be made again or deleted. One at a time; leaving the page does not stop it, closing the app does.
+- **What is on the board never comes from an AI.** `engine/classplan.js` turns a part into boards and steps: the maths, the pictures and every line she reads out are the checked lesson's. A free model writes only how she says a step and her own words before and after it; `check` refuses a number, a sign or a claim that the step does not hold, a second request strikes out what is wrong, and a step without good words gets the lesson's own. With no model at all there is still a class.
+- **Her voice** is the same one (Voice 1), with the same direction for each line, asked of Google with his key (`AI.speak`; `StudyFolioAIPlugin.java` has a second door for it, and the key stays there). With another account's key she is described again in the same words, once (`DATA.room.voice`). When the day's free recordings are used up, the words are kept and the next try goes straight to the recording.
+- **The pen and her words** (`engine/heard.js`): Groq's listener gives the time of each word when he has that key; without it the pauses between sentences are used, and the pen can then be up to a second or so off inside a sentence.
+- Kept in a database of its own (`studyfolio-classes`, `src/js/made.js`), as Opus made by the phone (`engine/ogg.js`; plain sound if the phone cannot), about 4 kB a second. Not part of saved copies: a class can be made again. A step with a sign her pen does not know is left out.
+- `engine/speak.js` reads more signs aloud (sets, inequalities, proportion, "n of A", naira, degrees). Long answers of the AI are taken as they come (`long` in `conduit/src/brain.ts`), so a service that is too busy to begin is left after 15 seconds.
+- Tests: `tests/engine/classplan.mjs` (every part of all 34 topics makes a class), `tests/test_classes.py` (stand-ins for the model, the voice and the listener; `all1` to `all4` lay every board out).
+- Tried from here with the real services: free Google models wrote classes for several parts, and her real voice spoke one from start to end in the app's own code. Not tried: a real phone, and Groq's real listener.
+
 ## 0.34.0 (26 December 2026, test app): the topics can be downloaded
 His word of 26 December: "it's time for you to integrate the download system, so I'll be able to download the topics".
 - **All 34 topics are given out** (`topics/`, `tools/topics.mjs`). The checker passed every one with the app's code of the day; Nigeria's VAT rate in `money` was held against the Nigeria Tax Act 2025 (7.5%). The app carries only the list (`known.json` in www, written by `tools/build_www.sh`), so that School can say without internet what there is; no pack is built into it.

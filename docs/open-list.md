@@ -17,7 +17,7 @@ The clean sweep of 24 December 2026, on his word: everything Precious asked for 
 | SCH-04 | The other topics. | 34 are given out since 26 December (0.34.0). Duet's second list (modular arithmetic, logic, proofs, functions, vectors, transformations and the rest, `ORDER.md` of the topics repository) is not begun |
 | SCH-06 | Reading settings in lessons: style of letters, size, spacing, page. | with SCH-05 |
 | SCH-09 | The app as a monitor, with notifications. | later, his word of 24 December |
-| LSN-03 | The class maker: a class for any part of a downloaded lesson, made on the phone with his keys, in Amani's voice. | **his word of 26 December: build it** (0.35.0) |
+| LSN-03 | The class maker: a class for any part of a downloaded lesson, made on the phone with his keys, in Amani's voice. | **Built 0.35.0** (test app). Open: a better pen without a Groq key, and classes for the built-in Basics are already there |
 | AMA-07 | Amani's memory: what she knows of him and of earlier talks, which he can see, correct and forget; long talks kept whole by a summary. | **his word of 26 December: build it** (0.36.0) |
 | LSN-04 | In lessons: charts, number lines, Venn, shapes, bearings, constructions. The notebook has them, lessons cannot show them yet. Solids, tree diagrams and the Earth are nowhere yet. | before the topics that need them |
 | LSN-05 | Topic packs. Made 24 December: the exact form, the checker, the writer's kit (`topics/kit/`). The private repository `studyfolio-topics` is there. Packs in the app, downloading and updating them: 0.29.0. Open: the voice of a topic as a download of its own (needed before a second topic is recorded), and drawing the `pic` blocks (told in words until then). | the voice: before the second topic is recorded |

@@ -10,6 +10,7 @@ const OPS = {
   '+': 'plus', '−': 'minus', '-': 'minus', '±': 'plus or minus', '×': 'times', '·': 'times', '÷': 'divided by', '=': 'equals', '≈': 'is about', '≠': 'is not equal to',
   '<': 'is less than', '>': 'is greater than', '≤': 'is less than or equal to', '≥': 'is greater than or equal to', '°': 'degrees', '%': 'percent', '∴': 'therefore', '→': 'gives',
   '⇒': 'gives', '/': 'over', ':': 'to', '∞': 'infinity', '!': 'factorial',
+  '∝': 'varies as', '≡': 'is the same as', '∪': 'union', '∩': 'intersection', '∈': 'is in', '∉': 'is not in', '⊂': 'is a subset of', '∅': 'the empty set', '′': 'prime', '|': '', '{': '', '}': '', '_': '', '^': 'to the power', '∫': 'the integral of', '·': 'times', '<=': 'is less than or equal to',
 };
 const GREEK = { α: 'alpha', β: 'beta', γ: 'gamma', δ: 'delta', θ: 'theta', λ: 'lambda', μ: 'mu', π: 'pi', σ: 'sigma', φ: 'phi', ω: 'omega', Δ: 'delta', Σ: 'sigma', '√': 'root' };
 const PART = { 2: 'half', 3: 'third', 4: 'quarter', 5: 'fifth', 6: 'sixth', 7: 'seventh', 8: 'eighth', 9: 'ninth', 10: 'tenth' };
@@ -59,7 +60,8 @@ export function reading(row) {
         const e = row[j - 1];
         say(word);
         if (e.sub) say(`to base ${reading(e.sub)} of`);
-        if (e.sup) say(/^[−-]1$/.test(text(e.sup)) ? 'inverse' : power(e.sup));
+        if (e.sup && Object.values(UNITS).includes(word) && /^[23]$/.test(text(e.sup))) out[out.length - 1] = (text(e.sup) === '2' ? 'square ' : 'cubic ') + word;
+        else if (e.sup) say(/^[−-]1$/.test(text(e.sup)) ? 'inverse' : power(e.sup));
         i = j;
         continue;
       }
@@ -70,11 +72,14 @@ export function reading(row) {
       continue;
     }
     if (isChar(n) && n.v === ',') { rest(); i++; continue; }
-    if (isChar(n)) { say(OPS[n.v] || GREEK[n.v] || n.v); if (n.sup) say(power(n.sup)); i++; continue; }
+    if (isChar(n) && n.v === '₦' && isChar(row[i + 1]) && /\d/.test(row[i + 1].v)) {      /* ₦500 is said 500 naira */
+      let t = ''; i++; while (isChar(row[i]) && /[\d.]/.test(row[i].v)) t += row[i++].v; say(t); say('naira'); continue;
+    }
+    if (isChar(n)) { say(OPS[n.v] ?? GREEK[n.v] ?? n.v); if (n.sup) say(power(n.sup)); i++; continue; }
     if (n.type === 'frac') {
       const a = text(n.num);
       const b = text(n.den);
-      if (/^\d{1,2}$/.test(a) && PART[b] && !(b === '2' && a !== '1')) say(a !== '1' ? `${a} ${PART[b]}s` : b === '2' ? 'a half' : `1 ${PART[b]}`);
+      if (/^\d{1,2}$/.test(a) && PART[b] && !(b === '2' && a !== '1') && (+a % +b || a === '0')) say(a !== '1' ? `${a} ${PART[b]}s` : b === '2' ? 'a half' : `1 ${PART[b]}`);
       else say(`${reading(n.num)}${sum(n.num) ? ', all' : ''} over ${reading(n.den)}`);
       if (n.sup) { rest(); say(power(n.sup, true)); }
       if (sum(n.den) && i < row.length - 1) rest();
@@ -91,7 +96,9 @@ export function reading(row) {
     }
     if (n.type === 'paren') {
       const long = sum(n.body), named = /(?:sin|cos|tan|sec|cot|log|ln)$/.test(row.slice(0, i).map(x => x.v || ' ').join(''));   /* log(8) is "log 8", not log times 8 */
-      if (before && !named && !isSign(before) && before.type !== 'space') { if ((long || before.type === 'paren') && !last().endsWith(',')) rest(); say('times'); }
+      const of = isChar(before) && !before.sup && (/[nP]/.test(before.v) && isChar(n.body[0]) && /[A-ZΑ-Ω]/.test(n.body[0].v) || /[fgh]/.test(before.v) && !(isChar(row[i - 2]) && /[\w)]/.test(row[i - 2].v)) && n.body.length === 1);      /* n(A), P(B), f(x) */
+      if (of) say('of');
+      else if (before && !named && !isSign(before) && before.type !== 'space') { if ((long || before.type === 'paren') && !last().endsWith(',')) rest(); say('times'); }
       say(reading(n.body));
       const whole = long || n.body.some(x => x.type === 'frac');
       if (n.sup) { if (whole) rest(); say(power(n.sup, whole)); if (whole && i < row.length - 1) rest(); }
@@ -109,10 +116,12 @@ const chars = t => [...t].map(v => (v === ' ' ? { type: 'space' } : { type: 'cha
 export const aloud = line => reading(mathify(line) || chars(line));
 
 /* signs that stand among plain words, as in "a × c = 6" or "40 m²" */
-const WORDS = [[/km\/h/g, 'kilometres per hour'], [/ m²/g, ' square metres'], [/ cm²/g, ' square centimetres'], [/²/g, ' squared'], [/³/g, ' cubed'], [/√/g, 'root '], [/±/g, ' plus or minus '], [/[−-](?=\d|\(|[a-z]\b)/g, ' minus '], [/ [−-] /g, ' minus '], [/−/g, ' minus '], [/\+/g, ' plus '], [/×/g, ' times '], [/÷/g, ' divided by '], [/=/g, ' equals '], [/\//g, ' over '], [/α/g, ' alpha '], [/β/g, ' beta '], [/[()]/g, ' ']];
+const WORDS = [[/km\/h/g, 'kilometres per hour'], [/ m²/g, ' square metres'], [/ cm²/g, ' square centimetres'], [/²/g, ' squared'], [/³/g, ' cubed'], [/√/g, 'root '], [/±/g, ' plus or minus '], [/[−-](?=\d|\(|[a-z]\b)/g, ' minus '], [/ [−-] /g, ' minus '], [/−/g, ' minus '], [/\+/g, ' plus '], [/×/g, ' times '], [/÷/g, ' divided by '], [/=/g, ' equals '], [/\//g, ' over '], [/∝/g, ' varies as '], [/≡/g, ' is congruent to '], [/σ/g, ' sigma '], [/θ/g, ' theta '], [/Σ/g, ' sigma '], [/≤/g, ' is less than or equal to '], [/≥/g, ' is greater than or equal to '], [/</g, ' is less than '], [/>/g, ' is greater than '], [/≈/g, ' is about '], [/≠/g, ' is not equal to '], [/∩/g, ' intersection '], [/∪/g, ' union '], [/₦\s?([\d,.]*\d)/g, '$1 naira'], [/%/g, ' percent'], [/°/g, ' degrees'], [/π/g, ' pi '], [/→|⇒/g, ' gives '], [/[₀-₉]/g, x => ' ' + '₀₁₂₃₄₅₆₇₈₉'.indexOf(x)], [/([a-z])\u0304/g, '$1 bar'], [/_\s*\{?\s*(\w+)\s*\}?/g, ' $1'], [/α/g, ' alpha '], [/β/g, ' beta '], [/[()]/g, ' ']];
 const words = s => WORDS.reduce((t, [re, w]) => t.replace(re, w), pieces(s).map(p => (p.bar ? 'bar ' : '') + p.t).join(''));
 /* a sentence of a lesson: its words as they are, its maths read out */
 const join = (t, maths) => String(t).split(/(\$[^$]*\$)/).map(s => (s[0] === '$' ? maths(aloud(s.slice(1, -1))) : words(s))).join('').replace(/\s+/g, ' ').replace(/ ([.,:;?])/g, '$1').trim();
+/* the same, its maths passed through what is given */
+export const saidWith = join;
 export const said = t => join(t, m => m);
 /* the same for a voice: a letter of the maths is said by its name (A, not the "a" of "a half"), and quotation marks are left out */
 export const voiced = t => join(t, m => m.replace(/\b([a-z])\b(?! half)/g, x => x.toUpperCase())).replace(/"/g, '');

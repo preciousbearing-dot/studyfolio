@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CLASSES, changed, useData } from './data';
 import { openBook } from './Fly';
 import { ART, topicArt } from './art';
+import { MadeClasses } from './MakeClass';
 import { BASICS, BOARDS, Lessons, boardNow, room } from './Board';
 import { kb, readOf, useLesson, useTopics } from './Lesson';
 import { Icon } from './icons';
@@ -258,6 +259,7 @@ export function Classroom() {
       <h1 className="sh-title">Classroom</h1>
       <Lessons topic="Quadratic equations" first>
         <div className="sh-op bare"><b>Teach me on</b><BoardPick /></div>
+        <MadeClasses />
       </Lessons>
       <Lessons topic={BASICS} />
       <p className="sh-note">She says it and writes it with you, word by word. Touch a small question mark, and she explains it again from the basics. Her voice is made by AI, and plays without internet.</p>

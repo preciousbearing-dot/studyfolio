@@ -23,7 +23,10 @@ const tell = () => heard.forEach(f => f());
 /* What the page has instead of fetch: the same shape, but the request leaves from Android, which puts the key on. */
 function phoneFetch(url, init = {}) {
   const at = BASES.find(([base]) => url.startsWith(base + '/'));
-  if (!at || !native) return Promise.reject(new TypeError('Not a place this app may ask'));
+  return at ? send(at[1], url.slice(at[0].length), init) : Promise.reject(new TypeError('Not a place this app may ask'));
+}
+function send(id, path, init = {}) {
+  if (!native) return Promise.reject(new TypeError('Not a place this app may ask'));
   const call = `${Date.now().toString(36)}-${++n}`, signal = init.signal;
   return new Promise((yes, no) => {
     let out = null, over = false, headed = false;
@@ -44,7 +47,7 @@ function phoneFetch(url, init = {}) {
       else if (e.type === 'end') { done(); try { out?.close(); } catch { /* let go of already */ } }
       else fail(new TypeError(e.message || 'No connection'));
     });
-    native.ask({ call, id: at[1], path: url.slice(at[0].length), ...(init.body == null ? {} : { body: String(init.body) }) }).catch(() => fail(new TypeError('Not sent')));
+    native.ask({ call, id, path, ...(init.body == null ? {} : { body: String(init.body) }), ...(init.sound ? { sound: init.sound, mime: init.mime, fields: init.fields } : {}) }).catch(() => fail(new TypeError('Not sent')));
   });
 }
 
@@ -66,8 +69,44 @@ const now = f => async (...a) => { await ready; try { return await brain[f](...a
 /* Once a day, after an answer (never in its way): which models does each service offer now? */
 const later = () => { brain.refresh().catch(() => {}); };
 
+/* Amani's voice (src/js/maker.js): not a question to a model, so Conduit has no part in it. An error carries `code` as explain() has them. */
+const trouble = (code, say) => Object.assign(new Error(say), { code, say });
+async function refused(r) {
+  let m = ''; try { const j = await r.json(), e = Array.isArray(j) ? j[0] : j; m = String(e?.error?.message || ''); } catch { /* no words came with it */ }
+  if (r.status === 429) return trouble('busy', /per day|daily|PerDay/i.test(m) ? 'Her free recordings for today are used up. They come back tomorrow.' : 'Her voice is busy just now. Try again in a minute or two.');
+  if (r.status === 401 || /API key/i.test(m)) return trouble('key_refused', 'Your Google key was refused. Look at it again in AI keys.');
+  if (r.status >= 500) return trouble('busy', 'Google\'s voice service is not answering just now. Try again in a little while.');
+  return Object.assign(trouble('failed', 'Her voice could not be made.'), { status: r.status, voice: r.status === 403 || r.status === 404 || /voice/i.test(m) });
+}
+const door = async (...a) => { await ready; try { return await send(...a); } catch (e) { if (e.name === 'AbortError') throw trouble('stopped', 'Stopped.'); throw trouble('offline', 'There is no internet right now. Turn on data or Wi-Fi and try again.'); } };
+const bytes = t => { const s = atob(t), o = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) o[i] = s.charCodeAt(i); return o; };
+
 export const AI = {
   ready,
+  /* says a request of engine/classplan.js (speech) → { sound: 16-bit samples, 24 000 a second }; heard(seconds) as it comes */
+  async speak(ask, { signal, heard = () => {} } = {}) {
+    const r = await door('voice', '/interactions', { body: JSON.stringify(ask), signal }); if (!r.ok) throw await refused(r);
+    const out = []; let n = 0, rest = '', done = false; const read = r.body.getReader(), dec = new TextDecoder();
+    try {
+      for (;;) {
+        const { value, done: end } = await read.read(); if (value) rest += dec.decode(value, { stream: true }); const l = rest.split('\n'); rest = l.pop();
+        for (const x of l) { if (!x.startsWith('data: {')) continue; let d; try { d = JSON.parse(x.slice(6)); } catch { continue; } if (d.delta?.data) { const b = bytes(d.delta.data); out.push(b); n += b.length; heard(n / 48000); } else if (d.interaction?.status === 'completed') done = true; else if (d.error) throw trouble('failed', 'Her voice broke off. Try again.'); }
+        if (end) break;
+      }
+    } catch (e) { if (e.code) throw e; if (e.name === 'AbortError') throw trouble('stopped', 'Stopped.'); throw trouble('broken_off', 'The internet broke off while she was speaking. Try again.'); }
+    if (!n || !done) throw trouble('broken_off', 'Her voice broke off before the end. Try again.');
+    const sound = new Uint8Array(n); let at = 0; for (const b of out) { sound.set(b, at); at += b.length; } return { sound };
+  },
+  /* a voice made from a description, kept in his own project with Google → its id */
+  async voice({ model, design }) {
+    const r = await door('voice', '/voices', { body: JSON.stringify({ store: true, voice: { model, type: 'prompted', display_name: 'Amani', gender: 'female', language_code: 'en-NG', prompted: { input: design } } }) }); if (!r.ok) throw await refused(r);
+    const id = (await r.json()).id; if (typeof id !== 'string' || !/^voice_\w{4,60}$/.test(id)) throw trouble('failed', 'Her voice could not be made.'); return id;
+  },
+  /* the words of a recording and when each is said → [[start, end, word]]; only Groq gives them */
+  async hear(sound, mime, { prompt = '', signal } = {}) {
+    const r = await door('groq', '/audio/transcriptions', { sound, mime, signal, fields: { model: 'whisper-large-v3', response_format: 'verbose_json', 'timestamp_granularities[]': 'word', language: 'en', temperature: '0', prompt } }); if (!r.ok) throw await refused(r);
+    const w = (await r.json()).words; return Array.isArray(w) ? w.filter(x => typeof x?.start === 'number' && typeof x.end === 'number').map(x => [x.start, x.end, String(x.word ?? '')]) : [];
+  },
   /* Can keys be kept here at all? Not in a plain browser. */
   can: () => !!native,
   has: id => keys.some(k => k.id === id),

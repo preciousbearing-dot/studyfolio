@@ -7,6 +7,7 @@ import { Icon } from './icons';
 import { data, lessons, study, type Block, type Graph, type LessonApi, Piece, type LessonData, type PackInfo, type PackOffer } from './legacy';
 import { get, pop, push, set } from './state';
 import { BASICS, Watch } from './Board';
+import { MakeClass } from './MakeClass';
 import { Picture } from './Picture';
 import { topicName, toPractice } from './Topic';
 import { Panel, Row } from './ui';
@@ -389,7 +390,7 @@ export function Part({ topic, id }: { topic: string; id: string }) {
     <Panel title={p.t} id="sh-part-title" over={`${l.pack ? l.topic : topicName(topic)}, part ${i + 1} of ${l.parts.length}`} mid={<span className="sh-dashes" aria-hidden="true">{l.parts.map((q, k) => <i key={q.id} className={k <= i ? 'on' : ''} />)}</span>}>
       <article className="sh-read">
         <p className="sh-stand sh-goal"><Words api={api} t={p.goal} /></p>
-        {api.board(l.id, id) && <Watch topic={topic} id={id} title="Watch it with Amani" sub="A class at the board" />}
+        {l.pack ? p.b.length > 2 && !test && <MakeClass api={api} topic={topic} pack={l.id} id={id} /> : api.board(l.id, id) && <Watch topic={topic} id={id} title="Watch it with Amani" sub="A class at the board" />}
         {p.b.map((b, k) => <Show key={k} api={api} b={b} />)}
         <div className="sh-lesend" ref={end}>
           {n > 0 && <><h4>{test ? 'The test' : 'Now you'}</h4>

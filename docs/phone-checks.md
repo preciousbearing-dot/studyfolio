@@ -249,3 +249,9 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] School, Mathematics, SS1 to SS3, a topic, its lesson: scrolling is smooth, the pictures come quickly. Tick a topic.
 - [ ] Classroom: teach on the notebook, the blackboard and the whiteboard; change it during a class with the brush.
 - [ ] ＋, New notebook: choose Physics by its picture; the notebook lands on its shelf.
+
+## 0.35.0: classes made on the phone
+- [ ] School, Mathematics, a topic you downloaded, a part: Make this class. How long does it take? Does the screen stay on?
+- [ ] Watch it: is it her voice, and does the pen write when she says it? Tell me any sentence that sounds wrong or unlike her.
+- [ ] Close the app, turn off the internet, open Class: it plays under Made for you.
+- [ ] Optional: add a free Groq key (Settings, Amani, AI keys), make another class, and compare how the pen follows her.

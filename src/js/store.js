@@ -91,6 +91,7 @@ async function load(){
       if(!Array.isArray(DATA.shelves))DATA.shelves=[];
       if(!DATA.les||typeof DATA.les!=='object'||Array.isArray(DATA.les))DATA.les={};
       if(!DATA.packs||typeof DATA.packs!=='object'||Array.isArray(DATA.packs))DATA.packs={};   /* the topics that came as packs: the printing he has seen, and the parts changed since he read them (0.29.0) */
+      if(!DATA.classes||typeof DATA.classes!=='object'||Array.isArray(DATA.classes))DATA.classes={};   /* classes made on this phone (0.35.0); their sound is in a database of its own */
       if(!DATA.room||typeof DATA.room!=='object'||Array.isArray(DATA.room))DATA.room={};   /* the Classroom: what was watched, and how (0.25.0) */
       oneIdEach();
     }
