@@ -20,7 +20,7 @@ export function ShelfRow({ name, books, plate, per, wall, wood, fly, onOpen, onH
   return (
     <section className="sh-shelf" aria-label={`${name}, ${books.length}`}>
       {rows.map((r, i) => (
-        <div key={i} className="sh-shelfrow sh-alcove">
+        <div key={i} className="sh-shelfrow sh-alcove" data-per={per}>
           <div className="sh-niche" style={{ background: wall }}>
             <div className="sh-books" style={{ '--per': per } as CSSProperties}>
               {r.map(b => (

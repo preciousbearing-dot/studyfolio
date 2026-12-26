@@ -12,6 +12,7 @@ Stage 5 of the list he said yes to on 26 December (but for KEYS-S1, whose design
 - **Two more AI services** (AI-03): Cohere (Command A+, reads photos, 1,000 answers a month) and Z.ai (only the three models its price list gives as free). Left out after reading their own pages on 26 December: Mistral (its free mode has no API any more), Cerebras (a trial that needs a card), Cloudflare (needs an account number in the address besides the key).
 - The Gemini key page says that Google asks for 18 or older. What this means for the public app is in `plan-school-classroom.md` (it is Precious's decision).
 - On a phone 320 wide the words on the space bar and Next line no longer run out of their keys.
+- **Typing is as quick as in 0.30.0 again.** Since 0.33.0 a key cost about half as much again (31 ms against 21 on one machine, processor four times slower): two rules for the Library's shelves asked `:has([style…])`, so every note that moved made the browser look the whole page over. They ask the shelf itself now, and `tests/shell/art.mjs` stops such a rule from coming back.
 - Mended on the way: "Keep it" in the sheet that deletes a notebook lay under Delete, because Arrange used the same class name.
 - Choices of ours: files are not part of a saved copy (they can be large) and the Library says so; up to 100 MB each; a PDF with a password is refused with a reason.
 - Tests: `tests/engine/suggest.mjs`, `tests/test_pdf.py`, `test_words.py`, `test_files.py`, `test_guide.py`. Not tried: a real phone, a real printer, a real key of Cohere or Z.ai.

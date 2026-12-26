@@ -32,7 +32,7 @@ export function LibStyle() {
     <Panel title="Library style" id="sh-libstyle-title" right={<button className="sh-link" onClick={() => setLook(DEFAULT_LOOK)}>Reset</button>}>
       <div className="sh-libprev" aria-hidden="true">
         {[0, 1].map(r => (
-          <div key={r} className="sh-shelfrow sh-alcove">
+          <div key={r} className="sh-shelfrow sh-alcove" data-per={L.per}>
             <div className="sh-niche" style={{ background: L.wall.css }}>
               <div className="sh-books" style={{ '--per': L.per } as CSSProperties}>
                 {PREVIEW.slice(r * 4, r * 4 + L.per).map(([k, t, s]) => (

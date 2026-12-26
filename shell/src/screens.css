@@ -188,8 +188,8 @@
 .sh-alcove .sh-niche { display: flex; align-items: flex-end; box-sizing: border-box; height: 196px; padding: 0 20px 3px; border-radius: 18px 18px 0 0; box-shadow: inset 0 20px 26px -10px rgba(0, 0, 0, 0.5), inset 16px 0 20px -14px rgba(0, 0, 0, 0.5), inset -16px 0 20px -14px rgba(0, 0, 0, 0.5); }
 .sh-alcove .sh-niche::before { content: ''; position: absolute; inset: auto 0 0; height: 22px; background: linear-gradient(transparent, rgba(0, 0, 0, 0.42)); }
 .sh-alcove .sh-books { position: relative; flex: 1; min-width: 0; min-height: 0; column-gap: 15px; }
-.sh-alcove:has([style*='--per: 2']) .sh-niche { height: 250px; }
-.sh-alcove:has([style*='--per: 4']) .sh-niche { height: 154px; }
+.sh-alcove[data-per='2'] .sh-niche { height: 250px; }
+.sh-alcove[data-per='4'] .sh-niche { height: 154px; }
 /* the shade a book throws on the board it stands on */
 .sh-alcove .vb::after { content: ''; position: absolute; z-index: -1; inset: auto -10% -9px 0; height: 12px; background: radial-gradient(50% 50% at 50% 50%, rgba(0, 0, 0, 0.75), transparent); }
 .sh-alcove .sh-book { position: relative; z-index: 1; }
@@ -312,7 +312,7 @@ button.sh-topicgo:not(.sh-row) { flex: 1; min-width: 0; display: flex; align-ite
 .sh-dashes i { flex: 1; height: 3px; border-radius: 2px; background: var(--rule); }
 .sh-dashes i.on { background: var(--fg); }
 /* what goes by under the way back and the dashes is not to be read through them */
-.sh-bar:has(.sh-dashes) { background: linear-gradient(var(--bg) 78%, transparent); }
+.sh-bar.dashed { background: linear-gradient(var(--bg) 78%, transparent); }
 .sh-read { font-size: 20px; }
 .sh-read > p, .sh-read > ul { margin: 18px 0; text-wrap: pretty; }
 .sh-read > .sh-goal { margin: 0 0 24px; font: 400 21px/1.36 var(--serif); color: var(--mute); }

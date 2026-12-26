@@ -43,7 +43,7 @@ export function Panel({ title, children, right, id, onBack = pop, pic, hero, ove
   return (
     <div className="sh-panel" role="dialog" aria-modal="true" aria-labelledby={id}>
       <div className={'sh-scroll' + (hero ? ' hero' : '')}>
-        <header className="sh-bar">
+        <header className={'sh-bar' + (mid ? ' dashed' : '')}>
           <button className="sh-back" onClick={onBack} aria-label="Back">
             <Icon name="back" size={20} width={2} />
           </button>
