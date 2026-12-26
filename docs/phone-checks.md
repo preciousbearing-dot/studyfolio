@@ -294,3 +294,10 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Take a photo of a page of notes: is it kept and readable?
 - [ ] Settings, The app, Show me round a notebook: does every step point at the right thing? Would a new student understand it?
 - [ ] If you make a Cohere or a Z.ai key: does Test this key say that it works?
+
+## 0.42.0: recorded classes, whole classes, the Night Dial
+- [ ] School, Indices and standard form: get Amani's three recorded classes. Is every word there, and is the pen with her?
+- [ ] Close the app while they download, open it again: do they go on by themselves?
+- [ ] Switch the internet off: do they still play?
+- [ ] Open a class you made before and make it again: is it whole now, and does she write less?
+- [ ] Settings, Look, Keyboard: the Night Dial. Look at it by day and at night, in two themes. Is every key easy to read?

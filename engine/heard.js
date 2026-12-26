@@ -53,14 +53,16 @@ function shared(turns, e, quiet, total) {
   return at;
 }
 
-export function lay(turns, heard, wave, sr) {
+/* known: { at, real } of a sound that was put together (patch), instead of a listener */
+export function lay(turns, heard, wave, sr, known = null) {
   const A = turns.flatMap(t => t.words), total = wave.length / sr, e = loudness(wave, sr), quiet = Math.max(0.0018, pct(e, 0.8) * 0.06), laughs = []; { let n = 0; for (const t of turns) { for (const i of t.laughs) laughs.push(n + i); n += t.words.length; } }
-  let at, sure = 0;
-  if (heard && heard.length) {
+  let at, sure = 0, real = null;   /* real: which words were heard, when there was a listener */
+  if (known) { at = known.at.map(x => x.slice()); real = known.real; sure = real ? real.filter(Boolean).length : 0; }
+  else if (heard && heard.length) {
     const B = [], tm = []; for (const [s, f, t] of heard) { const q = norm(t); q.forEach((x, i) => { B.push(same(x)); tm.push([s + (f - s) * i / q.length, s + (f - s) * (i + 1) / q.length]); }); }
     at = Array(A.length).fill(null); for (const [i, j] of match(A.map(same), B)) { at[i] = tm[j].slice(); sure++; }
     if (sure < A.length * 0.6) at = null;
-    else for (let i = 0; i < at.length;) {
+    else real = at.map(x => !!x); if (at) for (let i = 0; i < at.length;) {
       if (at[i]) { i++; continue; } let j = i; while (j < at.length && !at[j]) j++;
       let l = i ? at[i - 1][1] : 0; const h = j < at.length ? at[j][0] : total;
       if (h - l < 0.12 * (j - i)) { l = Math.max(i ? at[i - 1][0] + 0.05 : 0, h - 0.2 * (j - i)); if (i) at[i - 1] = [at[i - 1][0], l]; }
@@ -74,7 +76,7 @@ export function lay(turns, heard, wave, sr) {
     while (x > u) { if (x - u >= 12) { let still = true; for (let q = x - 12; q < x; q++) if (e[q] >= quiet * 1.5) { still = false; break; } if (still) return Math.max(0, x / 100 - 0.03); } x--; }
     const t = at[i][0], lo = Math.max(i ? (at[i - 1][0] + at[i - 1][1]) / 2 : 0, t - 0.25), hi = Math.min(t + 0.2, at[i][1]), p = Math.floor(lo * 100), q = Math.max(p + 1, Math.floor(hi * 100)); if (p >= e.length) return t; let b = p; for (let k = p; k < Math.min(q, e.length); k++) if (e[k] < e[b]) b = k; return b / 100;
   };
-  return { at, onset, laughs, sure, e, quiet, words: A.length };
+  return { at, onset, laughs, sure, e, quiet, words: A.length, real };
 }
 
 export function cut(boards, need, turns, L, wave, sr) {
@@ -89,4 +91,29 @@ export function cut(boards, need, turns, L, wave, sr) {
   const h = Math.floor(sr / ENV), raw = []; for (let i = 0; i + h <= out.length; i += h) { let q = 0; for (let j = i; j < i + h; j++) q += out[j] * out[j]; raw.push(Math.sqrt(q / h)); } const top = pct(raw, 0.96) || 1, near = i => (raw[clamp(i, 0, raw.length - 1)] || 0) / top;
   r.env = raw.map((_, i) => Math.round(clamp(near(i - 1) * 0.2 + near(i) * 0.6 + near(i + 1) * 0.2, 0, 1.16) * 30).toString(36)).join(''); r.end = +(out.length / sr - 0.05).toFixed(2); r.sign = sign(boards);
   return { wave: out, take: r, waited: waits.reduce((a, w) => a + w[1], 0) };
+}
+
+/* Google's voice sometimes goes blank in the middle of a class: seconds of nothing, and the words that belong there are gone. Which sentences are they?
+   With a listener: three words of one on end that nobody heard. With or without: a silence longer than she ever leaves by herself. → their numbers */
+export const BLANK = 2.2;
+export function holes(turns, L) {
+  const own = turns.flatMap((t, k) => t.words.map(() => k)), bad = new Set(); let run = 0;
+  if (L.real) for (let i = 0; i < own.length; i++) { run = L.real[i] ? 0 : i && own[i] === own[i - 1] ? run + 1 : 1; if (run >= 3 || run >= 2 && turns[own[i]].words.length < 4) bad.add(own[i]); }
+  const first = L.at[0]?.[0] ?? 0, last = L.at.at(-1)?.[1] ?? 0; let from = -1;
+  for (let i = 0; i <= L.e.length; i++) {
+    if (i < L.e.length && L.e[i] < L.quiet * 1.4) { if (from < 0) from = i; continue; } if (from < 0) continue; const a = from / 100, b = i / 100; from = -1; if (b - a < BLANK || b <= first || a >= last) continue;
+    /* the sentence it stands in; between two of them, both */
+    L.at.forEach(([u, v], n) => { if (v > a - 0.3 && u < b + 0.3) bad.add(own[n]); });
+  }
+  return [...bad].sort((a, b) => a - b);
+}
+/* the sentences `which` out of a second recording (M: laid the same way, only these sentences) set into the first → the new sound, and where its words stand */
+export function patch(turns, which, L, wave, M, again, sr) {
+  const starts = (T, X, len) => { let n = 0; const s = T.map(t => { const i = n; n += t.words.length; return Math.max(0, X.onset(i) - 0.06); }); s[0] = 0; s.push(len / sr); for (let i = 1; i < s.length; i++) s[i] = Math.max(s[i], s[i - 1]); return s; };
+  const few = which.map(k => turns[k]), A = starts(turns, L, wave.length), B = starts(few, M, again.length), out = [], at = [], real = L.real && M.real ? [] : null, f = Math.round(sr * 0.012), loud = w => { let s = 0, c = 0; for (const v of w) if (Math.abs(v) > 0.01) { s += v * v; c++; } return Math.sqrt(s / (c || 1)) || 1; }, gain = loud(wave) / loud(again); let x = 0, na = 0, nb = 0;
+  turns.forEach((t, k) => {
+    const j = which.indexOf(k), [S, src, X, i, n] = j < 0 ? [A, wave, L, k, na] : [B, again, M, j, nb], u = S[i], z = src.slice(Math.floor(u * sr), Math.floor(S[i + 1] * sr)), g = j < 0 ? 1 : gain, m = Math.min(f, z.length >> 1); for (let q = 0; q < z.length; q++) { const d = Math.min(q, z.length - 1 - q); z[q] *= g * (d < m ? d / m : 1); }
+    for (let w = 0; w < t.words.length; w++) { at.push([X.at[n + w][0] - u + x, X.at[n + w][1] - u + x]); real?.push(X.real[n + w]); } na += t.words.length; if (j >= 0) nb += t.words.length; out.push(z); x += z.length / sr;
+  });
+  const all = new Float32Array(out.reduce((a, z) => a + z.length, 0)); let o = 0; for (const z of out) { all.set(z, o); o += z.length; } return { wave: all, at, real };
 }

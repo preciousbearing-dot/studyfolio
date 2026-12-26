@@ -4,18 +4,48 @@ import { useEffect, useState } from 'react';
 import { Watch, room } from './Board';
 import { changed, useData } from './data';
 import { Icon } from './icons';
-import { data, lessons, work, type LessonApi, type LessonData, type MakerApi } from './legacy';
+import { data, lessons, work, type LessonApi, type LessonData, type MakerApi, type RecordedApi } from './legacy';
 import { push } from './state';
 import { Ring } from './ui';
 
 /** Is it a part that a class can be made of? (src/js/maker.js asks the same) */
 export const isClass = (p: LessonData['parts'][number]): boolean => p.b.length > 2 && p.test === undefined;
 
-interface Made { at: number; secs: number; t: string; topic: string; by: 'model' | 'lesson'; sure: 0 | 1 }
+interface Made { at: number; secs: number; t: string; topic: string; by: 'model' | 'lesson' | 'amani'; sure: 0 | 1 }
 export const madeClasses = (): [string, Made][] => Object.entries((data() as unknown as { classes?: Record<string, Made> }).classes ?? {}).sort((a, b) => b[1].at - a[1].at);
 const STEPS: Record<string, string> = { words: 'Writing', voice: 'Recording', listen: 'Pen' };
 
-export function MakeClass({ api, topic, pack, id }: { api: LessonApi; topic: string; pack: string; id: string }) {
+const mins = (s: number) => `${Math.max(1, Math.round(s / 60))} min`, mb = (b: number) => `${(b / 1e6).toFixed(1)} MB`;
+function useRecorded(api: LessonApi): RecordedApi | null {
+  const [r, setR] = useState<RecordedApi | null>(null), [, turn] = useState(0);
+  useEffect(() => { let on = true, off = () => {}; void api.recorded().then(x => { if (!on) return; setR(x); off = x.on(() => turn(n => n + 1)); }).catch(() => {}); return () => { on = false; off(); }; }, [api]);
+  return r;
+}
+/** The class of a part: the one Amani recorded for everyone when there is one, else the one that can be made for him. */
+export function MakeClass(p: { api: LessonApi; topic: string; pack: string; id: string }) {
+  useData();
+  const r = useRecorded(p.api), key = `${p.pack}/${p.id}`, st = r?.state(key), made = madeClasses().some(([k]) => k === key);
+  if (!r) return null;
+  if (!st) return <MadeByPhone {...p} />;
+  if (st.here) return (
+    <>
+      <Watch topic={p.topic} id={p.id} title="Watch it with Amani" sub={`A class at the board, ${mins(st.secs)}`} />
+      <div className="sh-mkrow"><button className="sh-chip" onClick={() => void r.remove(key)}>Take it off the phone</button></div>
+    </>
+  );
+  const get = () => void r.get([key]).then(ok => { if (ok && !made) push({ kind: 'board', what: p.topic, k: p.id }); });
+  return (
+    <>
+      {made && <Watch topic={p.topic} id={p.id} title="Watch the class you made" sub="Made on this phone" />}
+      <section className="sh-making" aria-label="Amani's class">
+        <div className="sh-mkhd">{st.busy && <Ring share={st.share} size={54}><em>{Math.round(st.share * 100)}</em></Ring>}<span><h4>{st.busy ? 'Her class is coming' : 'Let Amani teach this part'}</h4><p aria-live="polite">{st.busy ? (st.off ? 'No internet just now. It goes on by itself.' : 'Then it plays without internet.') : `Her recorded class, ${mins(st.secs)} at the board. It is downloaded once, ${mb(st.bytes)}.`}</p></span></div>
+        {st.busy ? <div className="sh-mkgo"><button className="sh-chip" onClick={() => r.drop(key)}>Cancel</button></div> : <button className="sh-cta" onClick={get}>{made ? 'Get her recorded class' : 'Get it and watch'}</button>}
+        {!st.busy && st.bad && <p className="sh-note" role="status">{st.bad}</p>}
+      </section>
+    </>
+  );
+}
+function MadeByPhone({ api, topic, pack, id }: { api: LessonApi; topic: string; pack: string; id: string }) {
   useData();
   const [m, setM] = useState<MakerApi | null>(null);
   const [can, setCan] = useState<string | null>(null);
@@ -58,7 +88,7 @@ export function MakeClass({ api, topic, pack, id }: { api: LessonApi; topic: str
         {can !== 'app' && <button className="sh-chip" disabled={can === 'key'} onClick={() => void m?.make(pack, id)}>Make it again</button>}
         <button className="sh-chip" onClick={() => void m?.remove(key)}>Delete the class</button>
       </div>
-      {st?.old && can !== 'app' && <p className="sh-note">This class is from before Amani learned to write everything she explains. Make it again, and her pen follows her all the way.</p>}
+      {st?.old && can !== 'app' && <p className="sh-note">This class is from before every word was checked. Make it again, and nothing she says is missing.</p>}
       {st?.msg && <p className="sh-note" role="status">{st.msg}</p>}
     </>
   );
@@ -89,9 +119,31 @@ const when = (t: number) => { const d = new Date(t), h = d.toLocaleTimeString('e
 
 /** On a lesson's page: a class for every part of it, one after another. */
 export function AllClasses({ api, l }: { api: LessonApi; l: LessonData }) {
+  const r = useRecorded(api);
+  if (!r) return null;
+  const s = r.pack(l.id), none = !l.parts.some(p => isClass(p) && !r.has(`${l.id}/${p.id}`));
+  return (
+    <>
+      {s.of > 0 && s.left === 0 && <p className="sh-note">{none ? 'Amani has a class here for every part. They play without internet.' : `${s.of === 1 ? 'One recorded class is' : `${s.of} recorded classes are`} on your phone.`}</p>}
+      {s.left > 0 && (s.busy ? (
+        <section className="sh-making" aria-label="Amani's classes are coming">
+          <div className="sh-mkhd"><Ring share={s.share} size={54}><em>{s.of - s.left}</em></Ring><span><h4>{s.of - s.left} of {s.of} classes are here</h4><p aria-live="polite">{s.off ? 'No internet just now. It goes on by itself.' : 'You can go on reading meanwhile.'}</p></span></div>
+          <div className="sh-mkgo"><button className="sh-chip" onClick={() => r.drop(l.id)}>Cancel</button></div>
+        </section>
+      ) : (
+        <button className="sh-row sh-getall sh-allcls" onClick={() => void r.all(l.id)}>
+          <span className="sh-row-text"><b>{s.left === 1 ? "Get Amani's recorded class" : `Get Amani's ${s.left} recorded classes`}</b><small>{s.bad || `${mb(s.bytes)}, then they play without internet`}</small></span>
+          <span className="sh-round"><Icon name="play" size={18} /></span>
+        </button>
+      ))}
+      {!none && <AllMade api={api} l={l} rec={r} />}
+    </>
+  );
+}
+function AllMade({ api, l, rec }: { api: LessonApi; l: LessonData; rec: RecordedApi }) {
   const { m, can } = useMaker(api);
   if (!m || can === null || can === 'app') return null;
-  const keys = l.parts.filter(isClass).map(p => `${l.id}/${p.id}`), st = keys.map(k => m.state(k)), made = madeClasses().filter(([k]) => keys.includes(k)).length, old = st.filter(s => s.old).length;
+  const keys = l.parts.filter(isClass).map(p => `${l.id}/${p.id}`).filter(k => !rec.has(k)), some = l.parts.filter(isClass).length > keys.length, st = keys.map(k => m.state(k)), made = madeClasses().filter(([k]) => keys.includes(k)).length, old = st.filter(s => s.old).length;
   const good = made - old, wait = st.filter(s => s.at >= 0 || s.job).length, job = st.find(s => s.job)?.job, line = m.line();
   if (good === keys.length) return <p className="sh-note">Amani has a class ready for every part. They play without internet.</p>;
   if (wait) return (
@@ -103,7 +155,7 @@ export function AllClasses({ api, l }: { api: LessonApi; l: LessonData }) {
   return (
     <button className="sh-row sh-getall sh-allcls" onClick={() => (can === 'key' ? push({ kind: 'ai' }) : void m.all(l.id))}>
       <span className="sh-row-text">
-        <b>{good ? `Make the other ${keys.length - good} classes` : `Make all ${keys.length} classes`}</b>
+        <b>{good ? `Make the other ${keys.length - good} classes` : some ? `Make the other ${keys.length} classes` : `Make all ${keys.length} classes`}</b>
         <small>{can === 'key' ? 'Amani needs your free Google key for this' : `One after another, in the background. Google gives about ten free recordings a day, so ${keys.length - good > 10 ? 'it takes more than one day' : 'they are soon ready'}.`}</small>
       </span>
       <span className="sh-round"><Icon name="play" size={18} /></span>
@@ -126,7 +178,7 @@ export function MakerLineCard({ api }: { api: LessonApi }) {
   );
 }
 
-/** In the Classroom: the classes he had made. */
+/** In the Classroom: the classes that are on this phone. */
 export function MadeClasses() {
   useData();
   const l = madeClasses(), r = room();
@@ -134,8 +186,8 @@ export function MadeClasses() {
   useEffect(() => { if (l.length) void lessons().then(setApi); }, [l.length]);
   return (
     <section>
-      <div className="sh-hd"><h2 className="sh-roomhead">Made for you</h2>{l.length > 0 && <span>{l.length === 1 ? '1 class' : `${l.length} classes`}</span>}</div>
-      {!l.length && <p className="sh-note">Open any lesson in School and touch "Make this class". Amani then teaches that part here, in her own voice.</p>}
+      <div className="sh-hd"><h2 className="sh-roomhead">Your classes</h2>{l.length > 0 && <span>{l.length === 1 ? '1 class' : `${l.length} classes`}</span>}</div>
+      {!l.length && <p className="sh-note">Open any lesson in School and let Amani teach it. Her class then stands here and plays without internet.</p>}
       {l.length > 0 && (
         <ol className="sh-group sh-parts">
           {l.map(([k, c]) => {

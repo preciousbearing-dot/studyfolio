@@ -2,6 +2,16 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.42.0 (26 December 2026, test app): recorded classes, whole classes, and the Night Dial
+From his answers of 26 December: the classes made on the phone lost words in the middle and wrote down nearly everything; he loved the recorded ones.
+- **What was wrong.** Google's voice sometimes goes silent for seconds in a long recording. The maker never looked for it: words that nobody heard were spread out evenly over the silence, so the pen went on without her. This was in every version of the maker (0.35.0 to 0.41.0).
+- **A class is whole or it is no class** (`holes`, `patch` in `engine/heard.js`, `src/js/maker.js`): three words of one sentence that nobody heard, or a silence longer than 2.2 seconds, name a sentence; only those sentences are said again, at the loudness of the rest, and set in their place. After two tries the class is recorded anew. It works without a Groq key too, by the silences alone, but then a single missing word is not seen. Classes made before say that they can be made again (`NOW` 3).
+- **She talks more than she writes** (`engine/classplan.js`): the pen follows 42 of 100 words now, before 51; a sentence that does not fit on one line is no longer written.
+- **Recorded classes for the topics** (`classes/`, `src/js/recorded.js`, `recorded` in `StudyFolioTopicsPlugin.java`): downloaded, never in the app, which only carries the list; each file held against its sum; a queue that survives a closed app; one that is recorded is never made on the phone. The first three: Indices, parts 1 to 3.
+- **The kit for recording them** (`docs/classes/kit/`, `tools/voice/klass.py`, `tools/check_class.mjs`, `tools/classes.mjs`): Claude Duet writes, records and checks the classes of all topics in `studyfolio-topics/classes`; Claude Code gives them out. `klass.py` listens to every recording, says broken sentences again and proves the finished sound. Tried with real recordings, and with two stretches silenced on purpose: both were found and mended.
+- **The Night Dial** (KEYS-S1, TD-19; `src/css/keys.css`, `DATA.look.keys`): colour and shape only, no key moves; for both looks of the notebook and every theme.
+- Not tested: on a phone; Claude Duet at work with the kit.
+
 ## 0.41.0 (26 December 2026, test app): the notebook's own gaps, and the guided tour
 Stage 5 of the list he said yes to on 26 December (but for KEYS-S1, whose design waits for his word: `docs/design/keys/`), and most of stage 6.
 - **Save as PDF** (`src/js/pdf.js`, `print.css`, `print` in `StudyFolioFilesPlugin.java`): from the notebook's menu in the Library (from page, to page) and from Pages inside it (this page, all). The pages are drawn again by the notebook's own renderer, in light inks on white, with the ruled lines or without, and handed to Android's print screen: Save as PDF, or a printer. A long page goes on over several sheets of A4, and no line of writing is cut in two. The question, the title, the date and the margin's numbers come along; empty pages are left out; at most 80 at once.

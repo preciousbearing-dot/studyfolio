@@ -96,18 +96,19 @@ export function notesOf(text, most = 4, colour = '') {
   const safe = t.replace(/(\d|\)|\b[a-z])!/g, '$1\uE004').replace(/\$[^$]*\$/g, m => m.replace(/[,.;:]/g, c => String.fromCharCode(0xE000 + ',.;:'.indexOf(c)))).replace(/(\d)( ?)([,.:])(?=\2\d)/g, (_, a, g, c) => a + g + String.fromCharCode(0xE000 + ',.;:'.indexOf(c))), back = x => x.replace(/[\uE000-\uE004]/g, c => ',.;:!'[c.charCodeAt(0) - 0xE000]);
   for (const c of safe.split(/(?<=[,.;:!?]\*{0,2})\s|\s(?=\()|\s(?=because\b|where\b|which\b|while\b|so that\b|and (?=the|a)\b)/)) {
     const pos = safe.indexOf(c, at); at = pos + 1; const raw = back(c).replace(/\*\*/g, ''), q = raw.replace(LEAD, '');
-    const body = q.length > 2 ? q : raw, short = body.replace(/\$/g, '').length <= WIDE; if (!short) { for (const m of body.matchAll(/(?:₦\s?)?\d[\d,.]*\s?(?:%|°|[a-z]{2,12}(?![a-z])(?: [a-z]{3,10}(?![a-z]))?)?/g)) add(m[0], 2.6, pos + (m.index || 0)); const two = wrap(body.replace(/[.,;:!?\s]+$/, '')); if (two.length < 4) { const k = cand.length; two.forEach(x => add(x, 2.8, pos, true)); const l = cand.splice(k); if (l.length === two.length) cand.push({ ...l[0], lines: l, len: l.length, say: l.map(x => x.say).join(' '), score: 3 - l.length * 0.2 }); } continue; }
+    const body = q.length > 2 ? q : raw, short = body.replace(/\$/g, '').length <= WIDE; if (!short) { for (const m of body.matchAll(/(?:₦\s?)?\d[\d,.]*\s?(?:%|°|[a-z]{2,12}(?![a-z])(?: [a-z]{3,10}(?![a-z]))?)?/g)) add(m[0], 2.6, pos + (m.index || 0)); const two = wrap(body.replace(/[.,;:!?\s]+$/, '')); if (two.length < 2) { const k = cand.length; two.forEach(x => add(x, 2.8, pos, true)); const l = cand.splice(k); if (l.length === two.length) cand.push({ ...l[0], lines: l, len: l.length, say: l.map(x => x.say).join(' '), score: 3 - l.length * 0.2 }); } continue; }
     if (/\b(means?|is|are|gives?|makes?|equals?)\b/.test(body) && /\d|\$|\*/.test(c)) add(body, 4.6, pos); else if (/\d|\$/.test(body)) add(body, 3.6, pos); else if (/\b(means?|is called|are called|is|are)\b/.test(body)) add(body, 3, pos); else if (body.split(' ').length > 1) add(body, 1.4, pos);
   }
   /* the best ones, none said twice, spread over the text */
   cand.sort((a, b) => b.score - a.score || a.pos - b.pos); const out = [], key = n => new Set(n.say.toLowerCase().split(/[^\p{L}]+/u).filter(w => w && !EMPTY.has(w)));
   const twice = c => { const k = key(c); return !k.size || out.some(o => { const q = key(o); let same = 0; for (const w of k) if (q.has(w)) same++; return same >= Math.min(k.size, q.size) * 0.8 || Math.abs(o.pos - c.pos) < 3; }); };
-  let used = 0; for (const c of cand) if (used + c.len <= most && !twice(c)) { out.push(c); used += c.len; }
+  let used = 0; for (const c of cand) if (c.score > 2.5 && used + c.len <= most && !twice(c)) { out.push(c); used += c.len; }
   /* and none of the text left without anything for the pen: the best that stands in the widest hole */
-  for (let g = 0; g < 4 && most > 2; g++) { const p = [-40, ...out.map(o => o.pos).sort((a, b) => a - b), t.length]; let w = 0; for (let i = 1; i < p.length; i++) if (!w || p[i] - p[i - 1] > w[1] - w[0]) w = [p[i - 1], p[i]]; if (w[1] - w[0] < 110) break; const c = cand.find(x => x.pos > w[0] + 25 && x.pos < w[1] - 15 && !twice(x)); if (!c) break; out.push(c); }
+  for (let g = 0; g < 4 && most > 2; g++) { const p = [-40, ...out.map(o => o.pos).sort((a, b) => a - b), t.length]; let w = 0; for (let i = 1; i < p.length; i++) if (!w || p[i] - p[i - 1] > w[1] - w[0]) w = [p[i - 1], p[i]]; if (w[1] - w[0] < 190) break; const c = cand.find(x => x.pos > w[0] + 25 && x.pos < w[1] - 15 && !twice(x)); if (!c) break; out.push(c); }
   return out.sort((a, b) => a.pos - b.pos).flatMap(c => c.lines || [c]).map(({ act, say, src }) => ({ act, say, src }));
 }
-const amount = t => Math.max(3, Math.min(6, Math.round(count(String(t || '')) / 10)));
+/* she talks more than she writes: the numbers, the expressions and the idea, never the sentence (his word, 26 December) */
+const amount = t => Math.max(2, Math.min(4, Math.round(count(String(t || '')) / 17)));
 /* a table of the lesson as a figure: the lines first, then row after row; [{ d: its parts, say }] is what is drawn with which words */
 export function tableOf(b) {
   const head = b[1], rows = b[2]; if (!Array.isArray(head) || !Array.isArray(rows) || head.length < 2 || head.length > 7 || rows.length > 6 || rows.some(r => !Array.isArray(r) || r.length !== head.length)) return null;
@@ -131,7 +132,7 @@ export function placed(text, notes, idle = 0) {
   /* she does not speak of it: it is written only where the pen would rest too long */
   for (const n of left) {
     let run = null; for (let i = 0; i < N;) { if (taken[i]) { i++; continue; } let j = i; while (j + 1 < N && !taken[j + 1]) j++; if (!run || j - i > run[1] - run[0]) run = [i, j]; i = j + 1; }
-    if (!run || run[1] - run[0] < (idle || (heard ? 20 : 3))) continue; const m = Math.floor((run[0] + run[1]) / 2), k = words[m].k; let i = m, j = m; while (i > run[0] && words[i - 1].k === k && m - i < 2) i--; while (j < run[1] && words[j + 1].k === k && j - m < 2) j++; if (free(i, j)) take(n, i, j);
+    if (!run || run[1] - run[0] < (idle || (heard ? 34 : 3))) continue; const m = Math.floor((run[0] + run[1]) / 2), k = words[m].k; let i = m, j = m; while (i > run[0] && words[i - 1].k === k && m - i < 2) i--; while (j < run[1] && words[j + 1].k === k && j - m < 2) j++; if (free(i, j)) take(n, i, j);
   }
   return { at: out.sort((a, b) => a.i - b.i), heard, words: N };
 }
@@ -199,7 +200,7 @@ export function beats(part, { most = 30 } = {}) {
   });
   if (slip) { const r = slips(slip), t = l => l.map(n => [n.act[0], n.act[1]]); add({ k: 'wrong', title: NEW.slip, line: r.line ? r.x[0].act[1] : '', put: t(r.x), said: r.x.map(n => n.say || ''), from: 'Many people write this. It is wrong.' }); add({ k: 'cross', line: r.line ? r.x[0].act[1] : '', put: t(r.x), from: slip[3], notes: notesOf(slip[3], 2) }); add({ k: 'right', line: r.line ? r.y[0].act[1] : '', put: t(r.y), said: r.y.map(n => n.say || ''), why: slip[3] }); }
   if (ask) { const c = ask[2].find(x => x[1]), l = only(c[0]), ch = choices(ask); add({ k: 'yours', title: NEW.ask, from: ask[1], whole: written(ask[1], 'v'), notes: notesOf(ask[1], 3, 'v'), choices: ch && ch.map(x => x.n) }); add({ k: 'reply', tick: ch ? ch.find(x => x.right).n.act : null, whole: ch || l && fits(l) ? null : written(c[0], 'm', 3), notes: notesOf(c[2], 2, 'm'), line: l && fits(l) ? l : '', text: !l || !fits(l) ? short(c[0]) : '', said: c[0], from: c[2] }); }
-  const last = key ? key[1] : part.goal; add({ k: 'end', title: NEW.key, from: last, whole: written(last, 'm', 6), notes: notesOf(last, amount(last), 'm') });
+  const last = key ? key[1] : part.goal; add({ k: 'end', title: NEW.key, from: last, whole: written(last, 'm', 2), notes: notesOf(last, amount(last), 'm') });
   return out;
 }
 

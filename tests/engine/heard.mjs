@@ -1,0 +1,13 @@
+/* A class made on the phone is whole or it is no class: where her voice went blank the sentence is found, said again and set in its place. Made-up sound. */
+import { holes, lay, patch } from '../../engine/heard.js';
+let bad = 0; const ok = (w, v, more = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', w, v ? '' : JSON.stringify(more)); };
+const SR = 24000, T = ['here is the first one now', 'then we add the two of them', 'so the answer is four hundred', 'and that is all there is'].map(t => ({ words: t.split(' '), laughs: [] }));
+/* every word is a third of a second of tone, 0.08 s apart; 0.6 s between sentences; `gone`: words that are silence, with nobody hearing them */
+const make = (turns, gone = [], tone = 220) => { const l = [], heard = []; let t = 0.3, n = 0; for (const s of turns) { for (const w of s.words) { if (!gone.includes(n)) { l.push([t, t + 0.33]); heard.push([t, t + 0.33, w]); } t += 0.41; n++; } t += 0.6; } const z = new Float32Array(Math.ceil((t + 0.2) * SR)); for (const [a, b] of l) for (let i = Math.floor(a * SR); i < b * SR; i++) z[i] = 0.2 * Math.sin(i / SR * tone * 6.283); return { z, heard }; };
+const whole = make(T); for (const l of [whole.heard, null]) ok(`a whole recording has no holes${l ? '' : ', without a listener too'}`, !holes(T, lay(T, l, whole.z, SR)).length, holes(T, lay(T, l, whole.z, SR)));
+const cut = make(T, [8, 9, 10, 11, 12]), L = lay(T, cut.heard, cut.z, SR); ok('five words gone in the second sentence: it is named', holes(T, L).includes(1) && !holes(T, L).includes(0) && holes(T, L).length < 3, holes(T, L));
+const soft = make(T, [14, 15, 16]); ok('three words gone are found though the silence is short', holes(T, lay(T, soft.heard, soft.z, SR)).includes(2)); const deaf = holes(T, lay(T, null, make(T, [7, 8, 9, 10, 11, 12]).z, SR)); ok('without a listener the silence gives it away', deaf.includes(1) || deaf.includes(2), deaf);
+const more = make([T[1]], [], 330), M = lay([T[1]], more.heard, more.z, SR), p = patch(T, [1], L, cut.z, M, more.z, SR), N = lay(T, null, p.wave, SR, p);
+ok('said again and set in, it is whole', !holes(T, N).length && N.sure === N.words, [holes(T, N), N.sure]); ok('the words stay in order', N.at.every((x, i) => x[1] > x[0] && (!i || x[0] >= N.at[i - 1][0]))); ok('its words are where the new sound is', (([a, b]) => { let up = 0; for (let i = Math.floor(a * SR) + 1; i < b * SR; i++) if (p.wave[i - 1] <= 0 && p.wave[i] > 0) up++; return Math.abs(up / (b - a) - 330) < 20; })(N.at[9]));
+ok('the sentences before and after are as they were', Math.abs(N.at[0][0] - L.at[0][0]) < 0.02 && Math.abs((N.at[24]?.[0] ?? N.at.at(-1)[0]) - p.wave.length / SR) < 2);
+console.log(bad ? `${bad} FAILED` : 'ALL PASSED'); process.exit(bad ? 1 : 0);

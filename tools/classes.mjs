@@ -1,0 +1,33 @@
+/* Gives recorded classes out to the app:   node tools/classes.mjs <folder of classes> [part ...]        (../studyfolio-topics/classes/indices)
+   Every class that passes tools/check_class.mjs, sound and all, goes into classes/<pack>/ and into classes/index.json, which the app reads. One that does not
+   pass is left out and named. With no folder: every line of the list against its files. Pushed with [skip ci] it reaches the test app without a new version. */
+import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync, readdirSync, realpathSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { pathToFileURL } from 'node:url';
+import { basename, join, resolve } from 'node:path';
+import { checkWords, checkSound } from './check_class.mjs';
+import { lessonOf } from './voice/from.mjs';
+const js = f => JSON.parse(readFileSync(f, 'utf8')), sha = b => createHash('sha256').update(b).digest('hex');
+const list = out => (existsSync(join(out, 'index.json')) ? js(join(out, 'index.json')) : { v: 1, classes: {} });
+/** the newest printing of a pack that is out */
+export const packOf = (id, dir) => { const e = js(join(dir, 'index.json')).topics.filter(t => t.id === id).sort((a, b) => b.version - a.version)[0]; return e && js(join(dir, e.file)); };
+export async function giveOut(folder, out, topics, only = []) {
+  const id = basename(resolve(folder)), P = packOf(id, topics), L = await lessonOf(folder), l = list(out), given = [], no = []; if (!P) return { given, no: [`${id} is not a topic that is out`] };
+  for (const [part, boards] of Object.entries(L)) {
+    if (only.length && !only.includes(part)) continue; const p = P.parts.find(x => x.id === part), k = `${id}/${part}`; if (!p) { no.push(`${k}: the topic has no such part`); continue; }
+    const w = checkWords(boards), s = w.fix.length ? { fix: [] } : checkSound(folder, part, boards), bad = [...w.fix, ...s.fix, ...(s.none ? ['not recorded'] : [])]; if (bad.length) { no.push(`${k}: ${bad[0]}`); continue; }
+    const take = js(join(folder, `${part}.take.json`)), text = JSON.stringify({ t: p.t, topic: P.plan.topic, boards, take }), ogg = readFileSync(join(folder, `${part}.ogg`)); mkdirSync(join(out, id), { recursive: true });
+    const e = { t: p.t, secs: Math.round(take.end), n: Buffer.byteLength(text), sha: sha(text), on: ogg.length, osha: sha(ogg) }; if (JSON.stringify(l.classes[k]) === JSON.stringify(e)) continue;
+    writeFileSync(join(out, id, part + '.json'), text); copyFileSync(join(folder, `${part}.ogg`), join(out, id, part + '.ogg')); l.classes[k] = e; given.push(k);
+  }
+  writeFileSync(join(out, 'index.json'), `{"v":1,"classes":{${Object.keys(l.classes).sort().map(k => `\n${JSON.stringify(k)}:${JSON.stringify(l.classes[k])}`).join(',')}\n}}\n`); return { given, no };
+}
+export function checkOut(out, topics) {
+  const bad = [], l = list(out).classes; for (const [k, e] of Object.entries(l)) { const [id, part] = k.split('/'), f = join(out, k); if (!existsSync(f + '.json') || !existsSync(f + '.ogg')) { bad.push(k + ': a file is missing'); continue; } if (sha(readFileSync(f + '.json')) !== e.sha || sha(readFileSync(f + '.ogg')) !== e.osha) bad.push(k + ': its sum is another'); if (!packOf(id, topics)?.parts.some(p => p.id === part)) bad.push(k + ': its part is gone from the topic'); }
+  for (const d of existsSync(out) ? readdirSync(out, { withFileTypes: true }).filter(x => x.isDirectory()) : []) for (const f of readdirSync(join(out, d.name))) if (!l[`${d.name}/${f.replace(/\.(json|ogg)$/, '')}`]) bad.push(`${d.name}/${f} is in no line of the list`); return bad;
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
+  const at = n => new URL(`../${n}/`, import.meta.url).pathname, [folder, ...only] = process.argv.slice(2);
+  if (folder) { const r = await giveOut(folder, at('classes'), at('topics'), only); console.log(`${r.given.length} given out: ${r.given.join(' ')}`); if (r.no.length) console.log('left out:\n  ' + r.no.join('\n  ')); }
+  const b = checkOut(at('classes'), at('topics')); console.log(b.length ? b.join('\n') : `${Object.keys(list(at('classes')).classes).length} classes are out, every file whole`); process.exit(b.length ? 1 : 0);
+}

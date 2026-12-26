@@ -27,6 +27,6 @@ async function load(what) {
 }
 export const LESSONS = {
   again: BACK, solved, idOf: async what => { const [t, id] = cut(what); return id || (lessonFor(t) ? lessonFor(t).id : (await TOPICS.forTopic(t))[0] || ''); },
-  all, load, board: (id, part) => hasBoard(id, part) || (!!part && MADE.has(`${id}/${part}`)), maker: () => import('./maker.js').then(m => m.MAKER), key: keyOf, pieces, plain, show, picture, topics: TOPICS,
+  all, load, board: (id, part) => hasBoard(id, part) || (!!part && MADE.has(`${id}/${part}`)), maker: () => import('./maker.js').then(m => m.MAKER), recorded: () => import('./recorded.js').then(async m => { await m.REC.start(); void m.REC.look(); return m.REC; }), key: keyOf, pieces, plain, show, picture, topics: TOPICS,
   practice: async what => { const o = own(what); if (o) { const make = await o.practice(); return async part => make(part); } const p = await packOf(what); return part => (p ? TOPICS.practice(p.pack.id, part) : []); },
 };

@@ -29,6 +29,7 @@ for pkg in $VAR instrument-serif gloock; do
 done
 # topics are downloaded, never put into the app (his word, 25 December): it only carries the list, so that School can say what there is without internet
 mkdir -p "$OUT/topics"; echo '{"v":1,"topics":[]}' > "$OUT/topics/index.json"; cp topics/index.json "$OUT/topics/known.json"
+mkdir -p "$OUT/classes"; cp classes/index.json "$OUT/classes/index.json"   # the recorded classes too: only their list
 python3 tools/voice_sums.py "$OUT/voice"
 # the new shell, built by shell/ (npm run build) into build/shell
 if [ -f build/shell/shell.js ]; then mkdir -p "$OUT/shell"; cp build/shell/shell.js build/shell/shell.css "$OUT/shell/"

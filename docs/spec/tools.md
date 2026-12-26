@@ -36,6 +36,7 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
 | TD-16 | **The toolbar stops growing; the rest of the tools are scrolled to**, and it shows that more are hidden (DESK-10). "The tools in them should be scrollable, instead of extending it further ... and it should be indicated that there are more tools hidden." | P, 23 Dec |
 | TD-17 | **Bearings are drawn with all four poles**, north, east, south and west (DIA-08). "I love drawing those poles ... then drawing my bearings." | P, 23 Dec |
 | TD-18 | **The shapes list must be complete: every four-sided shape, the square first** (FIG-12). "I saw rectangle, octagon, parallelogram ... they are not complete because I didn't see a square." | P, 23 Dec |
+| TD-19 | **Only the Night Dial, as one more choice for the maths keyboard**, whatever theme is active; the app's own keyboard stays the first. The Slip is not made for the keyboard (it stays a design of the calculator). | P, 26 Dec |
 | TD-10 | No teacher is needed for now: Claude checks the constructions, formula sheet and tables, and he tests them himself. | P, 22 Dec |
 | TD-07 | When a rough sheet is full he adds another; a sheet does not grow without end. | Claude's proposal, part of TD-06 |
 
@@ -112,7 +113,7 @@ Units: the page is 600 wide, a line is 32 high, writing runs from 68 to 586.
   - Rule: a card over the page, moved by its heading, opened and closed in 200 ms, folded to a small strip. It has its own keys, so ours close while it is open; roots, fractions and powers look as they do on the page. A tap on the page moves the place, without opening our keys; our keys opening folds it. It keeps its place, mode and sum.
 - [x] **CALC-14** Two designs · MVP · T2 · Built · both · TD-11 · Phone ✓ 22 Dec
   - Rule: The Slip (his own paper let into a card of the app's colour) and The Night Dial (near-black, round keys, orange signs). Settings > Look and writing > Calculator design. A change to what one does is a change to both; every test runs in both.
-- [ ] **KEYS-S1** The whole keyboard in both styles · Later · after T3 · Not built · both · TD-12
+- [x] **KEYS-S1** The Night Dial for the whole keyboard · Later · after T3 · Built · both · TD-12, TD-19
 - [x] **CALC-10** Three modes · MVP · T2 · Built · both · TD-09 · Phone ✓ 22 Dec
   - Rule: Basic, Scientific and Intelligent stand on the card's heading, one tap apart. The sum on the card stays when the mode changes, and the card opens in the mode he left. Each mode only adds to the one before it; the sums and the answers are the same in all three.
 - [x] **CALC-11** Basic · MVP · T2 · Built · auto · TD-09

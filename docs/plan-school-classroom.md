@@ -214,3 +214,5 @@ Google's page for the Gemini API says two things: whoever uses it must be 18 or 
 1. Gemini is left out of the public app; Groq, OpenRouter, Cohere and others answer instead. Their own rules on age must be read in the same way first.
 2. Amani's voice is Gemini's. In the public app the classes would come ready recorded, made by him and downloaded, as the Quadratic class is now, and no phone would make its own. Whether recordings made with it may be given to people under 18 has to be asked of Google.
 3. Or a paid agreement through our own server, with the subscription. The rule on age holds there too, unless another contract says otherwise.
+
+**He answered (26 December):** there is no Gemini in the public app; its classes are recorded ones, built in or downloaded. "Don't take off the Gemini feature yet": until he decides to launch it publicly, his keys, the voice and the class maker stay as they are. Claude Duet records the classes on its own (`classes/kit/`), while the app is built further here. Still open, and to be asked of Google before the launch: whether recordings made with its voice may be given to people under 18.

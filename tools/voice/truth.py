@@ -6,9 +6,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import record as r
 from faster_whisper import WhisperModel
 les, *parts = sys.argv[1:]; m = WhisperModel('small.en', compute_type='int8', cpu_threads=int(os.environ.get('SF_THREADS', 2)))
-B = json.loads(subprocess.run(['node', '--input-type=module', '-e', f"import {{boardsFor,bind,parse}} from '{r.ROOT}/engine/boards.js';const A=await boardsFor('{les}');console.log(JSON.stringify(Object.fromEntries(Object.entries(A).map(([k,b])=>[k,b.map(x=>({{w:x.s.map(s=>parse(s[0]).words),m:bind(x).marks}}))]))))"], capture_output=True, text=True, check=True).stdout)
+B = r.node('marks', les); D = r.place(les)
 for p in parts:
-    f = f'{r.ROOT}/src/voice/{les}/{p}'; J = json.load(open(f + '.json')); pcm = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f + '.ogg', '-ar', '16000', '-ac', '1', '-f', 's16le', '-'], capture_output=True).stdout, np.int16).astype(np.float32) / 32768
+    f = f'{D}/{p}'; J = json.load(open(r.times(les, p))); pcm = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f + '.ogg', '-ar', '16000', '-ac', '1', '-f', 's16le', '-'], capture_output=True).stdout, np.int16).astype(np.float32) / 32768
     seg, _ = m.transcribe(pcm, word_timestamps=True, condition_on_previous_text=False); H, T = [], []
     for s in seg:
         for w in s.words:

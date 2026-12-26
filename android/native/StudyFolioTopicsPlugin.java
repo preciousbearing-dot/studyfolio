@@ -23,6 +23,7 @@ import java.util.concurrent.Executors;
 public class StudyFolioTopicsPlugin extends Plugin {
     private static final String BASE = "https://raw.githubusercontent.com/preciousbearing-dot/studyfolio/main/topics/";
     private static final String VOICE = BASE.replace("/topics/", "/src/voice/");
+    private static final String CLASSES = BASE.replace("/topics/", "/classes/");
     private static final int LONGEST = 4_000_000;
     private final ExecutorService work = Executors.newSingleThreadExecutor();
 
@@ -35,6 +36,13 @@ public class StudyFolioTopicsPlugin extends Plugin {
     @PluginMethod
     public void voice(PluginCall call) {
         fetch(call, VOICE, "[a-z]{1,20}/[a-z]{1,20}\\.ogg", true);
+    }
+
+    /** One of the classes recorded for a topic (src/js/recorded.js), or their list: text, and her voice as base64. */
+    @PluginMethod
+    public void recorded(PluginCall call) {
+        boolean sound = call.getString("name", "").endsWith(".ogg");
+        fetch(call, CLASSES, sound ? "[a-z][a-z-]{0,39}/[a-z][a-z0-9]{0,19}\\.ogg" : "index\\.json|[a-z][a-z-]{0,39}/[a-z][a-z0-9]{0,19}\\.json", sound);
     }
 
     private void fetch(PluginCall call, String from, String names, boolean sound) {

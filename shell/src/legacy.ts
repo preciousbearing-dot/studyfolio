@@ -128,6 +128,17 @@ export interface WorkApi {
   now(): Promise<boolean>;
 }
 export const work = (): WorkApi | null => (window as unknown as { WORK?: WorkApi }).WORK ?? null;
+/** The classes Amani recorded for the topics (src/js/recorded.js). */
+export interface RecordedApi {
+  on(f: () => void): () => void;
+  has(key: string): boolean;
+  state(key: string): { here: boolean; secs: number; bytes: number; busy: boolean; now: boolean; share: number; off: boolean; bad: string } | null;
+  pack(id: string): { of: number; left: number; bytes: number; busy: number; share: number; off: boolean; bad: string };
+  get(keys: string[]): Promise<boolean>;
+  all(id: string): Promise<boolean>;
+  drop(id: string): void;
+  remove(key: string): Promise<void>;
+}
 export interface MakerApi {
   on(f: () => void): () => void;
   can(): Promise<string>;
@@ -151,6 +162,7 @@ export interface LessonApi {
   /** Is it taught in the Classroom too? */
   board(id: string, part?: string): boolean;
   maker(): Promise<MakerApi>;
+  recorded(): Promise<RecordedApi>;
   /** The lessons of a topic of School, by the names they are asked for. */
   all(topic: string): Promise<string[]>;
   topics: TopicsApi;

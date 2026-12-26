@@ -10,7 +10,7 @@
    a day without recordings: Google gives about ten free ones a day, and the line goes on when they are back. While Android keeps the app alive (work.js) it
    goes on with the screen off or another app in front. */
 import * as C from '../engine/classplan.js';
-import { cut, lay } from '../engine/heard.js';
+import { cut, holes, lay, patch } from '../engine/heard.js';
 import { floats, ogg, slower, wav } from '../engine/ogg.js';
 import { faults, sign } from '../engine/boards.js';
 import { testPart } from '../engine/pack.js';
@@ -18,6 +18,7 @@ import { MADE } from './made.js';
 import { createBoard } from './board.js';
 import { VOICE } from './voice.js';
 import { TOPICS } from './topics.js';
+import { REC } from './recorded.js';
 
 const SR = 24000, heard = new Set(), tell = () => heard.forEach(f => f());
 let job = null, last = {};      /* last[key]: what went wrong, or how it went, until it is made again */
@@ -59,8 +60,8 @@ async function drawable(part, talk) {
 }
 
 /* ---------- her voice ---------- */
-async function say(A, boards, stop) {
-  const turns = C.turns(boards), long = turns.reduce((a, t) => a + t.words.length, 0) / 2.45, more = { signal: stop, heard: s => at('voice', Math.min(0.97, s / long), 'Amani is recording…') };
+async function say(A, boards, stop, some) {
+  const turns = some || C.turns(boards), long = turns.reduce((a, t) => a + t.words.length, 0) / 2.45, more = { signal: stop, heard: s => at('voice', Math.min(0.97, s / long), 'Amani is recording…') };
   if (!DATA.classes) DATA.classes = {}; const kept = DATA.room?.voice, first = typeof kept === 'string' && /^voice_\w+$/.test(kept) ? kept : C.VOICE.id;
   try { return { turns, ...(await A.speak(C.speech(turns, first), more)) }; }
   catch (e) {
@@ -82,8 +83,8 @@ async function pack(wave) {
 }
 
 /* ---------- one class ---------- */
-/* the second making of the class maker: her pen writes what she explains. A class of the first one can be made again */
-const NOW = 2;
+/* 2: her pen writes what she explains. 3: no word is missing, and she writes less than she says. An older class can be made again */
+const NOW = 3;
 async function make(key, topic, part) {
   const A = await ai(), stop = job.stop.signal, halt = () => { if (stop.aborted) throw Object.assign(new Error(), { code: 'stopped' }); }; at('words', 0, 'Preparing the class…');
   let w = await MADE.words(key); const own = JSON.stringify(part).length + ':' + part.t + ':' + NOW; if (!w || w.of !== own || faults(w.boards || []).length) {
@@ -94,9 +95,18 @@ async function make(key, topic, part) {
   if (w.sound?.length) v = { turns: C.turns(w.boards), sound: w.sound };
   else { at('voice', 0, 'Amani is getting ready to speak…'); v = await say(A, w.boards, stop); await MADE.keep('words', { ...w, sound: v.sound }).catch(() => {}); }
   halt();
-  const wave = floats(v.sound);
-  at('listen', 0, 'Tying her pen to her words…'); let l = null; if (A.has('groq')) try { l = await A.hear(b64(wav(slower(wave, SR), 16000)), 'audio/wav', { signal: stop, prompt: 'x squared, plus six x, equals minus one. b squared minus four a c, all over two a.' }); } catch (e) { if (['stopped', 'offline'].includes(e.code)) throw e; }
-  const L = lay(v.turns, l, wave, SR), r = cut(w.boards, needs, v.turns, L, wave, SR), p = await pack(r.wave); halt();
+  let wave = floats(v.sound);
+  at('listen', 0, 'Listening to every word…');
+  const listen = async (turns, z) => { let l = null; if (A.has('groq')) try { l = await A.hear(b64(wav(slower(z, SR), 16000)), 'audio/wav', { signal: stop, prompt: 'x squared, plus six x, equals minus one. b squared minus four a c, all over two a.' }); } catch (e) { if (['stopped', 'offline'].includes(e.code)) throw e; } return lay(turns, l, z, SR); };
+  let L = await listen(v.turns, wave);
+  /* her voice went blank somewhere: those sentences are said again, and only when they are whole is it a class (his word, 26 December) */
+  for (let n = 0, bad = holes(v.turns, L); bad.length; n++) {
+    if (n === 2 || bad.length > v.turns.length / 2) { await MADE.keep('words', { ...w, sound: null }).catch(() => {}); throw Object.assign(new Error(), { code: 'broken_off', say: 'Her voice broke off in the middle, so this class is recorded again.' }); }
+    at('listen', 0.3, bad.length === 1 ? 'One sentence was not whole. Amani says it again…' : `${bad.length} sentences were not whole. Amani says them again…`);
+    const few = bad.map(k => v.turns[k]), more = await say(A, null, stop, few), z = floats(more.sound), M = await listen(few, z), p = patch(v.turns, bad, L, wave, M, z, SR); halt();
+    wave = p.wave; L = lay(v.turns, null, wave, SR, p); bad = holes(v.turns, L);
+  }
+  const r = cut(w.boards, needs, v.turns, L, wave, SR), p = await pack(r.wave); halt();
   await MADE.keep('classes', { id: key, boards: w.boards, take: r.take, ...p }); await MADE.drop('words', key);
   DATA.classes[key] = { at: Date.now(), secs: Math.round(r.take.end), t: part.t, topic, by: w.by, sure: L.sure ? 1 : 0, v: sign(w.boards), mk: NOW }; save();
 }
@@ -105,14 +115,16 @@ async function make(key, topic, part) {
 const plan = () => { let m = DATA.making; if (!m || typeof m !== 'object') m = DATA.making = { q: [] }; if (!Array.isArray(m.q)) m.q = []; m.q = m.q.filter(k => /^[a-z0-9-]+\/[a-z0-9-]+$/i.test(k)); if (!m.tries || typeof m.tries !== 'object') m.tries = {}; return m; };
 /* the parts that can be taught: a test has nothing to teach (MakeClass.tsx asks the same) */
 const teach = P => { const t = testPart(P); return P.parts.filter(p => p.b.length > 2 && p.id !== t); };
-const good = key => { const c = DATA.classes?.[key]; return !!c && c.mk === NOW; };
+const good = key => { const c = DATA.classes?.[key]; return !!c && (c.mk === NOW || c.by === 'amani'); };
+/* a class that Amani has recorded for everyone is downloaded, never made (recorded.js) */
+const mine = async l => { await REC.start(); return l.filter(k => !REC.has(k)); };
 /* Google counts its days by the clock of California: when is it midnight there? (and ten minutes, to be sure) */
 export function nextDay(now = Date.now()) { const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(now), v = t => +p.find(x => x.type === t).value; return now + (24 * 60 - v('hour') * 60 - v('minute') + 10) * 60000; }
 const partOf = async key => { const [id, p] = key.split('/'), o = await TOPICS.pack(id), part = o?.pack.parts.find(x => x.id === p); return part ? { topic: o.pack.topic, part } : null; };
 /* "Make every class by itself": the topic he is in first, then the others in their order; classes of the first maker last */
 async function fill() {
   if (!window.WORK?.auto().classes) return; const here = await TOPICS.all(), at0 = typeof DATA.room?.last === 'string' ? DATA.room.last.split('|')[0] : '', no = plan().tries; let old = '';
-  for (const h of here.sort((a, b) => (b.topic === at0) - (a.topic === at0))) { const o = await TOPICS.pack(h.id); for (const p of o ? teach(o.pack) : []) { const k = `${h.id}/${p.id}`; if (good(k) || no[k] >= 3) continue; if (DATA.classes?.[k]) { old ||= k; continue; } plan().q.push(k); save(); return; } }
+  for (const h of here.sort((a, b) => (b.topic === at0) - (a.topic === at0))) { const o = await TOPICS.pack(h.id); for (const p of o ? teach(o.pack) : []) { const k = `${h.id}/${p.id}`; if (good(k) || no[k] >= 3 || !(await mine([k])).length) continue; if (DATA.classes?.[k]) { old ||= k; continue; } plan().q.push(k); save(); return; } }
   if (old) { plan().q.push(old); save(); }
 }
 let timer = 0, lined = null, made = 0;
@@ -155,7 +167,7 @@ export const MAKER = {
   /* first: before the others (but after the one that is being made). He asked for them, so one that failed before has its turns again */
   async add(keys, first) { const m = plan(), l = keys.filter(k => !(job && job.key === k)), rest = m.q.filter(k => !l.includes(k)), k0 = job ? rest.splice(0, 1) : []; m.q = first ? [...k0, ...l, ...rest] : [...k0, ...rest, ...l]; for (const k of l) { delete m.tries[k]; delete last[k]; } m.hold = 0; if (m.why !== 'used') m.wait = 0; else if (first && keys.length === 1) m.wait = 0; save(); tell(); window.WORK?.ask(); return run(); },
   /* every part of a topic that has no class yet */
-  async all(id) { const o = await TOPICS.pack(id); return o ? MAKER.add(teach(o.pack).map(p => `${id}/${p.id}`).filter(k => !good(k))) : undefined; },
+  async all(id) { const o = await TOPICS.pack(id); return o ? MAKER.add((await mine(teach(o.pack).map(p => `${id}/${p.id}`))).filter(k => !good(k))) : undefined; },
   /* goes on: after the app was opened again, a pause, or online again */
   go() { const m = plan(); if (m.hold) return Promise.resolve(); return run(); },
   goOn() { const m = plan(); m.hold = 0; if (m.why !== 'used') m.wait = 0; save(); return run(); },

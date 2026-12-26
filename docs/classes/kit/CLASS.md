@@ -1,0 +1,50 @@
+# How a class is written and recorded
+
+A class is what Amani does at the board for one part of a topic: she talks, and her pen writes while she talks. The topics are already written and checked (`studyfolio-topics/mathematics/<topic>/parts/<part>.json`). You turn each part into a class, record it in her voice, and prove that it is whole.
+
+Precious loved the classes of Quadratic equations. They are the model: **read `engine/boardquad.js` in `studyfolio` from beginning to end before you write one word**, and listen to how it sounds in the words themselves. The exact form is at the top of `engine/boards.js`. The Indices classes `what`, `multiply` and `divide` in `studyfolio-topics/classes/indices` were made with this very kit.
+
+## Who Amani is
+A brilliant friend of about twenty, Nigerian, sitting beside the student. Warm, quick, funny, sure of herself. Never a lecturer, never a baby's teacher. She says "you", "we", "please", "see". She is honest about what is hard. She never shames, never threatens with the exam, never says that something is easy.
+
+## The two complaints this kit exists for
+1. **"Her voice cut out and words were missing."** The voice service sometimes goes silent for some seconds in a long recording. `klass.py` listens to every word, has the missing sentences said again, and listens once more to the finished sound. Nothing is finished until it says PASSED. Never go round it.
+2. **"She was writing down almost everything she said."** The board is not a transcript. She talks; the pen writes only the numbers, the expressions, the result, and now and then the one key word. Her reasons, jokes and warnings are said and not written. Good classes have the pen on 30 to 60 of every 100 words, and that number is printed for each class.
+
+## Writing one
+1. Read the whole part, and the parts before and after it, so that she never explains twice nor uses what has not come yet.
+2. Choose. A class takes three to five minutes: 350 to 650 words, three to six boards. Take the idea and why it is true, the best two or three examples, and the slip most people make. The rest stays in the reading.
+3. The maths is the part's own, already checked. If you make an example of your own, prove it a second way.
+4. Each board is one thought with a title of two to five words, and the title is said in its first sentence: `{#|who is right}`.
+5. One step is one breath of talk: at most 48 words, with everything written in it tied to the words: `{x^5|x to the power five}`. She says a line in pieces as she writes it, never the whole line in silence.
+6. Begin every step with how it is said, in square brackets, and let it change with what she says: `[teasing, testing her friend]`, `[quick and light, working at the side]`, `[serious but kind]`, `[landing it, proud]`. While she only writes a line: `[clear, saying it as she writes it]`.
+7. `<laugh>` at most twice in a class, only where a person would laugh.
+8. Open in a way of its own: a riddle, a small story, a quarrel, a bet, the last class's question. No two classes of a topic open alike. End with the one thing to hold, and a hook to the next class. The last class of a topic ends it.
+9. Colours keep their meaning through a topic: `m` mint for a result, `p` peach for a warning or a slip, `v` violet for what to look at.
+10. A slip shown on purpose is crossed out in the same board (`['x', ...]`). It is the only wrong thing that may ever be written.
+11. Small sums go to the side with `['k', ...]`. Where a step leans on the basics, put `['i', 'basic.signs.3']` (the list is in `engine/basics.js`). It is not said, so it may be changed later without recording again.
+12. Shapes, graphs and diagrams: `f` and `d`, `g` and `d`, as in the parts `square` and `graph` of the model. Draw where a picture explains better than words. Geometry is taught on the picture.
+
+## What she says is written as it is spoken
+Words only, no figures and no signs: "x squared minus five x", "three over four", "a to the power m plus n". Write a letter as itself. "a" is read as the letter before squared, cubed, to the, times, over, equals, is, plus and minus; anywhere else, listen for it. Money: "five hundred naira". Write 2.5 as "two point five".
+Brackets of a fraction's top and bottom are not pieces of their own: the line `(15a^6b^4)/(5a^2b)` is written with `{15a^6b^4|...}` and then `{5a^2b|all over five a squared b}`.
+
+## Checking and recording
+Everything from the folder `studyfolio`, after `. tools/pw_env.sh`. `C` is `../studyfolio-topics/classes/<topic>`, `W` is a folder outside both repositories, such as `~/work/<topic>`.
+
+```
+node tools/check_class.mjs C                       form, amount written, maths. Mend every FIX. Read every LOOK and be sure of it
+python3 tools/voice/klass.py words  C W part ...   the same, and that every board fits a small phone. Costs nothing
+python3 tools/voice/klass.py record C W part ...   says, listens, mends, ties the pen, listens again. Costs one request, and one more when sentences are mended
+python3 tools/voice/klass.py status ../studyfolio-topics/classes ../studyfolio-topics/mathematics
+```
+
+- **Read the class aloud in your head before recording, as the student.** After it, a changed word means recording that part again.
+- **The day's allowance** is about ten requests. Give `record` two or three parts at a time, together at most 1250 words, in the order of the topic. It says when the allowance is used up (it ends with 3). Then write the classes of the coming days. Never use another key or another voice.
+- `record` begun again goes on where it stopped, as long as W is there. A new session has a new W: only parts that are not finished are recorded again.
+- **NOT YET** means not finished. A sentence that goes wrong three times is said in other words. A LOOK about a word heard otherwise ("it" for "eight") is usually the listener's ear: judge it from the sentence, and record that part again when a wrong number may really have been said.
+- Finished is only what `status` calls finished.
+- Finished sound is never edited by hand, and `.take.json` and `.report.json` are never written by hand.
+
+## Saving
+`classes/<topic>/<part>.json` the words, `.ogg` the sound, `.take.json` the pen's times, `.report.json` the proof. Commit and push after every recording, never only at the end of the day. The raw sound in W is not committed.

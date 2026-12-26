@@ -78,6 +78,9 @@ jobs:
           node tests/engine/pictures.mjs
           node tests/engine/calculus.mjs
           node tests/engine/amani.mjs
+          node tests/engine/heard.mjs
+          node tests/engine/klass.mjs
+          node tools/classes.mjs
           node tools/topics.mjs
           node tests/engine/quads.mjs 60
           node tests/engine/solid.mjs

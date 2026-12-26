@@ -1,15 +1,24 @@
 {
- "version": "0.41.0",
+ "version": "0.42.0",
  "notes": [
-  "Faster typing: the keys answer about a third quicker on full pages.",
-  "Save as PDF: a page, some pages or a whole notebook becomes a PDF, on A4, with or without the lines. Hold a notebook in the Library, or open Pages inside it. You can also print from there.",
-  "Words while you write: on the ABC tab up to three words stand above the keys. Touch one to finish it. It knows the words of your lessons and those already on your page, sees a slip like therefroe, and needs no internet. You can switch it off in Settings, Notebook.",
-  "Files in the Library: keep past questions, a textbook in PDF or a photo of your teacher's notes next to your notebooks. They open without internet, at the page where you were.",
-  "Solve this page: from a page of a file, frame the questions and have them read into a notebook, or show the page to Amani and ask.",
-  "A guided tour: new students see every key, tab and tool in their first notebook. You can watch it in Settings, The app, Show me round a notebook.",
-  "Two more free AI services for Amani: Cohere, which also reads photos, and Z.ai. Add their keys in Settings, Amani, AI keys."
+  "Amani's recorded classes: some parts of a topic now have a class that Amani recorded ahead, checked word by word. Get one in the lesson, or all of a topic at once; then they play without internet. The first three are in Indices, and more arrive without an update of the app.",
+  "Classes made on your phone are whole: every word is checked now. Where her voice broke off, that sentence is recorded again before you see the class.",
+  "Less on the board: in the classes made on your phone Amani talks more and writes only the numbers, the expressions and the main ideas.",
+  "The Night Dial: a second look for the maths keyboard, dark with a glow, for every theme. Settings, Look, Keyboard."
  ],
  "older": [
+  {
+   "version": "0.41.0",
+   "notes": [
+    "Faster typing: the keys answer about a third quicker on full pages.",
+    "Save as PDF: a page, some pages or a whole notebook becomes a PDF, on A4, with or without the lines. Hold a notebook in the Library, or open Pages inside it. You can also print from there.",
+    "Words while you write: on the ABC tab up to three words stand above the keys. Touch one to finish it. It knows the words of your lessons and those already on your page, sees a slip like therefroe, and needs no internet. You can switch it off in Settings, Notebook.",
+    "Files in the Library: keep past questions, a textbook in PDF or a photo of your teacher's notes next to your notebooks. They open without internet, at the page where you were.",
+    "Solve this page: from a page of a file, frame the questions and have them read into a notebook, or show the page to Amani and ask.",
+    "A guided tour: new students see every key, tab and tool in their first notebook. You can watch it in Settings, The app, Show me round a notebook.",
+    "Two more free AI services for Amani: Cohere, which also reads photos, and Z.ai. Add their keys in Settings, Amani, AI keys."
+   ]
+  },
   {
    "version": "0.40.0",
    "notes": [
@@ -64,12 +73,6 @@
    "version": "0.34.0",
    "notes": [
     "The lessons are here: 34 topics of Mathematics can be downloaded in School, one by one or a whole class at once."
-   ]
-  },
-  {
-   "version": "0.33.0",
-   "notes": [
-    "The new look on every screen: Home with your three steps for today, your progress and your collection, and a magnifier that finds anything."
    ]
   }
  ]

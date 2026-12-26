@@ -1,6 +1,6 @@
 """The class maker (0.35.0, src/js/maker.js): a class made out of a part of a downloaded lesson: written by a stand-in for a free model, spoken by a stand-in for
 her voice, tied, kept, played in the Classroom, made again, taken away; no key, a used-up voice (the words are kept), another account's voice, no model at all.
-Run after tools/build_www.sh: python3 tests/test_classes.py [make bad line all]     (all: every part of every topic laid out on the board, in four pieces: all1 .. all4)"""
+Run after tools/build_www.sh: python3 tests/test_classes.py [make bad line recorded all]     (all: every part of every topic laid out on the board, in four pieces: all1 .. all4)"""
 import json, os, pathlib, sys
 from playwright.sync_api import sync_playwright
 from aiphone import PHONE
@@ -29,8 +29,8 @@ def make(p):
     d = ev("(async()=>{const r=await new Promise(k=>{const q=indexedDB.open('studyfolio-classes');q.onsuccess=()=>{q.result.transaction('classes').objectStore('classes').getAll().onsuccess=e=>k(e.target.result[0])}});return [r.mime,r.sound.length,r.take.end]})()"); check('its sound is small', d[0] == 'audio/ogg' and d[1] < d[2] * 6000, d)
     # the pen begins each piece when its first word is said (the hums tell where the words are)
     ev('BOARD.go(1,1)'); A.w(1500); check('begun in the middle, the sound is there too', abs(ev('BOARD.now()-BOARD.heard()')) < 0.25); A.pic('c4'); A.back(); A.w(300)
-    A.back(); A.back(); A.back(); A.w(300); pg.click('#shell .sh-tab >> text=Class'); A.w(600); check('it stands in the Classroom', 'Made for you' in A.txt() and '1 class' in A.txt()); pg.locator('text=Made for you').scroll_into_view_if_needed(); A.pic('c5'); pg.reload(); A.w(2500)
-    ev("typeof SHELL"); pg.click('#shell .sh-tab >> text=Class'); A.w(600); pg.locator('.sh-classroom section', has_text='Made for you').locator('.sh-part').first.click(); A.wait('!!window.BOARD&&BOARD.now()>1', 20000); check('and plays after the app was closed, without internet', ev('BOARD.voice()') == 'here'); A.done('make')
+    A.back(); A.back(); A.back(); A.w(300); pg.click('#shell .sh-tab >> text=Class'); A.w(600); check('it stands in the Classroom', 'Your classes' in A.txt() and '1 class' in A.txt()); pg.locator('text=Your classes').scroll_into_view_if_needed(); A.pic('c5'); pg.reload(); A.w(2500)
+    ev("typeof SHELL"); pg.click('#shell .sh-tab >> text=Class'); A.w(600); pg.locator('.sh-classroom section', has_text='Your classes').locator('.sh-part').first.click(); A.wait('!!window.BOARD&&BOARD.now()>1', 20000); check('and plays after the app was closed, without internet', ev('BOARD.voice()') == 'here'); A.done('make')
 
 def bad(p):
     A = app(p, {}); part(A); check('without a key it says which', 'your free Google key' in A.txt()); A.tap('Add a free key', 500); check('and leads there', 'Google Gemini' in A.txt()); A.done('no key')
@@ -43,8 +43,8 @@ def bad(p):
 
 def line(p):
     """the whole topic, one class after another; paused, closed in the middle, opened again; nothing that was done is done twice"""
-    A = app(p, {'gemini': 'AIza-made-up-key-1234', 'groq': 'gsk_made-up-key-5678'}); ev = A.ev; pg = A.pg; ev("(window.voices=()=>PHONE.asks.filter(a=>a.path==='/interactions').length,0)"); part(A); A.back(); check('the lesson offers all its classes', 'Make all ' in A.txt(), A.txt()[:300]); A.pic('q1')
-    A.tap('Make all', 300); A.wait('MAKER.line().now', 20000); all_ = ev('DATA.making.q'); check('every part stands in the line, a test does not', len(all_) >= 10 and len(set(all_)) == len(all_), all_); A.pic('q2')
+    A = app(p, {'gemini': 'AIza-made-up-key-1234', 'groq': 'gsk_made-up-key-5678'}); ev = A.ev; pg = A.pg; ev("(window.voices=()=>PHONE.asks.filter(a=>a.path==='/interactions').length,0)"); part(A); A.back(); check('the lesson offers all its classes', 'Make the other ' in A.txt(), A.txt()[:300]); A.pic('q1')
+    A.tap('Make the other', 300); A.wait('MAKER.line().now', 20000); all_ = ev('DATA.making.q'); check('every part stands in the line, a test does not', len(all_) >= 10 and len(set(all_)) == len(all_), all_); A.pic('q2')
     A.wait('Object.keys(DATA.classes||{}).length>=1', 60000); check('the next one begins by itself', ev('DATA.making.q.length') == len(all_) - 1); A.wait("MAKER.line().now?.step==='listen'", 60000); now = ev('MAKER.line().now.key'); v = ev('voices()')
     pg.reload(); A.w(2600); ev(f'(PHONE.words={WORDS},0)'); A.wait('window.MAKER&&(MAKER.line().now||Object.keys(DATA.classes).length>1)', 20000); check('opened again it goes on by itself, with the same class', now in ev('[MAKER.line().now&&MAKER.line().now.key,...Object.keys(DATA.classes)]'), now)
     A.wait(f"DATA.classes['{now}']", 60000); check('her voice was not asked for again: what was recorded is kept', ev(f"PHONE.asks.filter(a=>a.path==='/interactions').length") <= 1, v)
@@ -53,6 +53,21 @@ def line(p):
     ev("PHONE.mode.voice=''"); ev('DATA.making.wait=Date.now()+700;0'); ev('MAKER.go()'); A.wait(f'Object.keys(DATA.classes).length>{n}', 60000); check('and goes on when it is back', True)
     ev('MAKER.clear()'); A.wait('!MAKER.line().now&&!DATA.making.q.length', 20000); done = ev('Object.keys(DATA.classes).length'); ev('WORK.auto().classes=1'); ev('MAKER.go()'); A.wait(f'Object.keys(DATA.classes).length>{done}', 60000); check('"Make every class" finds the next one itself', True); ev('WORK.auto().classes=0'); ev('MAKER.clear()'); A.w(300)
     k = ev("(()=>{const k=Object.keys(DATA.classes)[0];delete DATA.classes[k].mk;save();return k})()"); check('a class of before is known as old, and still plays', ev(f"MAKER.state('{k}').old") is True); A.done('line')
+
+def recorded(p):
+    """a class Amani recorded for everyone (classes/): got, watched, taken off, a whole topic at once, broken off, damaged; never made on the phone too"""
+    ix = json.loads((ROOT / 'topics/index.json').read_text())['topics']; e = max((t for t in ix if t['id'] == 'indices'), key=lambda t: t['version']); C = ROOT / 'classes'; keys = json.loads((C / 'index.json').read_text())['classes']; mine = [k for k in keys if k.startswith('indices/')]
+    import base64; rec = {'index.json': (C / 'index.json').read_text(), **{f'{k}.json': (C / f'{k}.json').read_text() for k in mine}}; ogg = {f'{k}.ogg': base64.b64encode((C / f'{k}.ogg').read_bytes()).decode() for k in mine}
+    A = app(p, {'gemini': 'AIza-made-up-key-1234'}, {'index.json': (ROOT / 'topics/index.json').read_text(), e['file']: (ROOT / 'topics' / e['file']).read_text()}); ev = A.ev; pg = A.pg
+    ev("([r,o])=>{window.CALLS=[];window.NET='';Capacitor.Plugins.StudyFolioTopics.recorded=async({name})=>{CALLS.push(name);await new Promise(k=>setTimeout(k,60));if(NET==='off')throw new Error('no');if(name.endsWith('.ogg')){const d=o[name];if(!d)throw new Error('no');return {data:NET==='bad'?d.slice(0,-8)+'AAAAAAA=':d}}if(!r[name])throw new Error('no');return {text:r[name]}}}", [rec, ogg])
+    A.school(); A.topic(); A.tap('Get the lesson', 1500); pg.click('.sh-lescard'); A.w(900); check('the lesson offers what is recorded', f'Get Amani\'s {len(mine)} recorded classes' in A.txt() or 'recorded class' in A.txt(), A.txt()[:500]); check('and only the others can be made', 'Make the other' in A.txt()); pg.locator('.sh-allcls').first.scroll_into_view_if_needed(); A.pic('r1')
+    pg.locator('.sh-part').nth(0).click(); A.w(900); check('a part says that her class is to be had, and what it weighs', 'Her recorded class' in A.txt() and 'MB' in A.txt() and 'Make this class' not in A.txt(), A.txt()[-500:]); pg.locator('.sh-making').scroll_into_view_if_needed(); A.pic('r2')
+    ev("NET='off'"); A.tap('Get it and watch', 700); check('no internet: it waits', 'goes on by itself' in A.txt() and ev('DATA.wantcls') == ['indices/what'], A.txt()[-300:]); ev("NET=''"); ev("import('./js/recorded.js').then(m=>m.REC.go())"); A.wait("DATA.classes&&DATA.classes['indices/what']", 9000); A.w(500)
+    if pg.locator('.sh-board').count() == 0: pg.click('.sh-read .sh-watch')
+    A.wait('!!window.BOARD&&BOARD.now()>1.5', 20000); check('it plays in her voice, the pen with it', ev('BOARD.voice()') == 'here' and abs(ev('BOARD.now()-BOARD.heard()')) < 0.25, ev('[BOARD.voice(),BOARD.now(),BOARD.heard()]')); ev('BOARD.go(2,1)'); A.w(2500); A.pic('r3'); A.back(); A.w(400)
+    A.tap('Take it off the phone', 600); check('taken off, it can be had again', 'Get it and watch' in A.txt() and not ev("DATA.classes['indices/what']")); ev("NET='bad'"); A.tap('Get it and watch', 900); check('a damaged one is refused', 'did not come through whole' in A.txt() and not ev("DATA.classes['indices/what']"), A.txt()[-300:]); ev("NET=''")
+    A.back(); A.w(500); pg.locator('.sh-allcls').first.click(); A.wait(f"Object.values(DATA.classes).filter(c=>c.by==='amani').length==={len(mine)}", 20000); A.w(400); check('all of them at once', f'{len(mine)} recorded classes are on your phone' in A.txt() and not ev('DATA.wantcls.length'), A.txt()[:500]); A.pic('r4')
+    ev("import('./js/maker.js').then(m=>{m.MAKER.all('indices')}),0"); A.wait('DATA.making&&DATA.making.q.length', 20000); n = ev('DATA.making.q.slice()'); ev('MAKER.clear()'); check('what is recorded is never made here', len(n) > 5 and not set(n) & set(mine), n); A.done('recorded')
 
 def every(k):
     def run(p):
@@ -66,7 +81,7 @@ def every(k):
         check(f'every class of {n} parts can be laid out', not bad, bad[:14]); check(f'few have a sign her pen does not know ({left}; the maker leaves those steps out)', left < n / 6); A.done('all')
     return run
 if __name__ == '__main__':
-    todo = {'make': make, 'bad': bad, 'line': line, **{f'all{i + 1}': every(i) for i in range(4)}}; pick = sys.argv[1:] or list(todo)
+    todo = {'make': make, 'bad': bad, 'line': line, 'recorded': recorded, **{f'all{i + 1}': every(i) for i in range(4)}}; pick = sys.argv[1:] or list(todo)
     with sync_playwright() as p:
         for k in pick: print('##', k); todo[k](p)
     print(f'{len(fails)} FAILED' if fails else 'ALL PASSED'); sys.exit(1 if fails else 0)

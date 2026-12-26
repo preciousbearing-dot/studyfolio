@@ -4,20 +4,21 @@ import vm from 'node:vm';
 import { PEN, beats, build, check, make, plainTalk, prompt, speech, spoken, tied, turns } from '../../engine/classplan.js';
 import { faults, lasts, bind, parse } from '../../engine/boards.js';
 let bad = 0; const ok = (w, v, more = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', w, v ? '' : more); };
-const dir = new URL('../../topics/', import.meta.url); let n = 0, fails = [], secs = [], figs = 0, exs = 0, gone = 0, worst = [], gaps = [];
+const dir = new URL('../../topics/', import.meta.url); const shares = []; let n = 0, fails = [], secs = [], figs = 0, exs = 0, gone = 0, worst = [], gaps = [];
 for (const f of readdirSync(dir).filter(f => f.endsWith('.json') && f !== 'index.json')) {
   const p = JSON.parse(readFileSync(new URL(f, dir)));
   for (const q of p.parts) {
     n++; const all = beats(q).length, r = make(q); if (r.why) { fails.push(`${p.plan.id}/${q.id}: ${r.why.slice(0, 2)}`); continue; }
     if (r.list.length < all) { gone += all - r.list.length; worst.push(`${p.plan.id}/${q.id}`); } secs.push([lasts(r.boards), p.plan.id + '/' + q.id, turns(r.boards).reduce((a, t) => a + t.words.length, 0)]); figs += r.list.filter(b => b.k === 'pic').length; exs += r.list.filter(b => b.k === 'q').length;
-    { let run = 0, most = 0; for (const b of r.boards) for (const x of b.s) { const p = parse(x[0]); let at = 0; for (const m of p.marks) { run += m.from - at; most = Math.max(most, run); run = 0; at = m.to + 1; } run += p.words.length - at; } gaps.push([Math.max(most, run), p.plan.id + '/' + q.id]); }
+    { let run = 0, most = 0, W = 0, M = 0; for (const b of r.boards) for (const x of b.s) { const p = parse(x[0]); W += p.words.length; for (const m of p.marks) if (m.piece !== '#') M += m.to - m.from + 1; } shares.push(M / W); for (const b of r.boards) for (const x of b.s) { const p = parse(x[0]); let at = 0; for (const m of p.marks) { run += m.from - at; most = Math.max(most, run); run = 0; at = m.to + 1; } run += p.words.length - at; } gaps.push([Math.max(most, run), p.plan.id + '/' + q.id]); }
     for (const t of turns(r.boards)) if (/[^\p{L}\p{M}'’.,:;?!<> ]/u.test(t.text)) fails.push(`${p.plan.id}/${q.id} says a sign: ${t.text}`);
   }
 }
 /* how long she talks while nothing is written: words between one mark and the next, over the whole class */
-gaps.sort((a, b) => b[0] - a[0]); const inkless = gaps.filter(g => g[0] > 34).length; console.log('     the longest rests of the pen:', gaps.slice(0, 6).map(g => g[0] + ' ' + g[1]).join(', '), '| the middle one', gaps[gaps.length >> 1][0]);
-ok(`her pen never rests longer than she can say 48 words (${gaps[0][0]}), and seldom over 34 (${inkless})`, gaps[0][0] <= 48 && inkless < n / 8);
+gaps.sort((a, b) => b[0] - a[0]); const inkless = gaps.filter(g => g[0] > 45).length; console.log('     the longest rests of the pen:', gaps.slice(0, 6).map(g => g[0] + ' ' + g[1]).join(', '), '| the middle one', gaps[gaps.length >> 1][0]);
+ok(`her pen never rests longer than she can say 66 words (${gaps[0][0]}), and seldom over 45 (${inkless})`, gaps[0][0] <= 66 && inkless < n / 6);
 secs.sort((a, b) => a[0] - b[0]);
+{ const l = shares.sort((a, b) => a - b); ok(`she talks more than she writes: the pen is on ${Math.round(l[n >> 1] * 100)} of 100 words, never on more than ${Math.round(l.at(-1) * 100)}`, l[n >> 1] < 0.48 && l.at(-1) < 0.72); }
 ok(`all ${n} parts make a class the board accepts`, !fails.length, fails.length + '\n' + fails.slice(0, 12).join('\n'));
 ok(`few steps are left out (${gone})`, gone < n / 4, worst.slice(0, 20).join(' '));
 ok(`they last between one and nine minutes (${(secs[0][0] / 60).toFixed(1)} to ${(secs.at(-1)[0] / 60).toFixed(1)}, the middle one ${(secs[n >> 1][0] / 60).toFixed(1)})`, secs[0][0] > 40 && secs.at(-1)[0] < 560, JSON.stringify([secs[0], secs.at(-1)]));

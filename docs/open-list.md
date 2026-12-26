@@ -23,7 +23,8 @@ The clean sweep of 24 December 2026, on his word: everything Precious asked for 
 | ROOM-02 | Five more characters, three accents, Pidgin as a choice. | later |
 | ROOM-03 | Interactive mode: she asks, he tries; how she meets a wrong line is decided. | *his word* |
 | AMA-01..06 | **Built in the test app, 0.32.0 (25 December)**; messages outside the app 0.37.0, Let Amani explain it on a marked question 0.38.0. As it was asked: Amani in the notebook: her living icon, asking anything about the page, a hint, a step, a whole solution, pointing. The second half of EX-05 (Let Amani explain it), and Ask the tutor on Home. **On every topic too** (his heads-up, 24 December): a small floating button on the page he is reading; she knows the topic, answers from it or from what she knows herself, and can explain anything about it and beyond, as in the Classroom but in writing, with no voice. To be talked over before it is built. | T5, with ROOM-03 |
-| KEYS-S1 | The whole maths keyboard in The Slip and The Night Dial. | designed 26 December (`design/keys/`): waits for his word |
+| KEYS-S1 | The Night Dial for the maths keyboard (only that one, his word of 26 December). | **Built 0.42.0** |
+| LSN-07 | A recorded class for every part of every topic: 34 topics, 245 parts. | Claude Duet records them with `classes/kit/`; 3 are out |
 | SET-05 | Set squares and divider (solids, DIA-06: **built 0.40.0**). | later |
 | D-28 | The guided tour for new users. | **Built** in 0.41.0 |
 | D-34 | InkHand: choose one of the three ways. | when he brings it up |
@@ -37,8 +38,8 @@ Proposed by Claude; his word the same evening: build all of them, one after anot
 2. **Done in 0.39.0. Exams.** SCH-08 with REF-04 and CALC-09: a timed test out of the downloaded topics, no calculator where the exam allows none, marked by the app, with what to study next.
 3. **Done in 0.37.0. Amani outside the app.** One message a day at most, only when there is something to say, off with one switch (the harmless part of SCH-09).
 4. **Done in 0.40.0, but for Duet's second list of topics. Lighter and wider.** LSN-05: the built-in Quadratic class (13 MB) becomes a download; DIA-06: solids in the notebook; faults 42 and 47 (0.39.0).
-5. **The notebook's own gaps.** PDF export, word suggestions on the ABC tab, Add a file: built in 0.41.0. Open: KEYS-S1: its design is drawn and waits for his word.
-6. **Ready for others.** D-28 the guided tour and AI-03 (Cohere and Z.ai): built in 0.41.0. Google's terms are read: Gemini may not be used in an app likely to be used by people under 18, so the public app needs his decision (end of `plan-school-classroom.md`). `main` after his phone checks.
+5. **The notebook's own gaps.** PDF export, word suggestions on the ABC tab, Add a file: built in 0.41.0. KEYS-S1 (the Night Dial only): 0.42.0.
+6. **Ready for others.** D-28 the guided tour and AI-03 (Cohere and Z.ai): built in 0.41.0. Google's terms are read: Gemini may not be used in an app likely to be used by people under 18, so there is none in the public app; until he launches it, Gemini stays (his word, 26 December). `main` after his phone checks.
 7. **Only on his word:** ROOM-03 interactive mode, ROOM-02 the other characters.
 
 Beside the stages: the posts and the motion video. The material is kept in `archive/` (the app before the new look, with its pictures) and in `design/` (each round of the design).

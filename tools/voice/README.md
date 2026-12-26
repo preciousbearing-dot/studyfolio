@@ -1,5 +1,7 @@
 # Recording a lesson for the board
 
+**Classes of the topic packs** are made with `klass.py`, which does all of the steps below by itself and checks the result: read `docs/classes/kit/CLASS.md`. They are given out to the app with `tools/classes.mjs`. The steps below are for the built-in lessons.
+
 The words are in `engine/board*.js` (the form is at the top of `engine/boards.js`). `<work>` is a folder outside the repo.
 
 1. `node tests/engine/boards.mjs` until only the recordings are missing: what is said cannot be changed afterwards without recording that part again.

@@ -15,6 +15,9 @@ BASE = 'a 20 year old bestie studying beside her friend; knows this fully, confi
 ENV = 15
 node = lambda *a: load(a[1]) if a[1].endswith('.json') else json.loads(subprocess.run(['node', f'{ROOT}/tools/voice/script.mjs', *a], capture_output=True, text=True, check=True).stdout)
 load = lambda f: json.load(open(f))
+# a lesson of the app is written into the app; a folder of classes (from.mjs) keeps the sound and its times beside the words
+place = lambda les: les if os.path.isdir(les) else f'{ROOT}/src/voice/{les}'
+times = lambda les, p: f'{place(les)}/{p}' + ('.take.json' if os.path.isdir(les) else '.json')
 def save(o, f): json.dump(o, open(f, 'w'), separators=(',', ':'), ensure_ascii=False)
 def sound(f):
     w = wave.open(f); sr = w.getframerate(); r = w.readframes(1 << 30); return np.frombuffer(r[:len(r) // 2 * 2], np.int16).astype(np.float32), sr
@@ -115,7 +118,7 @@ def weave(les, work, args):
     n = '+'.join(parts); write(np.concatenate(P), sr, f'{work}/{n}.wav'); save(W, f'{work}/{n}.words.json'); save({'parts': parts, 'sign': {p: T[p]['sign'] for p in parts}}, f'{work}/{n}.req.json'); print(f'{n}: {x:.0f} s, {len(P)} sentences, {new} of them new'); lay(les, work, parts, True)
 
 def cut(les, work, parts):
-    A, own, at, onset, laughs, a, sr, e, quiet = lay(les, work, parts); need = load(f'{work}/needs.json'); out = f'{ROOT}/src/voice/{les}'; os.makedirs(out, exist_ok=True)
+    A, own, at, onset, laughs, a, sr, e, quiet = lay(les, work, parts); need = load(f'{work}/needs.json'); out = place(les); os.makedirs(out, exist_ok=True)
     first = [next(i for i, o in enumerate(own) if o[0] == p) for p in parts]; on = []
     for i in range(len(A)): on.append(max(onset(i), on[-1] + 0.02 if on else 0))
     # a part begins a little before its first word, and ends where the next one begins
@@ -141,7 +144,7 @@ def cut(les, work, parts):
         for s, g in waits: y = int(s * sr); P += [piece(x, y), np.zeros(int(g * sr), np.float32)]; x = y
         P += [piece(x, len(z)), np.zeros(int(1.3 * sr), np.float32)]; o = np.concatenate(P); r['end'] = round(len(o) / sr - .05, 2); write(o, sr, f'{work}/{p}.wav')
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{work}/{p}.wav', '-c:a', 'libopus', '-b:a', '32k', '-ac', '1', '-application', 'voip', f'{out}/{p}.ogg'], check=True)
-        h = sr // ENV; env = np.sqrt((o[:len(o) // h * h].reshape(-1, h) ** 2).mean(1)); env = np.convolve(env / np.percentile(env, 96), [.2, .6, .2], 'same').clip(0, 1.16); r['env'] = ''.join('0123456789abcdefghijklmnopqrstuvwxyz'[int(round(v * 30))] for v in env); save(r, f'{out}/{p}.json')
+        h = sr // ENV; env = np.sqrt((o[:len(o) // h * h].reshape(-1, h) ** 2).mean(1)); env = np.convolve(env / np.percentile(env, 96), [.2, .6, .2], 'same').clip(0, 1.16); r['env'] = ''.join('0123456789abcdefghijklmnopqrstuvwxyz'[int(round(v * 30))] for v in env); save(r, times(les, p))
         print(f'{p}: {r["end"]:.0f} s, {len(waits)} waits together {sum(g for _, g in waits):.1f} s, the longest {max([g for _, g in waits] or [0]):.2f}; laughs heard {len(ls)}; {os.path.getsize(f"{out}/{p}.ogg") // 1024} KB')
 
 if __name__ == '__main__':

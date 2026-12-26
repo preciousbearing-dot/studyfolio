@@ -418,6 +418,8 @@ if True:
     got = ev("[...document.querySelectorAll('.sh-line>span:first-child')].filter(e=>e.offsetHeight>12&&e.querySelector('.c')).length"); check(f'0.24.0: the maths of the lesson is drawn [{got}]', got >= 5)
     ev("document.querySelector('.sh-lesend .sh-cta').click()"); time.sleep(2.5); got = ev("String(Object.values(book().sets||{}).map(s=>s.key+s.qs.length))"); check(f'0.24.0: six questions of practice are in the notebook [{got}]', got == 'quad-factor6'); shot('18c_practice')
     leave('#sh-part-title'); got = ev("(document.querySelector('#sh-part-title')||{}).innerText||''"); check(f'0.24.0: Back returns to the part [{got}]', got == 'Solving by factors'); 
+    # the recorded classes of topics (0.42.0): the list and one class come over Android's own door, whole
+    got = ev("(async()=>{const N=Capacitor.Plugins.StudyFolioTopics,l=JSON.parse((await N.recorded({name:'index.json'})).text).classes,k=Object.keys(l)[0],t=(await N.recorded({name:k+'.json'})).text,o=(await N.recorded({name:k+'.ogg'})).data;let no='';try{await N.recorded({name:'../version.json'})}catch(e){no='refused'}return JSON.stringify([Object.keys(l).length,new TextEncoder().encode(t).length===l[k].n,atob(o).length===l[k].on,no])})().catch(e=>JSON.stringify([0,String(e&&e.message)]))"); g = json.loads(got); check(f'0.42.0: Android fetches a recorded class, whole [{got}]', g[0] >= 3 and g[1:] == [True, True, 'refused'])
     # the Classroom (0.26.0): her recording plays, the pen keeps with it, and it can be begun in its middle
     # this emulator has its animations off, and then the board hides her hand: the page is told otherwise for this part
     pg.send('Emulation.setEmulatedMedia', features=[{'name': 'prefers-reduced-motion', 'value': 'no-preference'}])
