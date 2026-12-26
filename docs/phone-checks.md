@@ -295,6 +295,11 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Settings, The app, Show me round a notebook: does every step point at the right thing? Would a new student understand it?
 - [ ] If you make a Cohere or a Z.ai key: does Test this key say that it works?
 
+## 0.43.0: things move on her board
+- [ ] Indices, Powers: the short way: take the class off the phone and get it again, then watch it. Does the paper fold smoothly, with 2, 4 and 8 in time, and is there no box or black square around it?
+- [ ] Stop her in the middle of a fold, go back, go on: does the paper follow?
+- [ ] Is the class still smooth on your phone while the paper moves?
+
 ## 0.42.0: recorded classes, whole classes, the Night Dial
 - [ ] School, Indices and standard form: get Amani's three recorded classes. Is every word there, and is the pen with her?
 - [ ] Close the app while they download, open it again: do they go on by themselves?

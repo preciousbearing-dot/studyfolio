@@ -5,6 +5,7 @@
    createBoard(host, boards, { say(state), take, src, ask(id), named(id) }) → play, pause, go(board, step), next, prev, rate, mute, redraw, seek, end
      take   the times of this part's recording (engine/tie.js, made by tools/voice); without one the board keeps its own time, silent
             take.skip: the recording begins this many seconds before it (one board out of a part, room.js)
+     shows  things that move on the board while she talks (showsOf in engine/boards.js), each with the src of its film
      ask    a small question mark beside a line was touched (engine/basics.js); named(id) is what it explains, for a screen reader
    Needs the classic scripts inkdata.js (STROKES, glyph) and inkskins.js (SKINS). */
 import { createRenderer } from '../engine/render.js';
@@ -148,7 +149,7 @@ function pen(kind, th) {
   return a;
 }
 
-export function createBoard(host, boards, { say = () => {}, take = null, src = '', ask = null, named = String } = {}) {
+export function createBoard(host, boards, { say = () => {}, take = null, src = '', ask = null, named = String, shows = [] } = {}) {
   host.textContent = '';
   const cv = el('canvas', 'bd-cv', host), shade = el('i', 'bd-shade', host), hand = el('div', 'bd-hand', host), img = el('img', '', hand), lab = el('div', 'bd-lab', host), g = cv.getContext('2d');
   for (const e of [cv, hand, shade, lab]) e.setAttribute('aria-hidden', 'true');
@@ -165,6 +166,19 @@ export function createBoard(host, boards, { say = () => {}, take = null, src = '
   const marks = ask ? B.map((b, n) => b.asks.map(q => { const e = el('button', 'bd-ask', host); e.type = 'button'; e.setAttribute('aria-label', 'Explain: ' + named(q.id)); e.hidden = true; e.onclick = v => { v.stopPropagation(); ask(q.id); }; const l = B[n].pens.reduce((t, p, m) => (bindOf[n][m].step <= q.step ? T[n].a[m][1] : t), T[n].s[q.step]); return { e, q, t: Math.min(l, until(n) - 0.6) }; })) : [];
   const putMarks = n => marks.forEach((l, i) => l.forEach(({ e, q, t }) => { const on = i === n && now >= t && (n + 1 >= T.length || now < T[n + 1].t - 0.45); if (e.hidden === on) e.hidden = !on; if (on) e.style.transform = `translate(${(Math.max(12, ox[n] + q.x * z[n]) - 22).toFixed(1)}px,${(q.y * z[n] - 22).toFixed(1)}px)`; }));
   const tell = force => { if (dead) return; const s = state(), k = JSON.stringify(s); if (force || k !== told) { told = k; say(s); } };
+
+  /* ---------- the demonstration table: under the ink, held to her voice like the pen ---------- */
+  const films = shows.filter(s => T[s.b]).map(s => { const v = el('video', 'bd-film', host); host.insertBefore(v, cv); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.setAttribute('role', 'img'); v.setAttribute('aria-label', s.say); v.hidden = true; v.disableRemotePlayback = true; v.src = s.src; v.onerror = () => { f.lost = true; v.hidden = true; }; const f = { s, v }; v.onloadeddata = () => { if (!playing) draw(); }; return f; });
+  function table(t, still) {
+    for (const f of films) {
+      const { s, v } = f, on = !f.lost && t >= s.from && t < s.to + 0.8; if (v.hidden === on) v.hidden = !on; if (!on) { if (!v.paused) v.pause(); continue; }
+      const come = soft(clamp((t - s.from) / 0.8)), go = still ? 0 : soft(clamp((t - s.to) / 0.8)), at = still ? s.still : clamp(t - s.at, 0, s.len - 0.04);
+      v.style.opacity = (still ? 1 : come * (1 - go)).toFixed(3); v.style.width = WIDE * z[s.b] + 'px'; v.style.height = s.h * z[s.b] + 'px'; v.style.transform = `translate(${ox[s.b].toFixed(1)}px,${((s.y + (still ? 0 : (1 - come) * 22 + go * 16)) * z[s.b]).toFixed(1)}px)`;
+      if (v.readyState < 1) continue; const runs = playing && !still && t > s.at && t < s.at + s.len - 0.08, off = at - v.currentTime;
+      if (runs) { if (v.playbackRate !== rate) v.playbackRate = rate; if (Math.abs(off) > 0.25 && !v.seeking) v.currentTime = at; if (v.paused) v.play().catch(() => { /* it is set frame by frame then */ }); else if (Math.abs(off) > 0.05) v.playbackRate = clamp(rate * (1 + off), 0.25, 4); }
+      else { if (!v.paused) v.pause(); if (Math.abs(off) > 0.03 && !v.seeking) v.currentTime = at; }
+    }
+  }
 
   /* ---------- the voice ---------- */
   const au = own || !src ? null : new Audio(); let broken = !au, from = -1, still = 0; if (au) { au.preload = 'auto'; au.preservesPitch = true; au.src = src; au.onerror = () => { broken = true; was = 0; }; au.onpause = () => { if (playing && !au.ended && !broken && !dead) api.pause(); }; }
@@ -228,7 +242,7 @@ export function createBoard(host, boards, { say = () => {}, take = null, src = '
       for (const [f, c] of a.fills || []) { g.globalAlpha = p * 0.16; g.fillStyle = col(c); g.beginPath(); f.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.fill(); g.globalAlpha = 1; }
       if (a.glow && fade > 0) { const [l, u, r, b] = a.glow; g.globalAlpha = Math.min(1, fade) * 0.34; g.fillStyle = col('glow'); g.beginPath(); g.roundRect(l - 4, u - 4, r - l + 8, b - u + 8, 7); g.fill(); g.globalAlpha = 1; }
       if (a.slide && fade > 0) { g.globalAlpha = Math.min(1, fade) * 0.55; g.strokeStyle = col('glow'); g.lineWidth = 7; g.beginPath(); a.upto(p).forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.stroke(); g.globalAlpha = 1; } }
-    for (const a of mine) if (a.seg) ink(a, pOf(a)); place(t, n); putMarks(n);
+    for (const a of mine) if (a.seg) ink(a, pOf(a)); place(t, n); putMarks(n); if (films.length) table(t, still);
   }
   function fit() {
     const w = host.clientWidth, h = host.clientHeight, dpr = Math.min(2.5, devicePixelRatio || 1); if (!w || !h) return; z = B.map(b => Math.min(w / WIDE, h / b.h, 1.6)); ox = z.map(s => (w - WIDE * s) / 2);
@@ -237,12 +251,12 @@ export function createBoard(host, boards, { say = () => {}, take = null, src = '
 
   /* ---------- the player ---------- */
   function tick(stamp) { raf = 0; if (dead || !playing) return; clock(stamp); if (now >= END - 0.02) return finish(); draw(); tell(); raf = requestAnimationFrame(tick); }
-  function finish() { now = END; playing = false; over = true; if (!broken) au.pause(); VOICE.awake(false); draw(); tell(); }
+  function finish() { now = END; playing = false; over = true; films.forEach(f => f.v.pause()); if (!broken) au.pause(); VOICE.awake(false); draw(); tell(); }
   const run = () => { playing = true; was = 0; VOICE.awake(true); sound(); tell(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); };
   const api = {
     state,
     play() { if (playing) return; if (over) { over = false; now = 0; } run(); },
-    pause() { if (!playing) return; playing = false; cancelAnimationFrame(raf); raf = 0; if (!broken) au.pause(); VOICE.awake(false); draw(); tell(); },
+    pause() { if (!playing) return; playing = false; cancelAnimationFrame(raf); raf = 0; if (!broken) au.pause(); VOICE.awake(false); draw(); tell(); }, films: () => films.map(f => ({ at: f.v.currentTime, on: !f.v.hidden, lost: !!f.lost, ready: f.v.readyState })),
     seek(t) { const on = playing || over; over = false; now = clamp(t, 0, END - 0.03); if (on) run(); else { draw(); tell(); } },
     go(n, k = 0) { n = clamp(n, 0, T.length - 1); api.seek(T[n].s[clamp(k, 0, T[n].s.length - 1)] || T[n].t); },
     next() { const { board: n, step: k, steps } = state(); if (over) return; if (k < steps - 1) api.go(n, k + 1); else if (n < T.length - 1) api.go(n + 1, 0); else finish(); },
@@ -254,7 +268,7 @@ export function createBoard(host, boards, { say = () => {}, take = null, src = '
     whole(n) { api.pause(); over = false; now = doneAt(n); draw(); tell(); },
     redraw() { css = {}; draw(); }, fit,
     now: () => now, length: END, take, needs: () => needs, lost: () => B.map(b => b.lost).join(''), lines: () => B.flatMap(b => b.lines), pages: () => B.map(b => ({ h: b.h, boxes: b.boxes })), asks: () => B.map(b => b.asks), heard: () => (au ? au.currentTime - SKIP : 0), voice: () => (broken ? 'none' : au.error ? 'error' : 'here'),
-    end() { dead = true; playing = false; cancelAnimationFrame(raf); if (au) { au.onpause = au.onerror = null; au.pause(); au.removeAttribute('src'); au.load(); } VOICE.awake(false); eye.disconnect(); host.textContent = ''; },
+    end() { dead = true; playing = false; cancelAnimationFrame(raf); for (const { v } of films) { v.onerror = v.onloadeddata = null; v.pause(); v.removeAttribute('src'); v.load(); } if (au) { au.onpause = au.onerror = null; au.pause(); au.removeAttribute('src'); au.load(); } VOICE.awake(false); eye.disconnect(); host.textContent = ''; },
   };
   const eye = new ResizeObserver(fit); fit(); eye.observe(host); return api;
 }

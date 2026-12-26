@@ -1,6 +1,6 @@
 """The class maker (0.35.0, src/js/maker.js): a class made out of a part of a downloaded lesson: written by a stand-in for a free model, spoken by a stand-in for
 her voice, tied, kept, played in the Classroom, made again, taken away; no key, a used-up voice (the words are kept), another account's voice, no model at all.
-Run after tools/build_www.sh: python3 tests/test_classes.py [make bad line recorded old all]     (all: every part of every topic laid out on the board, in four pieces: all1 .. all4)"""
+Run after tools/build_www.sh: python3 tests/test_classes.py [make bad line recorded old show all]     (all: every part of every topic laid out on the board, in four pieces: all1 .. all4)"""
 import json, os, pathlib, sys
 from playwright.sync_api import sync_playwright
 from aiphone import PHONE
@@ -81,6 +81,24 @@ def recorded(p):
     A.back(); A.w(500); pg.locator('.sh-allcls').first.click(); A.wait(f"Object.values(DATA.classes).filter(c=>c.by==='amani').length==={len(mine)}", 20000); A.w(400); check('all of them at once', f'{len(mine)} recorded classes are on your phone' in A.txt() and not ev('DATA.wantcls.length'), A.txt()[:500]); A.pic('r4')
     ev("import('./js/maker.js').then(m=>{m.MAKER.all('indices')}),0"); A.wait('DATA.making&&DATA.making.q.length', 20000); n = ev('DATA.making.q.slice()'); ev('MAKER.clear()'); check('what is recorded is never made here', len(n) > 5 and not set(n) & set(mine), n); A.done('recorded')
 
+def show(p):
+    """a thing that moves on the board (the sheet that folds itself): with her voice, stopped with it, gone when it is done; the class of an older app gets it"""
+    import base64
+    ix = json.loads((ROOT / 'topics/index.json').read_text())['topics']; e = max((t for t in ix if t['id'] == 'indices'), key=lambda t: t['version']); C = ROOT / 'classes'; k = 'indices/what'
+    A = app(p, {}, {'index.json': (ROOT / 'topics/index.json').read_text(), e['file']: (ROOT / 'topics' / e['file']).read_text()}); ev = A.ev; pg = A.pg
+    ev("([r,o])=>{Capacitor.Plugins.StudyFolioTopics.recorded=async({name})=>name.endsWith('.ogg')?{data:o}:{text:r[name]}}", [{'index.json': (C / 'index.json').read_text(), k + '.json': (C / (k + '.json')).read_text()}, base64.b64encode((C / (k + '.ogg')).read_bytes()).decode()])
+    A.school(); A.topic(); A.tap('Get the lesson', 1500); pg.click('.sh-lescard'); A.w(700); pg.locator('.sh-part').nth(0).click(); A.w(700); A.tap('Get it and watch', 700); A.wait(f"DATA.classes&&DATA.classes['{k}']", 9000); A.w(600)
+    if pg.locator('.sh-board').count() == 0: pg.click('.sh-read .sh-watch')
+    f = lambda: ev('BOARD.films()[0]'); near = lambda: ev('Math.abs(BOARD.films()[0].at-(BOARD.now()-2.7))')
+    A.wait('!!window.BOARD&&BOARD.now()>3.4', 20000); check('the sheet is there and folds with her voice', f()['on'] and not f()['lost'] and near() < .2, [f(), ev('BOARD.now()')]); A.pic('s1')
+    A.wait('BOARD.now()>7.5'); check('and stays with it', near() < .2, near()); check('it moves by itself, not by jumps', ev("!document.querySelector('.bd-film').paused")); ev('BOARD.pause()'); A.w(400); a = f()['at']; A.w(500); check('she stops, it stops', f()['at'] == a and near() < .12, near()); A.pic('s2')
+    ev('BOARD.seek(11.6)'); A.w(700); check('put somewhere else, it is there too', near() < .12, near()); A.pic('s3'); ev('BOARD.rate(1.5)'); ev('BOARD.play()'); A.w(1500); check('faster with her', near() < .3, near()); ev('BOARD.rate(1)')
+    ev('BOARD.pause()'); ev('BOARD.seek(17)'); A.w(600); A.pic('s4'); ev('BOARD.seek(21)'); A.w(500); check('gone when she goes on', not f()['on']); A.pic('s5')
+    ev('BOARD.go(1,0)'); A.w(400); check('not on another board', not f()['on'])
+    pg.emulate_media(reduced_motion='reduce'); ev('BOARD.seek(6)'); A.w(600); check('without motion: the folded sheet, still', f()['on'] and abs(f()['at'] - 9.8) < .1 and ev("document.querySelector('.bd-film').paused"), f()); A.pic('s6'); pg.emulate_media(reduced_motion='no-preference')
+    A.back(); A.w(400); check('nothing is left behind', pg.locator('.bd-film').count() == 0)
+    ev(f"(()=>{{delete DATA.classes['{k}'].show;return 0}})()"); check('a class kept by an older app is asked for again', ev(f"import('./js/recorded.js').then(m=>m.REC.here('{k}'))") is False); A.done('show')
+
 def every(k):
     def run(p):
         """the real topics: every class of every part, its boards laid out by the board itself"""
@@ -93,7 +111,7 @@ def every(k):
         check(f'every class of {n} parts can be laid out', not bad, bad[:14]); check(f'few have a sign her pen does not know ({left}; the maker leaves those steps out)', left < n / 6); A.done('all')
     return run
 if __name__ == '__main__':
-    todo = {'make': make, 'bad': bad, 'line': line, 'recorded': recorded, 'old': old, **{f'all{i + 1}': every(i) for i in range(4)}}; pick = sys.argv[1:] or list(todo)
+    todo = {'make': make, 'bad': bad, 'line': line, 'recorded': recorded, 'old': old, 'show': show, **{f'all{i + 1}': every(i) for i in range(4)}}; pick = sys.argv[1:] or list(todo)
     with sync_playwright() as p:
         for k in pick: print('##', k); todo[k](p)
     print(f'{len(fails)} FAILED' if fails else 'ALL PASSED'); sys.exit(1 if fails else 0)

@@ -31,7 +31,7 @@ A brilliant friend of about twenty, Nigerian, sitting beside the student. Warm, 
     - If a part has a picture in the lesson, its class has it too. If a part has none and a picture would explain better than words, give the facts of one yourself. A part that is only algebra needs none.
     - Mend each LOOK: move the word by its `at`, or leave it out. Two states of one drawing (before and after) are two figures on two boards.
     - Only small things, such as an arrow or a bracket, are drawn with lines of your own, and only with points that you have worked out.
-15. **Things in the hand.** Some ideas are best seen done: a sheet of paper folded, a coin thrown, an orange cut, a cone opened flat, a ladder against a wall. Claude Code is building these for the board. They are laid over a finished class later, tied to words she already says, so nothing is recorded again. What you do now:
+15. **Things that move on the board.** Some ideas are best seen done: a sheet of paper folded, a coin thrown, an orange cut, a cone opened flat, a ladder against a wall. They move by themselves beside her writing hand; no other hand is ever seen. The first, the folding sheet of Indices, is in the app. They are laid over a finished class later, tied to words she already says, so nothing is recorded again. What you do now:
     - Where she would do such a thing, let her say it plainly and in order, one short sentence for each movement: "We fold the paper once. Now it has two layers." Leave a breath there.
     - Write it in `CLASSES.md` under "Demonstrations wanted": topic, part, board, the words, and what should be seen. Do not wait for it, and let the class make full sense without it.
 

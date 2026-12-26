@@ -2,6 +2,15 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.43.0 (26 December 2026, test app): things move on her board
+- **The sheet that folds itself** (his word of 26 December: the paper feels real, the speed is right): in Indices, `what`, an exercise-book sheet folds five times with her words, and a sixth fold springs back. Her voice was not recorded again.
+- **How**: a class may carry `show` beside its boards (`showsOf`, `goodShow` in `engine/boards.js`: which board, from when to when, where, the film), no part of `sign`. `board.js` (`table`) lays the film under the ink and holds it to her voice: stopping, jumping, faster and slower. A phone set to less motion shows the folded sheet, still. A film that will not play is simply not there; the class goes on.
+- **The film** is a WebM with a see-through ground, inside the class's own file, so nothing changed in the native code and it is there without internet. `tools/shows/` holds the films and when they are seen; `tools/classes.mjs` puts them in, and refuses when the recording is another one.
+- An older app takes the same class and plays it without the film; after the update it is fetched anew (`show` in the list and in `DATA.classes`).
+- **A realistic hand was tried and dropped**: the one hand is hers and it writes (`docs/design/demo/README.md`).
+- With it go out the drawings of 26 December: broken, faint and thick lines, shading by hand (below, under 0.42.0).
+- Not tested: on a phone. See-through film on Android is checked by the emulator job.
+
 ## 0.42.0 (26 December 2026, test app): recorded classes, whole classes, and the Night Dial
 From his answers of 26 December: the classes made on the phone lost words in the middle and wrote down nearly everything; he loved the recorded ones.
 - **What was wrong.** Google's voice sometimes goes silent for seconds in a long recording. The maker never looked for it: words that nobody heard were spread out evenly over the silence, so the pen went on without her. This was in every version of the maker (0.35.0 to 0.41.0).

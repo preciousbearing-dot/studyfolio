@@ -389,7 +389,7 @@ export interface BoardPlayer {
   rate(v: number): void; mute(v: boolean): void; redraw(): void; end(): void;
 }
 /** When every piece of a part is said and written, and her recording of it. */
-export interface BoardTake { take: { end: number }; /** null: the sound has still to be fetched (src/js/voices.js) */ src: string | null; bytes?: number }
+export interface BoardTake { take: { end: number }; /** null: the sound has still to be fetched (src/js/voices.js) */ src: string | null; bytes?: number; /** things that move on the board (showsOf in engine/boards.js) */ shows?: object[] }
 export interface VoicesLeft { of: number; n: number; bytes: number; busy: boolean; share: number; off: boolean }
 export interface Revision { part: string; n: number; t: string; of: string }
 export interface BoardApi {

@@ -3,6 +3,8 @@ import { readFileSync, readdirSync, mkdtempSync, copyFileSync, writeFileSync } f
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { shown, checkOut } from '../../tools/classes.mjs';
+import { showsOf } from '../../engine/boards.js';
 import { checkWords, checkSound, numbers } from '../../tools/check_class.mjs';
 let bad = 0; const ok = (w, v, more = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', w, v ? '' : JSON.stringify(more)); };
 const dir = new URL('../../classes/', import.meta.url), read = k => JSON.parse(readFileSync(new URL(k + '.json', dir))), keys = Object.keys(read('index').classes);
@@ -33,4 +35,8 @@ put({ sign: c.take.sign, ok: false, passed: false, fix: ['words are missing'] })
   const nl = drawn({ type: 'number line', data: { from: -4, to: 5, shade: [{ from: -2, openFrom: true, to: 3 }] } }), ray = Object.values(nl.f.parts).find(p => p.thick); ok('a number line has its ray, clear of the open circle', ray && nl.pieces.some(p => p.what.startsWith('open circle')) && nl.pieces.some(p => p.what.startsWith('filled circle')));
   const lt = o => Object.values(drawn({ type: 'line', data: { x: [-1, 4], y: [-1, 5], region: [`2x + y ${o} 4`] } }).f.parts).some(p => p.dash && p.l[0][0] !== p.l[1][0]); ok('the edge of < is broken and of ≤ is not', lt('<') && !lt('≤'));
   ok('a wrong name for a fact is told', picture('number line', { from: 0, to: 4, show: [{ from: 1 }] }, { watch: true }).unread.join() === 'show'); }
+/* what moves on a board while she talks: belongs to one recording, and a broken one is left out while the class stays whole */
+{ const at = n => new URL(`../../${n}/`, import.meta.url).pathname, c = JSON.parse(readFileSync(at('classes') + 'indices/what.json')), one = c.show[0], w = o => showsOf({ ...c, show: [{ ...one, ...o }] }).length;
+  ok('the folding sheet is in its class', showsOf(c).length === 1 && w({}) === 1); ok('one that is not in order is left out', ![{ b: 9 }, { to: 999 }, { film: 'https://x' }, { film: '' }, { len: 0 }, { h: 900 }, { say: 3 }, { from: 20 }].some(w));
+  ok('made for another recording, it is refused', !!shown(at('tools/shows'), 'indices/what', c.boards, { ...c.take, end: 1 }).why); ok('a class without one has none', shown(at('tools/shows'), 'indices/divide', [], {}).show.length === 0); ok('what is out is whole', !checkOut(at('classes'), at('topics')).length); }
 console.log(bad ? `${bad} FAILED` : 'ALL PASSED'); process.exit(bad ? 1 : 0);

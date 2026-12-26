@@ -2,15 +2,15 @@
    tools/classes.mjs into classes/ of the repository). They are downloaded, never put into the app: it only carries the list, classes/index.json, and looks
    for a newer one once a day when School is opened. A class is two files, <pack>/<part>.json (what is written and when) and .ogg (her voice); each is held
    against its sum in the list. Once here it is kept beside the classes made on the phone (made.js) and stands in the place of one.
-     list: { 'indices/what': { t, secs, n: bytes of the .json, sha, on: bytes of the .ogg, osha } }
+     list: { 'indices/what': { t, secs, n: bytes of the .json, sha, on: bytes of the .ogg, osha, show: 1 when something moves on its boards } }
      DATA.classes['indices/what'] = { ..., by: 'amani', v: the sum of its .json }        DATA.wantcls = ['indices/what', ...]: asked for and not here yet */
-import { faults, sign } from '../engine/boards.js';
+import { faults, showsOf, sign } from '../engine/boards.js';
 import { MADE } from './made.js';
 
 const Net = nativePlugin('StudyFolioTopics'), KEY = /^[a-z][a-z-]{0,39}\/[a-z][a-z0-9]{0,19}$/, SUM = /^[0-9a-f]{64}$/, KEPT = 'recorded:list', DAY = 864e5;
 const R = { list: {}, now: '', share: 0, off: false, bad: '' }, tell = () => dispatchEvent(new Event('sf-recorded'));
 const num = (v, most) => Number.isInteger(v) && v > 0 && v < most;
-export const cleanList = raw => { const out = {}; const l = raw && raw.v === 1 && raw.classes && typeof raw.classes === 'object' ? raw.classes : {}; for (const [k, e] of Object.entries(l)) if (KEY.test(k) && e && typeof e.t === 'string' && e.t.length < 80 && num(e.secs, 1200) && num(e.n, 4e5) && num(e.on, 4e6) && SUM.test(e.sha) && SUM.test(e.osha)) out[k] = { t: e.t, secs: e.secs, n: e.n, sha: e.sha, on: e.on, osha: e.osha }; return out; };
+export const cleanList = raw => { const out = {}; const l = raw && raw.v === 1 && raw.classes && typeof raw.classes === 'object' ? raw.classes : {}; for (const [k, e] of Object.entries(l)) if (KEY.test(k) && e && typeof e.t === 'string' && e.t.length < 80 && num(e.secs, 1200) && num(e.n, 4e5) && num(e.on, 4e6) && SUM.test(e.sha) && SUM.test(e.osha)) out[k] = { t: e.t, secs: e.secs, n: e.n, sha: e.sha, on: e.on, osha: e.osha, ...(e.show ? { show: 1 } : {}) }; return out; };
 const hex = async b => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('');
 const bytes = b64 => { const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; };
 const err = m => new Error(m);
@@ -18,7 +18,7 @@ const err = m => new Error(m);
 let started = null;
 const start = () => (started ??= (async () => { const k = await MADE.words(KEPT); R.tried = k?.tried || 0; R.list = cleanList(k?.raw); if (!Object.keys(R.list).length) R.list = cleanList(await fetch('classes/index.json').then(r => (r.ok ? r.json() : null)).catch(() => null)); tell(); })());
 const fresh = async () => { if (!Net?.recorded) return false; try { const raw = JSON.parse((await Net.recorded({ name: 'index.json' })).text); if (raw?.v !== 1) return false; R.list = cleanList(raw); R.tried = Date.now(); await MADE.keep('words', { id: KEPT, raw, tried: R.tried }).catch(() => {}); tell(); return true; } catch (e) { return false; } };
-const here = key => { const c = DATA.classes?.[key], e = R.list[key]; return !!c && c.by === 'amani' && (!e || c.v === e.sha); };
+const here = key => { const c = DATA.classes?.[key], e = R.list[key]; return !!c && c.by === 'amani' && (!e || (c.v === e.sha && (!e.show || !!c.show))); };      /* an older app kept a class without what is shown in it */
 const want = () => (Array.isArray(DATA.wantcls) ? DATA.wantcls : (DATA.wantcls = []));
 if (Net) try { Promise.resolve(Net.addListener?.('topic', e => { if (R.now && e?.name === R.now + '.ogg') { R.share = Math.max(0, Math.min(1, +e.share || 0)); tell(); line(); } })).catch(() => {}); } catch (e) { /* the ring then only turns */ }
 
@@ -27,8 +27,8 @@ async function one(key) {
   const text = (await Net.recorded({ name: key + '.json' })).text, raw = new TextEncoder().encode(text); if (raw.length !== e.n || await hex(raw) !== e.sha) throw err('damaged'); const c = JSON.parse(text);
   if (faults(c.boards).length || !c.take || c.take.sign !== sign(c.boards) || !Array.isArray(c.take.boards) || c.take.boards.length !== c.boards.length) throw err('newer');
   const b = bytes((await Net.recorded({ name: key + '.ogg' })).data); if (b.length !== e.on || await hex(b) !== e.osha) throw err('damaged');
-  await MADE.keep('classes', { id: key, boards: c.boards, take: c.take, sound: b.buffer, mime: 'audio/ogg' }); await MADE.drop('words', key);
-  if (!DATA.classes || typeof DATA.classes !== 'object') DATA.classes = {}; DATA.classes[key] = { at: Date.now(), secs: e.secs, t: e.t, topic: typeof c.topic === 'string' ? c.topic.slice(0, 80) : '', by: 'amani', sure: 1, v: e.sha };
+  await MADE.keep('classes', { id: key, boards: c.boards, take: c.take, show: showsOf(c), sound: b.buffer, mime: 'audio/ogg' }); await MADE.drop('words', key);
+  if (!DATA.classes || typeof DATA.classes !== 'object') DATA.classes = {}; DATA.classes[key] = { at: Date.now(), secs: e.secs, t: e.t, topic: typeof c.topic === 'string' ? c.topic.slice(0, 80) : '', by: 'amani', sure: 1, v: e.sha, ...(e.show ? { show: 1 } : {}) };
 }
 let all = 0, running = null, soon = 0;
 const line = () => { const n = want().length; if (!running || !n) { window.WORK?.off('recorded'); return; } window.WORK?.on('recorded', { title: "Downloading Amani's classes", text: R.off ? 'Waiting for internet' : `${all - n} of ${all}`, share: all ? (all - n + R.share) / all : -1 }); };

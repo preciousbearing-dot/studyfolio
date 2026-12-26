@@ -1,0 +1,20 @@
+{
+ "of": {
+  "sign": "1cdgll4",
+  "end": 177.17
+ },
+ "show": [
+  {
+   "b": 0,
+   "from": 1,
+   "to": 18.95,
+   "at": 2.7,
+   "len": 16.1,
+   "still": 9.8,
+   "y": 128,
+   "h": 302,
+   "say": "A sheet of exercise paper folds itself in half five times; a sixth fold springs back.",
+   "film": "paper.webm"
+  }
+ ]
+}

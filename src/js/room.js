@@ -14,7 +14,7 @@ const take = async (id, part) => (got[id + part] ??= (async () => { const l = (a
 const made = new Map(), mine = async (id, part) => { const k = `${id}/${part}`; if (!hasBoards(id) && !made.has(k)) made.set(k, await MADE.open(k)); return made.get(k); };
 export const ROOM = {
   async load(id, part) { if (hasBoards(id)) return boardsFor(id); made.clear(); const c = await mine(id, part); return c ? { [part]: c.boards } : {}; },
-  create: createBoard, take: async (id, part) => { if (hasBoards(id)) return sound(id, part); const c = await mine(id, part); return c && { take: c.take, src: c.src }; }, revision,
+  create: createBoard, take: async (id, part) => { if (hasBoards(id)) return sound(id, part); const c = await mine(id, part); return c && { take: c.take, src: c.src, shows: c.shows }; }, revision,
   /* the sound of a class that comes with the app: fetched, and where it is then. voices: for the row that fetches a whole lesson's */
   async voice(id, part) { const k = `${id}/${part}`; await VOICES.get(k); return VOICES.src(k); }, voices: VOICES,
   /* one quick revision out of the basics: its board alone, and the seconds of its part's recording in which it is said */

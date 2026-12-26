@@ -16,6 +16,9 @@
 .bd-lab { position: absolute; left: 0; top: 0; width: 640px; height: 0; overflow: hidden; visibility: hidden; font-family: Kalam, sans-serif; }
 .bd-line { position: absolute !important; left: 0; top: 0; width: 600px !important; line-height: 1.25; }
 .bd-line .blk .c.t { font-family: inherit; font-size: 1em; }
+/* a thing she shows (a sheet that folds itself): under the ink */
+.bd-film { position: absolute; left: 0; top: 0; display: block; pointer-events: none; will-change: transform, opacity; }
+.bd-film[hidden] { display: none; }
 .bd-hand { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; will-change: transform; pointer-events: none; }
 .bd-hand img { position: absolute; left: 0; top: 0; max-width: none; display: block; }
 .bd-shade { position: absolute; left: -7px; top: -3px; width: 26px; height: 11px; border-radius: 50%; background: radial-gradient(#000 0, transparent 68%); pointer-events: none; }

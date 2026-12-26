@@ -101,6 +101,14 @@ export const lasts = boards => boards.reduce((a, b) => a + b.s.reduce((c, s) => 
 /* the words of a part and their marks, as one number: a recording belongs to the words it was made from */
 export function sign(boards) { let h = 2166136261; for (const c of JSON.stringify(boards.map(b => ({ ...b, s: b.s.map(s => s.filter(a => typeof a === 'string' || !isAsk(a))) })))) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 
+/* Things shown on a board while she talks (the demonstration table): a sheet that folds itself. They are laid over a finished class and are no part of its
+   words or of its sign, so nothing is recorded again. A show is { b: board, from, to: seconds of the recording in which it is seen, at: the second in which its
+   film begins, len: how long that is, still: the second of the film that says it all (for a phone without motion), y, h: its place on the page of 360,
+   say: what is seen, for a screen reader, film: a WebM with a see-through ground, in base64 }. Anything else is left out: the class is whole without it. */
+const FILM = /^GkXfo[A-Za-z0-9+/]{100,}={0,2}$/;      /* how every WebM begins */
+export const goodShow = (s, boards, take) => { const n = v => typeof v === 'number' && Number.isFinite(v) && v >= 0; if (!s || ![s.b, s.from, s.to, s.at, s.len, s.still, s.y, s.h].every(n) || !Number.isInteger(s.b) || !boards[s.b]) return false; const t = take.boards[s.b].t, end = take.boards[s.b + 1]?.t ?? take.end; return s.from >= t && s.to <= end && s.from + 0.5 < s.to && s.at >= s.from - 5 && s.len > 0 && s.len < 90 && s.still <= s.len && s.h >= 40 && s.h <= 400 && s.y <= 700 && typeof s.say === 'string' && s.say.length < 200 && typeof s.film === 'string' && FILM.test(s.film); };
+export const showsOf = c => (Array.isArray(c?.show) ? c.show.slice(0, 6).filter(s => goodShow(s, c.boards, c.take)).map(({ b, from, to, at, len, still, y, h, say, film }) => ({ b, from, to, at, len, still, y, h, say, film })) : []);
+
 /* what is wrong with a lesson for the board: [] when nothing is. A lesson made by an AI must pass this before it is shown. */
 export function faults(boards) {
   const bad = [], str = (v, n = 200) => typeof v === 'string' && !!v.trim() && v.length <= n, num = v => typeof v === 'number' && Number.isFinite(v), nums = (l, n) => Array.isArray(l) && l.length === n && l.every(num), dots = l => Array.isArray(l) && l.length > 1 && l.length <= 60 && l.every(p => nums(p, 2) && p.every(v => Math.abs(v) < 1000));

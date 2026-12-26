@@ -82,7 +82,7 @@ export function Board({ topic, id }: { topic: string; id: string }) {
         if (!on || !host.current) return;
         const list = all[id];
         const p = api.create(host.current, list, {
-          ...(rec ? { take: rec.take, ...(rec.src ? { src: rec.src } : {}) } : {}),
+          ...(rec ? { take: rec.take, ...(rec.src ? { src: rec.src } : {}), ...(rec.shows ? { shows: rec.shows } : {}) } : {}),
           named: k => api.revision(k)?.t ?? '',
           ask: k => explain(k),
           say: s => {
