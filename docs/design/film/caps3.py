@@ -49,6 +49,13 @@ with sync_playwright() as p:
             if k!=2:pinch(105,64,45,78)
             shot(f'p{k}')
             if k!=2:ev("DO.zfit&&DO.zfit()");w(500)
+    if part=='type':
+        to(4);pinch(105,64,45,78);ev("S.kb||DO.kb()");w(800);b0=ev("(r=>[r.left,r.top,r.height])(document.querySelector('#page .blk').getBoundingClientRect())");g.touchscreen.tap(b0[0]+10,b0[1]+b0[2]/2+2*32*1.12);w(500)
+        i=0;shot('t00a')
+        for k in sys.argv[2].split():
+            i+=1;POS=globals().setdefault('POS',[]);r=ev("k=>{const e=[...document.querySelectorAll('#kb [data-k]')].find(x=>x.dataset.k===k)||[...document.querySelectorAll('#kb button')].find(x=>x.textContent.trim()===k||x.textContent.includes(k));const r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}",k);POS.append(r);json.dump(POS,open(O+'pos.json','w'))
+            cd.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':r[0],'y':r[1]}]});w(70);shot(f't{i:02d}a');cd.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});w(130);shot(f't{i:02d}b')
+        print(i,ev("[...document.querySelectorAll('#page .blk')].map(b=>b.textContent.slice(0,30))"))
     if part=='keys':
         ev("S.kb||DO.kb()");w(800);T=ev("[...document.querySelectorAll('#kb [data-tab]')].map(b=>b.dataset.tab)");print(T)
         for t in T:
