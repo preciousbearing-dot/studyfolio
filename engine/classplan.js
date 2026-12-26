@@ -222,7 +222,7 @@ Rules, every one of them:
 5. Where a step says "The pen notes", she speaks of each of those things in BEFORE (in AFTER for the first step), in that order, inside natural sentences of her own that use the same key words, because the pen writes them while she says them. She explains and connects them, she never reads them out as a list.
 6. Where a step says that a title was just spoken, do not repeat it.
 7. At most three light Nigerian touches in the whole class (such as "abi?" or a soft "o" at the end). No proverbs, no food, no religion, no "my dear". She may call her friend "bestie" once or twice.
-8. Do not begin two steps with the same words. Do not praise every line. No "Great job".
+8. Never say the same phrase twice, not in one step and not in the next one: it sounds like a broken recording. Do not begin two steps with the same words. Do not praise every line. No "Great job".
 9. "how": three to eight words on the feeling, for the voice, like: "clear, saying it as she writes it", "lowering her voice, a small secret", "pointing, a pattern", "checking on her friend, warm", "delighted, a surprise". It changes from step to step as the class does.
 10. <laugh> may stand at one or two places in the whole class, where she would really laugh.
 
@@ -251,11 +251,13 @@ export function review(list, talk) {
 const NUMBER = new Set('zero three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand million'.split(' '));
 const BANNED = /\b(as an ai|language model|great job|my dear|god|allah|jesus|pray|sex|stupid|dumb|idiot|kill)\b/i;
 const tidy = (t, at) => { const l = [...String(t ?? '').matchAll(/<laugh>/g)].length; return { laugh: l > 0, t: smooth(words(String(t ?? '').replace(/<[^>]*>/g, ' ').replace(/\b(\d+)(st|nd|rd|th)\b/g, '$1'))) }; };
+/* six words in a row, or more, that were said already a moment ago (the second time from `from` on) → those words */
+export function echo(w, from = 0) { for (let j = Math.max(from, 1); j + 6 <= w.length; j++) for (let i = Math.max(0, j - 45); i < j; i++) { let l = 0; while (j + l < w.length && w[i + l] === w[j + l] && w[i + l]) l++; if (l >= 6) return w.slice(j, j + l).join(' '); } return ''; }
 export function check(list, answer) {
-  const bad = [], talk = list.map(() => null), got = Array.isArray(answer?.steps) ? answer.steps : []; let laughs = 0; const known = new Set(), starts = new Map();
+  const bad = [], talk = list.map(() => null), got = Array.isArray(answer?.steps) ? answer.steps : []; let laughs = 0, before = []; const known = new Set(), starts = new Map();
   list.forEach((b, i) => {
     for (const w of `${spoken(facts(b))} ${b.line ? lineSaid(b.line) : ''}`.toLowerCase().split(/[^a-z]+/)) if (NUMBER.has(w)) known.add(w);
-    const a = got.find(x => x && x.n === i + 1), no = why => bad.push([i, why]); if (!a) return no('is missing');
+    const a = got.find(x => x && x.n === i + 1), no = why => bad.push([i, why]), last = before; before = []; if (!a) return no('is missing');
     /* an explanation is one text, wherever the model put its halves */
     const one = ['talk', 'list'].includes(b.k), x = tidy(one ? `${a.before || ''} ${a.after || ''}` : a.before), y = tidy(one ? '' : a.after), long = ['open', 'talk', 'list', 'end', 'cross', 'pic', 'graph', 'table'].includes(b.k), both = `${x.t} ${y.t}`;
     if (/[+=×÷^√]/.test(`${a.before} ${a.after}`)) return no('has a sign in it');
@@ -266,6 +268,7 @@ export function check(list, answer) {
     if (titleOf(b) && b.k !== 'open') { const said = spoken(titleOf(b)).toLowerCase().replace(/[.!?]/g, ''); x.t = x.t.replace(/^[^.!?]+[.!?]+\s*(?=\S)/, m => (m.toLowerCase().startsWith(said) ? '' : m)); }
     /* the app reads the line: said twice, it sounds like a mistake */
     if (b.line) { const s = lineSaid(b.line).toLowerCase(); if (count(s) > 4 && both.toLowerCase().replace(/[,.]/g, '').includes(s.replace(/[,.]/g, ''))) return no('reads the line out, which the app does'); }
+    { const now = both.toLowerCase().split(/[^a-z']+/).filter(Boolean), t = echo(now) || echo([...last, 0, ...now], last.length); if (t) return no(`says the same words twice: "${t}"`); before = now; }
     const st = x.t.split(' ').slice(0, 3).join(' ').toLowerCase(); if (st.length > 6) starts.set(st, (starts.get(st) || 0) + 1); if (starts.get(st) > 2) return no(`is the third to begin with "${st}"`);
     const how = String(a.how || '').toLowerCase().replace(/[^a-z, ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 70); const l = (x.laugh || y.laugh) && laughs < 2; if (l) laughs++;
     talk[i] = { how, before: x.t, after: y.t, laugh: l ? (x.laugh ? 1 : 2) : 0 };

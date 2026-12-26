@@ -1,5 +1,5 @@
 """Classes for topic packs, from the words to a finished recording, in one go. docs/classes/kit/ says how a class is written.
-  python3 tools/voice/klass.py record <folder> <work> [part ...]   checks the words, says them, listens, says again what was not heard, ties the pen, listens to
+  python3 tools/voice/klass.py record <folder> <work> [part ...]   checks the words, says them, listens, says again what was not heard or was said twice, ties the pen, listens to
                                                          the finished sound. Begun again it goes on where it stopped. No parts: all that are not finished
   python3 tools/voice/klass.py words  <folder> <work> [part ...]   the first step alone: nothing is recorded, nothing is used of the day's allowance
   python3 tools/voice/klass.py listen <folder> [part ...]          listens to finished sound again and writes <part>.report.json
@@ -58,6 +58,31 @@ def again(A, W, pcm, tell=True):
         if new is W: break
         W = new
     B, T = heard(W); return W, [h for h in lost(A, B) if grave(A, h[4])]
+def pairs(A, B): return [(m.a + i, m.b + i) for m in difflib.SequenceMatcher(None, [r.same(x) for x in A], [r.same(x) for x in B], autojunk=False).get_matching_blocks() for i in range(m.size)]
+def over(A, W):
+    """what was heard over and above the text: words said twice or three times, or words nobody wrote → [(last word before it, first word after it, what, from, to in seconds)]; the same as `twice` in engine/heard.js"""
+    B, T = heard(W); a, b = [r.same(x) for x in A], [r.same(x) for x in B]; P = [(-1, -1), *pairs(A, B), (len(A), len(B))]; out = []
+    for (i, u), (j, v) in zip(P, P[1:]):
+        gone, m = j - i - 1, v - u - 1
+        if m <= gone or m < 1: continue
+        hit = m - gone >= 4
+        for n in range(m, 0, -1):
+            for s in range(u + 1, v - n + 1):
+                if n == 1 and T[s][1] - T[s][0] < .14: continue
+                hit = hit or (s == u + 1 and i + 1 - n >= 0 and a[i + 1 - n:i + 1] == b[s:s + n]) or (s + n == v and j + n <= len(a) and a[j:j + n] == b[s:s + n])
+        if hit: out.append((i, j, ' '.join(B[u + 1:v]), T[u + 1][0], T[v - 1][1]))
+    return out
+def twice(A, W, pcm):
+    """the same, listened to closely a second time: only what is heard both times counts"""
+    sure = []; end = len(pcm) / 16000
+    for i, j, what, s, e in over(A, W):
+        q = pcm[int(s * 16000):int(e * 16000)]; q = np.sqrt((q[:len(q) // 1600 * 1600].reshape(-1, 1600) ** 2).mean(1)) if len(q) >= 1600 else np.zeros(1)
+        if len(what.split()) > 2 and (q > .01).mean() > .5: sure.append((i, j, what, s, e)); continue        # a listener may make up a phrase out of silence, not out of a voice
+        a, z = max(0, s - 5), min(end, e + 5); near = [[x + a, y + a, t] for x, y, t in listen(pcm[int(a * 16000):int(z * 16000)])]; B, T = heard(W); on = [p for p, q in pairs(A, B) if a + .7 < T[q][0] and T[q][1] < z - .7 or a == 0 and T[q][1] < z - .7 or z == end and T[q][0] > a + .7]
+        if not on: continue
+        lo, hi = min(on), max(on) + 1; P = A[lo:hi]        # words cut through at the ends of the piece prove nothing
+        if any((x >= 0 or lo == 0) and (y < len(P) or hi == len(A)) for x, y, *_ in over(P, near)): sure.append((i, j, what, s, e))
+    return sure
 def words(turns):
     A, own = [], []
     for k, t in enumerate(turns): A += t['words']; own += [k] * len(t['words'])
@@ -69,6 +94,8 @@ def hear(turns, work, n):
     for i, j, u, v, gone in still: 
         for k in gone: bad.setdefault(own[k], []).append(A[k])
     bad = {k: 'not heard: ' + ' '.join(v) for k, v in bad.items()}
+    for i, j, what, s, e in twice(A, W, pcm):       # which of the two sentences beside it holds it cannot be told: both are said again
+        for k in {own[x] for x in (i, j) if 0 <= x < len(own)}: bad.setdefault(k, f'said twice, or not in the text: "{what}" at {s:.0f} s')
     # her voice stops in the middle of a sentence: two words of it far apart, with nothing between them
     B, T = heard(W); at = {}
     for m in difflib.SequenceMatcher(None, [r.same(x) for x in A], [r.same(x) for x in B], autojunk=False).get_matching_blocks():
@@ -92,6 +119,7 @@ def report(d, p, marks):
     for i, j, u, v, gone in still:
         t = f'{T[min(u, len(T) - 1)][0]:.0f} s: "{" ".join(A[max(0, i - 4):j + 3])}" was heard as "{" ".join(B[max(0, u - 4):v + 3])}"'
         hard = len(gone) >= 3 or v == u; (fix if hard else look).append(t); bad |= {own[k] for k in gone} if hard else set()
+    for i, j, what, s, e in twice(A, W, pcm): fix.append(f'{s:.0f} s: "{what}" is said twice, or is not in the text'); bad |= {own[x] for x in (i, j) if 0 <= x < len(own)}
     if share < .95: fix.append(f'only {share * 100:.0f}% of the words were heard')
     at = {}
     for g in difflib.SequenceMatcher(None, [r.same(x) for x in A], [r.same(x) for x in B], autojunk=False).get_matching_blocks():

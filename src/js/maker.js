@@ -83,8 +83,8 @@ async function pack(wave) {
 }
 
 /* ---------- one class ---------- */
-/* 2: her pen writes what she explains. 3: no word is missing, and she writes less than she says. An older class can be made again */
-const NOW = 3;
+/* 2: her pen writes what she explains. 3: no word is missing, and she writes less than she says. 4: nothing is said twice. An older class can be made again */
+const NOW = 4;
 async function make(key, topic, part) {
   const A = await ai(), stop = job.stop.signal, halt = () => { if (stop.aborted) throw Object.assign(new Error(), { code: 'stopped' }); }; at('words', 0, 'Preparing the class…');
   let w = await MADE.words(key); const own = JSON.stringify(part).length + ':' + part.t + ':' + NOW; if (!w || w.of !== own || faults(w.boards || []).length) {
@@ -99,7 +99,7 @@ async function make(key, topic, part) {
   at('listen', 0, 'Listening to every word…');
   const listen = async (turns, z) => { let l = null; if (A.has('groq')) try { l = await A.hear(b64(wav(slower(z, SR), 16000)), 'audio/wav', { signal: stop, prompt: 'x squared, plus six x, equals minus one. b squared minus four a c, all over two a.' }); } catch (e) { if (['stopped', 'offline'].includes(e.code)) throw e; } return lay(turns, l, z, SR); };
   let L = await listen(v.turns, wave);
-  /* her voice went blank somewhere: those sentences are said again, and only when they are whole is it a class (his word, 26 December) */
+  /* her voice went blank somewhere, or said something twice: those sentences are said again, and only when they are whole is it a class (his word, 26 December) */
   for (let n = 0, bad = holes(v.turns, L); bad.length; n++) {
     if (n === 2 || bad.length > v.turns.length / 2) { await MADE.keep('words', { ...w, sound: null }).catch(() => {}); throw Object.assign(new Error(), { code: 'broken_off', say: 'Her voice broke off in the middle, so this class is recorded again.' }); }
     at('listen', 0.3, bad.length === 1 ? 'One sentence was not whole. Amani says it again…' : `${bad.length} sentences were not whole. Amani says them again…`);

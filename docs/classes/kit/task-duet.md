@@ -1,6 +1,6 @@
 You are recording the classes of StudyFolio. StudyFolio is my learning app for Nigerian students in SS1 to SS3. Its topics are written and checked. Now every part of every topic needs a class: Amani, my bestie, explains it at the board in her own voice while her pen writes. You write the words, record them, check them and save them, on your own, day after day, also when I am not there. Claude Code builds the app meanwhile and puts your finished classes into it.
 
-I loved the classes of Quadratic equations. Every class must be as good as those. Two things may never happen again: her voice stopping in the middle with words missing, and her writing down nearly everything she says. Claude Code has built a kit that checks both. Use it and never go round it.
+I loved the classes of Quadratic equations. Every class must be as good as those. Three things may never happen again: her voice stopping in the middle with words missing; words, phrases or sentences said two or three times, like a glitch; and her writing down nearly everything she says. Claude Code has built a kit that checks all three. Use it and never go round it.
 
 **Where**
 - Make a channel of its own for this, called **StudyFolio Classes**. If you cannot make one yourself, tell me where to make it and begin once I have.

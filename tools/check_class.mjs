@@ -41,6 +41,9 @@ export function checkWords(boards) {
       }
     }); flush(); if (put > 12) fix.push(`${at}: too many lines; at most 12 (rough work counts half). Make two boards of it`); if (!put && !b.s.some(s => s.some(a => a[0] === 'f' || a[0] === 'g'))) look.push(`${at}: nothing is written but its title`);
   });
+  /* the words themselves say something twice, close together */
+  { const w = [], own = []; boards.forEach((b, i) => b.s.forEach((s, k) => { for (const x of parse(s[0]).words) { w.push(x.toLowerCase().replace(/[^a-z']/g, '')); own.push(`board ${i + 1} step ${k + 1}`); } }));
+    for (let j = 1; j < w.length; j++) for (let i = Math.max(0, j - 40); i < j; i++) { let l = 0; while (j + l < w.length && w[i + l] === w[j + l]) l++; if (l < 8) continue; look.push(`${own[j]}: "${w.slice(j, j + l).join(' ')}" was said a moment ago (${own[i]}). Say it once, unless it must be heard twice`); j += l; break; } }
   if (some.length) look.push(`true for some values only, so each must be an equation and never a law or a simplification: ${some.join('   ')}`);
   n.secs = Math.round(lasts(boards)); n.words = words; n.boards = boards.length; n.tied = Math.round(tied / words * 100); n.lines = lines; n.laughs = laughs;
   if (n.secs < 60) fix.push(`it takes only ${n.secs} seconds; at least 60`); if (words > 800) fix.push(`${words} words; at most 800: say less, or it is two parts`);

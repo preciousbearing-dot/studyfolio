@@ -9,6 +9,7 @@ A brilliant friend of about twenty, Nigerian, sitting beside the student. Warm, 
 
 ## The two complaints this kit exists for
 1. **"Her voice cut out and words were missing."** The voice service sometimes goes silent for some seconds in a long recording. `klass.py` listens to every word, has the missing sentences said again, and listens once more to the finished sound. Nothing is finished until it says PASSED. Never go round it.
+   He heard a third thing: **words, phrases and whole sentences said two or three times**, like a broken recording. `klass.py` listens for that too and has those sentences said again. The words can do it as well: never write the same phrase twice within two steps. When a reason ends in the line that comes next, let the pen write the line and say only the reason.
 2. **"She was writing down almost everything she said."** The board is not a transcript. She talks; the pen writes only the numbers, the expressions, the result, and now and then the one key word. Her reasons, jokes and warnings are said and not written. Good classes have the pen on 30 to 60 of every 100 words, and that number is printed for each class.
 
 ## Writing one

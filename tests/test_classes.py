@@ -12,7 +12,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent; PIC = os.environ.get('PIC
 TOPICS = """window.FAR=%s;window.Capacitor.Plugins.StudyFolioTopics={async get({name}){if(!(name in FAR))throw new Error('no');return {text:FAR[name]}}};window.Capacitor.Plugins.StudyFolioVoice={addListener:async()=>{},speak:async()=>{},stop:async()=>{},awake:async o=>{(window.AWAKE??=[]).push(o.on)}};"""
 # a model that keeps the rules, but for one number that no fact holds, until it is told
 WORDS = r"""q=>{const u=q.messages.at(-1).content,t=JSON.stringify(q.messages);if(/You check what a tutor says/.test(t))return ['{"wrong":[{"n":2,"why":"no"}]}'];const n=(q.messages.find(m=>/The steps, in order/.test(m.content))?.content.match(/\n\d+\. \[/g)||[]).length,AB='Come Now See Right Let Good Watch Here So And Then Next Quiet Look Well Sure Yes Fine Calm Bright Once Again Soon Still Just Down'.split(' ');window.ASKS=(window.ASKS||0)+1;
-return [JSON.stringify({steps:Array.from({length:n},(_,i)=>({n:i+1,how:'warm, sure of herself',before:((i===3||i===5)&&ASKS===1?'There are ninety seven of them':AB[i%26]+' we take this one slowly together'),after:i%3?'':'Do you see it?'}))})]}"""
+return [JSON.stringify({steps:Array.from({length:n},(_,i)=>({n:i+1,how:'warm, sure of herself',before:((i===3||i===5)&&ASKS===1?'There are ninety seven of them':AB[i%26]+' we take it slowly together'),after:i%3?'':'Do you see it?'}))})]}"""
 class Cl(To, Bo): pass
 def app(p, keys, far=None, **o):
     A = Cl(p, init=f'window.KEYS0={json.dumps(keys)};' + PHONE + TOPICS % json.dumps(far or FAR['1']), **o); A.ev(f'(PHONE.words={WORDS},0)'); return A
