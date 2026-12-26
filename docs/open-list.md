@@ -54,7 +54,7 @@ Things that move on the board while she explains, laid over a finished class and
 2. Built (0.43.0), worked out live: a balance, coins, dice, a jar of balls, a cone, cylinder or box that opens flat, a ship on its bearings; each with a class she recorded for it. **She talks over it like someone who watches with him, writes under it, and goes smoothly back to teaching** (his word, 26 December). Claude Duet writes the next ones (rule 15 of the kit).
    Still wished for: naira notes, cards, solids that fill, an orange or pizza cut into parts, the globe, a ladder, a kite, a tree. Better worked out live on the phone than filmed, where the thing is simple: no waiting for pictures, nothing to download, and it can move by the numbers of the question. Films only for what must look real, like the paper.
 3. Physics later (his idea: two cars coming towards each other, forces, motion): cars that move by the real speeds of the question, with arrows and a clock, worked out live. Chemistry too. Keys of their own.
-4. Other gestures for her own hand, only if they lift the teaching, and in the same drawing style as now. An open palm towards what matters, and a thumbs up when a step comes out right: a sample was made for him to see first (his word); not in the app.
+4. Gestures of her own hand, as one unbroken movement with the pen still in it (his word, 26 December; the first sample, with pictures that swapped, was refused): the index finger pointing, a quick thumbs up, and the pen itself tapping or underlining. A sample first; only what he approves goes in.
 Which classes want one: "Demonstrations wanted" in `studyfolio-topics/CLASSES.md`.
 Also wanted: a teaser, a launch film and posts, after the sample.
 
