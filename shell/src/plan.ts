@@ -9,9 +9,10 @@ import { boards, data, exer, lessons, study, type Book } from './legacy';
 import { readOf } from './Lesson';
 import { openBook } from './Fly';
 import { push, type ShellState } from './state';
-import { toPractice } from './Topic';
+import { toAgain, toPractice } from './Topic';
+import { backNow, fromSay } from './again';
 
-export interface Step { k: 'page' | 'board' | 'ex' | 'do'; t: string; s: string; m: number; id?: number; pid?: string; sid?: string; what?: string; part?: string; key?: string }
+export interface Step { k: 'page' | 'board' | 'ex' | 'do' | 'again'; t: string; s: string; m: number; id?: number; pid?: string; sid?: string; what?: string; part?: string; key?: string }
 interface Plan { d: string; at: number; steps: Step[] }
 const holder = () => data() as unknown as { plan?: Plan };
 /** A day goes on until four in the morning. */
@@ -30,6 +31,7 @@ const finished = (b: Book, sid: string) => { const t = exer()?.tally(b, sid); re
 export function done(s: Step, at: number): boolean {
   if (s.k === 'page') return (bookById(s.id)?.used ?? Infinity) >= at;
   if (s.k === 'board') return !!room().seen?.[s.key ?? ''];
+  if (s.k === 'again') return setsOf().some(x => x.s.key === 'again' && (x.s.sub ?? 0) >= at);
   if (s.k === 'ex') { const b = bookById(s.id), x = b?.sets?.[s.sid ?? '']; return !b || !x || !!x.sub || finished(b, s.sid!); }
   return setsOf().some(x => x.s.key === s.key && (!!x.s.sub || finished(x.b, x.sid)));
 }
@@ -69,6 +71,15 @@ async function rest(): Promise<Step[]> {
     const t = exer()!.tally(open.b, open.sid), n = t.all - t.finished;
     out.push({ k: 'ex', t: `${n} question${n === 1 ? '' : 's'} left`, s: `${open.s.topic || 'Your exercise'}, in ${open.b.title}`, m: Math.min(30, Math.max(2, n * 2)), id: open.b.id, sid: open.sid });
   } else if (ask) out.push(ask);
+  /* what came back goes before anything new: it is short, and today is its day */
+  const back = await backNow().catch(() => null);
+  if (back && (back.now || back.open)) {
+    const b = back.open && bookById(back.open.id), t = b ? exer()?.tally(b, back.open!.sid) : null, n = t ? Math.max(1, t.all - t.finished) : back.now;
+    const old = out.findIndex(x => x.k === 'ex' && x.sid === back.open?.sid && x.id === back.open?.id);
+    if (old >= 0) out.splice(old, 1);
+    out.unshift({ k: 'again', t: `${n} question${n === 1 ? '' : 's'} came back`, s: back.topics.length ? `From ${fromSay(back.topics)}` : 'You met them some days ago', m: Math.max(2, n * 2) });
+    out.length = Math.min(out.length, 2);
+  }
   return out;
 }
 
@@ -92,5 +103,6 @@ export function goStep(steps: Step[], i: number, from?: Element | null): void {
   if (s.k === 'page' && bookById(s.id)) openBook(s.id!, from, pageAt(s));
   else if (s.k === 'board') push({ kind: 'board', what: s.what, k: s.part });
   else if (s.k === 'ex') { const b = bookById(s.id); if (b?.sets?.[s.sid ?? '']) openBook(b.id, from, exer()?.listPages(b, s.sid!)[0]); }
+  else if (s.k === 'again') void toAgain();
   else if (s.k === 'do') void toPractice(s.what ?? '', s.part ?? '');
 }

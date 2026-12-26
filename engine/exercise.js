@@ -122,13 +122,15 @@ export function lineNodes(line) {
 }
 
 /* ---------- sets and pages ---------- */
+/* a question that came back (engine/again.js) says itself which practice it is from (of) and which topic (on) */
+const from = q => ({ ...(typeof q.of === 'string' && /^[a-z0-9-]{1,120}$/.test(q.of) ? { of: q.of } : {}), ...(cleanTopic(q.on) ? { on: cleanTopic(q.on) } : {}) });
 export function cleanSets(sets) {
   const out = {}; if (!isObj(sets)) return out;
   for (const sid of Object.keys(sets).slice(0, SETS_MAX)) {
     const s = sets[sid]; if (!SID.test(sid) || !isObj(s) || !Array.isArray(s.qs)) continue; const seen = new Set(), qs = [];
     for (const q of s.qs) {
       if (qs.length >= QS_MAX) break; if (!isObj(q) || typeof q.id !== 'string' || !QID.test(q.id) || seen.has(q.id)) continue; const t = cleanText(q.t); if (!t) continue; seen.add(q.id);
-      const o = { id: q.id, t }, lead = clip(tidy(q.lead), 300), a = clip(tidy(q.a), 200); if (lead) o.lead = lead; if (a) o.a = a; if (q.st === 1 || q.st === 2) o.st = q.st; if (['r', 'w', 'u'].includes(q.mk)) o.mk = q.mk; if (['r', 'w'].includes(q.first)) o.first = q.first; if (q.self === true) o.self = true; if (typeof q.src === 'string' && SRC.test(q.src)) o.src = q.src; qs.push(o);
+      const o = { id: q.id, t }, lead = clip(tidy(q.lead), 300), a = clip(tidy(q.a), 200); if (lead) o.lead = lead; if (a) o.a = a; if (q.st === 1 || q.st === 2) o.st = q.st; if (['r', 'w', 'u'].includes(q.mk)) o.mk = q.mk; if (['r', 'w'].includes(q.first)) o.first = q.first; if (q.self === true) o.self = true; if (typeof q.src === 'string' && SRC.test(q.src)) o.src = q.src; Object.assign(o, from(q)); qs.push(o);
     }
     if (!qs.length) continue; const o = { topic: cleanTopic(s.topic), at: Number.isInteger(s.at) && s.at > 0 && s.at < 1000 ? s.at : 1, qs }; if (Number.isFinite(s.made) && s.made > 0) o.made = s.made; if (Number.isFinite(s.sub) && s.sub > 0) o.sub = s.sub; if (typeof s.key === 'string' && /^[a-z0-9-]{1,120}$/.test(s.key)) o.key = s.key; if (cleanTopic(s.part)) o.part = cleanTopic(s.part); out[sid] = o;
   }
@@ -136,7 +138,7 @@ export function cleanSets(sets) {
 }
 export const cleanEx = e => (isObj(e) && typeof e.s === 'string' && SID.test(e.s) && (e.q === undefined || typeof e.q === 'string' && QID.test(e.q)) ? { s: e.s, ...(e.q ? { q: e.q } : {}) } : null);
 const nextId = (l, p) => p + (l.reduce((m, id) => Math.max(m, +id.slice(1) || 0), 0) + 1);
-export function addQs(set, qs) { const room = QS_MAX - set.qs.length, l = []; for (const q of qs.slice(0, room)) { const o = { id: nextId([...set.qs, ...l].map(x => x.id), 'q'), t: cleanText(q.t) }; if (!o.t) continue; if (q.lead) o.lead = clip(tidy(q.lead), 300); if (q.a) o.a = clip(tidy(q.a), 200); if (typeof q.src === 'string' && SRC.test(q.src)) o.src = q.src; l.push(o); } set.qs = set.qs.concat(l); return l.length; }
+export function addQs(set, qs) { const room = QS_MAX - set.qs.length, l = []; for (const q of qs.slice(0, room)) { const o = { id: nextId([...set.qs, ...l].map(x => x.id), 'q'), t: cleanText(q.t) }; if (!o.t) continue; if (q.lead) o.lead = clip(tidy(q.lead), 300); if (q.a) o.a = clip(tidy(q.a), 200); if (typeof q.src === 'string' && SRC.test(q.src)) o.src = q.src; Object.assign(o, from(q)); l.push(o); } set.qs = set.qs.concat(l); return l.length; }
 export function newSet(bk, { topic, qs, at, key, part, now }) { const set = { topic: cleanTopic(topic), at: Number.isInteger(at) && at > 0 && at < 1000 ? at : 1, qs: [], made: now }; if (key) set.key = key; if (cleanTopic(part)) set.part = cleanTopic(part); if (!addQs(set, qs)) return null; const sid = nextId(Object.keys(bk.sets || {}), 's'); bk.sets = { ...bk.sets, [sid]: set }; return sid; }
 
 const exAt = (bk, i) => { const l = bk.looks && bk.pids && bk.looks[bk.pids[i]]; return l && l.ex || null; };

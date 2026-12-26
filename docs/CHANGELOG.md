@@ -2,6 +2,16 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.38.0 (26 December 2026, test app): learning that comes back
+Stage 1 of the list he said yes to on 26 December (SCH-07, and the last piece of AMA-04).
+- **A wrong answer comes back** (`engine/again.js`, pure): after 3 days as another question of its kind; right, and it rests 7 days, then 21, then it is learnt; wrong again, and it begins from 3. Everything is worked out from the exercises he handed in, so there is no second book. What counts is the first marking. A right answer the same evening does not count as known. At most six a day, mixed.
+- **Where the question comes from** (`src/js/comeback.js`): another of the same kind from the downloaded topic; new numbers for the ones the app makes; his own question comes as it was. They lie in his subject's notebook as "Questions that came back", solved and marked like any exercise; each counts for its own topic in Progress.
+- **Where he sees it**: a step in For today on Home, Coming back at the top of School, and Amani's one word a day may say it. Home still loads no lesson and no calculator for it.
+- **A topic is finished by solving**: a part is solved with two thirds right the first time, a passed mixed test solves the whole topic. School and the topic's page say how many parts, and the tick comes by itself; his own tick stays possible.
+- **Let Amani explain it** on a marked question (`explain` in `src/js/amani.js`): never before it is marked. Without internet: his own line where it turns, then the topic's worked solution (or the phone's own) from there, a line at a time with its reason. An AI is asked only when there is neither. When every line of his follows but the answer is wrong, his first line is held against the question itself (equations only, and only after the marking said wrong).
+- Choices of ours: the days (3, 7, 21), six at a time, two thirds.
+- Tests: `tests/engine/again.mjs`, `tests/test_again.py`. Not tried: a real phone, and weeks of real use.
+
 ## 0.37.0 (26 December 2026, test app): her pen writes what she explains, and nothing that was begun is lost
 His recording of 26 December: in his first class (Number bases) the voice was right, but the pen wrote only titles and a few lines. And: downloads and classes that began again from nothing, an update without its list of what is new, messages.
 - **The pen writes all she explains** (`engine/classplan.js`). The cause: the board took only the maths of a lesson; what the lesson explains in sentences was spoken and never written, up to 100 seconds of an empty hand. Now each explanation has its notes (short lines in colours, tables row by row, pictures stroke by stroke), placed where she says them; the model that writes her words is told these notes and must speak of them. Over all 245 parts the pen now rests at most 48 words, and seldom more than 34; in his Number bases class 21. Numbers in a base are read digit by digit ("two three zero four base five"). A title may hold a power. Classes made before play as they did and offer "Make it again" (`mk: 2`).

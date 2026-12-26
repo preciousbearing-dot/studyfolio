@@ -18,3 +18,5 @@ His word of 23 December 2026, on the plan in `docs/plan-school-classroom.md` (st
 | EX-12 | School lists his exercises with their scores. | Built 0.21.0 |
 | EX-14 | A question he has worked on offers *See my working* beside *Open its page*. The working unfolds in the list, under its question; the questions below move down by the lines it took (empty lines he left close up to one, *ours*), and Hide folds it back. Several may be open. Nothing can be written there. | Built 0.22.0 |
 | EX-13 | One notebook for each subject, sizes in leaves, Notes, Practice and Exercise on a topic, Contents: see the plan. | Built 0.22.0 |
+| EX-15 | A question that was wrong at the first marking comes back as a similar one after 3, 7 and 21 days *(the days ours)*, at most six a day; they are an exercise of their own. A part is solved with two thirds right the first time *(ours)*; a topic when all its parts are, or its mixed test. | Built 0.38.0 |
+| EX-16 | Let Amani explain it is offered on a marked question only: his own line where it turns, then the solution from there, line by line. | Built 0.38.0 |

@@ -9,6 +9,8 @@ import { TOPICS } from './topics.js';
 import { MADE } from './made.js';
 import { show } from './oneline.js';
 import { picture } from '../engine/pictures.js';
+import { solved } from '../engine/again.js';
+import { BACK } from './comeback.js';
 
 const cut = what => { const i = what.indexOf('#'); return i < 0 ? [what, ''] : [what.slice(0, i), what.slice(i + 1)]; };
 const own = what => { const [t, id] = cut(what); return id ? null : lessonFor(t); };
@@ -24,6 +26,7 @@ async function load(what) {
   return { ...l, needs, pack: true, changed: TOPICS.changed(l.id), ...(news ? { news } : {}) };
 }
 export const LESSONS = {
+  again: BACK, solved, idOf: async what => { const [t, id] = cut(what); return id || (lessonFor(t) ? lessonFor(t).id : (await TOPICS.forTopic(t))[0] || ''); },
   all, load, board: (id, part) => hasBoard(id, part) || (!!part && MADE.has(`${id}/${part}`)), maker: () => import('./maker.js').then(m => m.MAKER), key: keyOf, pieces, plain, show, picture, topics: TOPICS,
   practice: async what => { const o = own(what); if (o) { const make = await o.practice(); return async part => make(part); } const p = await packOf(what); return part => (p ? TOPICS.practice(p.pack.id, part) : []); },
 };

@@ -87,6 +87,15 @@ export function scores(): Map<string, Score> {
   const m = new Map<string, Score>(), x = exer();
   for (const b of data().books) for (const [sid, s] of Object.entries(b.sets ?? {})) {
     if (!s.sub || !x) continue;
+    if ((s as unknown as { key?: string }).key === 'again') { /* these came back from several topics: each counts for its own */
+      for (const q of s.qs as { first?: string; mk?: string; st?: number; on?: string }[]) {
+        if (!q.first || !q.on) continue;
+        const o = m.get(same(q.on)) ?? { topic: q.on, first: 0, of: 0, right: 0, open: 0, at: 0 }, r = q.first === 'r', now = r || (q.mk === 'r' && q.st === 2);
+        o.first += r ? 1 : 0; o.of++; o.right += now ? 1 : 0; o.open += now ? 0 : 1; o.at = Math.max(o.at, s.sub);
+        m.set(same(q.on), o);
+      }
+      continue;
+    }
     const t = x.tally(b, sid), of = (s.qs as { first?: string }[]).filter(q => q.first).length, k = same(s.topic || 'Mixed questions');
     if (!of) continue;
     const o = m.get(k) ?? { topic: s.topic || 'Mixed questions', first: 0, of: 0, right: 0, open: 0, at: 0 };

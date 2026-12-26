@@ -13,7 +13,8 @@ import { data, exer, lessons, type TopicState } from './legacy';
 import { push } from './state';
 import { inkText } from './ink';
 import { TOPICS } from './topics';
-import { toNotebook } from './Topic';
+import { daySay, fromSay, useBack, useSolved } from './again';
+import { toAgain, toNotebook } from './Topic';
 import { Panel, Ring, Row, Seg } from './ui';
 
 interface SchoolData {
@@ -35,6 +36,7 @@ export function School() {
         <img src={ART('maths')} alt="" />
         <span><b>Mathematics</b><small>SS1, SS2 and SS3</small></span>
       </button>
+      <CameBack />
       <GoOn />
       <Exercises />
       <section>
@@ -46,6 +48,22 @@ export function School() {
         </div>
       </section>
     </main>
+  );
+}
+
+/** Questions he got wrong some days ago, back with other numbers. Nothing is shown before there is one. */
+function CameBack() {
+  const st = useBack();
+  if (!st || (!st.now && !st.open && !st.later)) return null;
+  const go = st.open || st.now > 0;
+  return (
+    <section>
+      <div className="sh-hd"><h2>Coming back</h2></div>
+      <div className="sh-group">
+        {go ? <Row className="sh-back" pic={ART('sequence')} title={st.open ? 'Go on with the ones that came back' : `${st.now} question${st.now === 1 ? '' : 's'} came back`} sub={st.topics.length ? `From ${fromSay(st.topics)}, with new numbers` : 'You met them some days ago'} onClick={() => void toAgain()} />
+          : <p className="sh-note sh-backnote">{st.later === 1 ? 'One question comes' : `${st.later} questions come`} back, the first {daySay(st.next)}. That is how they stay with you.</p>}
+      </div>
+    </section>
   );
 }
 
@@ -90,8 +108,10 @@ export function Subject() {
   const [msg, setMsg] = useState('');
   const done = school().topics ?? {};
   const all = TOPICS[cls].flatMap(([, t]) => t).length;
-  const count = TOPICS[cls].flatMap(([term, t]) => t.map(x => `${cls}|${term}|${x}`)).filter(k => done[k]).length;
+  const so = useSolved(TOPICS[cls].flatMap(([, t]) => t));
+  const count = TOPICS[cls].flatMap(([term, t]) => t.map(x => `${cls}|${term}|${x}`)).filter(k => done[k] || so[k.split('|')[2]]?.all).length;
   const tick = (k: string) => {
+    if (so[k.split('|')[2]]?.all && !done[k]) return setMsg('You finished this topic by solving it. That tick stays.');
     const s = school();
     s.topics = { ...(s.topics ?? {}) };
     if (s.topics[k]) delete s.topics[k];
@@ -104,7 +124,7 @@ export function Subject() {
       <div className="sh-progress">
         <span>
           <b>{count} of {all} topics done</b>
-          <small>Tick a topic when your class has finished it</small>
+          <small>Solve its parts, or tick it yourself</small>
         </span>
         <button className="sh-pill" onClick={() => toNotebook('')}>Notebook</button>
       </div>
@@ -116,14 +136,14 @@ export function Subject() {
           <div className="sh-hd"><h2>{term}</h2><span>{list.length} topics</span></div>
           <div className="sh-group">
             {list.map(t => {
-              const k = `${cls}|${term}|${t}`;
+              const k = `${cls}|${term}|${t}`, s = so[t], ok = !!done[k] || !!s?.all, under = s?.all ? 'Solved' : s?.done ? `${s.done} of ${s.of} parts solved` : st[t]?.exams.join(', ');
               return (
-                <div key={k} className={'sh-topic' + (done[k] ? ' done' : '')}>
+                <div key={k} className={'sh-topic' + (ok ? ' done' : '')}>
                   <button className="sh-topicgo" onClick={() => push({ kind: 'topic', what: t })}>
                     <img src={topicArt(t)} alt="" loading="lazy" />
- <span>{t}{st[t] && st[t].exams.length > 0 && <small>{st[t].exams.join(', ')}</small>}</span>
+ <span>{t}{under && <small>{under}</small>}</span>
                   </button>
-                  {st[t] && !st[t].here && st[t].get.length > 0 && !done[k] ? <GetOne t={t} s={st[t]} say={setMsg} /> : <button className="sh-tick" role="checkbox" aria-checked={!!done[k]} aria-label={`${t} done`} onClick={() => tick(k)}>
+                  {st[t] && !st[t].here && st[t].get.length > 0 && !ok ? <GetOne t={t} s={st[t]} say={setMsg} /> : <button className="sh-tick" role="checkbox" aria-checked={ok} aria-label={`${t} done`} onClick={() => tick(k)}>
                     <Icon name="check" size={18} width={2.4} />
                   </button>}
                 </div>

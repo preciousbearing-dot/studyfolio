@@ -118,6 +118,9 @@ export interface MakerApi {
   stop(): void;
   remove(key: string): Promise<void>;
 }
+/** Wrong answers that come back (src/js/comeback.js): Home asks at every start, and gets it without the lessons. */
+let backModule: Promise<LessonApi['again']> | null = null;
+export const comeback = (): Promise<LessonApi['again']> => (backModule ??= (import(/* @vite-ignore */ new URL('js/comeback.js', document.baseURI).href) as Promise<{ BACK: LessonApi['again'] }>).then(m => m.BACK));
 /** The lessons of School (src/js/lesson.js), loaded the first time one is asked for. */
 export interface LessonApi {
   /** Is it taught in the Classroom too? */
@@ -128,6 +131,10 @@ export interface LessonApi {
   topics: TopicsApi;
   load(topic: string): Promise<LessonData>;
   practice(topic: string): Promise<(part: string) => Promise<Question[]>>;
+  /** Wrong answers that come back (engine/again.js). */
+  again: { KEY: string; TITLE: string; state(): Promise<{ now: number; topics: string[]; next: number; later: number; open: { id: number; sid: string } | null }>; questions(): Promise<Question[]> };
+  solved(parts: { n: number; test: boolean; best: { n: number; of: number } | null }[]): { done: number; of: number; all: boolean };
+  idOf(what: string): Promise<string>;
   key(id: string, part: string): string;
   pieces(text: string): Piece[];
   plain(text: string): string;
@@ -372,6 +379,7 @@ export interface AmaniApi extends Pick<LessonApi, 'pieces' | 'show' | 'plain'> {
   start(): Reply[];
   /** Sends his words (and a picture). What the shell must do then, or null when it is a matter of the talk. */
   send(t: string, o?: { pic?: string; topics?: string[] }): Promise<Act | null>;
+  explain(o: unknown): Promise<void>;
   act(a: Act, words: string): Act | null;
   stop(): void;
   fresh(): void;

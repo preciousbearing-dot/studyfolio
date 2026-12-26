@@ -217,6 +217,8 @@ export function closeChat(then?: () => void): void {
 /** A question from somewhere else in the app (Find anything): the chat opens with it already asked. */
 const send0 = (a: AmaniApi, t: string, pic?: string) => a.send(t, { ...(pic ? { pic } : {}), topics: Object.values(TOPICS).flatMap(c => c.flatMap(x => x[1])) }).then(b => { if (b) setTimeout(() => run(b, t), calm ? 0 : 650); });
 export function ask(t: string): void { openChat(); void loadAmani().then(a => send0(a, t)); }
+/** "Let Amani explain it" on a marked question of an exercise. */
+export function explain(o: unknown): void { openChat(); void loadAmani().then(a => a.explain(o)); }
 let backIn: () => boolean = () => false;
 /** Android's back: what lies over her chat, then the chat. A bubble only goes quiet. */
 export function amaniBack(): boolean {

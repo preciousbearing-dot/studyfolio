@@ -49,15 +49,16 @@ with sync_playwright() as p:
     ev("SAFE_API.loadTestBook()"); until(pg, OPEN); ev("closeBook()"); w(900)
     for face in () if PART == 'rest' else ('paper', 'adire', 'harmattan', 'zobo'):
         for md in ('light', 'dark'):
+            con = lambda sel: ev(CON, sel) and (w(500) or ev(CON, sel))   # a colour that is still fading is measured again
             ev("([f,m])=>{DATA.look={face:f};DATA.mode=m;render()}", [face, md]); w(330); bad = {}
             for tab in ('Home', 'Library', 'School', 'Class'):
-                pg.click(f'#shell .sh-tab >> text={tab}'); w(330); bad[tab] = ev(CON, '#shell *')
-            ev("SHELL.back()"); w(100); pg.click('#shell .sh-tab >> text=Home'); w(80); pg.click('#shell [aria-label="Settings"]'); w(330); bad['Settings'] = ev(CON, '#shell .sh-panel *')
-            pg.click('#shell .sh-sets >> text=Look'); w(330); bad['Look'] = ev(CON, '#shell .sh-panel:last-child *'); ev("SHELL.back()"); w(60)
+                pg.click(f'#shell .sh-tab >> text={tab}'); w(330); bad[tab] = con('#shell *')
+            ev("SHELL.back()"); w(100); pg.click('#shell .sh-tab >> text=Home'); w(80); pg.click('#shell [aria-label="Settings"]'); w(330); bad['Settings'] = con('#shell .sh-panel *')
+            pg.click('#shell .sh-sets >> text=Look'); w(330); bad['Look'] = con('#shell .sh-panel:last-child *'); ev("SHELL.back()"); w(60)
             for x in ('Letters', 'Handwriting', 'Notebook', 'Tools', 'Classroom', 'Amani', 'Copies', 'On this phone', 'The app'):
-                pg.click(f'#shell .sh-sets button:has(b:text-is("{x}"))'); w(120); bad[x] = ev(CON, '#shell .sh-panel:last-child *'); ev("SHELL.back()"); w(60)
-            ev("SHELL.back()"); w(80); pg.click('#shell .sh-plus'); w(200); bad['＋'] = ev(CON, '#shell .sh-bsheet *'); pg.click('#shell .sh-plusitem >> text=New notebook'); w(330); bad['New notebook'] = ev(CON, '#shell .sh-newbook *'); ev("SHELL.back()")
-            pg.click('#shell .sh-tab >> text=School'); w(250); pg.click('#shell .sh-mathtile'); w(330); bad['Mathematics'] = ev(CON, '#shell .sh-overpic *'); pg.click('#shell .sh-topicgo >> text=Quadratic equations'); w(500); bad['Topic'] = ev(CON, '#shell .sh-panel:last-child .sh-overpic *'); pg.click('#shell .sh-lescard'); w(330); bad['Lesson'] = ev(CON, '#shell .sh-panel:last-child *'); pg.click('#shell .sh-part >> nth=1'); w(400); bad['Part'] = ev(CON, '#shell .sh-panel:last-child *')
+                pg.click(f'#shell .sh-sets button:has(b:text-is("{x}"))'); w(120); bad[x] = con('#shell .sh-panel:last-child *'); ev("SHELL.back()"); w(60)
+            ev("SHELL.back()"); w(80); pg.click('#shell .sh-plus'); w(200); bad['＋'] = con('#shell .sh-bsheet *'); pg.click('#shell .sh-plusitem >> text=New notebook'); w(330); bad['New notebook'] = con('#shell .sh-newbook *'); ev("SHELL.back()")
+            pg.click('#shell .sh-tab >> text=School'); w(250); pg.click('#shell .sh-mathtile'); w(330); bad['Mathematics'] = con('#shell .sh-overpic *'); pg.click('#shell .sh-topicgo >> text=Quadratic equations'); w(500); bad['Topic'] = con('#shell .sh-panel:last-child .sh-overpic *'); pg.click('#shell .sh-lescard'); w(330); bad['Lesson'] = con('#shell .sh-panel:last-child *'); pg.click('#shell .sh-part >> nth=1'); w(400); bad['Part'] = con('#shell .sh-panel:last-child *')
             for _ in range(5): ev("SHELL.back()")
             w(150); bad = {k: v[:6] for k, v in bad.items() if v}
             check(f'{face} {md}: everything can be read', not bad, bad)

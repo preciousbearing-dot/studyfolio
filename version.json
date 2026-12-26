@@ -1,16 +1,24 @@
 {
- "version": "0.37.0",
+ "version": "0.38.0",
  "notes": [
-  "Amani writes what she explains: her pen now follows her through the whole class. Rules, steps, tables and pictures all go on the board while she speaks. A class you made before can be made again with one touch.",
-  "Classes are never lost: you can leave the page, use another app or turn the screen off while one is being made. Close the app, and it goes on from where it was when you open it again.",
-  "A whole topic at once: open a lesson and touch Make all classes. When the free recordings of the day are used up, she waits and goes on by herself the next day.",
-  "Everything by itself: Settings, On this phone, has two switches. One downloads every topic, the other makes every class, day after day.",
-  "Downloads you can follow: a ring fills around the button and shows how much has come. If the internet breaks off, it goes on when it is back.",
-  "Updates that go on: a new version is downloaded in the background, and after a break it continues from where it stopped. No data is used twice.",
-  "What is new: this list. If you were offline when a new version came out, it tells you as soon as you are online.",
-  "Messages: when a class, a lesson or a new version is ready, your phone tells you, also on the lock screen. Once a day Amani sends one short word. Switch each off, or choose the time, in Settings, Messages."
+  "Questions that come back: a question you got wrong returns some days later with other numbers. It stands in Home, For today. Right, and it rests longer; wrong, and it comes sooner.",
+  "Topics you finish by solving: a part counts when two of every three answers are right the first time. School shows how many parts are solved, and ticks the topic by itself. You can still tick one yourself.",
+  "Let Amani explain it: touch a question that is marked. She shows the line where your working turned, then goes on step by step, with the reason for each line. No internet needed for most."
  ],
  "older": [
+  {
+   "version": "0.37.0",
+   "notes": [
+    "Amani writes what she explains: her pen now follows her through the whole class. Rules, steps, tables and pictures all go on the board while she speaks. A class you made before can be made again with one touch.",
+    "Classes are never lost: you can leave the page, use another app or turn the screen off while one is being made. Close the app, and it goes on from where it was when you open it again.",
+    "A whole topic at once: open a lesson and touch Make all classes. When the free recordings of the day are used up, she waits and goes on by herself the next day.",
+    "Everything by itself: Settings, On this phone, has two switches. One downloads every topic, the other makes every class, day after day.",
+    "Downloads you can follow: a ring fills around the button and shows how much has come. If the internet breaks off, it goes on when it is back.",
+    "Updates that go on: a new version is downloaded in the background, and after a break it continues from where it stopped. No data is used twice.",
+    "What is new: this list. If you were offline when a new version came out, it tells you as soon as you are online.",
+    "Messages: when a class, a lesson or a new version is ready, your phone tells you, also on the lock screen. Once a day Amani sends one short word. Switch each off, or choose the time, in Settings, Messages."
+   ]
+  },
   {
    "version": "0.36.0",
    "notes": [

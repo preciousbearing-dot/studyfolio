@@ -268,3 +268,8 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] School: touch the arrow of a topic with slow data: the ring fills. Turn data off in the middle, then on.
 - [ ] The next update (after this one): turn data off in the middle, or close the app. It must go on from the same percent.
 - [ ] Settings, Messages: Show me one now. Is it on your lock screen? Is 5 pm the right hour?
+
+## 0.38.0: what comes back
+- [ ] A few days after an exercise with a wrong answer: is there a new question on Home, For today? Is it like the one you missed?
+- [ ] Touch a marked question, Let Amani explain it. Does she point at the right line of yours?
+- [ ] School: is "parts solved" right for the topics you practised?

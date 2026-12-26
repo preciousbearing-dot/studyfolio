@@ -7,7 +7,6 @@ The clean sweep of 24 December 2026, on his word: everything Precious asked for 
 |---|---|---|
 | SCH-01 | School asks **department**, **subject**, then class (his order of 25 December; design in `docs/design/new-look/`); topics are listed and downloaded, not in the app. Today it has only Mathematics. | plan-school-classroom.md, He said |
 | SCH-02 | **The whole curriculum** of each subject, old and new. Today: the usual mathematics topics by term. | the same |
-| SCH-07 | **Wrong answers come back** as a similar question some days later, and a topic is finished by solving. Today: he ticks a topic himself, and corrections are kept only in the exercise. | the same, Proposed 4 and 5 (order approved) |
 | SCH-08 | **Exams and tests** with a timer (REF-04) and no calculator (CALC-09). Today: a mixed test for Quadratic equations, with no timer. | the same |
 | AI-03 | **More services than the five.** The list is fixed in the app; the Tavily key is kept but nothing uses it yet. | his answer 7, 23 December |
 
@@ -24,7 +23,7 @@ The clean sweep of 24 December 2026, on his word: everything Precious asked for 
 | LSN-06 | Quadratic equations: full worked solutions behind the practice, the new reasons in her twelve older classes, a second reader. | see its plan.md |
 | ROOM-02 | Five more characters, three accents, Pidgin as a choice. | later |
 | ROOM-03 | Interactive mode: she asks, he tries; how she meets a wrong line is decided. | *his word* |
-| AMA-01..06 | **Built in the test app, 0.32.0 (25 December)**, but for: Let Amani explain it on an exercise's own page (messages outside the app: 0.37.0). As it was asked: Amani in the notebook: her living icon, asking anything about the page, a hint, a step, a whole solution, pointing. The second half of EX-05 (Let Amani explain it), and Ask the tutor on Home. **On every topic too** (his heads-up, 24 December): a small floating button on the page he is reading; she knows the topic, answers from it or from what she knows herself, and can explain anything about it and beyond, as in the Classroom but in writing, with no voice. To be talked over before it is built. | T5, with ROOM-03 |
+| AMA-01..06 | **Built in the test app, 0.32.0 (25 December)**; messages outside the app 0.37.0, Let Amani explain it on a marked question 0.38.0. As it was asked: Amani in the notebook: her living icon, asking anything about the page, a hint, a step, a whole solution, pointing. The second half of EX-05 (Let Amani explain it), and Ask the tutor on Home. **On every topic too** (his heads-up, 24 December): a small floating button on the page he is reading; she knows the topic, answers from it or from what she knows herself, and can explain anything about it and beyond, as in the Classroom but in writing, with no voice. To be talked over before it is built. | T5, with ROOM-03 |
 | KEYS-S1 | The whole maths keyboard in The Slip and The Night Dial. | its design first |
 | DIA-06, SET-05 | Solids; set squares and divider. | with Mensuration |
 | D-28 | The guided tour for new users. | when the app is ready for others |

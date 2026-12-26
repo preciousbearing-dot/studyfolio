@@ -6,7 +6,8 @@ import { openBook } from './Fly';
 import { topicArt, topicSay } from './art';
 import { Watch, room } from './Board';
 import { LessonCards, Needs, useLesson } from './Lesson';
-import { lessons, study, type Book } from './legacy';
+import { solvedOf } from './again';
+import { exer, lessons, study, type Book } from './legacy';
 import { get, pop, push, type Layer } from './state';
 import { Chips, Panel, Row, Sheet } from './ui';
 
@@ -33,6 +34,16 @@ export async function toPractice(topic: string, part: string) {
   const at = api.practise(b, topicName(topic), SUBJECT, les.key(l.id, part), () => qs, l.pack ? p?.t : undefined);
   if (at >= 0) openBook(b.id, null, at, back());
 }
+/** The questions that have come back, as an exercise in the subject's own notebook; one he has not handed in is opened again. */
+export async function toAgain() {
+  const api = study(), les = (await lessons()).again, st = await les.state();
+  if (st.open && bookById(st.open.id)) return openBook(st.open.id, null, exer()?.listPages(bookById(st.open.id)!, st.open.sid)[0], back());
+  const b = api?.home(SUBJECT);
+  if (!api || !st.now) return;
+  if (!b) return push({ kind: 'homebook', what: '', k: 'again' });
+  const qs = await les.questions(), at = qs.length ? api.practise(b, les.TITLE, SUBJECT, les.KEY, () => qs) : -1;
+  if (at >= 0) openBook(b.id, null, at, back());
+}
 /** The name of a topic, without the id of the lesson when there is more than one. */
 export const topicName = (what: string) => what.split('#')[0];
 /** The subject's own notebook, or first the question which one that is. */
@@ -52,7 +63,8 @@ export function HomeBook({ l }: { l: Layer }) {
     api.setHome(b, SUBJECT);
     changed();
     pop();
-    if (l.k?.startsWith('do:')) void toPractice(l.what ?? '', l.k.slice(3));
+    if (l.k === 'again') void toAgain();
+    else if (l.k?.startsWith('do:')) void toPractice(l.what ?? '', l.k.slice(3));
     else enter(b, l.what ?? '', l.k as Kind | undefined);
   };
   return (
@@ -93,11 +105,21 @@ export function Topic({ name }: { name: string }) {
   const les = got && got !== 'no' ? got : null;
   const taught = les ? les.l.parts.filter(p => les.api.board(les.l.id, p.id)) : [];
   const next = taught.find(p => !room().seen?.[les!.api.key(les!.l.id, p.id)]) ?? taught[0];
+  const so = les ? solvedOf(les.api, les.l) : null;
   return (
     <Panel title={name} id="sh-topic-title" hero={topicArt(name)}>
       <div className="sh-topicpage">
         <p className="sh-stand">{topicSay(name)}</p>
         {next && <Watch topic={name} id={next.id} title="Class with Amani" sub={`${taught.length} classes, with her voice`} />}
+        {so && so.of > 0 && (
+          <div className="sh-progress sh-solved">
+            <span>
+              <b>{so.all ? 'Solved. This topic is yours' : `${so.done} of ${so.of} parts solved`}</b>
+              <span className="sh-hbar"><i style={{ width: `${so.all ? 100 : (100 * so.done) / so.of}%` }} /></span>
+              <small>{so.all ? 'You can go back to any part whenever you like.' : 'Practise a part. With two of every three questions right the first time, it is solved.'}</small>
+            </span>
+          </div>
+        )}
         <div className="sh-group">
           <LessonCards topic={name} />
           {KINDS.map(x => {

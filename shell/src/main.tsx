@@ -9,7 +9,7 @@ import './lesson.css';
 import './board.css';
 import './screens.css';
 import './amani.css';
-import { Amani, amaniBack, leave } from './Amani';
+import { Amani, amaniBack, explain, leave } from './Amani';
 import { Arrange } from './Arrange';
 import { BOOK, ART, preload } from './art';
 import { BookMenu, CoverSheet, DeleteSheet, MoveSheet, RenameSheet } from './BookMenu';
@@ -35,7 +35,7 @@ import { Backups, NameSheet, OldBooks, SetPage, Settings, Trash } from './Settin
 import { Splash } from './Splash';
 import { bump, get, pop, push, set, top, useShell, type Layer, type Panel, type Phase } from './state';
 import { apply } from './theme';
-import { HomeBook, SizeSheet, Topic } from './Topic';
+import { HomeBook, SizeSheet, toAgain, Topic } from './Topic';
 import { Welcome } from './Welcome';
 
 const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -198,6 +198,7 @@ export interface Shell {
   go(to: string): void;
   /** Resolves when the splash and the welcome tour are over (the update check waits for it). */
   whenApp(): Promise<void>;
+  explain(o: unknown): void;
 }
 
 
@@ -248,6 +249,7 @@ const shell: Shell = {
     if (settings().tour !== 1) preload([1, 2, 3].map(i => ART(`tour${i}`)));
     endSplash();
   },
+  explain,
   whenApp: () => inApp,
   go(to) {
     const [k, v = ''] = to.split(':'), subject = { kind: 'subject' } as const;
@@ -260,6 +262,7 @@ const shell: Shell = {
       set({ layers: [] });
       openBook(id, null);
     } else if (k === 'work') leave(get().view, [{ kind: 'packs' }]);
+    else if (k === 'again') void toAgain();
     else if (k === 'school') leave('school', [subject]);
     else if (k === 'home') leave('home', []);
   },

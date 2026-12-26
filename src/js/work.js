@@ -43,6 +43,7 @@ const WORK=(()=>{
     const page=[...DATA.books].filter(b=>b.touched||b.used).sort((a,b)=>(b.used||0)-(a.used||0))[0];
     if(q)l.push({title:'I can record again',text:q===1?'One class is waiting for my voice. Open StudyFolio and I will finish it.':`${q} classes are waiting for my voice. Open StudyFolio and I will go on with them.`,go:'work'});
     if(c[0])l.push({title:'Your class is ready',text:`“${c[0][1].t}”, ${Math.max(1,Math.round(c[0][1].secs/60))} minutes. Come and sit with me.`,go:'class:'+c[0][0]});
+    if(api.back>0)l.push({title:api.back===1?'One question is back':'Some questions are back',text:'You met them some days ago. Try them again, with new numbers, while they are still fresh.',go:'again'});
     if(page)l.push({title:'Go on where you stopped',text:`${page.title||'Your notebook'} is open at your page. One question is enough to begin.`,go:'book:'+page.id});
     if(c[1])l.push({title:'One more for you',text:`I made a class on “${c[1][1].t}”. Watch it, then try one yourself.`,go:'class:'+c[1][0]});
     l.push(
