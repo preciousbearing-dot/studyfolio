@@ -143,7 +143,9 @@ export interface MakerApi {
   on(f: () => void): () => void;
   can(): Promise<string>;
   /** One part: at is its place in the line (-1 not in it); old: made before her pen wrote all she explains. */
-  state(key: string): { job: { step: string; share: number; say: string } | null; at: number; of: number; held: string; say: string; msg: string; old: boolean };
+  state(key: string): { job: { step: string; share: number; say: string } | null; at: number; of: number; held: string; say: string; msg: string; old: boolean; unheard: boolean; broken: number; looking: boolean };
+  /** Listens to classes of before with the Groq key alone: which of them are whole? */
+  check(keys: string[]): Promise<void>;
   line(): MakerLine;
   make(pack: string, part: string): Promise<void>;
   all(pack: string): Promise<void>;

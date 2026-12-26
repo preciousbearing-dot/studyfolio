@@ -1,6 +1,6 @@
 """The class maker (0.35.0, src/js/maker.js): a class made out of a part of a downloaded lesson: written by a stand-in for a free model, spoken by a stand-in for
 her voice, tied, kept, played in the Classroom, made again, taken away; no key, a used-up voice (the words are kept), another account's voice, no model at all.
-Run after tools/build_www.sh: python3 tests/test_classes.py [make bad line recorded all]     (all: every part of every topic laid out on the board, in four pieces: all1 .. all4)"""
+Run after tools/build_www.sh: python3 tests/test_classes.py [make bad line recorded old all]     (all: every part of every topic laid out on the board, in four pieces: all1 .. all4)"""
 import json, os, pathlib, sys
 from playwright.sync_api import sync_playwright
 from aiphone import PHONE
@@ -54,6 +54,18 @@ def line(p):
     ev('MAKER.clear()'); A.wait('!MAKER.line().now&&!DATA.making.q.length', 20000); done = ev('Object.keys(DATA.classes).length'); ev('WORK.auto().classes=1'); ev('MAKER.go()'); A.wait(f'Object.keys(DATA.classes).length>{done}', 60000); check('"Make every class" finds the next one itself', True); ev('WORK.auto().classes=0'); ev('MAKER.clear()'); A.w(300)
     k = ev("(()=>{const k=Object.keys(DATA.classes)[0];delete DATA.classes[k].mk;save();return k})()"); check('a class of before is known as old, and still plays', ev(f"MAKER.state('{k}').old") is True); A.done('line')
 
+def old(p):
+    """classes of an older version: checked with the listener alone; a whole one is kept, a broken one says so; nothing of Google's day is used"""
+    A = app(p, {'gemini': 'AIza-made-up-key-1234', 'groq': 'gsk_made-up-key-5678'}); ev = A.ev; pg = A.pg; part(A); A.tap('Make this class', 50); A.wait("DATA.classes['indices/factor']", 60000); A.w(400)
+    n = "PHONE.asks.filter(a=>a.path==='/interactions').length"; v = ev(n)
+    # what a listener hears of the finished class: its own words at their times
+    ev("""(async()=>{const r=await new Promise(k=>{const q=indexedDB.open('studyfolio-classes');q.onsuccess=()=>{q.result.transaction('classes').objectStore('classes').getAll().onsuccess=e=>k(e.target.result[0])}});const C=await import('./engine/classplan.js');let t=.3;window.HEARD=C.turns(r.boards).flatMap(x=>x.words.map(w=>{const p=[t,t+.3,w];t+=.36;return p}))})()"""); A.wait('window.HEARD')
+    age = "(()=>{const c=DATA.classes['indices/factor'];delete c.mk;delete c.chk;save();MAKER.drop('no/no')})(),0"; look = lambda: (pg.locator('text=Check every word').scroll_into_view_if_needed(), A.tap('Check every word', 100), A.wait("DATA.classes['indices/factor'].chk!==undefined", 20000), A.w(400))
+    A.back(); ev(age); A.w(300); check('the lesson offers to check it', 'Check the class you made before' in A.txt(), A.txt()[:500]); A.pic('o1'); pg.locator('.sh-part').nth(2).click(); A.w(700); check('and so does the part', "none of Google's free recordings" in A.txt()); A.pic('o2')
+    ev("PHONE.plan=HEARD,0"); look(); check('a whole one is kept', ev("DATA.classes['indices/factor'].chk") == 0 and not ev("MAKER.state('indices/factor').old"), ev("DATA.classes['indices/factor']"))
+    A.back(); ev(age); A.w(200); pg.locator('.sh-part').nth(2).click(); A.w(700); ev("PHONE.plan=[...HEARD.slice(0,40),...HEARD.slice(34,40),...HEARD.slice(40,90),...HEARD.slice(97)],0"); look(); check('a broken one says how many sentences', 2 <= ev("DATA.classes['indices/factor'].chk") <= 5 and 'broken' in A.txt(), [ev("DATA.classes['indices/factor']"), A.txt()[-400:]]); A.pic('o3'); check("nothing of Google's day was used", ev(n) == v)
+    A.done('old')
+
 def recorded(p):
     """a class Amani recorded for everyone (classes/): got, watched, taken off, a whole topic at once, broken off, damaged; never made on the phone too"""
     ix = json.loads((ROOT / 'topics/index.json').read_text())['topics']; e = max((t for t in ix if t['id'] == 'indices'), key=lambda t: t['version']); C = ROOT / 'classes'; keys = json.loads((C / 'index.json').read_text())['classes']; mine = [k for k in keys if k.startswith('indices/')]
@@ -81,7 +93,7 @@ def every(k):
         check(f'every class of {n} parts can be laid out', not bad, bad[:14]); check(f'few have a sign her pen does not know ({left}; the maker leaves those steps out)', left < n / 6); A.done('all')
     return run
 if __name__ == '__main__':
-    todo = {'make': make, 'bad': bad, 'line': line, 'recorded': recorded, **{f'all{i + 1}': every(i) for i in range(4)}}; pick = sys.argv[1:] or list(todo)
+    todo = {'make': make, 'bad': bad, 'line': line, 'recorded': recorded, 'old': old, **{f'all{i + 1}': every(i) for i in range(4)}}; pick = sys.argv[1:] or list(todo)
     with sync_playwright() as p:
         for k in pick: print('##', k); todo[k](p)
     print(f'{len(fails)} FAILED' if fails else 'ALL PASSED'); sys.exit(1 if fails else 0)

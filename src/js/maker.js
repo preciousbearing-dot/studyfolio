@@ -121,15 +121,24 @@ const mine = async l => { await REC.start(); return l.filter(k => !REC.has(k)); 
 /* Google counts its days by the clock of California: when is it midnight there? (and ten minutes, to be sure) */
 export function nextDay(now = Date.now()) { const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(now), v = t => +p.find(x => x.type === t).value; return now + (24 * 60 - v('hour') * 60 - v('minute') + 10) * 60000; }
 const partOf = async key => { const [id, p] = key.split('/'), o = await TOPICS.pack(id), part = o?.pack.parts.find(x => x.id === p); return part ? { topic: o.pack.topic, part } : null; };
-/* "Make every class by itself": the topic he is in first, then the others in their order; classes of the first maker last */
+/* "Make every class by itself": the topic he is in first, then the others in their order; broken ones last */
 async function fill() {
   if (!window.WORK?.auto().classes) return; const here = await TOPICS.all(), at0 = typeof DATA.room?.last === 'string' ? DATA.room.last.split('|')[0] : '', no = plan().tries; let old = '';
-  for (const h of here.sort((a, b) => (b.topic === at0) - (a.topic === at0))) { const o = await TOPICS.pack(h.id); for (const p of o ? teach(o.pack) : []) { const k = `${h.id}/${p.id}`; if (good(k) || no[k] >= 3 || !(await mine([k])).length) continue; if (DATA.classes?.[k]) { old ||= k; continue; } plan().q.push(k); save(); return; } }
+  for (const h of here.sort((a, b) => (b.topic === at0) - (a.topic === at0))) { const o = await TOPICS.pack(h.id); for (const p of o ? teach(o.pack) : []) { const k = `${h.id}/${p.id}`; if (good(k) || no[k] >= 3 || !(await mine([k])).length) continue; if (DATA.classes?.[k]) { if (broken(k)) old ||= k; continue; } plan().q.push(k); save(); return; } }
   if (old) { plan().q.push(old); save(); }
 }
 let timer = 0, lined = null, made = 0;
 const later = () => { clearTimeout(timer); const w = plan().wait - Date.now(); if (w > 0) timer = setTimeout(() => MAKER.go(), Math.min(w + 500, 2 ** 31 - 1)); };
 const HELD = { used: 'Her free recordings for today are used up. She goes on by herself when they are back.', busy: 'Google is busy just now. She tries again by herself in a few minutes.', off: 'No internet just now. She goes on by herself when you are online again.' };
+/* A class made before every word was checked: is it whole? Only the listener works (his Groq key), so nothing of Google's day is used. What is missing or
+   said twice is counted; the waits of the pen are quiet on purpose, so silence alone says nothing here. A whole one counts as a new one and is kept. */
+let looking = null; const toLook = [], broken = key => (DATA.classes?.[key]?.chk || 0) > 0, unheard = key => !!DATA.classes?.[key] && !good(key) && DATA.classes[key].chk === undefined;
+async function lookAt(key) {
+  const A = await ai(), c = await MADE.row(key); if (!c || !DATA.classes?.[key]) return; const turns = C.turns(c.boards), buf = await new Blob([c.sound]).arrayBuffer();
+  const z = (await new OfflineAudioContext(1, 1, SR).decodeAudioData(buf)).getChannelData(0), l = await A.hear(b64(wav(slower(z, SR), 16000)), 'audio/wav', { prompt: 'x squared, plus six x, equals minus one. b squared minus four a c, all over two a.' });
+  if (!l.length) throw Object.assign(new Error(), { say: 'The listener heard nothing. Try again in a little while.' });
+  const L = lay(turns, l, z, SR), n = L.real ? holes(turns, { ...L, e: [] }).length : turns.length, d = DATA.classes[key]; if (!d) return; d.chk = n; if (!n) { d.mk = NOW; d.sure = 1; } save();
+}
 const run = () => (lined ??= (async () => {
   await null;   /* so that `lined` is set before it is cleared again, also when there is nothing to do */
   try {
@@ -160,14 +169,20 @@ export const MAKER = {
   /* what stands in the way: '' none, 'app' (a plain browser), 'key' (no Google key), 'here' his phone could, but a model or the listener is missing */
   async can() { const A = await ai().catch(() => null); if (!A || !A.can()) return 'app'; return A.has('gemini') ? (A.has('groq') ? '' : 'listener') : 'key'; },
   /* one part: what is going on with it. at: its place in the line (0 it is its turn, -1 not in it); old: made before her pen wrote what she explains */
-  state: key => { const m = plan(), i = m.q.indexOf(key); return { job: job && job.key === key ? { step: job.step, share: job.share, say: job.say } : null, at: i, of: m.q.length, held: i >= 0 && !job ? (m.hold ? 'stopped' : m.why) : '', say: i >= 0 && !job ? (m.hold ? 'Stopped. What is done is kept.' : HELD[m.why] || '') : '', msg: last[key] || '', old: !!DATA.classes?.[key] && !good(key) }; },
+  state: key => { const m = plan(), i = m.q.indexOf(key); return { job: job && job.key === key ? { step: job.step, share: job.share, say: job.say } : null, at: i, of: m.q.length, held: i >= 0 && !job ? (m.hold ? 'stopped' : m.why) : '', say: i >= 0 && !job ? (m.hold ? 'Stopped. What is done is kept.' : HELD[m.why] || '') : '', msg: last[key] || '', old: !!DATA.classes?.[key] && !good(key), unheard: unheard(key), broken: broken(key) && !good(key) ? DATA.classes[key].chk : 0, looking: looking === key || toLook.includes(key) }; },
   /* the whole line, for Settings and a topic's page */
   line: () => { const m = plan(); return { q: m.q.slice(), now: job && { key: job.key, t: job.t, step: job.step, share: PART[job.step][0] + PART[job.step][1] * job.share, say: job.say }, held: job ? '' : m.hold ? 'stopped' : m.wait > Date.now() ? m.why : '', wait: m.wait || 0, say: job ? job.say : m.hold ? 'Stopped. What is done is kept.' : m.wait > Date.now() ? HELD[m.why] || '' : '' }; },
   async make(id, partId) { return MAKER.add([`${id}/${partId}`], true); },
   /* first: before the others (but after the one that is being made). He asked for them, so one that failed before has its turns again */
   async add(keys, first) { const m = plan(), l = keys.filter(k => !(job && job.key === k)), rest = m.q.filter(k => !l.includes(k)), k0 = job ? rest.splice(0, 1) : []; m.q = first ? [...k0, ...l, ...rest] : [...k0, ...rest, ...l]; for (const k of l) { delete m.tries[k]; delete last[k]; } m.hold = 0; if (m.why !== 'used') m.wait = 0; else if (first && keys.length === 1) m.wait = 0; save(); tell(); window.WORK?.ask(); return run(); },
   /* every part of a topic that has no class yet */
-  async all(id) { const o = await TOPICS.pack(id); return o ? MAKER.add((await mine(teach(o.pack).map(p => `${id}/${p.id}`))).filter(k => !good(k))) : undefined; },
+  async all(id) { const o = await TOPICS.pack(id); return o ? MAKER.add((await mine(teach(o.pack).map(p => `${id}/${p.id}`))).filter(k => !good(k) && !unheard(k))) : undefined; },
+  /* listens to classes of before, one after another; those that are whole need no recording again */
+  async check(keys) {
+    for (const k of keys) if (unheard(k) && !toLook.includes(k)) { toLook.push(k); delete last[k]; } tell(); if (looking) return; 
+    try { while ((looking = toLook.shift() || null)) { tell(); await lookAt(looking); tell(); } }
+    catch (e) { last[looking] = e.say || 'It could not be checked just now. Try again in a little while.'; toLook.length = 0; } finally { looking = null; tell(); }
+  },
   /* goes on: after the app was opened again, a pause, or online again */
   go() { const m = plan(); if (m.hold) return Promise.resolve(); return run(); },
   goOn() { const m = plan(); m.hold = 0; if (m.why !== 'used') m.wait = 0; save(); return run(); },

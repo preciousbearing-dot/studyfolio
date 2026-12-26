@@ -300,4 +300,5 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Close the app while they download, open it again: do they go on by themselves?
 - [ ] Switch the internet off: do they still play?
 - [ ] Open a class you made before and make it again: is it whole now, is nothing said twice, and does she write less?
+- [ ] Number bases: touch "Check the classes you made before". Do the ones it calls whole sound whole, and are the broken ones really broken?
 - [ ] Settings, Look, Keyboard: the Night Dial. Look at it by day and at night, in two themes. Is every key easy to read?

@@ -88,7 +88,9 @@ function MadeByPhone({ api, topic, pack, id }: { api: LessonApi; topic: string; 
         {can !== 'app' && <button className="sh-chip" disabled={can === 'key'} onClick={() => void m?.make(pack, id)}>Make it again</button>}
         <button className="sh-chip" onClick={() => void m?.remove(key)}>Delete the class</button>
       </div>
-      {st?.old && can !== 'app' && <p className="sh-note">This class is from before every word was checked. Make it again, and nothing she says is missing.</p>}
+      {st?.looking && <p className="sh-note" role="status">Listening to every word of it…</p>}
+      {st?.unheard && !st.looking && can !== 'app' && <><p className="sh-note">This class is from before every word was checked. {can === '' ? 'Check it first: that uses none of Google\'s free recordings.' : 'With a free Groq key it can be checked, without using any of Google\'s recordings.'}</p>{can === '' && <button className="sh-chip" onClick={() => void m?.check([key])}>Check every word</button>}</>}
+      {!!st?.broken && <p className="sh-note">{st.broken === 1 ? 'One sentence of it is' : `${st.broken} sentences of it are`} broken: words are missing or said twice. "Make it again" records the whole class anew, which uses a free recording. Or wait: Amani's own recorded class takes its place when it is there.</p>}
       {st?.msg && <p className="sh-note" role="status">{st.msg}</p>}
     </>
   );
@@ -143,23 +145,30 @@ export function AllClasses({ api, l }: { api: LessonApi; l: LessonData }) {
 function AllMade({ api, l, rec }: { api: LessonApi; l: LessonData; rec: RecordedApi }) {
   const { m, can } = useMaker(api);
   if (!m || can === null || can === 'app') return null;
-  const keys = l.parts.filter(isClass).map(p => `${l.id}/${p.id}`).filter(k => !rec.has(k)), some = l.parts.filter(isClass).length > keys.length, st = keys.map(k => m.state(k)), made = madeClasses().filter(([k]) => keys.includes(k)).length, old = st.filter(s => s.old).length;
+  const keys = l.parts.filter(isClass).map(p => `${l.id}/${p.id}`).filter(k => !rec.has(k)), some = l.parts.filter(isClass).length > keys.length, st = keys.map(k => m.state(k)), made = madeClasses().filter(([k]) => keys.includes(k)).length, old = st.filter(s => s.broken).length, unheard = keys.filter((_, i) => st[i].unheard), looking = st.some(s => s.looking);
   const good = made - old, wait = st.filter(s => s.at >= 0 || s.job).length, job = st.find(s => s.job)?.job, line = m.line();
-  if (good === keys.length) return <p className="sh-note">Amani has a class ready for every part. They play without internet.</p>;
+  const check = unheard.length > 0 && can === '' && (looking ? <p className="sh-note" role="status">Listening to your classes, {unheard.length} to go…</p> : (
+    <button className="sh-row sh-getall sh-checkcls" onClick={() => void m.check(unheard)}>
+      <span className="sh-row-text"><b>{unheard.length === 1 ? 'Check the class you made before' : `Check the ${unheard.length} classes you made before`}</b><small>Is every word there, and none said twice? It uses none of Google's free recordings.</small></span>
+      <span className="sh-round"><Icon name="play" size={18} /></span>
+    </button>
+  ));
+  if (good === keys.length && !unheard.length) return <p className="sh-note">Amani has a class ready for every part. They play without internet.</p>;
   if (wait) return (
     <section className="sh-making" aria-label="The classes of this topic">
       <div className="sh-mkhd"><Ring share={(good + (job ? line.now?.share ?? 0 : 0)) / keys.length} size={54}><em>{good}</em></Ring><span><h4>{good} of {keys.length} classes are ready</h4><p aria-live="polite">{line.held === 'used' ? `Her free recordings for today are used up. She goes on ${when(line.wait)}.` : line.say || 'Waiting for its turn.'}</p></span></div>
       <div className="sh-mkgo">{line.held && line.held !== 'used' ? <button className="sh-cta small" onClick={() => void m.goOn()}>Go on</button> : !line.held && <button className="sh-chip" onClick={() => m.stop()}>Pause</button>}<button className="sh-chip" onClick={() => keys.forEach(k => m.drop(k))}>Cancel</button></div>
     </section>
   );
-  return (
+  if (good === keys.length) return check || null;
+  return (<>{check}
     <button className="sh-row sh-getall sh-allcls" onClick={() => (can === 'key' ? push({ kind: 'ai' }) : void m.all(l.id))}>
       <span className="sh-row-text">
         <b>{good ? `Make the other ${keys.length - good} classes` : some ? `Make the other ${keys.length} classes` : `Make all ${keys.length} classes`}</b>
         <small>{can === 'key' ? 'Amani needs your free Google key for this' : `One after another, in the background. Google gives about ten free recordings a day, so ${keys.length - good > 10 ? 'it takes more than one day' : 'they are soon ready'}.`}</small>
       </span>
       <span className="sh-round"><Icon name="play" size={18} /></span>
-    </button>
+    </button></>
   );
 }
 

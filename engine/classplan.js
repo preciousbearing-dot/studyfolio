@@ -222,7 +222,7 @@ Rules, every one of them:
 5. Where a step says "The pen notes", she speaks of each of those things in BEFORE (in AFTER for the first step), in that order, inside natural sentences of her own that use the same key words, because the pen writes them while she says them. She explains and connects them, she never reads them out as a list.
 6. Where a step says that a title was just spoken, do not repeat it.
 7. At most three light Nigerian touches in the whole class (such as "abi?" or a soft "o" at the end). No proverbs, no food, no religion, no "my dear". She may call her friend "bestie" once or twice.
-8. Never say the same phrase twice, not in one step and not in the next one: it sounds like a broken recording. Do not begin two steps with the same words. Do not praise every line. No "Great job".
+8. A word or a short phrase may be said twice or three times on purpose, for emphasis, once or twice in the class. Never repeat a longer phrase or a sentence: it sounds like a broken recording. Do not begin two steps with the same words. Do not praise every line. No "Great job".
 9. "how": three to eight words on the feeling, for the voice, like: "clear, saying it as she writes it", "lowering her voice, a small secret", "pointing, a pattern", "checking on her friend, warm", "delighted, a surprise". It changes from step to step as the class does.
 10. <laugh> may stand at one or two places in the whole class, where she would really laugh.
 
