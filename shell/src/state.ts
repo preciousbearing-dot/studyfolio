@@ -6,12 +6,12 @@ export type View = 'home' | 'library' | 'school' | 'classroom';
 /** Things drawn over a view. Back closes the top one first. */
 export type LayerKind =
   | 'plus' | 'newbook' | 'menu' | 'rename' | 'cover' | 'move' | 'delete'
-  | 'arrange' | 'libstyle' | 'settings' | 'appearance' | 'backups' | 'trash' | 'old' | 'soon' | 'questions' | 'topic' | 'homebook' | 'exam' | 'lesson' | 'part' | 'board' | 'quick' | 'size' | 'ai' | 'aikey' | 'memory' | 'packs' | 'set' | 'name' | 'subject' | 'progress' | 'collection' | 'letter' | 'guess' | 'find' | 'contents';
+  | 'arrange' | 'libstyle' | 'settings' | 'appearance' | 'backups' | 'trash' | 'old' | 'addfile' | 'file' | 'filemenu' | 'questions' | 'topic' | 'homebook' | 'exam' | 'lesson' | 'part' | 'board' | 'quick' | 'size' | 'pdf' | 'ai' | 'aikey' | 'memory' | 'packs' | 'set' | 'name' | 'subject' | 'progress' | 'collection' | 'letter' | 'guess' | 'find' | 'contents';
 export interface Layer {
   kind: LayerKind;
   /** The notebook it is about (menu, rename, cover, move, delete). */
   id?: number;
-  /** For 'soon': which feature. For 'aikey': which service. For 'set': which page of Settings. */
+  /** For 'file' and 'filemenu': which file. For 'questions': 'page' when they come from a page of a file. For 'aikey': which service. For 'set': which page of Settings. */
   what?: string;
   /** For 'homebook': what to open then (notes, practice, exercise, or 'do:' and a part of the lesson). For 'part' and 'board': which part. For 'quick': which revision ('basic.signs.3'). */
   k?: string;

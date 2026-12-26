@@ -134,7 +134,7 @@ export function Arrange() {
             </div>
           );
         })}
-        {ghost && <div className="sh-ghost" style={{ left: ghost.x, top: ghost.y, width: w, height: h }} />}
+        {ghost && <div className="sh-gap" style={{ left: ghost.x, top: ghost.y, width: w, height: h }} />}
         {rows.flatMap((r, s) =>
           r.map((id, i) => {
             const b = bookById(id)!;

@@ -16,7 +16,7 @@ const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-mo
 const SIZE = 50, HALF = 0.66;
 const NAMES: Record<string, string> = { idle: 'Resting', reading: 'Reading', thinking: 'Thinking', answering: 'Answering', hint: 'A hint for you' };
 /** Where she would only be in the way: over sheets, and where something is being made or shown. */
-const AWAY: readonly LayerKind[] = ['plus', 'newbook', 'menu', 'rename', 'cover', 'move', 'delete', 'arrange', 'libstyle', 'board', 'quick', 'homebook', 'size', 'questions', 'soon', 'name', 'aikey', 'find', 'guess', 'letter'];
+const AWAY: readonly LayerKind[] = ['plus', 'newbook', 'menu', 'rename', 'cover', 'move', 'delete', 'arrange', 'libstyle', 'board', 'quick', 'homebook', 'size', 'pdf', 'questions', 'addfile', 'file', 'filemenu', 'name', 'aikey', 'find', 'guess', 'letter'];
 
 let marks = 0;
 export function Face({ n = SIZE }: { n?: number }) {
@@ -310,6 +310,9 @@ function Answer({ api, m, last, go }: { api: AmaniApi; m: Extract<Msg, { r: 'a' 
 
 type Pick = '' | 'model' | 'look' | 'photo';
 let openPick: (p: Pick) => void = () => {};
+/** A page of one of his files, for her to look at: it lies in the box, and he asks what he wants. */
+let waits = '', takeWaiting: () => void = () => {};
+export function askAbout(url: string): void { waits = url; openChat(); takeWaiting(); }
 export function ModelList({ api, done }: { api: AmaniApi; done: () => void }) {
   const [got, setGot] = useState<{ can: boolean; list: ModelLine[] } | null>(null), now = api.set().model;
   useEffect(() => { let on = true; api.models().then(g => on && setGot(g), () => on && setGot({ can: false, list: [] })); return () => { on = false; }; }, [api]);
@@ -375,6 +378,7 @@ function Chat({ up }: { up: number }) {
   const talk = api?.talk() ?? null, msgs = talk?.msgs ?? [], state = api?.state() ?? 'idle', look = api?.look() ?? null, set0 = api?.set(), n = msgs.filter(m => m.r === 'u').length;
   useEffect(() => { setMood((up ? state : 'idle') as Mood); }, [state, up]);
   useEffect(() => { if (!up) { setPan(''); setPick(''); } }, [up]);
+  useEffect(() => { takeWaiting = () => { if (waits) { setPhoto(waits); waits = ''; setTimeout(() => box.current?.focus(), 400); } }; takeWaiting(); }, []);
   useEffect(() => { openPick = setPick; backIn = () => { if (pick) { setPick(''); return true; } if (pan) { setPan(''); return true; } return false; }; }, [pick, pan]);
   /* his words leave the box and settle where they belong; the rest of the room is hers */
   useLayoutEffect(() => {

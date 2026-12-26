@@ -1,0 +1,19 @@
+/* The sheets of a PDF (src/js/pdf.js). On the screen they are laid out where nobody sees them; on paper they are all there is. */
+#print{--paper:#fff;--ink:#1f2b57;--line:#b9d5e4;--margin:#dc98a2;--fg:#1c1d22;--mute:#5a5f69;color:#1c1d22;position:fixed;left:-3000px;top:0;width:210mm;height:297mm;overflow:hidden;visibility:hidden;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+#print .prs{position:relative;width:210mm;height:296.8mm;overflow:hidden;background:#fff;break-after:page;break-inside:avoid}
+#print .prs:last-child{break-after:auto}
+#print .prw{position:absolute;left:0;top:0;width:600px;height:848px;transform:scale(1.3228);transform-origin:0 0}
+#print .prc{position:relative;width:600px;overflow:hidden}
+#print .prq{box-sizing:border-box;width:600px;padding:16px 24px 10px 72px;font:500 15px/1.5 var(--ui);color:#1c1d22;border-bottom:1px solid #d9dbe0}
+#print .prf{position:absolute;left:68px;right:24px;bottom:10px;display:flex;justify-content:space-between;font:500 10px var(--ui);color:#6a6f79}
+#print .blk.act{outline:0}
+.printing{position:fixed;inset:0;z-index:99999;display:grid;place-content:center;justify-items:center;gap:18px;background:var(--bg);color:var(--fg);font:600 17px var(--ui)}
+.printing i{width:44px;height:44px;border-radius:50%;border:3px solid color-mix(in srgb,currentColor 16%,transparent);border-top-color:currentColor;animation:prspin 1s linear infinite}
+.printing p{margin:0}
+@keyframes prspin{to{transform:rotate(360deg)}}
+@media print{
+@page{size:A4;margin:0}
+:root[data-print],:root[data-print] body{height:auto!important;overflow:visible!important;background:#fff!important}
+:root[data-print] body>:not(#print){display:none!important}
+#print{position:static;height:auto;overflow:visible;visibility:visible}
+}

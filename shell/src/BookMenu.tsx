@@ -5,10 +5,10 @@ import { useState } from 'react';
 import { COVERS, Cover, subline } from './covers';
 import { openBook } from './Fly';
 import { Icon, type IconName } from './icons';
-import { safeApi } from './legacy';
-import { bookById, moveTo, newShelf, rename, setCover, useData, written } from './data';
+import { makePdf, pdfPrefs, safeApi } from './legacy';
+import { bookById, changed, moveTo, newShelf, rename, setCover, useData, written } from './data';
 import { pop, push, set, swap } from './state';
-import { Sheet } from './ui';
+import { Sheet, Switch } from './ui';
 
 export function BookMenu({ id }: { id: number }) {
   useData();
@@ -24,6 +24,7 @@ export function BookMenu({ id }: { id: number }) {
     { t: 'Move', icon: 'move', go: () => swap({ kind: 'move', id }) },
     { t: 'Arrange', icon: 'arrange', go: () => swap({ kind: 'arrange' }) },
     { t: 'Save a copy', icon: 'save', go: () => { safeApi()?.exportOne(id); pop(); } },
+    { t: 'As PDF', icon: 'read', go: () => swap({ kind: 'pdf', id }) },
     { t: 'Delete', icon: 'trash', go: () => swap({ kind: 'delete', id }), danger: true },
   ];
   return (
@@ -44,6 +45,37 @@ export function BookMenu({ id }: { id: number }) {
           </button>
         ))}
       </div>
+    </Sheet>
+  );
+}
+
+/** A notebook as a PDF, or on paper: which pages, and with or without the lines (src/js/pdf.js). */
+export function PdfSheet({ id }: { id: number }) {
+  useData();
+  const b = bookById(id), pdf = pdfPrefs();
+  const [from, setFrom] = useState('1');
+  const [to, setTo] = useState(String(b?.pages.length ?? 1));
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  if (!b) return null;
+  const f = parseInt(from, 10), t = parseInt(to, 10), ok = f >= 1 && t >= f && f <= b.pages.length;
+  const go = async () => {
+    setBusy(true);
+    const m = await makePdf({ id, from: f - 1, to: t - 1 });
+    setBusy(false);
+    if (m) setMsg(m); else pop();
+  };
+  return (
+    <Sheet title="Save as PDF">
+      <p className="sh-note">{b.title} has {b.pages.length === 1 ? 'one page' : `${b.pages.length} pages`}. Empty pages are left out.</p>
+      <div className="sh-pdfrow">
+        <label className="sh-field">From page<input inputMode="numeric" value={from} maxLength={4} onChange={e => setFrom(e.target.value.replace(/\D/g, ''))} /></label>
+        <label className="sh-field">To page<input inputMode="numeric" value={to} maxLength={4} onChange={e => setTo(e.target.value.replace(/\D/g, ''))} /></label>
+      </div>
+      <Switch t="Lines of the notebook" s="Off: your writing on plain white" on={pdf.lines !== 0} onPick={v => { pdf.lines = v ? 1 : 0; changed(); }} />
+      {msg && <p className="sh-note" role="alert">{msg}</p>}
+      <button className="sh-cta" disabled={!ok || busy} onClick={() => void go()}>{busy ? 'Making it…' : 'Make the PDF'}</button>
+      <p className="sh-note">Your phone then asks where to: choose Save as PDF, or a printer.</p>
     </Sheet>
   );
 }

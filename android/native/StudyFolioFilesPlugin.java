@@ -1,9 +1,17 @@
 package app.studyfolio.notebook;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Bundle;
+import android.os.CancellationSignal;
+import android.os.ParcelFileDescriptor;
+import android.print.PageRange;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintManager;
 import android.provider.OpenableColumns;
 
 import androidx.activity.result.ActivityResult;
@@ -60,6 +68,27 @@ public class StudyFolioFilesPlugin extends Plugin {
         r.put("saved", true);
         r.put("name", displayName(uri));
         call.resolve(r);
+    }
+
+    /** The page as it stands goes to Android's own print screen: Save as PDF, or a printer. Answers when that screen is closed (src/js/pdf.js). */
+    @PluginMethod
+    public void print(PluginCall call) {
+        String name = call.getString("name", "StudyFolio");
+        getActivity().runOnUiThread(() -> {
+            try {
+                PrintDocumentAdapter page = getBridge().getWebView().createPrintDocumentAdapter(name);
+                PrintDocumentAdapter told = new PrintDocumentAdapter() {
+                    @Override public void onStart() { page.onStart(); }
+                    @Override public void onLayout(PrintAttributes was, PrintAttributes now, CancellationSignal stop, LayoutResultCallback back, Bundle extras) { page.onLayout(was, now, stop, back, extras); }
+                    @Override public void onWrite(PageRange[] pages, ParcelFileDescriptor to, CancellationSignal stop, WriteResultCallback back) { page.onWrite(pages, to, stop, back); }
+                    @Override public void onFinish() { page.onFinish(); call.resolve(); }
+                };
+                PrintManager m = (PrintManager) getActivity().getSystemService(Context.PRINT_SERVICE);
+                m.print(name, told, new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).setMinMargins(PrintAttributes.Margins.NO_MARGINS).build());
+            } catch (Throwable t) {
+                call.reject("Printing is not possible on this phone");
+            }
+        });
     }
 
     private String displayName(Uri uri) {

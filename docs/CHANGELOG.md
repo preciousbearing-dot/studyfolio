@@ -2,6 +2,16 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.41.0 (26 December 2026, test app): the notebook's own gaps
+Stage 5 of the list he said yes to on 26 December, but for KEYS-S1, which needs its design first.
+- **Save as PDF** (`src/js/pdf.js`, `print.css`, `print` in `StudyFolioFilesPlugin.java`): from the notebook's menu in the Library (from page, to page) and from Pages inside it (this page, all). The pages are drawn again by the notebook's own renderer, in light inks on white, with the ruled lines or without, and handed to Android's print screen: Save as PDF, or a printer. A long page goes on over several sheets of A4, and no line of writing is cut in two. The question, the title, the date and the margin's numbers come along; empty pages are left out; at most 80 at once.
+- **Words while he writes** (`engine/suggest.js`, `engine/words.js` made by `tools/make_words.py` from our lessons and `tools/words_extra.txt`): on the ABC tab, from the second letter, up to three words lie over the row of the tabs, so no key moves; an arrow or a space brings the tabs back. First words of this page, then ours by use; one slip in a word is seen. Nothing is ever changed by itself; a touch is one step for Undo; a stop typed next takes the space's place. Off in Settings, Notebook.
+- **Files in the Library** (`shell/src/Files.tsx`, `src/js/papers.js`, `StudyFolioPapersPlugin.java`): PDFs and pictures, copied into the app's own folder, or a photo taken now and framed. Android draws the pages, so the app carries no PDF library and needs no internet; only the pages near the screen are held. Zoom with two fingers or two quick taps. Rename, send, delete.
+- **Solve this page** reads the questions of a file's page the way snapping does; **Ask Amani** puts the page into her box. Both use an AI only on his touch.
+- Mended on the way: "Keep it" in the sheet that deletes a notebook lay under Delete, because Arrange used the same class name.
+- Choices of ours: files are not part of a saved copy (they can be large) and the Library says so; up to 100 MB each; a PDF with a password is refused with a reason.
+- Tests: `tests/engine/suggest.mjs`, `tests/test_pdf.py`, `test_words.py`, `test_files.py`. Not tried: a real phone, a real printer.
+
 ## 0.40.0 (26 December 2026, test app): solids, and a lighter app
 Stage 4 of the list he said yes to on 26 December (DIA-06, the open half of LSN-05).
 - **Solids in the notebook** (`engine/solid.js` the sums, `solidfig.js` the figure and its drawing, `soliddraw.js`, `src/js/solids.js`): cube, cuboid, cylinder, cone, square pyramid, triangular prism, sphere, hemisphere, frustum of a cone. Drawn to the lengths he gives; what is hidden is dashed. A length that does not fit inside stands outside, beside a measure of its own.

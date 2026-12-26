@@ -285,7 +285,7 @@ window.EXER = {
   /* before the screen is drawn: a list has its pages laid out, and no keys */
   before() { const b = bk(); if (S.screen !== 'book2' || !b || !b.sets) return; syncPids(b); if (!b._sets && b.sets) { b.sets = X.cleanSets(b.sets); Object.defineProperty(b, '_sets', { value: 1, enumerable: false, configurable: true }); } const h = now(); if (!h || h.kind !== 'list') return; layList(b, h.sid); S.kb = false; S.cur = false; S.desk = false; S.panel = false; S.mark = false; },
   /* Home's "Questions to solve": the next notebook opened asks for them */
-  want(topic) { E.want = true; E.wt = topic || ''; }, wanted() { const w = E.want && !RO; E.want = false; if (w) { Object.assign(E, { draft: '', topic: E.wt || '', own: !!E.wt, snap: '' }); if (window.SNAP) SNAP.forget(); } E.wt = ''; return !!w; },
+  want(topic) { E.want = true; E.wt = topic || ''; }, wanted() { const w = E.want && !RO; E.want = false; if (w) { Object.assign(E, { draft: '', topic: E.wt || '', own: !!E.wt, snap: '' }); if (window.SNAP) SNAP.forget(); if (window.FILEBOX?.wait) { const pic = FILEBOX.wait; FILEBOX.wait = null; setTimeout(() => snap(pic), 60); } } E.wt = ''; return !!w; },
   exam: () => !!exam(), resting,
   isList: () => { const h = now(); return !!h && h.kind === 'list'; },
   text: () => { const h = now(); return h && h.kind === 'work' ? full(h.q) : ''; },

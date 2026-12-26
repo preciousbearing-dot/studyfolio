@@ -2,7 +2,7 @@
    the other shelves are his (one per subject at first; arranged from Library style or a notebook's menu). Tap a book to open it, hold it for more.
    The wall, the wood, the name plates and the spacing are chosen in Library style. */
 import { useState, type CSSProperties, type ReactNode } from 'react';
-import { ART } from './art';
+import { FilesTab } from './Files';
 import { openBook } from './Fly';
 import { Icon } from './icons';
 import type { Book } from './legacy';
@@ -38,10 +38,12 @@ export function ShelfRow({ name, books, plate, per, wall, wood, fly, onOpen, onH
   );
 }
 
+/** The side he looked at last, while the app is open. */
+let side: 'books' | 'files' = 'books';
 export function Library() {
   const d = useData();
   const s = useShell();
-  const [tab, setTab] = useState<'books' | 'files'>('books');
+  const [tab, setTab] = useState<'books' | 'files'>(side);
   const L = look();
   const open = (b: Book, el: Element) => openBook(b.id, el);
   const hold = (b: Book) => push({ kind: 'menu', id: b.id });
@@ -66,15 +68,11 @@ export function Library() {
       </div>
       <h1 className="sh-title">Library</h1>
       <div className="sh-tabs" role="tablist" aria-label="Library">
-        <button role="tab" aria-selected={tab === 'books'} onClick={() => setTab('books')}>Notebooks</button>
-        <button role="tab" aria-selected={tab === 'files'} onClick={() => setTab('files')}>Files</button>
+        <button role="tab" aria-selected={tab === 'books'} onClick={() => setTab((side = 'books'))}>Notebooks</button>
+        <button role="tab" aria-selected={tab === 'files'} onClick={() => setTab((side = 'files'))}>Files</button>
       </div>
       {tab === 'files' ? (
-        <div className="sh-empty">
-          <img src={ART('i_file')} alt="" />
-          <b>Nothing here yet</b>
-          <p>Past papers and photos of notes will have their place here, next to your notebooks. This part is still to come.</p>
-        </div>
+        <FilesTab />
       ) : !d.books.length ? (
         <div className="sh-shelves">
           <ShelfRow name="Your first shelf" books={[]} plate={L.plate} per={L.per} wall={L.wall.css} wood={L.wood.css} extra={newSlot} />

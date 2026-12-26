@@ -92,6 +92,29 @@ export interface Piece { t: string; b?: boolean; m?: boolean; i?: boolean; sup?:
 /** The class maker (src/js/maker.js). */
 /** The classes that wait to be made: held is '' while one is being made, else why it waits ('used', 'busy', 'off', or 'stopped' by him). */
 export interface MakerLine { q: string[]; now: { key: string; t: string; step: string; share: number; say: string } | null; held: string; wait: number; say: string }
+/** His PDFs and photos (src/js/papers.js). */
+export interface PaperFile { id: string; name: string; kind: 'pdf' | 'photo'; pages: number; bytes: number; at: number; page: number }
+export interface PapersApi {
+  list(): PaperFile[];
+  pick(): Promise<{ file?: PaperFile; say?: string }>;
+  photo(done: (f: PaperFile | null, say?: string) => void): Promise<void>;
+  page(id: string, n: number, width: number): Promise<{ url: string; w: number; h: number }>;
+  face(id: string): Promise<string>;
+  at(id: string, page: number): void;
+  rename(id: string, name: string): void;
+  drop(id: string): Promise<void>;
+  send(id: string): Promise<string>;
+  /** The page the questions are read from, once a notebook is chosen. */
+  hold(id: string, n: number): Promise<void>;
+  wait: Blob | null;
+}
+let papersModule: PapersApi | undefined;
+export async function papers(): Promise<PapersApi> {
+  return (papersModule ??= ((await import(/* @vite-ignore */ new URL('js/papers.js', document.baseURI).href)) as { FILEBOX: PapersApi }).FILEBOX);
+}
+/** Questions asked for in the ordinary way are not read from a page he looked at before. */
+export const forgetPage = (): void => { if (papersModule) papersModule.wait = null; };
+
 /** Long work, messages and what is done without asking (src/js/work.js). */
 export interface WorkApi {
   set(): { ready?: 0 | 1; day?: 0 | 1; hour?: number };
@@ -203,6 +226,8 @@ export interface SavedData {
   look?: Record<string, string | number | undefined>;
   /** The page's own light or dark, apart from the app (STYLE-07, 0.9.0): 'app' | 'light' | 'dark'. */
   pagelook?: string;
+  /** 0: no words are offered on the ABC tab. */
+  words?: 0 | 1;
   /** 1 once the welcome tour has been finished or skipped (added in 0.6.0). */
   tour?: number;
   /** The writing font, for example "'Kalam'". */
@@ -460,4 +485,15 @@ export function checkForUpdate(): void {
 }
 export function showTheUpdate(): void {
   if (typeof showUpdate === 'function') showUpdate();
+}
+
+/* ---- a notebook as a PDF (src/js/pdf.js) ---- */
+export function pdfPrefs(): { lines?: 0 | 1 } {
+  const d = data() as unknown as { pdf?: { lines?: 0 | 1 } };
+  if (!d.pdf || typeof d.pdf !== 'object') d.pdf = {};
+  return d.pdf;
+}
+/** What to tell him, or '' when all went well. */
+export async function makePdf(o: { id: number; from: number; to: number }): Promise<string> {
+  try { return await ((await import(/* @vite-ignore */ new URL('js/pdf.js', document.baseURI).href)) as { make(x: typeof o): Promise<string> }).make(o); } catch { return 'The PDF could not be made. Close the app, open it and try again.'; }
 }

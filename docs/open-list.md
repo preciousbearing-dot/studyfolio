@@ -27,7 +27,7 @@ The clean sweep of 24 December 2026, on his word: everything Precious asked for 
 | SET-05 | Set squares and divider (solids, DIA-06: **built 0.40.0**). | later |
 | D-28 | The guided tour for new users. | when the app is ready for others |
 | D-34 | InkHand: choose one of the three ways. | when he brings it up |
-| | From the plan of 17 December: search, PDF export, word suggestions on the ABC tab, Add a file, the open page's bars and keys in the new look. | none begun |
+| | From the plan of 17 December: search, PDF export, word suggestions on the ABC tab, Add a file, the open page's bars and keys in the new look. | built: search in 0.33.0, the bars and keys in 0.31.0, the rest in 0.41.0 |
 | | Posts and motion videos for his portfolio. | when he says the app is ready to be shown |
 
 ## The stages proposed (26 December 2026, after his "look back at everything")
@@ -37,7 +37,7 @@ Proposed by Claude; his word the same evening: build all of them, one after anot
 2. **Done in 0.39.0. Exams.** SCH-08 with REF-04 and CALC-09: a timed test out of the downloaded topics, no calculator where the exam allows none, marked by the app, with what to study next.
 3. **Done in 0.37.0. Amani outside the app.** One message a day at most, only when there is something to say, off with one switch (the harmless part of SCH-09).
 4. **Done in 0.40.0, but for Duet's second list of topics. Lighter and wider.** LSN-05: the built-in Quadratic class (13 MB) becomes a download; DIA-06: solids in the notebook; faults 42 and 47 (0.39.0).
-5. **The notebook's own gaps.** PDF export, word suggestions on the ABC tab, Add a file; then KEYS-S1, its design first.
+5. **The notebook's own gaps.** PDF export, word suggestions on the ABC tab, Add a file: built in 0.41.0. Open: KEYS-S1, its design first.
 6. **Ready for others.** D-28 the guided tour, AI-03, what Google's terms say about users under 18, `main` after his phone checks.
 7. **Only on his word:** ROOM-03 interactive mode, ROOM-02 the other characters.
 

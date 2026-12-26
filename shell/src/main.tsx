@@ -12,11 +12,11 @@ import './amani.css';
 import { Amani, amaniBack, explain, leave } from './Amani';
 import { Arrange } from './Arrange';
 import { BOOK, ART, preload } from './art';
-import { BookMenu, CoverSheet, DeleteSheet, MoveSheet, RenameSheet } from './BookMenu';
+import { BookMenu, CoverSheet, DeleteSheet, MoveSheet, PdfSheet, RenameSheet } from './BookMenu';
 import { setTextures } from './covers';
 import { placeAll } from './data';
 import { FlyingBook, bookClosed, openBook } from './Fly';
-import { Home, Nav, PlusSheet, Questions, Soon } from './Home';
+import { Home, Nav, PlusSheet, Questions } from './Home';
 import { data, saveSettings, settings } from './legacy';
 import { madeClasses } from './MakeClass';
 import { LibStyle } from './LibStyle';
@@ -25,6 +25,7 @@ import { Lesson, Part, Packs } from './Lesson';
 import { Library } from './Library';
 import { Collection, Guess, LetterPage, ProgressPage } from './Progress';
 import { Find } from './Find';
+import { AddFile, FileMenu, FilePage } from './Files';
 import { Contents } from './Contents';
 import { keepTime } from './days';
 import { NewBook } from './NewBook';
@@ -104,9 +105,12 @@ function LayerView({ l }: { l: Layer }) {
     case 'board': return <Board key={l.k} topic={l.what ?? ''} id={l.k ?? ''} />;
     case 'quick': return <Quick key={l.k} id={l.k ?? ''} />;
     case 'homebook': return <HomeBook l={l} />;
+    case 'pdf': return <PdfSheet id={l.id!} />;
     case 'size': return <SizeSheet id={l.id!} />;
-    case 'questions': return <Questions />;
-    case 'soon': return <Soon what={l.what ?? ''} />;
+    case 'questions': return <Questions page={l.what === 'page'} />;
+    case 'addfile': return <AddFile />;
+    case 'file': return <FilePage key={l.what} id={l.what ?? ''} />;
+    case 'filemenu': return <FileMenu id={l.what ?? ''} />;
   }
 }
 

@@ -94,6 +94,7 @@ async function load(){
       if(!DATA.classes||typeof DATA.classes!=='object'||Array.isArray(DATA.classes))DATA.classes={};   /* classes made on this phone (0.35.0); their sound is in a database of its own */
       if(DATA.making&&(typeof DATA.making!=='object'||Array.isArray(DATA.making)))DATA.making=undefined;   /* the classes that wait to be made (maker.js, 0.37.0) */
       if(DATA.voices)DATA.voices=Array.isArray(DATA.voices)?DATA.voices.filter(v=>['quad','basic'].includes(v)):[];   /* lessons whose recordings wait to be fetched (voices.js) */
+      if(DATA.files)DATA.files=Array.isArray(DATA.files)?DATA.files.filter(f=>f&&/^f[a-z0-9]{3,23}$/.test(f.id)&&typeof f.name==='string'&&f.pages>=1):[];   /* his PDFs and photos (papers.js) */
       if(DATA.want&&!Array.isArray(DATA.want))DATA.want=[];   /* the topics that wait to be fetched (topics.js) */
       if(!DATA.room||typeof DATA.room!=='object'||Array.isArray(DATA.room))DATA.room={};   /* the Classroom: what was watched, and how (0.25.0) */
       oneIdEach();

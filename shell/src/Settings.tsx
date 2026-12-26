@@ -96,6 +96,7 @@ function Note() {
       <NotebookLook />
       <Op t="The page" s="Light or dark, for every notebook"><Chips wrap label="The page" items={[{ id: 'app', name: 'Match the app' }, { id: 'light', name: 'Light' }, { id: 'dark', name: 'Dark' }]} value={d.pagelook === 'light' || d.pagelook === 'dark' ? d.pagelook : 'app'} onPick={pagelook => { put({ pagelook }); apply(); }} /></Op>
       <Op t="Turning a page"><Chips label="Turning a page" items={[{ id: 'curl', name: 'It curls' }, { id: 'off', name: 'At once' }]} value={d.flip === 'off' ? 'off' : 'curl'} onPick={flip => put({ flip })} /></Op>
+      <Switch t="Words while you write" s="On the ABC tab: up to three words, touch one to finish it" on={d.words !== 0} onPick={v => put({ words: v ? 1 : 0 })} />
       <p className="sh-say">Paper, title, add, copy, move and delete a page are on the page itself, under Aa and the page number.</p>
     </>
   );
@@ -252,7 +253,7 @@ export const SETS: readonly Section[] = [
   { id: 'look', t: 'Look', pic: 'i_look', s: 'Themes, light, colour', page: () => <LookPage />, find: 'Theme|Light or dark|Strong colour|The sky on Home' },
   { id: 'letters', t: 'Letters', pic: 'i_page', s: 'Faces for titles and reading', page: () => <LettersPage />, find: 'The app speaks in|The greeting on Home|Reading a lesson' },
   { id: 'writing', t: 'Handwriting', pic: 'i_pen', s: 'Your hand on the page', page: () => <Writing />, find: 'InkHand|Kalam, Patrick Hand, Caveat|Size of the writing|The hand that writes|Left or right hand|Speed and pace|How InkHand is drawn' },
-  { id: 'note', t: 'Notebook', pic: 'i_book', s: 'Its look, page and turning', page: () => <Note />, find: 'The new look, or as it was|Light or dark page|Turning a page' },
+  { id: 'note', t: 'Notebook', pic: 'i_book', s: 'Its look, page and turning', page: () => <Note />, find: 'The new look, or as it was|Light or dark page|Turning a page|Words while you write: suggestions' },
   { id: 'tools', t: 'Tools', pic: 'i_calc', s: 'Calculator, rough paper, shapes', page: () => <Tools />, find: 'Calculator design|Degrees or radians|Decimal places|Rough paper|Shapes: units, size, names|Finger drawing' },
   { id: 'class', t: 'Classroom', pic: 'i_board', s: 'Board, voice, speed', page: () => <Class />, find: 'Blackboard, notebook, whiteboard|Her voice|Speed of the class' },
   { id: 'ai', t: 'Amani', pic: 'i_talk', s: 'When she speaks, who answers', page: () => <AmaniPage />, find: 'She speaks up|Thought or speech bubble|Who answers: the AI model|How she teaches|What she remembers: memory|AI keys: Gemini, Groq, OpenRouter' },

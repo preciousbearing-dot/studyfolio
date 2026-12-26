@@ -28,6 +28,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(StudyFolioVoicePlugin.class);
         registerPlugin(StudyFolioTopicsPlugin.class);
         registerPlugin(StudyFolioWorkPlugin.class);
+        registerPlugin(StudyFolioPapersPlugin.class);
         super.onCreate(savedInstanceState);
         smallPrint();
         edgeToEdge();

@@ -285,3 +285,10 @@ Everything built since his last check (22 December, 0.9.8), in the test app. Tic
 - [ ] Give a volume and one length instead: does it find the other?
 - [ ] Class: open a class of Quadratic equations. Her voice is fetched once; the second time it plays at once, also without internet.
 - [ ] Is Amani's icon still in your way anywhere while you type?
+
+## 0.41.0: PDF, words, files
+- [ ] Hold a notebook, As PDF: does the PDF look like your page? Try one with InkHand and one with a drawing.
+- [ ] ABC tab: write a line about something you study. Do the three words help, or are they in the way?
+- [ ] Library, Files: add a real past-question PDF. Is it sharp enough to read, and quick to scroll?
+- [ ] On one of its pages, Solve this page: were the questions read right?
+- [ ] Take a photo of a page of notes: is it kept and readable?

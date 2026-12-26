@@ -440,6 +440,10 @@ body{--keyboard-zindex:15}
 .pnt{flex:none;display:flex;flex-direction:column;align-items:center;gap:5px;transition:transform .15s;touch-action:pan-x;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .pnpaper{display:block;position:relative;width:84px;height:112px;overflow:hidden;border-radius:5px;background:var(--paper);
  box-shadow:0 1px 2px #0002,0 4px 12px -6px #0005;outline:1px solid color-mix(in srgb,var(--fg) 12%,transparent)}
+/* words offered on the ABC tab: over the tabs, exactly in their row */
+#tabs{position:relative}#tabs.wson .tscroll{visibility:hidden}.wsug{position:absolute;inset:0;display:flex;align-items:center;gap:4px;padding:0 8px 0 2px}
+#tabs .wsug button{height:100%;min-width:44px;border:0;border-radius:12px;font:600 15px var(--ui);color:var(--fg);background:none;padding:0 6px;overflow:hidden;text-overflow:ellipsis}#tabs .wsug .wsw{flex:1 1 auto;color:var(--fg);border-radius:0;white-space:nowrap}#tabs .wsug .wsw+.wsw{background:linear-gradient(color-mix(in srgb,var(--fg) 18%,transparent),color-mix(in srgb,var(--fg) 18%,transparent)) 0 50%/1px 18px no-repeat}#tabs .wsug .wsb{flex:none;font-size:20px;color:var(--mute)}
+.pnpdf{display:flex;align-items:center;gap:8px;padding:2px 16px 8px;font:500 13px var(--ui);color:var(--mute)}.pnpdf span{flex:1}.pnpdf button{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid color-mix(in srgb,var(--fg) 18%,transparent);color:var(--fg);font:600 13px var(--ui)}
 .pnpaper>.pgcopy{transform:scale(.14);pointer-events:none}
 .pnn{font:600 12px var(--ui);color:var(--mute);padding:1px 8px;border-radius:999px}
 .pnt.cur .pnpaper{outline:2.5px solid var(--forest);outline-offset:2px}

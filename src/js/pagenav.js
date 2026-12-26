@@ -90,7 +90,8 @@ function drawStrip(el, b) {
       + (n < 2 ? '<p class="pnhint">A notebook keeps at least one page.</p>' : list ? '<p class="pnhint">To take the questions away, close Pages and touch the three dots.</p>' : '<p class="pnhint">Hold a page and drag it to move it.</p>');
   }
   const bin = binN ? btn('bin', `Recently deleted (${binN})`, 'class="pnbinbtn"') : '';
-  el.innerHTML = `<button type="button" class="grab" data-pn="close" aria-label="Close Pages"></button>${head}${strip}${row}${bin}`;
+  const pdf = `<div class="pnpdf"><span>Save as PDF</span>${btn('pdf1', 'This page')}${btn('pdf', 'All pages')}</div>`;
+  el.innerHTML = `<button type="button" class="grab" data-pn="close" aria-label="Close Pages"></button>${head}${strip}${row}${pdf}${bin}`;
   const st = el.querySelector('.pnstrip');
   st.querySelectorAll('.pnt').forEach(t => t.prepend(paper(t.dataset.pid, b.pages[+t.dataset.i], sheetOf(b, +t.dataset.i))));
   if (PN.scroll >= 0) st.scrollLeft = PN.scroll;
@@ -158,6 +159,7 @@ function onClick(ev) {
   const a = t.dataset.pn, b = bk(); if (!a || !b) return;
   if (a === 'contents') return STUDY.act('contents');
   if (a === 'close') return close();
+  if (a === 'pdf' || a === 'pdf1') { H.settle(); const at = S.pg; import('./pdf.js').then(() => PDFS.make({ id: b.id, ...(a === 'pdf1' ? { from: at, to: at } : {}) })).then(m => m && H.notice(m)); return; }
   if (a === 'bin') { PN.mode = 'bin'; PN.ask = null; return draw(); }
   if (a === 'strip') { PN.mode = 'strip'; return draw(); }
   if (a === 'keep') { PN.ask = null; return draw(); }

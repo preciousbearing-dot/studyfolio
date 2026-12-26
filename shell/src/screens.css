@@ -153,7 +153,6 @@
 .sh-lifted .sh-cta { width: auto; min-height: 48px; padding: 0 26px !important; }
 .sh-menu { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
 .sh-menu button { grid-column: span 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 84px; border-radius: 20px; background: var(--card) !important; box-shadow: inset 0 0 0 1px var(--rule); font: 600 14px var(--ui); }
-.sh-menu button:nth-last-child(-n + 2) { grid-column: span 3; }
 .sh-menu .danger { border: 0 !important; color: var(--bad); }
 
 /* ---------- a new notebook ---------- */
@@ -575,3 +574,38 @@ html[data-dark] .sh-app .sh-clay img:first-child { filter: grayscale(1) brightne
 /* ---------- a test against the clock ---------- */
 .sh-examfrom { margin: 18px 0 14px; }
 .sh-examcta { width: 100%; margin: 0 0 26px; }
+
+/* a notebook as a PDF */
+.sh-pdfrow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 14px 0 10px; }
+.sh-pdfrow .sh-field { gap: 8px; color: var(--mute); white-space: nowrap; }
+.sh-pdfrow .sh-field input { width: 100%; text-align: right; font-weight: 640; }
+.sh-pdfrow ~ .sh-cta { margin-top: 18px; }
+
+/* ---------- files (Files.tsx) ---------- */
+.sh-menu.two { grid-template-columns: 1fr 1fr; }
+.sh-menu.two button { grid-column: auto; padding: 0 10px; text-align: center; }
+.sh-files { padding-top: 18px; }
+.sh-files .sh-dashed { margin-top: 0; }
+.sh-bsheet .sh-menu.two { margin-top: 16px; }
+.sh-bsheet .sh-menu.two + .sh-note { margin-top: 14px; }
+.sh-files .sh-empty .sh-cta { margin-top: 20px; width: auto; padding: 0 34px !important; }
+.sh-frow { display: flex; align-items: center; gap: 8px; padding: 10px 8px 10px 10px; margin-top: 10px; border-radius: 22px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+.sh-fopen { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; text-align: left; background: none; }
+.sh-fopen > span:last-child { min-width: 0; display: grid; gap: 3px; }
+.sh-fopen b { font: 620 17px/1.25 var(--ui); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.sh-fopen small { font: 400 14px/1.3 var(--ui); color: var(--mute); }
+.sh-fface { position: relative; flex: none; width: 58px; height: 76px; display: grid; place-items: center; overflow: hidden; border-radius: 7px; background: #fff; color: #6a6d76; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1), 0 5px 12px -6px rgba(0, 0, 0, 0.35); }
+.sh-fface img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.sh-fface i { position: absolute; left: 4px; bottom: 4px; padding: 2px 5px; border-radius: 5px; background: #131418; color: #fff; font: 700 10px/1.2 var(--ui); }
+.sh-app .sh-reader { display: flex; flex-direction: column; }
+.sh-reader > header { flex: none; display: flex; align-items: center; gap: 10px; padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 10px; }
+.sh-reader > header > div { flex: 1; min-width: 0; text-align: center; display: grid; }
+.sh-reader > header b { font: 640 16px/1.25 var(--ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sh-reader > header small { font: 400 13px/1.3 var(--ui); color: var(--mute); }
+.sh-leaves { position: relative; flex: 1; min-height: 0; overflow: auto; touch-action: pan-x pan-y; overscroll-behavior: contain; background: color-mix(in srgb, var(--fg) 7%, var(--bg)); }
+.sh-leaf { position: relative; display: grid; place-items: center; margin: 0 0 8px; background: #fff; color: #8a8d96; font: 500 15px var(--ui); }
+.sh-leaf img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sh-leaf span { padding: 0 24px; text-align: center; }
+.sh-reader > footer { flex: none; display: grid; grid-template-columns: 1.5fr 1fr; gap: 10px; padding: 12px 16px calc(env(safe-area-inset-bottom, 0px) + 14px); }
+.sh-reader > footer .sh-note { grid-column: 1 / -1; margin: 0; }
+.sh-reader > footer button { width: 100%; box-sizing: border-box; min-width: 0; margin: 0; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 12px !important; min-height: 50px; font-size: 15.5px; white-space: nowrap; }

@@ -31,7 +31,7 @@ function cut() { const p = P.pic, f = P.f, sw = (f.r - f.l) * p.width, sh = (f.b
 const GRIPS = ['tl', 'tr', 'bl', 'br', 'l', 'r', 't', 'b'];
 function frame() {
   let el = g$('#snap'); if (!el) { el = document.createElement('div'); el.id = 'snap'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Frame the questions'); document.body.appendChild(el); el.addEventListener('click', onClick); el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); for (const k of ['pointerup', 'pointercancel']) el.addEventListener(k, () => { P.drag = null; }); }
-  el.innerHTML = `<p class="sntop">${P.cb.photo ? 'Frame what she should see' : 'Frame the questions'}</p><div class="snview"><div class="snpic"><div class="snf"><i data-g="all"></i>${GRIPS.map(g => `<i class="g ${g}" data-g="${g}"></i>`).join('')}</div></div></div><p class="snsay" role="status"></p><div class="snacts">${btn('close', 'Cancel')}${btn('turn', 'Turn')}${btn('read', P.cb.photo ? 'Use it' : 'Read it', 'go')}</div>`;
+  el.innerHTML = `<p class="sntop">${P.cb.say || (P.cb.photo ? 'Frame what she should see' : 'Frame the questions')}</p><div class="snview"><div class="snpic"><div class="snf"><i data-g="all"></i>${GRIPS.map(g => `<i class="g ${g}" data-g="${g}"></i>`).join('')}</div></div></div><p class="snsay" role="status"></p><div class="snacts">${btn('close', 'Cancel')}${btn('turn', 'Turn')}${btn('read', P.cb.go || (P.cb.photo ? 'Use it' : 'Read it'), 'go')}</div>`;
   g$('.snpic').prepend(P.pic); fit(); place();
 }
 function fit() { const v = g$('.snview'), p = P.pic; if (!v || !p) return; const k = Math.min(v.clientWidth / p.width, v.clientHeight / p.height); Object.assign(g$('.snpic').style, { width: p.width * k + 'px', height: p.height * k + 'px' }); }
@@ -64,6 +64,8 @@ window.SNAP = {
   /* above the box: the photo, to compare; a touch makes it big and small again */
   strip: () => (P.strip ? `<p class="snnote" role="note">${esc(P.note)}</p><button class="snstrip${P.big ? ' big' : ''}" data-do="ex" data-arg="photo" aria-label="The photo. Touch to make it ${P.big ? 'smaller' : 'bigger'}"><img alt="" src="${P.strip}"></button>` : ''),
   bigger() { P.big = !P.big; const e = g$('.snstrip'); if (e) e.classList.toggle('big', P.big); },
-  /* → '' when it can start, else what is missing */
-  async start(camera, cb) { await import('./ai.js'); await AI.ready; if (!AI.sees().length) return AI.can() ? 'key' : 'none'; choose(camera, cb); return ''; },
+  /* a photo that no AI reads (papers.js) */
+  shoot: choose,
+  /* → '' when it can start, else what is missing. camera: true, false, or the picture itself (a page of one of his files) */
+  async start(camera, cb) { await import('./ai.js'); await AI.ready; if (!AI.sees().length) return AI.can() ? 'key' : 'none'; if (camera instanceof Blob) take(camera, cb); else choose(camera, cb); return ''; },
 };

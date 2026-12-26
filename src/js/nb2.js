@@ -295,6 +295,7 @@ function draw() {
   placeSel();
   placeMarks();
   syncMathChip();
+  syncWords();
   syncTools();
   if (S.calc) window.CALC?.drawn();
   window.SHAPER?.drawn();
@@ -408,7 +409,7 @@ export function act(code, arg) {
   if (code === 'ch') {
     if (MACROS[arg]) MACROS[arg](e);
     else { const s = charsFor(arg); if (s === null) return; for (const ch of s) e.type(ch, 'math'); }
-  } else if (code === 'tx') e.type(arg, 'text');
+  } else if (code === 'tx') { if (WS.gap && /^[.,;:?!)]$/.test(arg) && JSON.stringify(WS.gap) === JSON.stringify(E().cursor)) e.backspace(); e.type(arg, 'text'); }
   else if (code === 's') {
     if (arg[0] === 'sup' || arg[0] === 'sub') e.script(arg[0]);
     else if (STRUCTS[arg[0]]) e.structure(STRUCTS[arg[0]], BRACKETS[arg[0]] ? { open: BRACKETS[arg[0]][0], close: BRACKETS[arg[0]][1] } : undefined);
@@ -1588,6 +1589,38 @@ function syncMathChip() {
   const b = g$('#kb .mkm'); if (!b) return;
   const sp = S.tab === 'Phone' && S.kb && mathSpan();
   b.hidden = !(sp && looksLikeMaths(sp.text));
+}
+
+/* ---------- words offered on the ABC tab (engine/suggest.js) ----------
+   They stand in the row of the tabs while a word is being written, over the tabs, so nothing moves; a space, or the arrow at their left, brings the tabs
+   back. The list is loaded when the first word is written there. DATA.words = 0: none. */
+const WS = { mod: null, own: null, key: '', off: false, gap: null };
+function wordSpan() {
+  if (!NB.ed || E().sel || S.tab !== 'ABC' || !S.kb || S.short || DATA.words === 0 || S.calc) return null;
+  const c = E().cursor; if (isFree(c)) return null; const loc = locate(E().doc, c); if (!loc || loc.fell) return null;
+  const let_ = n => n && n.type === 'char' && n.mode === 'text' && n.sup === undefined && n.sub === undefined && /^[A-Za-z]$/.test(n.v);
+  let i = loc.idx; while (i > 0 && let_(loc.row[i - 1])) i--; if (loc.idx - i < 2 || let_(loc.row[loc.idx]) || i > 0 && /^[0-9]$/.test(loc.row[i - 1].v || '')) return null;
+  return { a: cursorAt(loc.block.id, loc.ref, loc.row, i), b: c, text: loc.row.slice(i, loc.idx).map(n => n.v).join('') };
+}
+function syncWords() {
+  const tabs = g$('#kb #tabs'), had = tabs && tabs.querySelector('.wsug'), sp = tabs && wordSpan(), none = () => { if (had) { had.remove(); tabs.classList.remove('wson'); } };
+  if (!sp) { WS.off = false; WS.own = null; return none(); } if (WS.off) return none();
+  if (!WS.mod) { import('../engine/suggest.js').then(m => { WS.mod = m; syncWords(); }).catch(() => {}); return none(); }
+  WS.own ??= WS.mod.wordsOf(E().doc, sp.text.toLowerCase()); const l = WS.mod.suggest(sp.text, WS.own); if (!l.length) return none();
+  if (WS.vw !== innerWidth) { WS.vw = innerWidth; WS.w = tabs.clientWidth; } while (l.length > 1 && l.reduce((n, w) => n + w.length * 9.2 + 26, 52) > WS.w) l.pop();   /* whole words only */
+  const key = l.join(); if (had && had.dataset.k === key) return;
+  const d = had || document.createElement('div'); d.className = 'wsug'; d.dataset.k = key; d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'Words'); d.textContent = '';
+  const b = (t, name, go, cls) => { const e = document.createElement('button'); e.type = 'button'; e.className = cls; e.textContent = t; e.setAttribute('aria-label', name); e.onclick = go; d.appendChild(e); };
+  b('‹', 'Back to the tabs', () => { WS.off = true; syncWords(); }, 'wsb'); for (const w of l) b(w, w, () => putWord(w), 'wsw');
+  if (!had) { tabs.appendChild(d); tabs.classList.add('wson'); }
+}
+/* the word he touched takes the place of what he had begun, as one step for Undo, with a space after it; a stop typed next takes that space's place */
+function putWord(w) {
+  const sp = wordSpan(); if (!sp) return; const prev = E().doc; cursorHandle(false); INKH.arm();
+  const rest = w.startsWith(sp.text) ? w.slice(sp.text.length) : null;
+  E().history.broken = true;   /* a step of its own, never part of the typing before it */
+  NB.ed.batch('struct', () => { if (rest === null) NB.ed.select(sp.a, sp.b); for (const ch of (rest ?? w) + ' ') NB.ed.type(ch, 'text'); });
+  WS.gap = E().cursor; commit(); draw(); wrap(); settle(prev);
 }
 
 /* ---------- rough paper (spec tools.md, RGH) ----------

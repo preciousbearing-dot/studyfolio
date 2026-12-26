@@ -118,6 +118,12 @@ function groupFor(c) {
   return `<g data-n="${c.id}"${c.ink ? ` class="ink-${c.ink}"` : ''} transform="translate(${p.x.toFixed(2)} ${(p.y - 100 * p.s).toFixed(2)}) rotate(${p.rot.toFixed(1)} ${p.hw.toFixed(2)} ${(100 * p.s).toFixed(2)}) scale(${(p.sx * p.s).toFixed(4)} ${p.s.toFixed(4)})" fill="none" stroke="currentColor" stroke-width="${p.pw.toFixed(2)}" stroke-linecap="round" stroke-linejoin="round">${strokes(c.key).map(d => `<path d="${d}"/>`).join('')}</g>`;
 }
 
+/* a page for paper (pdf.js): drawn once, as strokes whatever the way on the screen is, and never written live */
+export function still(page, k) {
+  if (!on()) return; page.classList.add('inked');
+  for (const blk of page.querySelectorAll('.blk')) { const chars = read(blk, k); for (const c of chars) { c.id = esc(c.id); c.e.classList.add('ih-g'); } const lay = document.createElementNS(NS, 'svg'); lay.innerHTML = chars.map(groupFor).join(''); lay.classList.add('ih'); blk.appendChild(lay); }
+}
+
 /* ---------- the picture way: colours, notes near the view, sharpness ---------- */
 
 /* the page's inks as they are now (a dark page has lighter ones). sig changes when any of them does */

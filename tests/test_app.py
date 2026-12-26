@@ -104,7 +104,7 @@ with sync_playwright() as p:
     ev(f"document.querySelector('{sel}').scrollIntoView({{block:'center'}})"); w(200)
     hold(sel)
     acts = pg.locator('#shell .sh-menu button').all_inner_texts()
-    check('holding a notebook lifts it and shows its menu', acts == ['Contents', 'Cover', 'Rename', 'Size', 'Move', 'Arrange', 'Save a copy', 'Delete'], acts)
+    check('holding a notebook lifts it and shows its menu', acts == ['Contents', 'Cover', 'Rename', 'Size', 'Move', 'Arrange', 'Save a copy', 'As PDF', 'Delete'], acts)
     shot('app_menu')
     back()
     check('Back closes the menu', pg.locator('#shell .sh-menu').count() == 0)

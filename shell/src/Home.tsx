@@ -4,7 +4,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react';
 import { openBook } from './Fly';
 import { greet } from './greet';
 import { Icon, PATHS, type IconName } from './icons';
-import { data, exer, safeApi, update, showTheUpdate } from './legacy';
+import { data, exer, forgetPage, safeApi, update, showTheUpdate } from './legacy';
 import { bookById, createBook, quickPage, recent, useData } from './data';
 import { lastBook, letter } from './days';
 import { done, goStep, usePlan } from './plan';
@@ -177,7 +177,7 @@ const TABS: { id: View; name: string; icon: IconName }[] = [
 
 /** The pages of a tab that keep the bar: it lies over them. Sheets come over the bar; a lesson, a class and the like have the screen alone. */
 const UNDER = new Set<LayerKind>(['settings', 'set', 'appearance', 'backups', 'trash', 'old', 'ai', 'packs', 'subject', 'topic', 'lesson', 'progress', 'collection', 'contents', 'exam']);
-const SHEETS = new Set<LayerKind>(['plus', 'menu', 'rename', 'cover', 'move', 'delete', 'size', 'name', 'homebook', 'soon', 'questions', 'guess', 'find']);
+const SHEETS = new Set<LayerKind>(['plus', 'menu', 'rename', 'cover', 'move', 'delete', 'size', 'pdf', 'name', 'homebook', 'addfile', 'filemenu', 'questions', 'guess', 'find']);
 export function navOver(l: Layer[]): boolean {
   const pages = l.filter(x => !SHEETS.has(x.kind));
   return pages.length > 0 && UNDER.has(pages[pages.length - 1].kind);
@@ -239,7 +239,7 @@ export function PlusSheet() {
       },
     },
     { t: 'Questions to solve', d: 'Snap, paste or type them', pic: 'i_cam', go: () => set({ layers: [{ kind: 'questions' }] }) },
-    { t: 'Add a file', d: 'A PDF or a photo of a page', pic: 'i_file', go: () => set({ layers: [{ kind: 'soon', what: 'files' }] }) },
+    { t: 'Add a file', d: 'A PDF or a photo of a page', pic: 'i_file', go: () => set({ layers: [{ kind: 'addfile' }] }) },
   ];
   return (
     <Sheet title="Start something">
@@ -257,10 +257,11 @@ export function PlusSheet() {
 }
 
 /** Which notebook the questions go into; it opens asking for them. */
-export function Questions() {
+export function Questions({ page }: { page?: boolean }) {
   const list = recent(8).filter(b => !b.rough);
   const into = (id: number) => {
     set({ layers: [] });
+    if (!page) forgetPage();
     exer()?.want();
     openBook(id);
   };
@@ -276,22 +277,6 @@ export function Questions() {
       </div>
       <button className="sh-dashed" onClick={() => into(createBook({ title: 'Exercises', cover: 'exercise', sub: 'Mathematics', cls: '', paper: 'ruled' }).id)}>
         <Icon name="plus" size={18} width={2.2} /> A new notebook, Exercises
-      </button>
-    </Sheet>
-  );
-}
-
-const SOON: Record<string, { title: string; text: string }> = {
-  files: { title: 'Files are coming', text: 'Soon you can keep PDFs, past questions and photos of your teacher’s notes in the Library, next to your notebooks.' },
-  tutor: { title: 'The tutor is coming', text: 'Soon you can type or snap a question and get hints first, then the working, step by step. It will ask before it uses the internet.' },
-};
-export function Soon({ what }: { what: string }) {
-  const s = SOON[what] ?? SOON.files;
-  return (
-    <Sheet title={s.title}>
-      <p className="sh-sheet-text">{s.text}</p>
-      <button className="sh-cta" onClick={() => set({ layers: [] })}>
-        OK
       </button>
     </Sheet>
   );

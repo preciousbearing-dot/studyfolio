@@ -81,6 +81,7 @@ jobs:
           node tools/topics.mjs
           node tests/engine/quads.mjs 60
           node tests/engine/solid.mjs
+          node tests/engine/suggest.mjs
           node tests/engine/stress.mjs
           node --test "conduit/test/*.test.ts"
           node tests/engine/fuzz.mjs 10 1000
@@ -109,6 +110,7 @@ jobs:
       - name: Browser test
         run: |
           pip install --quiet playwright==1.66.0 pillow==12.0.0
+          command -v pdftotext >/dev/null || sudo apt-get install -y -qq poppler-utils   # test_pdf.py looks at the sheets
           python3 -m playwright install --with-deps chromium
           tools/ci_suites.sh ${{ matrix.part }}
 
