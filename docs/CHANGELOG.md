@@ -7,6 +7,7 @@ Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` o
 - `back` crashed when a listener began a word long before the sound does (a time below zero). Mended.
 - `tools/voice/test_klass.py` holds both; `setup.sh` runs it, so a kit that is deaf never uses the voice.
 - The class maker on the phone (`engine/heard.js`) had the same fault with figures said one by one; mended with a test. Released with the next version.
+- Given out the same day: Bearings `notation` (194 s) and `back` (172 s), with the sound that had been called wrong before.
 
 ## 0.43.1 (27 December 2026, test app): an update brings its new classes at once
 - **What was wrong** (found by him on 26 December: no recorded class in Bearings after updating to 0.43.0). The phone keeps the list of recorded classes from its last look, and that list was used even when the app had just been updated and carried a newer one; it was asked for again only after a day. The list of topics was kept the same way.

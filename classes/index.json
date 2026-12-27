@@ -1,5 +1,7 @@
 {"v":1,"classes":{
+"bearings/back":{"t":"The bearing back","secs":172,"n":9263,"sha":"1f6c1aef6c98e2a980fbcc2fd7d6381313c99434eb9c9bbf06d5f0c4c8c1215b","on":673302,"osha":"52e6dac6e46e76ea2707e30d34b9de29f3e3bf3e53d688cbb57fd6d7cca89d96"},
 "bearings/journeys":{"t":"Journeys of two legs","secs":147,"n":6594,"sha":"fbad431f5c45f69e7ee5f6105c777d907400bac65b29a936a7804ea1f7fdd656","on":567889,"osha":"6c244e2383d58f5a5898f232f21607681bb1b824b3e1509fb41d63fa6e9a2459","show":1},
+"bearings/notation":{"t":"What a bearing is","secs":194,"n":11260,"sha":"1d6ced964d7a3c09281800450f4780f9d981cda3eb8247698510ca885f121133","on":753578,"osha":"110a0d9b436c2433aff3051b41d9d3a02674f53b0780112faa183ecf74f1ae04"},
 "indices/divide":{"t":"Dividing powers","secs":161,"n":7630,"sha":"effb35c8176e131caa1521bc10af1e7777a8ac3c85942cffedca80157cc148ff","on":615322,"osha":"00b9d09a560b32c5e0c7870c8273f079e43247ef1c4465919a0d66e809ab962f"},
 "indices/multiply":{"t":"Multiplying powers","secs":166,"n":7968,"sha":"acbc9b82ecc011c58623df8edfc7e55d8331b8cec63e81f5eab2dc2dadb7902d","on":639663,"osha":"babe5be7559aebf674c9bf8f46e8884ef94c648e0582924ef044584b587eaeff"},
 "indices/what":{"t":"Powers: the short way","secs":177,"n":360994,"sha":"a7e6d584c75143335687292c11fe2cb601caf7b917b19ac5c9521f504d378b66","on":685076,"osha":"783fa2ac9f0f772256d844edf8f48c71d82711d91fa21753a93e0cd4d929a0a5","show":1},
