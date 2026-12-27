@@ -37,12 +37,24 @@ def say(les, work, parts):
 
 NUM = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(); TENS = ',,twenty,thirty,forty,fifty,sixty,seventy,eighty,ninety'.split(',')
 def spell(n): return NUM[n] if n < 20 else TENS[n // 10] + (' ' + NUM[n % 10] if n % 10 else '') if n < 100 else NUM[n // 100] + ' hundred' + (' and ' + spell(n % 100) if n % 100 else '') if n < 1000 else spell(n // 1000) + ' thousand' + (' ' + spell(n % 1000) if n % 1000 else '')
-def norm(t):
+def norm(t, by=lambda d: d[0] == '0' and len(d) > 1):
+    """by(figures): are they said one by one? 050 is zero five zero"""
     t = t.lower().replace('okay', 'ok').replace('²', ' squared ').replace('½', ' half ').replace('+', ' plus ').replace('=', ' equals ').replace('%', ' percent ').replace('×', ' times ').replace('√', ' root '); t = re.sub(r'(?<=\d),(?=\d{3})', '', t)
-    t = re.sub(r'^[-−](?=\d|[a-z]$)', ' minus ', t); t = re.sub(r'\.(\d+)', lambda m: ' point ' + ' '.join(NUM[int(c)] for c in m[1]), t); t = re.sub(r'\d+', lambda m: ' ' + (spell(int(m[0])) if len(m[0]) < 7 else m[0]) + ' ', t)
+    t = re.sub(r'^[-−](?=\d|[a-z]$)', ' minus ', t); t = re.sub(r'\.(\d+)', lambda m: ' point ' + ' '.join(NUM[int(c)] for c in m[1]), t); t = re.sub(r'\d+', lambda m: ' ' + (' '.join(NUM[int(c)] for c in m[0]) if by(m[0]) else spell(int(m[0])) if len(m[0]) < 7 else m[0]) + ' ', t)
     return re.sub(r'[^a-z ]', ' ', re.sub(r"['’]", '', t)).split()
 SAME = {'okay': 'ok', 'an': 'a', 'be': 'b', 'bee': 'b', 'see': 'c', 'sea': 'c', 'ex': 'x', 'why': 'y', 'eight': 'a', 'ay': 'a', 'kay': 'k', 'okay': 'ok', 'equal': 'equals', 'too': 'two', 'to': 'two', 'for': 'four', 'route': 'root', 'square': 'squared'}
 same = lambda w: SAME.get(w, w)
+def hears(W, A=()):
+    """the words a listener heard, each with its time. It writes 250 for "two five zero" and for "two hundred and fifty" alike: A, the words as written, says which was meant; where they have both, the one nearer to its place. The four zero in "zero four zero" is 40 only after a zero that was heard"""
+    B, tm = [], []; find = lambda q: [i for i in range(len(A) - len(q) + 1) if list(A[i:i + len(q)]) == q]
+    for n, (s, e, t) in enumerate(W):
+        def by(d):
+            if len(d) < 2: return False
+            one, all_ = [i for i in find([NUM[int(c)] for c in d]) if not i or A[i - 1] not in NUM[:10] or B and same(B[-1]) == same(A[i - 1])], find(spell(int(d)).split()) if len(d) < 7 and d[0] != '0' else []; p = n / len(W) * len(A)
+            return min(abs(i - p) for i in one) <= min([abs(i - p) for i in all_] or [1e9]) if one else d[0] == '0' and not all_
+        q = norm(t, by)
+        for i, x in enumerate(q): B.append(x); tm.append((s + (e - s) * i / len(q), s + (e - s) * (i + 1) / len(q)))
+    return B, tm
 
 def hear(les, work, parts):
     from faster_whisper import WhisperModel
@@ -70,10 +82,7 @@ def lay(les, work, parts, tell=False):
     for p in parts:
         if req['sign'][p] != T[p]['sign'] and tell: print('!!', p, 'was changed after it was recorded')
         for k, t in enumerate(T[p]['turns']): laughs += [len(A) + i for i in t['laughs']]; A += t['words']; own += [(p, k)] * len(t['words'])
-    B, tm = [], []
-    for s, e, t in W:
-        q = norm(t)
-        for i, x in enumerate(q): B.append(x); tm.append((s + (e - s) * i / len(q), s + (e - s) * (i + 1) / len(q)))
+    B, tm = hears(W, A)
     at = [None] * len(A); M = difflib.SequenceMatcher(None, [same(x) for x in A], [same(x) for x in B], autojunk=False)
     for m in M.get_matching_blocks():
         for i in range(m.size): at[m.a + i] = tm[m.b + i]
@@ -100,7 +109,7 @@ def lay(les, work, parts, tell=False):
         while x > u:
             if x - u >= 12 and (e[x - 12:x] < quiet * 1.5).all(): return max(0, x / 100 - .03)
             x -= 1
-        t = at[i][0]; lo = max((at[i - 1][0] + at[i - 1][1]) / 2 if i else 0, t - .25); hi = min(t + .2, at[i][1]); p = int(lo * 100); q = max(p + 1, int(hi * 100)); return (p + int(np.argmin(e[p:q]))) / 100 if p < len(e) else t
+        t = at[i][0]; lo = max(0, (at[i - 1][0] + at[i - 1][1]) / 2 if i else 0, t - .25); hi = min(t + .2, at[i][1]); p = int(lo * 100); q = max(p + 1, int(hi * 100)); return (p + int(np.argmin(e[p:q]))) / 100 if p < len(e) else t
     return A, own, at, onset, laughs, a, sr, e, quiet
 
 def weave(les, work, args):
@@ -110,7 +119,7 @@ def weave(les, work, args):
         news = os.path.exists(f'{work}/{g}.words.json') and g + '.json' in os.listdir(work); A, own, at, onset, _, a, sr, e, quiet = lay(f'{work}/{g}.json' if news else old, work if news else was, g.split('+')); S = node('say', f'{work}/{g}.json' if news else old)
         level = np.sqrt((a[np.abs(a) > 300] ** 2).mean()) or 1; at0 = [i for i, o in enumerate(own) if not i or own[i - 1] != o]; on = [max(0, onset(i) - .06) for i in at0]
         for n, i in enumerate(at0):
-            j = at0[n + 1] if n + 1 < len(at0) else len(A); u, v = on[n], on[n + 1] if n + 1 < len(on) else len(a) / sr; have[S[own[i][0]]['turns'][own[i][1]]['text']] = (a[int(u * sr):int(v * sr)] * (2900 / level), [[at[q][0] - u, at[q][1] - u, A[q]] for q in range(i, j)], sr, news)
+            j = at0[n + 1] if n + 1 < len(at0) else len(A); u, v = on[n], on[n + 1] if n + 1 < len(on) else len(a) / sr; have[S[own[i][0]]['turns'][own[i][1]]['text']] = (a[int(u * sr):int(v * sr)] * (2900 / level), [[max(0, at[q][0] - u), max(0, at[q][1] - u), A[q]] for q in range(i, j)], sr, news)
     P, W, x, sr, new = [], [], 0, None, 0
     for t in (t for p in parts for t in T[p]['turns']):
         if t['text'] not in have: sys.exit('nowhere said: ' + t['text'])

@@ -9,5 +9,6 @@ command -v ffmpeg >/dev/null || say 'ffmpeg'
 python3 -c 'import numpy, faster_whisper, playwright' 2>/dev/null || say 'numpy, faster-whisper or playwright'
 python3 -c "from faster_whisper import WhisperModel; WhisperModel('small.en', compute_type='int8')" >/dev/null 2>&1 || say 'the listening model (it is fetched from huggingface.co)'
 [ -n "${GEMINI_API_KEY2:-}" ] || say 'the environment variable GEMINI_API_KEY2 (the environment called Default has it)'
+python3 tools/voice/test_klass.py > /tmp/klass_test.txt 2>&1 || { grep -v '^ok' /tmp/klass_test.txt; say 'the ear of the kit (tools/voice/test_klass.py): record nothing'; }
 if [ $bad = 0 ]; then W=$(mktemp -d); python3 tools/voice/needs.py basic "$W" || bad=1; rm -rf "$W"; fi
 [ $bad = 0 ] && echo READY || { echo 'NOT READY'; exit 1; }

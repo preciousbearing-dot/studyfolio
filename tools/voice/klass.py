@@ -25,12 +25,7 @@ def listen(pcm):
     seg, _ = ear.transcribe(pcm, word_timestamps=True, condition_on_previous_text=False)
     return [[round(w.start, 2), round(w.end, 2), w.word.strip()] for s in seg for w in s.words]
 def pcm16(f): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-ar', '16000', '-ac', '1', '-f', 's16le', '-'], capture_output=True, check=True).stdout, np.int16).astype(np.float32) / 32768
-def heard(W):
-    B, T = [], []
-    for s, e, t in W:
-        q = r.norm(t)
-        for i, x in enumerate(q): B.append(x); T.append((s + (e - s) * i / len(q), s + (e - s) * (i + 1) / len(q)))
-    return B, T
+heard = r.hears      # (what was heard, the words as written) → (words, their times)
 def lost(A, B):
     """the words written that were not heard: [(from, to, where in B from, to, [indices really lost])]"""
     out = []
@@ -48,20 +43,20 @@ grave = lambda A, gone: len(gone) >= 2 or any(A[k] in WEIGHT for k in gone)
 def again(A, W, pcm, tell=True):
     """listens closely wherever a word was not heard at first → (the words as heard now, what is still lost)"""
     for _ in range(2):
-        B, T = heard(W); holes = [h for h in lost(A, B) if grave(A, h[4])]; new = W; still = []
+        B, T = heard(W, A); holes = [h for h in lost(A, B) if grave(A, h[4])]; new = W; still = []
         for i, j, u, v, gone in reversed(holes):
             a = max(0, (T[u - 1][0] if u else 0) - 2.5); b = min(len(pcm) / 16000, (T[v][1] if v < len(T) else len(pcm) / 16000) + 2.5); w = [[x + a, y + a, t] for x, y, t in listen(pcm[int(a * 16000):int(b * 16000)])]
             w = [x for x in w if (a == 0 or (x[0] + x[1]) / 2 > a + .8) and (b >= len(pcm) / 16000 - .01 or (x[0] + x[1]) / 2 < b - .8)]
             if w:
                 l, h = w[0][0], w[-1][1]; mix = [x for x in new if (x[0] + x[1]) / 2 < l] + w + [x for x in new if (x[0] + x[1]) / 2 > h]
-                if sum(len(x[4]) for x in lost(A, heard(mix)[0])) < sum(len(x[4]) for x in lost(A, heard(new)[0])): new = mix
+                if sum(len(x[4]) for x in lost(A, heard(mix, A)[0])) < sum(len(x[4]) for x in lost(A, heard(new, A)[0])): new = mix
         if new is W: break
         W = new
-    B, T = heard(W); return W, [h for h in lost(A, B) if grave(A, h[4])]
+    B, T = heard(W, A); return W, [h for h in lost(A, B) if grave(A, h[4])]
 def pairs(A, B): return [(m.a + i, m.b + i) for m in difflib.SequenceMatcher(None, [r.same(x) for x in A], [r.same(x) for x in B], autojunk=False).get_matching_blocks() for i in range(m.size)]
 def over(A, W):
     """what was heard over and above the text: words said twice or three times, or words nobody wrote → [(last word before it, first word after it, what, from, to in seconds)]; the same as `twice` in engine/heard.js"""
-    B, T = heard(W); a, b = [r.same(x) for x in A], [r.same(x) for x in B]; P = [(-1, -1), *pairs(A, B), (len(A), len(B))]; out = []
+    B, T = heard(W, A); a, b = [r.same(x) for x in A], [r.same(x) for x in B]; P = [(-1, -1), *pairs(A, B), (len(A), len(B))]; out = []
     for (i, u), (j, v) in zip(P, P[1:]):
         gone, m = j - i - 1, v - u - 1
         if m <= gone or m < 1: continue
@@ -78,7 +73,7 @@ def twice(A, W, pcm):
     for i, j, what, s, e in over(A, W):
         q = pcm[int(s * 16000):int(e * 16000)]; q = np.sqrt((q[:len(q) // 1600 * 1600].reshape(-1, 1600) ** 2).mean(1)) if len(q) >= 1600 else np.zeros(1)
         if len(what.split()) > 2 and (q > .01).mean() > .5: sure.append((i, j, what, s, e)); continue        # a listener may make up a phrase out of silence, not out of a voice
-        a, z = max(0, s - 5), min(end, e + 5); near = [[x + a, y + a, t] for x, y, t in listen(pcm[int(a * 16000):int(z * 16000)])]; B, T = heard(W); on = [p for p, q in pairs(A, B) if a + .7 < T[q][0] and T[q][1] < z - .7 or a == 0 and T[q][1] < z - .7 or z == end and T[q][0] > a + .7]
+        a, z = max(0, s - 5), min(end, e + 5); near = [[x + a, y + a, t] for x, y, t in listen(pcm[int(a * 16000):int(z * 16000)])]; B, T = heard(W, A); on = [p for p, q in pairs(A, B) if a + .7 < T[q][0] and T[q][1] < z - .7 or a == 0 and T[q][1] < z - .7 or z == end and T[q][0] > a + .7]
         if not on: continue
         lo, hi = min(on), max(on) + 1; P = A[lo:hi]        # words cut through at the ends of the piece prove nothing
         if any((x >= 0 or lo == 0) and (y < len(P) or hi == len(A)) for x, y, *_ in over(P, near)): sure.append((i, j, what, s, e))
@@ -97,7 +92,7 @@ def hear(turns, work, n):
     for i, j, what, s, e in twice(A, W, pcm):       # which of the two sentences beside it holds it cannot be told: both are said again
         for k in {own[x] for x in (i, j) if 0 <= x < len(own)}: bad.setdefault(k, f'said twice, or not in the text: "{what}" at {s:.0f} s')
     # her voice stops in the middle of a sentence: two words of it far apart, with nothing between them
-    B, T = heard(W); at = {}
+    B, T = heard(W, A); at = {}
     for m in difflib.SequenceMatcher(None, [r.same(x) for x in A], [r.same(x) for x in B], autojunk=False).get_matching_blocks():
         for i in range(m.size): at[m.a + i] = T[m.b + i]
     for i in range(1, len(A)):
@@ -115,7 +110,7 @@ def report(d, p, marks):
         base = [len(A)]
         for w in b['w']: A += w; base.append(len(A))
         M += [(base[q['step']] + q['i'], J['boards'][n]['a'][k][0], n + 1) for k, q in enumerate(b['m'])]
-    W, still = again(A, listen(pcm), pcm); B, T = heard(W); share = 1 - sum(len(h[4]) for h in lost(A, B)) / len(A)
+    W, still = again(A, listen(pcm), pcm); B, T = heard(W, A); share = 1 - sum(len(h[4]) for h in lost(A, B)) / len(A)
     for i, j, u, v, gone in still:
         t = f'{T[min(u, len(T) - 1)][0]:.0f} s: "{" ".join(A[max(0, i - 4):j + 3])}" was heard as "{" ".join(B[max(0, u - 4):v + 3])}"'
         hard = len(gone) >= 3 or v == u; (fix if hard else look).append(t); bad |= {own[k] for k in gone} if hard else set()
@@ -130,7 +125,7 @@ def report(d, p, marks):
     for o, long, w, n, t in off:
         x = how(o, long)
         if abs(x) > .45:        # listened to closely, for a listener's times drift
-            a = max(0, t - 4); near = [(y + a, z + a) for b, (y, z) in zip(*heard(listen(pcm[int(a * 16000):int((t + 4) * 16000)]))) if like(w, b)]; x = min([x] + [how(t - y, z - y) for y, z in near], key=abs)
+            a = max(0, t - 4); near = [(y + a, z + a) for b, (y, z) in zip(*heard(listen(pcm[int(a * 16000):int((t + 4) * 16000)]), A)) if like(w, b)]; x = min([x] + [how(t - y, z - y) for y, z in near], key=abs)
         late = max(late, x)
         if x > .6: fix.append(f'board {n}: the pen is {x:.1f} s behind "{w}" at {t:.0f} s')
         elif abs(x) > .45: look.append(f'board {n}: the pen is {abs(x):.1f} s {"behind" if x > 0 else "before"} "{w}" at {t:.0f} s')
@@ -224,7 +219,7 @@ def weave(les, work, W, names, fixes, p, T):
     def group(w, n, src): 
         if n not in lay:
             A, own, at, onset, _, a, s, e, quiet = r.lay(src, w, n.split('+')); S = r.node('say', src); level = np.sqrt((a[np.abs(a) > 300] ** 2).mean()) or 1; at0 = [i for i, o in enumerate(own) if not i or own[i - 1] != o]; on = [max(0, onset(i) - .06) for i in at0]; lay[n] = {}
-            for k, i in enumerate(at0): j = at0[k + 1] if k + 1 < len(at0) else len(A); u, v = on[k], on[k + 1] if k + 1 < len(on) else len(a) / s; lay[n].setdefault((own[i][0], S[own[i][0]]['turns'][own[i][1]]['text']), (a[int(u * s):int(v * s)] * (2900 / level), [[at[q][0] - u, at[q][1] - u, A[q]] for q in range(i, j)], s))
+            for k, i in enumerate(at0): j = at0[k + 1] if k + 1 < len(at0) else len(A); u, v = on[k], on[k + 1] if k + 1 < len(on) else len(a) / s; lay[n].setdefault((own[i][0], S[own[i][0]]['turns'][own[i][1]]['text']), (a[int(u * s):int(v * s)] * (2900 / level), [[max(0, at[q][0] - u), max(0, at[q][1] - u), A[q]] for q in range(i, j)], s))
         return lay[n]
     for t in T[p]['turns']:
         k = next((k for k, good in reversed(fixes) if t['text'] in good), None); n = next(n for n in names if p in n.split('+'))

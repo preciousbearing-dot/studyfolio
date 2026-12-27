@@ -2,6 +2,12 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## The ear of the class kit, 27 December (kit now; the phone's part goes out with the next release)
+- Duet's first real recording (Bearings) used eight of the day's ten voice requests and finished nothing. She had said the words: a listener writes "two five zero" as 250, and the kit read that as "two hundred and fifty", so "five zero" was missed three times over. `hears` in `tools/voice/record.py` now asks the words as written which was meant (and 050 is always said figure by figure).
+- `back` crashed when a listener began a word long before the sound does (a time below zero). Mended.
+- `tools/voice/test_klass.py` holds both; `setup.sh` runs it, so a kit that is deaf never uses the voice.
+- The class maker on the phone (`engine/heard.js`) had the same fault with figures said one by one; mended with a test. Released with the next version.
+
 ## 0.43.1 (27 December 2026, test app): an update brings its new classes at once
 - **What was wrong** (found by him on 26 December: no recorded class in Bearings after updating to 0.43.0). The phone keeps the list of recorded classes from its last look, and that list was used even when the app had just been updated and carried a newer one; it was asked for again only after a day. The list of topics was kept the same way.
 - **Now** (`src/js/recorded.js`, `src/js/topics.js`): with the kept list stands the sum of the list the app carried then (`of`). When the app is another one, what the update brought is added to the kept list, without internet too, and the newest list is asked for at the next look, the day not waited for. A class he has stays his meanwhile.
