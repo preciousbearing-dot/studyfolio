@@ -1,15 +1,15 @@
 /* Topics that come as packs (engine/pack.js has the rules): what is on this phone, what can be had, and putting a newer one in place of an older.
    A pack is downloaded (the app carries only the list, known.json; one could also come with it, in topics/ of www); both go the same way: checked, then kept whole, as it came, in a database of their own
    ("studyfolio-topics"), so that they are never part of his notebooks, his daily copies or a saved copy, and can always be had again.
-     packs[id] = { id, topic, version, raw, bytes, at, kept: [old questions he still has in a notebook] }      meta: index (what can be had), tried (when)
-   A topic that is here opens without internet. Newer printings of topics he has are fetched by themselves, at most once a day, when School is opened;
+     packs[id] = { id, topic, version, raw, bytes, at, kept: [old questions he still has in a notebook] }      meta: index (what can be had), tried (when), of (the sum of known.json in the app that looked)
+   A topic that is here opens without internet. Newer printings of topics he has are fetched by themselves, at most once a day and at once after an update of the app, when School is opened;
    a topic he does not have is fetched when he asks. The one he has is only replaced once the new one is whole, checked and read.
    Nothing changes while a notebook is open: what came then waits until he is out of it.
    DATA.packs[id] = { v: the printing his notebooks were last looked over for, up: [parts changed since then that he has not read again] } */
 import * as P from '../engine/pack.js';
 
 const Net = nativePlugin('StudyFolioTopics'), DAY = 864e5, MAX = 4e6;
-const T = { list: null, index: [], shipped: [], packs: new Map(), busy: new Set(), share: new Map(), msg: '', on: null, off: false, all: 0, bad: '' };
+const T = { list: null, index: [], shipped: [], packs: new Map(), busy: new Set(), share: new Map(), msg: '', of: '', upd: false, on: null, off: false, all: 0, bad: '' };
 const tell = () => window.dispatchEvent(new Event('sf-topics'));
 const req = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 let dbp = null;
@@ -28,7 +28,10 @@ const best = id => { const a = P.offer(T.shipped, id).e, b = P.offer(T.index, id
 /* everything that is here, read once */
 let started = null;
 const start = () => (started ??= (async () => {
-  T.shipped = P.cleanIndex(JSON.parse(await local('index.json').catch(() => '{}'))); T.index = P.cleanIndex(await get('meta', 'index')); if (!T.index.length) T.index = P.cleanIndex(JSON.parse(await local('known.json').catch(() => '{}')));   /* before the first look: the list this app was built with */
+  T.shipped = P.cleanIndex(JSON.parse(await local('index.json').catch(() => '{}'))); T.index = P.cleanIndex(await get('meta', 'index'));
+  /* the list this app was built with counts until this version of the app has looked for itself: what an update brought is there at once */
+  const known = await local('known.json').catch(() => ''); T.of = known && hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(known))); T.upd = !!known && await get('meta', 'of') !== T.of;
+  if (T.upd || !T.index.length) T.index = [...T.index, ...P.cleanIndex(JSON.parse(known || '{}')).filter(e => !T.index.some(x => x.id === e.id && x.version === e.version))];
   T.list = new Map(); try { for (const r of await req((await at('packs')).getAll())) T.list.set(r.id, { id: r.id, topic: r.topic, version: r.version, bytes: r.bytes, at: r.at }); } catch (e) { /* the database will not open: what comes with the app still does */ }
   /* what came with this version of the app, and is newer than what is here */
   for (const id of new Set(T.shipped.map(e => e.id))) { const e = P.offer(T.shipped, id).e, h = T.list.get(id); if (e && (!h || h.version < e.version)) await fetchOne(e, local).catch(() => {}); }
@@ -63,9 +66,9 @@ async function pack(id) { await start(); await settle(); const m = T.packs.get(i
 let looking = null;
 const look = byHand => (looking ??= (async () => {
   try {
-    await start(); await settle(); if (!Net) { T.msg = byHand ? 'Topics are looked for in the installed Android app.' : ''; return; } if (!byHand && Date.now() - (+(await get('meta', 'tried')) || 0) < DAY) return;
+    await start(); await settle(); if (!Net) { T.msg = byHand ? 'Topics are looked for in the installed Android app.' : ''; return; } if (!byHand && !T.upd && Date.now() - (+(await get('meta', 'tried')) || 0) < DAY) return;
     if (byHand) { T.msg = 'Looking…'; tell(); } const raw = JSON.parse(await far('index.json')), l = P.cleanIndex(raw); if (!Array.isArray(raw.topics)) throw new Error('no list');
-    T.index = l; await put('meta', raw, 'index').catch(() => {}); await put('meta', Date.now(), 'tried').catch(() => {}); let n = 0, bad = 0;
+    T.index = l; T.upd = false; await put('meta', raw, 'index').catch(() => {}); await put('meta', T.of, 'of').catch(() => {}); await put('meta', Date.now(), 'tried').catch(() => {}); let n = 0, bad = 0;
     for (const h of [...T.list.values()]) { const e = P.offer(l, h.id).e; if (e && e.version > h.version) try { await fetchOne(e, far); n++; } catch (x) { bad++; } }
     T.msg = !byHand ? '' : bad ? 'A newer topic did not come through whole. What you have still works. Try again later.' : n ? `${n === 1 ? 'One topic is' : n + ' topics are'} newer now.` : [...T.list.keys()].some(i => P.offer(l, i).newer) ? 'A newer lesson is there, but it needs the newest StudyFolio. Update the app first.' : 'You have the newest of every topic.';
   } catch (e) { if (byHand) T.msg = 'Could not look. Is your internet on?'; } finally { looking = null; tell(); }

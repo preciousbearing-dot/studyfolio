@@ -2,6 +2,13 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
+## 0.43.1 (27 December 2026, test app): an update brings its new classes at once
+- **What was wrong** (found by him on 26 December: no recorded class in Bearings after updating to 0.43.0). The phone keeps the list of recorded classes from its last look, and that list was used even when the app had just been updated and carried a newer one; it was asked for again only after a day. The list of topics was kept the same way.
+- **Now** (`src/js/recorded.js`, `src/js/topics.js`): with the kept list stands the sum of the list the app carried then (`of`). When the app is another one, what the update brought is added to the kept list, without internet too, and the newest list is asked for at the next look, the day not waited for. A class he has stays his meanwhile.
+- Recorded classes are looked for once an hour instead of once a day, so that a class given out today is there today.
+- `tests/test_classes.py lists` fails on 0.43.0 and passes now.
+- Not tested: on his phone. The cause was reproduced in the phone-sized browser, not seen on the phone itself.
+
 ## 0.43.0 (26 December 2026, test app): things move on her board
 - **The sheet that folds itself** (his word of 26 December: the paper feels real, the speed is right): in Indices, `what`, an exercise-book sheet folds five times with her words, and a sixth fold springs back. Her voice was not recorded again.
 - **How**: a class may carry `show` beside its boards (`showsOf`, `goodShow` in `engine/boards.js`: which board, from when to when, where, the film), no part of `sign`. `board.js` (`table`) lays the film under the ink and holds it to her voice: stopping, jumping, faster and slower. A phone set to less motion shows the folded sheet, still. A film that will not play is simply not there; the class goes on.

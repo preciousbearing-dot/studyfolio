@@ -1,6 +1,6 @@
 """The class maker (0.35.0, src/js/maker.js): a class made out of a part of a downloaded lesson: written by a stand-in for a free model, spoken by a stand-in for
 her voice, tied, kept, played in the Classroom, made again, taken away; no key, a used-up voice (the words are kept), another account's voice, no model at all.
-Run after tools/build_www.sh: python3 tests/test_classes.py [make bad line recorded old show all]     (all: every part of every topic laid out on the board, in four pieces: all1 .. all4)"""
+Run after tools/build_www.sh: python3 tests/test_classes.py [make bad line recorded lists old show all]     (all: every part of every topic laid out on the board, in four pieces: all1 .. all4)"""
 import json, os, pathlib, sys
 from playwright.sync_api import sync_playwright
 from aiphone import PHONE
@@ -81,6 +81,26 @@ def recorded(p):
     A.back(); A.w(500); pg.locator('.sh-allcls').first.click(); A.wait(f"Object.values(DATA.classes).filter(c=>c.by==='amani').length==={len(mine)}", 20000); A.w(400); check('all of them at once', f'{len(mine)} recorded classes are on your phone' in A.txt() and not ev('DATA.wantcls.length'), A.txt()[:500]); A.pic('r4')
     ev("import('./js/maker.js').then(m=>{m.MAKER.all('indices')}),0"); A.wait('DATA.making&&DATA.making.q.length', 20000); n = ev('DATA.making.q.slice()'); ev('MAKER.clear()'); check('what is recorded is never made here', len(n) > 5 and not set(n) & set(mine), n); A.done('recorded')
 
+def lists(p):
+    """27 Dec, found on his phone: after an update the list kept from an earlier look stood in the way of the newer one that came with the app"""
+    C = ROOT / 'classes'; j = json.loads((C / 'index.json').read_text()); ix = json.loads((ROOT / 'topics/index.json').read_text()); new = 'bearings/journeys'; had = 'indices/what'
+    old = {'v': 1, 'classes': {k: e for k, e in j['classes'].items() if not k.startswith('bearings/')}}; old['classes'][had] = {**old['classes'][had], 'sha': 'a' * 64}   # that one was recorded anew since
+    far = {'v': 1, 'classes': {**j['classes'], 'bearings/later': j['classes'][new]}}; less = {**ix, 'topics': [t for t in ix['topics'] if t['id'] != 'bearings']}
+    A = app(p, {}, {'index.json': json.dumps(ix)}); ev = A.ev; pg = A.pg; A.w(500)
+    ev("""async([l,t])=>{const a=(await import('./js/made.js')).MADE;await a.keep('words',{id:'recorded:list',raw:l,tried:Date.now()});await TOPICS.start();
+      await new Promise((ok,no)=>{const q=indexedDB.open('studyfolio-topics',1);q.onsuccess=()=>{const x=q.result.transaction('meta','readwrite');x.objectStore('meta').put(t,'index');x.objectStore('meta').put(Date.now(),'tried');x.oncomplete=()=>{q.result.close();ok()};x.onerror=no}})}""", [old, less])
+    pg.reload(); A.w(2500); REC = "import('./js/recorded.js').then(async m=>{await m.REC.start();%s})"
+    ev("(DATA.classes={'%s':{at:1,secs:9,t:'x',topic:'Indices',by:'amani',sure:1,v:'%s',show:1}},0)" % (had, 'a' * 64))
+    check('a new class of an update is there at once, without internet', ev(REC % f"return m.REC.has('{new}')")); check('a class he has stays his meanwhile', ev(REC % f"return m.REC.here('{had}')"))
+    check('a new topic of an update too', ev("TOPICS.missing()").count('bearings') == 1)
+    ev("r=>{window.CALLS=[];window.NET='off';Capacitor.Plugins.StudyFolioTopics.recorded=async({name})=>{CALLS.push(name);if(NET==='off'||name!=='index.json')throw new Error('no');return {text:r}};const g=Capacitor.Plugins.StudyFolioTopics.get;window.TASKED=[];Capacitor.Plugins.StudyFolioTopics.get=async o=>{TASKED.push(o.name);return g(o)}}", json.dumps(far))
+    look = REC % 'await m.REC.look();return m.REC.has("bearings/later")'
+    check('no internet: nothing is lost', not ev(look) and ev(REC % f"return m.REC.has('{new}')")); ev("NET=''"); check('the newest list is asked for after an update, the day not waited for', ev(look), ev('CALLS')); n = ev('CALLS.length'); ev(look); check('and not again at once', ev('CALLS.length') == n)
+    ev('TOPICS.look()'); check('for the topics too', ev('TASKED') == ['index.json'], ev('TASKED')); ev('TOPICS.look()'); check('once', ev('TASKED.length') == 1, ev('TASKED'))
+    ev(f"DATA.classes={{}},DATA.wantcls=[],save()"); A.w(600); pg.reload(); A.w(2500); check('opened again, the newest list is still there', ev(REC % 'return m.REC.has("bearings/later")'))
+    ev("(window.CALLS=[],Capacitor.Plugins.StudyFolioTopics.recorded=async({name})=>{CALLS.push(name);throw new Error('no')},0)"); ev(REC % 'await m.REC.look()'); check('and is not asked for again within the hour', ev('CALLS') == [])
+    ev("(window.NOW0=Date.now(),Date.now=()=>NOW0+61*60e3,0)"); ev(REC % 'await m.REC.look()'); check('after an hour it is', ev('CALLS') == ['index.json']); A.done('lists')
+
 def show(p):
     """a thing that moves on the board (the sheet that folds itself): with her voice, stopped with it, gone when it is done; the class of an older app gets it"""
     import base64
@@ -133,7 +153,7 @@ def every(k):
         check(f'every class of {n} parts can be laid out', not bad, bad[:14]); check(f'few have a sign her pen does not know ({left}; the maker leaves those steps out)', left < n / 6); A.done('all')
     return run
 if __name__ == '__main__':
-    todo = {'make': make, 'bad': bad, 'line': line, 'recorded': recorded, 'old': old, 'show': show, 'live': live, **{f'all{i + 1}': every(i) for i in range(4)}}; pick = sys.argv[1:] or list(todo)
+    todo = {'make': make, 'bad': bad, 'line': line, 'recorded': recorded, 'lists': lists, 'old': old, 'show': show, 'live': live, **{f'all{i + 1}': every(i) for i in range(4)}}; pick = sys.argv[1:] or list(todo)
     with sync_playwright() as p:
         for k in pick: print('##', k); todo[k](p)
     print(f'{len(fails)} FAILED' if fails else 'ALL PASSED'); sys.exit(1 if fails else 0)

@@ -1,15 +1,22 @@
 {
- "version": "0.43.0",
+ "version": "0.43.1",
  "notes": [
-  "Things move on the board: Amani watches with you, talks over it and writes under it. They keep time with her voice, stop when you stop her, and work without internet.",
-  "A balance: in Simple equations, What solving an equation means. Take from one side only, and it tips.",
-  "A coin, a die and a jar of balls: in Probability, Equally likely outcomes. Choose heads or tails before she throws.",
-  "A cone that opens flat: in Surface areas and volumes, Cones. You see where the area of its side comes from.",
-  "A ship on its bearings: in Bearings and distances, Journeys of two legs. It turns from north, sails, and finds the way home.",
-  "A sheet of paper that folds itself: in Indices, Powers: the short way. If you have that class already, it comes anew by itself within a day when you open School.",
-  "Better drawings: on her board broken lines are now broken, number lines have thick rays, and regions are shaded by hand."
+  "New classes after an update: a class Amani has recorded, and a new topic, show up at once when you update the app. Before, an older list on the phone could hide them for up to a day.",
+  "New classes sooner: the app now looks for newly recorded classes every hour you study, not once a day."
  ],
  "older": [
+  {
+   "version": "0.43.0",
+   "notes": [
+    "Things move on the board: Amani watches with you, talks over it and writes under it. They keep time with her voice, stop when you stop her, and work without internet.",
+    "A balance: in Simple equations, What solving an equation means. Take from one side only, and it tips.",
+    "A coin, a die and a jar of balls: in Probability, Equally likely outcomes. Choose heads or tails before she throws.",
+    "A cone that opens flat: in Surface areas and volumes, Cones. You see where the area of its side comes from.",
+    "A ship on its bearings: in Bearings and distances, Journeys of two legs. It turns from north, sails, and finds the way home.",
+    "A sheet of paper that folds itself: in Indices, Powers: the short way. If you have that class already, it comes anew by itself within a day when you open School.",
+    "Better drawings: on her board broken lines are now broken, number lines have thick rays, and regions are shaded by hand."
+   ]
+  },
   {
    "version": "0.42.0",
    "notes": [
