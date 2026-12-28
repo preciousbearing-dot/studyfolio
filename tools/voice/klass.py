@@ -12,7 +12,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import record as r
 MOST = 1250        # words in one request: longer ones go blank more often
-WEIGHT = set(r.NUM[1:]) | set(r.TENS[2:]) | set('hundred thousand plus minus times over equals squared cubed root power not no never half third quarter positive negative divided zero'.split()) | set('abcdefghjklmnopqrstuvwxyz') - {'a', 'o', 's', 't'}
+WEIGHT = set(r.NUM[1:]) | set(r.TENS[2:]) | set('hundred thousand million billion plus minus times over equals squared cubed root power not no never half third quarter positive negative divided zero'.split()) | set('abcdefghjklmnopqrstuvwxyz') - {'a', 'o', 's', 't'}
 ALIKE = {'n': 'and in an end m', 'm': 'em am and n him', 'b': 'be bee p', 'p': 'pea be b', 'a': 'eight hey the', 'y': 'why', 'x': 'ex eggs axe', 'c': 'see sea', 'k': 'okay kay ok', 'equals': 'is equal equaled', 'times': 'time', 'two': 'to too', 'four': 'for', 'one': 'won', 'eight': 'ate a', 'zero': 'o oh', 'cubed': 'cube', 'squared': 'square', 'half': 'halve', 'third': 'thirds', 'thirds': 'third', 'power': 'powers', 'ok': 'okay', 'over': 'of a', 'r': 'are', 'q': 'cue', 'u': 'you', 't': 'tea', 'g': 'gee', 'd': 'the', 'not': 'nt', 'six': 'sixth', 'five': 'fifth', 'seven': 'seventh', 'minus': 'minuss negative', 'no': 'know'}
 like = lambda a, b: r.same(a) == r.same(b) or b in ALIKE.get(a, '').split() or (a not in WEIGHT and difflib.SequenceMatcher(None, a, b).ratio() > .5)
 ear = None

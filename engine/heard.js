@@ -9,11 +9,13 @@ import { tie } from './tie.js';
 
 const ENV = 15, LEVEL = 0.0885;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), pct = (l, p) => { const s = Float32Array.from(l).sort(); return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * p))] : 0; };
+/* 375300000 → three hundred and seventy five million three hundred thousand; 2s → twos */
+const spelt = n => n < 1e6 ? inWords(n) : ((q, w) => spelt(Math.floor(n / q)) + w + (n % q ? ' ' + spelt(n % q) : ''))(...(n < 1e9 ? [1e6, ' million'] : [1e9, ' billion'])), many = n => { const w = spelt(n); return w.endsWith('y') ? w.slice(0, -1) + 'ies' : w + (w.endsWith('x') ? 'es' : 's'); };
 const ownWay = d => d.length > 1 && d[0] === '0';
 /* by(figures): are they said one by one? 050 is zero five zero */
 export function norm(t, by = ownWay) {
   t = String(t).toLowerCase().replace(/okay/g, 'ok').replace(/²/g, ' squared ').replace(/³/g, ' cubed ').replace(/½/g, ' half ').replace(/\+/g, ' plus ').replace(/=/g, ' equals ').replace(/%/g, ' percent ').replace(/×/g, ' times ').replace(/÷/g, ' divided by ').replace(/°/g, ' degrees ').replace(/√/g, ' root ').replace(/(\d),(?=\d{3})/g, '$1');
-  t = t.replace(/^\s*[-−](?=\d|[a-z]\b)/, ' minus ').replace(/\.(\d+)/g, (_, d) => ' point ' + [...d].map(c => inWords(+c)).join(' ')).replace(/\d+/g, d => ` ${by(d) ? [...d].map(c => inWords(+c)).join(' ') : d.length < 7 ? inWords(+d) : d} `);
+  t = t.replace(/(?<![\d.,])(\d{1,6})['’]?s\b/g, (_, d) => ` ${many(+d)} `).replace(/^\s*[-−](?=\d|[a-z]\b)/, ' minus ').replace(/\.(\d+)/g, (_, d) => ' point ' + [...d].map(c => inWords(+c)).join(' ')).replace(/\d+/g, d => ` ${by(d) ? [...d].map(c => inWords(+c)).join(' ') : d.length < 13 ? spelt(+d) : d} `);
   return t.replace(/['’]/g, '').replace(/[^a-z ]/g, ' ').trim().split(/\s+/).filter(Boolean);
 }
 const SAME = { okay: 'ok', an: 'a', be: 'b', bee: 'b', see: 'c', sea: 'c', ex: 'x', why: 'y', eight: 'a', ay: 'a', kay: 'k', equal: 'equals', too: 'two', to: 'two', for: 'four', route: 'root', square: 'squared', em: 'm', en: 'n', are: 'r', you: 'u', tea: 't', pee: 'p', cue: 'q', queue: 'q', zed: 'z', zee: 'z' }, same = w => SAME[w] ?? w;
@@ -21,7 +23,7 @@ const SAME = { okay: 'ok', an: 'a', be: 'b', bee: 'b', see: 'c', sea: 'c', ex: '
    one nearer to its place; the four zero in "zero four zero" is 40 only after a zero that was heard. The same as `hears` in tools/voice/record.py */
 const meant = (A, p, last) => d => {
   if (d.length < 2) return false; const FIG = [...'0123456789'].map(c => inWords(+c)), far = (q, own) => { let m = Infinity; for (let i = 0; i + q.length <= A.length; i++) if (q.every((x, k) => A[i + k] === x) && !(own && i && FIG.includes(A[i - 1]) && same(A[i - 1]) !== last)) m = Math.min(m, Math.abs(i - p)); return m; };
-  const one = far([...d].map(c => inWords(+c)), true), all = d.length < 7 && d[0] !== '0' ? far(inWords(+d).split(' ')) : Infinity; return one < Infinity ? one <= all : d[0] === '0' && all === Infinity;
+  const one = far([...d].map(c => inWords(+c)), true), all = d.length < 13 && d[0] !== '0' ? far(spelt(+d).split(' ')) : Infinity; return one < Infinity ? one <= all : d[0] === '0' && all === Infinity;
 };
 
 /* how loud it is, a hundred times a second */
@@ -67,7 +69,8 @@ export function lay(turns, heard, wave, sr, known = null) {
   let at, sure = 0, real = null, over = known?.over || [];   /* real: which words were heard, when there was a listener */
   if (known) { at = known.at.map(x => x.slice()); real = known.real; sure = real ? real.filter(Boolean).length : 0; }
   else if (heard && heard.length) {
-    const B = [], tm = []; heard.forEach(([s, f, t], n) => { const q = norm(t, meant(A, n / heard.length * A.length, B.at(-1))); q.forEach((x, i) => { B.push(same(x)); tm.push([s + (f - s) * i / q.length, s + (f - s) * (i + 1) / q.length]); }); });
+    const B = [], tm = [], J = []; for (const x of heard) if (J.length && /^,\d{3}(?!\d)/.test(x[2]) && /\d$/.test(J.at(-1)[2])) J[J.length - 1] = [J.at(-1)[0], x[1], J.at(-1)[2] + x[2]]; else J.push(x);   /* 42,000 may come in two pieces */
+    J.forEach(([s, f, t], n) => { const q = norm(t, meant(A, n / J.length * A.length, B.at(-1))); q.forEach((x, i) => { B.push(same(x)); tm.push([s + (f - s) * i / q.length, s + (f - s) * (i + 1) / q.length]); }); });
     at = Array(A.length).fill(null); const pairs = match(A.map(same), B); for (const [i, j] of pairs) { at[i] = tm[j].slice(); sure++; }
     if (sure < A.length * 0.6) at = null;
     else { real = at.map(x => !!x); over = twice(turns, A.map(same), B, tm, pairs); } if (at) for (let i = 0; i < at.length;) {

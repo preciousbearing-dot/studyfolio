@@ -36,21 +36,26 @@ def say(les, work, parts):
     print(n, f'{len(a) / sr:.0f} s of speech in {time.time() - t0:.0f} s, tokens', r.get('usage', {}).get('total_output_tokens'))
 
 NUM = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(); TENS = ',,twenty,thirty,forty,fifty,sixty,seventy,eighty,ninety'.split(',')
-def spell(n): return NUM[n] if n < 20 else TENS[n // 10] + (' ' + NUM[n % 10] if n % 10 else '') if n < 100 else NUM[n // 100] + ' hundred' + (' and ' + spell(n % 100) if n % 100 else '') if n < 1000 else spell(n // 1000) + ' thousand' + (' ' + spell(n % 1000) if n % 1000 else '')
+def spell(n): return NUM[n] if n < 20 else TENS[n // 10] + (' ' + NUM[n % 10] if n % 10 else '') if n < 100 else NUM[n // 100] + ' hundred' + (' and ' + spell(n % 100) if n % 100 else '') if n < 1000 else next(spell(n // q) + w + (' ' + spell(n % q) if n % q else '') for q, w in ((10**9, ' billion'), (10**6, ' million'), (1000, ' thousand')) if n >= q)
+def many(n): w = spell(n); return w[:-1] + 'ies' if w[-1] == 'y' else w + ('es' if w[-1] == 'x' else 's')      # two 2s: twos
 def norm(t, by=lambda d: d[0] == '0' and len(d) > 1):
     """by(figures): are they said one by one? 050 is zero five zero"""
     t = t.lower().replace('okay', 'ok').replace('²', ' squared ').replace('½', ' half ').replace('+', ' plus ').replace('=', ' equals ').replace('%', ' percent ').replace('×', ' times ').replace('√', ' root '); t = re.sub(r'(?<=\d),(?=\d{3})', '', t)
-    t = re.sub(r'^[-−](?=\d|[a-z]$)', ' minus ', t); t = re.sub(r'\.(\d+)', lambda m: ' point ' + ' '.join(NUM[int(c)] for c in m[1]), t); t = re.sub(r'\d+', lambda m: ' ' + (' '.join(NUM[int(c)] for c in m[0]) if by(m[0]) else spell(int(m[0])) if len(m[0]) < 7 else m[0]) + ' ', t)
+    t = re.sub(r"(?<![\d.,])(\d{1,6})['’]?s\b", lambda m: f' {many(int(m[1]))} ', t)
+    t = re.sub(r'^[-−](?=\d|[a-z]$)', ' minus ', t); t = re.sub(r'\.(\d+)', lambda m: ' point ' + ' '.join(NUM[int(c)] for c in m[1]), t); t = re.sub(r'\d+', lambda m: ' ' + (' '.join(NUM[int(c)] for c in m[0]) if by(m[0]) else spell(int(m[0])) if len(m[0]) < 13 else m[0]) + ' ', t)
     return re.sub(r'[^a-z ]', ' ', re.sub(r"['’]", '', t)).split()
 SAME = {'okay': 'ok', 'an': 'a', 'be': 'b', 'bee': 'b', 'see': 'c', 'sea': 'c', 'ex': 'x', 'why': 'y', 'eight': 'a', 'ay': 'a', 'kay': 'k', 'okay': 'ok', 'equal': 'equals', 'too': 'two', 'to': 'two', 'for': 'four', 'route': 'root', 'square': 'squared'}
 same = lambda w: SAME.get(w, w)
 def hears(W, A=()):
     """the words a listener heard, each with its time. It writes 250 for "two five zero" and for "two hundred and fifty" alike: A, the words as written, says which was meant; where they have both, the one nearer to its place. The four zero in "zero four zero" is 40 only after a zero that was heard"""
-    B, tm = [], []; find = lambda q: [i for i in range(len(A) - len(q) + 1) if list(A[i:i + len(q)]) == q]
-    for n, (s, e, t) in enumerate(W):
+    B, tm, J = [], [], []; find = lambda q: [i for i in range(len(A) - len(q) + 1) if list(A[i:i + len(q)]) == q]
+    for x in W:         # 42,000 comes in two pieces: 42 and ,000
+        if J and re.match(r',\d{3}(?!\d)', x[2]) and re.search(r'\d$', J[-1][2]): J[-1] = [J[-1][0], x[1], J[-1][2] + x[2]]
+        else: J.append(x)
+    for n, (s, e, t) in enumerate(J):
         def by(d):
             if len(d) < 2: return False
-            one, all_ = [i for i in find([NUM[int(c)] for c in d]) if not i or A[i - 1] not in NUM[:10] or B and same(B[-1]) == same(A[i - 1])], find(spell(int(d)).split()) if len(d) < 7 and d[0] != '0' else []; p = n / len(W) * len(A)
+            one, all_ = [i for i in find([NUM[int(c)] for c in d]) if not i or A[i - 1] not in NUM[:10] or B and same(B[-1]) == same(A[i - 1])], find(spell(int(d)).split()) if len(d) < 13 and d[0] != '0' else []; p = n / len(J) * len(A)
             return min(abs(i - p) for i in one) <= min([abs(i - p) for i in all_] or [1e9]) if one else d[0] == '0' and not all_
         q = norm(t, by)
         for i, x in enumerate(q): B.append(x); tm.append((s + (e - s) * i / len(q), s + (e - s) * (i + 1) / len(q)))
