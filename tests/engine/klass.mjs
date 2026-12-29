@@ -10,6 +10,7 @@ let bad = 0; const ok = (w, v, more = '') => { if (!v) bad++; console.log(v ? 'o
 const dir = new URL('../../classes/', import.meta.url), read = k => JSON.parse(readFileSync(new URL(k + '.json', dir))), keys = Object.keys(read('index').classes);
 for (const k of keys) { const r = checkWords(read(k).boards); ok(`${k} is as it should be`, !r.fix.length, r.fix); }
 const B = () => structuredClone(read('indices/multiply').boards), after = f => { const b = B(); f(b); return checkWords(b).fix; }, step = (b, f) => { for (const x of b) for (const s of x.s) if (f(s)) return s; throw new Error('no such step'); };
+{ const r = after(b => { b[0].s[0][0] += ' {10^8 m|Ten to the eight metres.}'; b[0].s[0].push(['t', '10^8 m']); }); ok('maths written as words is stopped: its ^ would be seen', r.some(x => /written as words/.test(x)), r); }
 ok('a step without a way of speaking is stopped', after(b => { b[1].s[1][0] = b[1].s[1][0].replace(/^\[[^\]]*\]\s*/, ''); }).length);
 ok('a step longer than she can say in one breath is stopped', after(b => { b[1].s[1][0] += ' and so it goes on'.repeat(12) + '.'; }).length);
 ok('a whole sentence written down is stopped', after(b => { b[1].s[1] = ['[easy] {|You add the little numbers when the bases are the same}.', ['t', 'You add the little numbers when the bases are the same']]; }).length);
