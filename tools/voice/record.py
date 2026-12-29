@@ -39,10 +39,10 @@ NUM = 'zero one two three four five six seven eight nine ten eleven twelve thirt
 def spell(n): return NUM[n] if n < 20 else TENS[n // 10] + (' ' + NUM[n % 10] if n % 10 else '') if n < 100 else NUM[n // 100] + ' hundred' + (' and ' + spell(n % 100) if n % 100 else '') if n < 1000 else next(spell(n // q) + w + (' ' + spell(n % q) if n % q else '') for q, w in ((10**9, ' billion'), (10**6, ' million'), (1000, ' thousand')) if n >= q)
 def many(n): w = spell(n); return w[:-1] + 'ies' if w[-1] == 'y' else w + ('es' if w[-1] == 'x' else 's')      # two 2s: twos
 def norm(t, by=lambda d: d[0] == '0' and len(d) > 1):
-    """by(figures): are they said one by one? 050 is zero five zero"""
+    """by(figures): are they said one by one? 050 is zero five zero. Or 'hundreds': 1800 is eighteen hundred"""
     t = t.lower().replace('okay', 'ok').replace('²', ' squared ').replace('½', ' half ').replace('+', ' plus ').replace('=', ' equals ').replace('%', ' percent ').replace('×', ' times ').replace('√', ' root '); t = re.sub(r'(?<=\d),(?=\d{3})', '', t)
     t = re.sub(r"(?<![\d.,])(\d{1,6})['’]?s\b", lambda m: f' {many(int(m[1]))} ', t)
-    t = re.sub(r'^[-−](?=\d|[a-z]$)', ' minus ', t); t = re.sub(r'\.(\d+)', lambda m: ' point ' + ' '.join(NUM[int(c)] for c in m[1]), t); t = re.sub(r'\d+', lambda m: ' ' + (' '.join(NUM[int(c)] for c in m[0]) if by(m[0]) else spell(int(m[0])) if len(m[0]) < 13 else m[0]) + ' ', t)
+    t = re.sub(r'^[-−](?=\d|[a-z]$)', ' minus ', t); t = re.sub(r'\.(\d+)', lambda m: ' point ' + ' '.join(NUM[int(c)] for c in m[1]), t); t = re.sub(r'\d+', lambda m: ' ' + (spell(int(m[0]) // 100) + ' hundred' if by(m[0]) == 'hundreds' else ' '.join(NUM[int(c)] for c in m[0]) if by(m[0]) else spell(int(m[0])) if len(m[0]) < 13 else m[0]) + ' ', t)
     return re.sub(r'[^a-z ]', ' ', re.sub(r"['’]", '', t)).split()
 SAME = {'okay': 'ok', 'an': 'a', 'be': 'b', 'bee': 'b', 'see': 'c', 'sea': 'c', 'ex': 'x', 'why': 'y', 'eight': 'a', 'ay': 'a', 'kay': 'k', 'okay': 'ok', 'equal': 'equals', 'too': 'two', 'to': 'two', 'for': 'four', 'route': 'root', 'square': 'squared'}
 same = lambda w: SAME.get(w, w)
@@ -55,6 +55,7 @@ def hears(W, A=()):
     for n, (s, e, t) in enumerate(J):
         def by(d):
             if len(d) < 2: return False
+            if re.fullmatch(r'[1-9][1-9]00', d) and find((spell(int(d[:2])) + ' hundred').split()) and not find(spell(int(d)).split()): return 'hundreds'
             one, all_ = [i for i in find([NUM[int(c)] for c in d]) if not i or A[i - 1] not in NUM[:10] or B and same(B[-1]) == same(A[i - 1])], find(spell(int(d)).split()) if len(d) < 13 and d[0] != '0' else []; p = n / len(J) * len(A)
             return min(abs(i - p) for i in one) <= min([abs(i - p) for i in all_] or [1e9]) if one else d[0] == '0' and not all_
         q = norm(t, by)

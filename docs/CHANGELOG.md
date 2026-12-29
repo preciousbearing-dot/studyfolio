@@ -10,7 +10,7 @@ Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` o
 - Given out the same day: Bearings `notation` (194 s) and `back` (172 s), with the sound that had been called wrong before.
 - 28 December: Bearings `turns` (140 s) and `parts` (194 s) given out; the topic is whole, five classes.
 - 28 December: eight classes of Indices given out (power, zero, roots, frac, bases, equations, sums, hidden). Two more deaf spots mended, in the kit and in `engine/heard.js`: numbers of a million and more were dropped, 42,000 came in two pieces, and "two 2s" was no "two twos".
-- 29 December: three more classes of Indices given out (neg, base, pairs; 14 of 17). The whole-topic class was held back: maths written as plain words showed its ^ on the board. The checker refuses that now, with a test. The words of the other eight classes of Simple equations are written and being recorded.
+- 29 December: four more classes of Indices given out (neg, base, pairs, calc; 15 of 17). The whole-topic class was held back: maths written as plain words showed its ^ on the board. The checker refuses that now, with a test. The words of the other eight classes of Simple equations are written and being recorded. Both ears know now that 1800 may be "eighteen hundred" (the phone's goes out with the next release).
 
 ## 0.43.1 (27 December 2026, test app): an update brings its new classes at once
 - **What was wrong** (found by him on 26 December: no recorded class in Bearings after updating to 0.43.0). The phone keeps the list of recorded classes from its last look, and that list was used even when the app had just been updated and carried a newer one; it was asked for again only after a day. The list of topics was kept the same way.
