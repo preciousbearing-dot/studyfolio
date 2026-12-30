@@ -20,7 +20,9 @@
 "indices/sums":{"t":"When powers are added","secs":138,"n":6191,"sha":"c77140c2cc02387fc44dfef6c8c39ec160b6d2a79c71fee29396c5fcbbd5314a","on":529705,"osha":"8f7359416fcc666e30aab973847b8f6f5a4aa3f0368aec2ee9e4c71a631524ea"},
 "indices/what":{"t":"Powers: the short way","secs":177,"n":360994,"sha":"a7e6d584c75143335687292c11fe2cb601caf7b917b19ac5c9521f504d378b66","on":685076,"osha":"783fa2ac9f0f772256d844edf8f48c71d82711d91fa21753a93e0cd4d929a0a5","show":1},
 "indices/zero":{"t":"The power zero","secs":141,"n":6192,"sha":"a2e5e9173b70a9a8bcda56cc57a355c63846b69633e95012672cac6dd9b53a34","on":540620,"osha":"0a72bd71d0227114388b9063d1b6f0b330991a9c458d3e740963800dae9f607f"},
+"linear-equations/sides":{"t":"The unknown on both sides, and brackets","secs":157,"n":7497,"sha":"596683ece46a055a110f764fe9c9af22dc88dcdfbbfa2971f5429e84c63a5d1c","on":605935,"osha":"f175a99a0d68a369270895b9cb0b355b6c9f33b30a3547614f643b822a775557","show":1},
 "linear-equations/what":{"t":"What solving an equation means","secs":150,"n":6570,"sha":"5a38d74ef69aabae1bda96008551f0a3eef3485aa6eb98f51251fe188c9a8d97","on":571456,"osha":"df55d1fa6fadde97978deddb459549bbc16498fe931b4b4a07577b24bc9fd33e","show":1},
+"linear-equations/words":{"t":"From words to an equation","secs":167,"n":7449,"sha":"04280c0db22f84954bc939b6f039fc5db5f5b93d142710e2a7daf63b0ae0e6d2","on":644856,"osha":"d0e7969254639c181617b5c15e91a86a11b15c7e34d3ce3f2575373a6a929ee7"},
 "probability/likely":{"t":"Equally likely outcomes","secs":129,"n":6063,"sha":"ce01c1e95997fe45c6a8091e04311462111346870160dec2953ac58393445dbf","on":481428,"osha":"5204ba7eb0a64ec8fae80767c0cf60dec8a6716f7376ee94d62aaa8bc4e8a32a","show":1},
 "solids/cones":{"t":"Cones","secs":132,"n":5781,"sha":"d2242cd3842312b52f8819def4cebe71d75e2fa3d89a93d05b41451325ff9823","on":512076,"osha":"545f1c37e730c5540f59e067097d5eeea40e9ccc2576d322fa0762b38addcea3","show":1}
 }}

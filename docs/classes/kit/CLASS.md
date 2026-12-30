@@ -16,7 +16,7 @@ A brilliant friend of about twenty, Nigerian, sitting beside the student. Warm, 
 1. Read the whole part, and the parts before and after it, so that she never explains twice nor uses what has not come yet.
 2. Choose. A class takes three to five minutes: 350 to 650 words, three to six boards. Take the idea and why it is true, the best two or three examples, and the slip most people make. The rest stays in the reading.
 3. The maths is the part's own, already checked. If you make an example of your own, prove it a second way.
-4. Each board is one thought with a title of two to five words, and the title is said in its first sentence: `{#|who is right}`.
+4. Each board is one thought with a title of two to five words, and the title is said in its first sentence: `{#|who is right}`. After it, let her say four words or more before the pen writes again: a long title takes time, and the pen falls behind.
 5. One step is one breath of talk: at most 48 words, with everything written in it tied to the words: `{x^5|x to the power five}`. She says a line in pieces as she writes it, never the whole line in silence.
 6. Begin every step with how it is said, in square brackets, and let it change with what she says: `[teasing, testing her friend]`, `[quick and light, working at the side]`, `[serious but kind]`, `[landing it, proud]`. While she only writes a line: `[clear, saying it as she writes it]`.
 7. `<laugh>` at most twice in a class, only where a person would laugh.

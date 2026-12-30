@@ -85,10 +85,11 @@ def words(turns):
 def hear(turns, work, n):
     """hears a recording of these turns → the turns that must be said again, with what is wrong"""
     f = f'{work}/{n}.wav'; pcm = pcm16(f); A, own = words(turns); g = f'{work}/{n}.words.json'
-    W, still = again(A, r.load(g) if os.path.exists(g) else listen(pcm), pcm); r.save(W, g); bad = {}
+    W, still = again(A, r.load(g) if os.path.exists(g) else listen(pcm), pcm); r.save(W, g); bad = {}; B0 = heard(W, A)[0]; near = {}
     for i, j, u, v, gone in still: 
+        near.setdefault(own[gone[0]], []).append(' '.join(B0[max(0, u - 3):v + 3]))
         for k in gone: bad.setdefault(own[k], []).append(A[k])
-    bad = {k: 'not heard: ' + ' '.join(v) for k, v in bad.items()}
+    bad = {k: 'not heard: ' + ' '.join(v) + (f' (heard there: "{" / ".join(near[k])}")' if k in near else '') for k, v in bad.items()}
     for i, j, what, s, e in twice(A, W, pcm):       # which of the two sentences beside it holds it cannot be told: both are said again
         for k in {own[x] for x in (i, j) if 0 <= x < len(own)}: bad.setdefault(k, f'said twice, or not in the text: "{what}" at {s:.0f} s')
     # her voice stops in the middle of a sentence: two words of it far apart, with nothing between them
