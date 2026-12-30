@@ -41,6 +41,13 @@ const MARK = {
   x([l, t, r, b]) { const y = (t + b) / 2; return [{ pts: straight([[l - 3, y + 5], [r + 4, y - 5]]), w: 2.6 }]; },
 };
 
+/* what stands over letters is drawn last: the bar of a bar number or a segment, the arrow of a vector, the arc */
+function over(kind, [l, t, r], w) {
+  const y = t - 3.5, out = [{ pts: kind.includes('ac-arc') ? [...Array(13)].map((_, i) => [l + (r - l) * i / 12, y + 1 - 4 * Math.sin(Math.PI * i / 12)]) : straight([[l - 0.5, y], [r + 0.5, y]]), w }];
+  if (kind.includes('ac-vec')) out.push({ pts: straight([[r - 4, y - 3], [r + 0.5, y], [r - 4, y + 3]]), w });
+  return out;
+}
+
 /* ---------- a line of writing, laid out by the engine, as strokes ---------- */
 function writing(lab, nodes, size, x, foot, room) {
   const box = el('div', 'eng cx-eng bd-line', lab), R = createRenderer(box), got = pasteNodes(createDoc(), freeCursor(0, 0), null, nodes); box.style.fontSize = size + 'px'; R.invalidate(); R.render(got.doc, freeCursor(0, 0), null); R.caret.remove();
@@ -57,6 +64,7 @@ function writing(lab, nodes, size, x, foot, room) {
     else if (e.classList.contains('pl') || e.classList.contains('pq')) { const L = e.classList.contains('pl'), a = L ? q[2] - 1.5 : q[0] + 1.5, m = L ? q[0] + 0.5 : q[2] - 0.5, pts = []; for (let n = 0; n <= 16; n++) { const v = n / 16; pts.push([a + (m - a) * Math.sin(v * Math.PI) ** 0.7, q[1] + (q[3] - q[1]) * (0.04 + v * 0.92)]); } st = [{ pts, w }]; }
     else { st = []; lost += t; }
     out.push({ t, box: q, strokes: [...wait, ...st] }); wait = []; text += t;
+    const ac = e.closest('.ac'); if (ac) { ac._n = (ac._n || 0) + 1; if (!es.slice(i + 1).some(d => ac.contains(d))) out[out.length - 1].strokes.push(...over(ac.className, join(out.slice(-ac._n).map(d => d.box)), w * 0.92)); }
   });
   if (wait.length && out.length) out[out.length - 1].strokes.push(...wait);
   const full = join(out.map(c => c.box)); box.remove();

@@ -19,11 +19,15 @@ export function shown(dir, k, boards, take) {
   const f = join(dir, k.replace('/', '-') + '.json'); if (!existsSync(f)) return { show: [] }; const s = js(f); if (s.of.sign !== take.sign || s.of.end !== take.end) return { why: 'what is shown in it was made for another recording' };
   const show = s.show.map(x => ({ ...x, film: readFileSync(join(dir, x.film)).toString('base64') })); return showsOf({ boards, take, show }).length === show.length ? { show } : { why: 'what is shown in it is not in order' };
 }
+/** what an app draws only since a version: a class with it waits until that version is the one of version.json (a bar over a number was left out by the board up to 0.43.1) */
+const SINCE = [[/\u0305/, '0.43.2', 'a bar over a number']], num = v => v.split('.').reduce((n, x) => n * 1000 + +x, 0);
+export const waits = (boards, now) => { const w = SINCE.find(([re, v]) => num(now) < num(v) && re.test(JSON.stringify(boards))); return w ? `waits for an app that draws ${w[2]} (${w[1]})` : ''; };
 export async function giveOut(folder, out, topics, only = [], shows = '') {
   const id = basename(resolve(folder)), P = packOf(id, topics), L = await lessonOf(folder), l = list(out), given = [], no = []; if (!P) return { given, no: [`${id} is not a topic that is out`] };
   for (const [part, boards] of Object.entries(L)) {
     if (only.length && !only.includes(part)) continue; const p = P.parts.find(x => x.id === part), k = `${id}/${part}`; if (!p) { no.push(`${k}: the topic has no such part`); continue; }
     const w = checkWords(boards), s = w.fix.length ? { fix: [] } : checkSound(folder, part, boards), bad = [...w.fix, ...s.fix, ...(s.none ? ['not recorded'] : [])]; if (bad.length) { no.push(`${k}: ${bad[0]}`); continue; }
+    const old = waits(boards, js(new URL('../version.json', import.meta.url).pathname).version); if (old) { no.push(`${k}: ${old}`); continue; }
     const take = js(join(folder, `${part}.take.json`)), S = shows ? shown(shows, k, boards, take) : { show: [] }; if (S.why) { no.push(`${k}: ${S.why}`); continue; }
     const live = timed(boards, showFile(folder, part), { w: [], ...take }); if (live.fix.length) { no.push(`${k}: ${live.fix[0]}`); continue; } S.show.push(...live.show); delete take.w; delete take.hold;
     const text = JSON.stringify({ t: p.t, topic: P.plan.topic, boards, take, ...(S.show.length ? { show: S.show } : {}) }), ogg = readFileSync(join(folder, `${part}.ogg`)); if (Buffer.byteLength(text) > 39e4) { no.push(`${k}: ${Buffer.byteLength(text)} bytes, more than a phone takes`); continue; } mkdirSync(join(out, id), { recursive: true });

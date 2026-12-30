@@ -3,11 +3,12 @@ import { readFileSync, readdirSync, mkdtempSync, copyFileSync, writeFileSync } f
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { shown, checkOut } from '../../tools/classes.mjs';
+import { shown, checkOut, waits } from '../../tools/classes.mjs';
 import { showsOf } from '../../engine/boards.js';
 import { checkWords, checkSound, numbers } from '../../tools/check_class.mjs';
 let bad = 0; const ok = (w, v, more = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', w, v ? '' : JSON.stringify(more)); };
 const dir = new URL('../../classes/', import.meta.url), read = k => JSON.parse(readFileSync(new URL(k + '.json', dir))), keys = Object.keys(read('index').classes);
+{ const b = [{ t: 'x', s: [['[calm] {2̅.4|bar two point four}', ['w', '2̅.4']]] }]; ok('a class with a bar number waits for the app that draws it', waits(b, '0.43.1') && !waits(b, '0.43.2') && !waits(b, '0.44.0') && !waits([{ t: 'x', s: [['[calm] {2.4|two point four}', ['w', '2.4']]] }], '0.43.1')); }
 for (const k of keys) { const r = checkWords(read(k).boards); ok(`${k} is as it should be`, !r.fix.length, r.fix); }
 const B = () => structuredClone(read('indices/multiply').boards), after = f => { const b = B(); f(b); return checkWords(b).fix; }, step = (b, f) => { for (const x of b) for (const s of x.s) if (f(s)) return s; throw new Error('no such step'); };
 { const r = after(b => { b[0].s[0][0] += ' {10^8 m|Ten to the eight metres.}'; b[0].s[0].push(['t', '10^8 m']); }); ok('maths written as words is stopped: its ^ would be seen', r.some(x => /written as words/.test(x)), r); }

@@ -1,6 +1,6 @@
 """The Classroom (0.25.0; her recorded voice and the live pen since 0.26.0): the way in, the pen in step with the sound, pause, back and on, the end,
 every board whole on a small phone, dark, on its side, and a part whose recording cannot be had.
-Run after tools/build_www.sh: python3 tests/test_board.py [play keys all look why basics voice]"""
+Run after tools/build_www.sh: python3 tests/test_board.py [play keys all look why basics voice over]"""
 import json, os, sys
 from playwright.sync_api import sync_playwright
 from test_lesson import Le
@@ -99,8 +99,12 @@ def voice(p):
     ev("LINE=true;dispatchEvent(new Event('online'))"); until(pg, "document.querySelectorAll('.sh-classroom .sh-getall').length===1"); check('it went on by itself, and none came twice', ev('DATA.voices.length') == 0 and ev("import('./js/voices.js').then(m=>m.VOICES.left('basic')).then(l=>[l.of,l.n])") == [7, 0], ev('ASKED'))
     check('nothing of it goes into his notebooks or copies', 'OggS' not in ev('JSON.stringify(DATA)')); A.done('voice')
 
+def over(p):
+    A = Bo(p, init=INIT); ink = lambda line: A.ev("async l=>{const {ROOM}=await import('./js/room.js');document.getElementById('OV')?.remove();const d=document.createElement('div');d.id='OV';d.style.cssText='position:fixed;left:0;top:0;width:360px;height:600px;z-index:99999;background:#fff';document.body.append(d);await document.fonts.ready;const b=ROOM.create(d,[{t:'A bar',s:[['{#|A bar}. {'+l+'|bar two point four}.',['w',l]]]}],{say(){}});b.seek(300);await new Promise(r=>setTimeout(r,300));const c=d.querySelector('canvas'),q=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<q.length;i+=4)if(q[i]>200)n++;return n}", line)
+    a, b = ink('2.4'), ink('2\u0305.4'); check('the bar of a bar number is written, not left out', b - a > 30, [a, b]); A.done('over')
+
 if __name__ == '__main__':
-    P = dict(play=play, keys=keys, all=every, look=look, why=why, basics=basics, voice=voice)
+    P = dict(play=play, keys=keys, all=every, look=look, why=why, basics=basics, voice=voice, over=over)
     with sync_playwright() as p:
         for n in sys.argv[1:] or P: P[n](p)
     print('FAILED ' + ', '.join(fails) if fails else 'ALL PASSED'); sys.exit(bool(fails))
