@@ -1,10 +1,18 @@
 {
- "version": "0.43.1",
+ "version": "0.43.2",
  "notes": [
-  "New classes after an update: a class Amani has recorded, and a new topic, show up at once when you update the app. Before, an older list on the phone could hide them for up to a day.",
-  "New classes sooner: the app now looks for newly recorded classes every hour you study, not once a day."
+  "Bar numbers on the board: in logarithms, a number such as bar two point four now keeps its bar when Amani writes it. Three new classes in Logarithms need this.",
+  "Arrows and arcs: the arrow over a vector and the arc over three letters now stand on her board too.",
+  "Classes made on your phone: big numbers and numbers said figure by figure are heard correctly, so fewer sentences are recorded again."
  ],
  "older": [
+  {
+   "version": "0.43.1",
+   "notes": [
+    "New classes after an update: a class Amani has recorded, and a new topic, show up at once when you update the app. Before, an older list on the phone could hide them for up to a day.",
+    "New classes sooner: the app now looks for newly recorded classes every hour you study, not once a day."
+   ]
+  },
   {
    "version": "0.43.0",
    "notes": [

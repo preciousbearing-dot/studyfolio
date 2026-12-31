@@ -2,7 +2,8 @@
 
 Newest first. From 0.4.0 on, each release adds a short entry here; `CLAUDE.md` only holds the current state.
 
-## The bar of a bar number on her board, 30 December (goes out with the next release)
+## 0.43.2 (31 December 2026, test app): the bar of a bar number on her board
+- Released on his word of 31 December. With it goes the phone's part of the ear (`engine/heard.js`, the entry below).
 - Found while looking at the boards of Logarithms: the board left out the bar over a number, so bar two point four was seen as 2.4. `over` in `src/js/board.js` draws it after the letters, and the arrow of a vector and the arc of an angle too. Test: `test_board.py over` (it fails on the old board).
 - `tools/classes.mjs` does not give out a class with a bar number until the app's version is above 0.43.1.
 - `klass.py` prints what was heard where a written word was missed.
