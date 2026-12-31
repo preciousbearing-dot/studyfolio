@@ -105,7 +105,7 @@
 .eng .bo-sum>.bn,.eng .bo-prod>.bn{font-size:1.35em;line-height:1}
 .eng .bo>.bu,.eng .bo>.bv{display:block;font-size:.6em;border-radius:3px;min-width:.6em;text-align:center}
 .eng #caret{position:absolute;left:0;top:0;width:2px;height:20px;background:#b8862f;border-radius:1px;z-index:5;pointer-events:none;animation:blink 1.05s steps(1,end) infinite}
-@keyframes blink{50%{opacity:0}}
+@keyframes blink{50%{opacity:0}}@keyframes blink2{50%{opacity:0}}.eng #caret.crt2{animation-name:blink2}
 @media (prefers-reduced-motion:reduce){.eng #caret{animation:none}}
 .eng .blk.act{outline:1px dashed #b8862f;outline-offset:4px;border-radius:3px}
 .eng .blk.pick{outline:1.6px solid #b8862f;outline-offset:4px;border-radius:3px;background:#c5a46d1f}

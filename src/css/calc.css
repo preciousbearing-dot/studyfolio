@@ -12,6 +12,7 @@
 .cx-eng{position:absolute;left:0;top:0;width:600px;height:1px;transform-origin:0 0;line-height:1.25;color:inherit;pointer-events:none}
 .cx-eng .blk .c.t{font-family:inherit;font-size:1em}
 .cx-eng .caret{position:absolute;left:0;top:0;width:2px;margin:0;background:var(--ca);border-radius:1px;vertical-align:baseline;animation:blink 1.05s steps(1,end) infinite}
+.cx-eng .caret.crt2{animation-name:blink2}
 .cx-eng .blk.act{outline:0}.cx-eng .on{background:color-mix(in srgb,var(--ca) 24%,transparent)}
 .cx-done .cx-eng .on{background:none}
 .cx-eng .blk.cur .row.empty{border-color:currentColor}

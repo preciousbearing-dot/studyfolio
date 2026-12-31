@@ -281,16 +281,18 @@ export function createRenderer(page) {
   const scale = () => { const w = page.offsetWidth; k = w ? (page.getBoundingClientRect().width / w) || 1 : 1; return k; };
   R.scale = () => scale();   /* measured now: a zoom since the last drawing changes it (B-17: a zoomed tap landed elsewhere) */
 
-  /* top: baseline on the rule of the row that starts at b.y. All the notes in list at once: every write, then every read */
+  /* top: baseline on the rule of the row that starts at b.y. All the notes in list at once: every write, then every read.
+     A note drawn again is measured where it stood (dom._at): while he writes it is right there already, nothing is moved, and
+     the page is laid out once for a key instead of twice (PERF-01) */
   function placeAll(list) {
     for (const [b, dom] of list) {
-      dom.style.left = b.x + 'px'; dom.style.top = '0px';
+      dom.style.left = b.x + 'px'; dom.style.top = (dom._at || 0) + 'px';
       /* a box (and the outline of the note being written) keeps 2 clear of the red margin line at 60 (59.3 to 61.3) */
       dom.style.setProperty('--bl', Math.max(1, Math.min(7, b.x - 66)) + 'px');
     }
     const pr = page.getBoundingClientRect();
-    const base = list.map(([, dom]) => (dom.querySelector('.pr').getBoundingClientRect().top - pr.top) / k);
-    list.forEach(([b, dom], j) => { dom.style.top = (b.y + RULE - base[j]).toFixed(2) + 'px'; });
+    const base = list.map(([, dom]) => (dom.querySelector('.pr').getBoundingClientRect().top - pr.top) / k - (dom._at || 0));
+    list.forEach(([b, dom], j) => { const top = b.y + RULE - base[j]; if (!dom._at || Math.abs(top - dom._at) > 0.03) dom.style.top = top.toFixed(2) + 'px'; });
   }
   /* figures: how one is being worked on is R.fig ({ id, part, draft, ... }, see figdraw.js), set through R.figure */
   const tools = { node: n => nodeEl(n, 1), settle: e => settleAll([[null, e]], k) };
@@ -364,7 +366,7 @@ export function createRenderer(page) {
       if (!c || c.block !== b) {
         const dom = el('div', 'blk' + lookClasses(b.look), { 'data-b': id });
         dom.appendChild(rowEl(b.row, 'root', 0));
-        if (c) c.el.replaceWith(dom); else page.appendChild(dom);
+        if (c) { if (c.block) dom._at = +((parseFloat(c.el.style.top) || 0) + b.y - c.block.y).toFixed(2); c.el.replaceWith(dom); } else page.appendChild(dom);
         R.stats.blocksBuilt++;
         c = { block: b, el: dom }; cache.set(id, c); fresh.push([b, dom]);
       }
@@ -432,7 +434,7 @@ export function createRenderer(page) {
   function showCaret(x, y, h, free) {
     caret.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; caret.style.height = h.toFixed(1) + 'px';
     caret.classList.toggle('free', free); caret.classList.remove('off');
-    caret.style.animation = 'none'; void caret.offsetWidth; caret.style.animation = '';
+    caret.classList.toggle('crt2');      /* the blink begins anew, so the caret is seen while he writes: the same blink under its other name (engine.css, calc.css), which costs no measuring of the page */
   }
   /* a tap: which cursor does it mean? returns a cursor or null (null = empty page space) */
   R.hit = function (target, clientX, clientY) {

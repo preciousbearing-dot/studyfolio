@@ -67,7 +67,19 @@ with sync_playwright() as p:
     ev("S.kb=true;S.bars=false;render()"); w(300)
     ev("NB2.state.ed.setCursor({free:true,x:68,y:96+32*101});render()"); w(200)
     d0, built0 = ev(DIGITS), ev("NB2.state.R.stats.blocksBuilt")
-    work = [ev(KEY, ch) for ch in '1234567890' * 8]
+    cdp.send('Performance.enable'); lays = lambda: {x['name']: x['value'] for x in cdp.send('Performance.getMetrics')['metrics']}['LayoutCount']
+    lay0 = lays(); work = [ev(KEY, ch) for ch in '1234567890' * 8]; lay1 = lays()
+    # true on every machine, however slow: the page is laid out once for a key (0.43.2; it was twice)
+    check('PERF-01 ... and the page is laid out once for a key, not twice', (lay1 - lay0) / 80 < 1.5, f'{(lay1 - lay0) / 80:.2f} for each key')
+    mine = ev("NB2.state.R.stats.blocksBuilt")      # what the next three checks draw is not his writing
+    ev(KEY, '7'); blink = "document.querySelector('#caret').getAnimations().map(a=>[a.animationName,Math.round(a.currentTime||0)])"
+    b1 = ev(blink); w(600); b2 = ev(blink); ev(KEY, '8'); b3 = ev(blink); ev("NB2.act('del')"); ev("NB2.act('del')")
+    check('the caret blinks, and begins its blink anew at every key', len(b1) == len(b2) == len(b3) == 1 and b2[0][1] > 300 and b3[0][1] < 200 and b2[0][0] != b3[0][0], f'{b1} {b2} {b3}')
+    # notes drawn again while he wrote stand where the whole page drawn afresh puts them
+    TOPS = "[...document.querySelectorAll('#page .blk')].map(e=>[e.dataset.b,parseFloat(e.style.top)])"
+    t1 = dict(ev(TOPS)); ev("NB2.state.R.reset();render()"); t2 = dict(ev(TOPS)); far = max(abs(t1[i] - t2[i]) for i in t2)
+    check('what he wrote stands exactly where a fresh drawing of the page puts it', t1.keys() == t2.keys() and far <= 0.06, f'{len(t2)} notes, {far:.3f} at most')
+    built0 += ev("NB2.state.R.stats.blocksBuilt") - mine
     check('PERF-01 typing on the 500-note page: typical key under 16 ms at 4x slower CPU', q(work, .5) < 16, f'median {q(work, .5)} ms')
     check('PERF-01 ... and the slowest 5% under 50 ms (wrapping included)', q(work, .95) < 50, f'95th {q(work, .95)} ms, worst {max(work):.0f} ms')
     # the hardest case: keys at the end of a note half way down a full page, where every few keys the line wraps and the
