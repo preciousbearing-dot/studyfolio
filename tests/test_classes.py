@@ -14,8 +14,8 @@ TOPICS = """window.FAR=%s;window.Capacitor.Plugins.StudyFolioTopics={async get({
 WORDS = r"""q=>{const u=q.messages.at(-1).content,t=JSON.stringify(q.messages);if(/You check what a tutor says/.test(t))return ['{"wrong":[{"n":2,"why":"no"}]}'];const n=(q.messages.find(m=>/The steps, in order/.test(m.content))?.content.match(/\n\d+\. \[/g)||[]).length,AB='Come Now See Right Let Good Watch Here So And Then Next Quiet Look Well Sure Yes Fine Calm Bright Once Again Soon Still Just Down'.split(' ');window.ASKS=(window.ASKS||0)+1;
 return [JSON.stringify({steps:Array.from({length:n},(_,i)=>({n:i+1,how:'warm, sure of herself',before:((i===3||i===5)&&ASKS===1?'There are ninety seven of them':AB[i%26]+' we take it slowly together'),after:i%3?'':'Do you see it?'}))})]}"""
 class Cl(To, Bo): pass
-def app(p, keys, far=None, **o):
-    A = Cl(p, init=f'window.KEYS0={json.dumps(keys)};' + PHONE + TOPICS % json.dumps(far or FAR['1']), **o); A.ev(f'(PHONE.words={WORDS},0)'); return A
+def app(p, keys, far=None, pre='', **o):
+    A = Cl(p, init=pre + f'window.KEYS0={json.dumps(keys)};' + PHONE + TOPICS % json.dumps(far or FAR['1']), **o); A.ev(f'(PHONE.words={WORDS},0)'); return A
 def part(A):
     A.school(); A.topic(); A.tap('Get the lesson', 1200); A.pg.click('.sh-lescard'); A.w(600); A.pg.locator('.sh-part').nth(2).click(); A.w(900)
 
@@ -66,19 +66,22 @@ def old(p):
     A.back(); ev(age); A.w(200); pg.locator('.sh-part').nth(2).click(); A.w(700); ev("PHONE.plan=[...HEARD.slice(0,40),...HEARD.slice(34,40),...HEARD.slice(40,90),...HEARD.slice(97)],0"); look(); check('a broken one says how many sentences', 2 <= ev("DATA.classes['indices/factor'].chk") <= 5 and 'broken' in A.txt(), [ev("DATA.classes['indices/factor']"), A.txt()[-400:]]); A.pic('o3'); check("nothing of Google's day was used", ev(n) == v)
     A.done('old')
 
-def recorded(p):
-    """a class Amani recorded for everyone (classes/): got, watched, taken off, a whole topic at once, broken off, damaged; never made on the phone too"""
-    ix = json.loads((ROOT / 'topics/index.json').read_text())['topics']; e = max((t for t in ix if t['id'] == 'indices'), key=lambda t: t['version']); C = ROOT / 'classes'; keys = json.loads((C / 'index.json').read_text())['classes']; mine = [k for k in keys if k.startswith('indices/')]
-    import base64; rec = {'index.json': (C / 'index.json').read_text(), **{f'{k}.json': (C / f'{k}.json').read_text() for k in mine}}; ogg = {f'{k}.ogg': base64.b64encode((C / f'{k}.ogg').read_bytes()).decode() for k in mine}
-    A = app(p, {'gemini': 'AIza-made-up-key-1234'}, {'index.json': (ROOT / 'topics/index.json').read_text(), e['file']: (ROOT / 'topics' / e['file']).read_text()}); ev = A.ev; pg = A.pg
+def recorded(p, without=()):
+    """a class Amani recorded for everyone (classes/): got, watched, taken off, a whole topic at once, broken off, damaged; never made on the phone too.
+    without: parts of Indices that count as not recorded yet (the topic is whole since 31 December, others are not)"""
+    ix = json.loads((ROOT / 'topics/index.json').read_text())['topics']; e = max((t for t in ix if t['id'] == 'indices'), key=lambda t: t['version']); C = ROOT / 'classes'; keys = json.loads((C / 'index.json').read_text())['classes']; mine = [k for k in keys if k.startswith('indices/') and k not in without]
+    whole = len(mine) == len(json.loads((ROOT / 'topics' / e['file']).read_text())['parts']); lst = json.dumps({'v': 1, 'classes': {k: c for k, c in keys.items() if k not in without}})
+    import base64; rec = {'index.json': lst, **{f'{k}.json': (C / f'{k}.json').read_text() for k in mine}}; ogg = {f'{k}.ogg': base64.b64encode((C / f'{k}.ogg').read_bytes()).decode() for k in mine}
+    A = app(p, {'gemini': 'AIza-made-up-key-1234'}, {'index.json': (ROOT / 'topics/index.json').read_text(), e['file']: (ROOT / 'topics' / e['file']).read_text()},
+            pre=f"(()=>{{const f=window.fetch;window.fetch=(u,...a)=>String(u)==='classes/index.json'?Promise.resolve(new Response({json.dumps(lst)})):f(u,...a)}})();"); ev = A.ev; pg = A.pg
     ev("([r,o])=>{window.CALLS=[];window.NET='';Capacitor.Plugins.StudyFolioTopics.recorded=async({name})=>{CALLS.push(name);await new Promise(k=>setTimeout(k,60));if(NET==='off')throw new Error('no');if(name.endsWith('.ogg')){const d=o[name];if(!d)throw new Error('no');return {data:NET==='bad'?d.slice(0,-8)+'AAAAAAA=':d}}if(!r[name])throw new Error('no');return {text:r[name]}}}", [rec, ogg])
-    A.school(); A.topic(); A.tap('Get the lesson', 1500); pg.click('.sh-lescard'); A.w(900); check('the lesson offers what is recorded', f'Get Amani\'s {len(mine)} recorded classes' in A.txt() or 'recorded class' in A.txt(), A.txt()[:500]); check('and only the others can be made', 'Make the other' in A.txt()); pg.locator('.sh-allcls').first.scroll_into_view_if_needed(); A.pic('r1')
+    A.school(); A.topic(); A.tap('Get the lesson', 1500); pg.click('.sh-lescard'); A.w(900); check('the lesson offers what is recorded', f'Get Amani\'s {len(mine)} recorded classes' in A.txt() or 'recorded class' in A.txt(), A.txt()[:500]); check('nothing is left to be made' if whole else 'and only the others can be made', ('Make the other' in A.txt()) != whole and 'Make all' not in A.txt(), A.txt()[:500]); pg.locator('.sh-allcls').first.scroll_into_view_if_needed(); A.pic('r1')
     pg.locator('.sh-part').nth(0).click(); A.w(900); check('a part says that her class is to be had, and what it weighs', 'Her recorded class' in A.txt() and 'MB' in A.txt() and 'Make this class' not in A.txt(), A.txt()[-500:]); pg.locator('.sh-making').scroll_into_view_if_needed(); A.pic('r2')
     ev("NET='off'"); A.tap('Get it and watch', 700); check('no internet: it waits', 'goes on by itself' in A.txt() and ev('DATA.wantcls') == ['indices/what'], A.txt()[-300:]); ev("NET=''"); ev("import('./js/recorded.js').then(m=>m.REC.go())"); A.wait("DATA.classes&&DATA.classes['indices/what']", 9000); A.w(500)
     if pg.locator('.sh-board').count() == 0: pg.click('.sh-read .sh-watch')
     A.wait('!!window.BOARD&&BOARD.now()>1.5', 20000); check('it plays in her voice, the pen with it', ev('BOARD.voice()') == 'here' and abs(ev('BOARD.now()-BOARD.heard()')) < 0.25, ev('[BOARD.voice(),BOARD.now(),BOARD.heard()]')); ev('BOARD.go(2,1)'); A.w(2500); A.pic('r3'); A.back(); A.w(400)
     A.tap('Take it off the phone', 600); check('taken off, it can be had again', 'Get it and watch' in A.txt() and not ev("DATA.classes['indices/what']")); ev("NET='bad'"); A.tap('Get it and watch', 900); check('a damaged one is refused', 'did not come through whole' in A.txt() and not ev("DATA.classes['indices/what']"), A.txt()[-300:]); ev("NET=''")
-    A.back(); A.w(500); pg.locator('.sh-allcls').first.click(); A.wait(f"Object.values(DATA.classes).filter(c=>c.by==='amani').length==={len(mine)}", 20000); A.w(400); check('all of them at once', f'{len(mine)} recorded classes are on your phone' in A.txt() and not ev('DATA.wantcls.length'), A.txt()[:500]); A.pic('r4')
+    A.back(); A.w(500); pg.locator('.sh-allcls').first.click(); A.wait(f"Object.values(DATA.classes).filter(c=>c.by==='amani').length==={len(mine)}", 20000); A.w(400); check('all of them at once', ('Amani has a class here for every part' if whole else f'{len(mine)} recorded classes are on your phone') in A.txt() and not ev('DATA.wantcls.length'), A.txt()[:500]); A.pic('r4')
     ev("import('./js/maker.js').then(m=>{m.MAKER.all('indices')}),0"); left = [k for k in (f"indices/{q['id']}" for q in json.loads((ROOT / 'topics' / e['file']).read_text())['parts'] if q['id'] != 'all') if k not in mine]; A.wait('DATA.making&&DATA.making.q.length', 20000) if left else A.w(3000); n = ev('(DATA.making?.q||[]).slice()'); ev('MAKER.clear()'); check('what is recorded is never made here, and all the others are', n == left, [n, left]); A.done('recorded')
 
 def lists(p):
@@ -153,7 +156,7 @@ def every(k):
         check(f'every class of {n} parts can be laid out', not bad, bad[:14]); check(f'few have a sign her pen does not know ({left}; the maker leaves those steps out)', left < n / 6); A.done('all')
     return run
 if __name__ == '__main__':
-    todo = {'make': make, 'bad': bad, 'line': line, 'recorded': recorded, 'lists': lists, 'old': old, 'show': show, 'live': live, **{f'all{i + 1}': every(i) for i in range(4)}}; pick = sys.argv[1:] or list(todo)
+    todo = {'make': make, 'bad': bad, 'line': line, 'recorded': recorded, 'gap': lambda p: recorded(p, ('indices/calc', 'indices/standard')), 'lists': lists, 'old': old, 'show': show, 'live': live, **{f'all{i + 1}': every(i) for i in range(4)}}; pick = sys.argv[1:] or list(todo)
     with sync_playwright() as p:
         for k in pick: print('##', k); todo[k](p)
     print(f'{len(fails)} FAILED' if fails else 'ALL PASSED'); sys.exit(1 if fails else 0)
